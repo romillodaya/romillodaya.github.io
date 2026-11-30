@@ -1,0 +1,134 @@
+.questions {
+  gap: 10px;
+  margin-block: 16px;
+}
+
+.questions a {
+  color: var(--lavender);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+.section {
+  max-width: 960px;
+  padding-block: clamp(26px, 4vw, 40px);
+  border-top: 1px solid var(--line);
+}
+
+.section h2 {
+  margin-bottom: 18px;
+  font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+}
+
+.section h3 {
+  margin-bottom: 8px;
+  font-size: 1.25rem;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 5vw, 56px);
+}
+
+.prose > * + h3 { margin-top: 16px; }
+.prose p + p { margin-top: 12px; }
+.prose dl { margin: 12px 0; }
+.prose dl > div + div { margin-top: 12px; }
+.prose dt { font-weight: 700; }
+.prose dd { margin: 2px 0 0; color: var(--muted); }
+
+.directions,
+.findings { max-width: 720px; }
+
+.directions li + li { margin-top: 20px; }
+.findings, .results { margin-top: 24px; }
+
+.equation {
+  font-family: var(--serif);
+  white-space: nowrap;
+}
+
+.equation var { font-style: italic; }
+
+.displayEquation {
+  padding: 9px 14px;
+  background: var(--feature);
+  border-inline-start: 2px solid var(--lavender);
+  font-size: 1.375rem;
+}
+
+.tableScroll {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+
+.table {
+  width: 100%;
+  min-width: 19rem;
+  border-collapse: collapse;
+  font-size: 1rem;
+  text-align: start;
+}
+
+.table caption {
+  margin-bottom: 8px;
+  font: 700 1.25rem/1.3 var(--serif);
+  text-align: start;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid var(--line);
+  padding: 7px 10px;
+  text-align: start;
+}
+
+.table th[scope='col'] { background: var(--surface); }
+.table th[scope='row'] { font-weight: 400; }
+.table td { white-space: nowrap; font-weight: 700; }
+
+.figure {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  margin: 0;
+  padding: clamp(10px, 2vw, 16px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.figure figcaption {
+  padding-inline: 4px;
+  color: var(--muted);
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+
+.arrow { fill: var(--muted); }
+.node { fill: var(--lavender); }
+.highlight { fill: var(--mint); }
+
+.edge, .detour, .unvisited {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.detour { stroke-dasharray: 4 4; }
+.unvisited { fill: var(--surface); }
+
+@media (max-width: 800px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+}

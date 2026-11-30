@@ -1,55 +1,80 @@
 import type { Metadata } from 'next';
+import { assetPath } from '../../lib/asset-path';
 import { Portrait } from '../components/design-elements';
 import { SocialLinks } from '../components/social-links';
-import { SiteIcon } from '../components/site-icon';
+import { cvPdfPath, education, experience, identity, skills } from '../content/profile';
 
 export const metadata: Metadata = {
   title: 'About',
-  description: 'About Romil Lodaya, ML / AI engineer.',
+  description: `${identity.name}’s education and experience in machine learning, including medical-image segmentation, real-time badminton analytics, and audio models.`,
+  alternates: { canonical: '/about/' },
 };
 
-const milestones = [
-  { year: 'Education', title: 'Education & early work', text: 'Details to be added.' },
-  { year: 'Experience', title: 'Research & engineering', text: 'Details to be added.' },
-  { year: 'Current', title: 'Current work', text: 'Details to be added.' },
-];
-
+// TODO(romil): confirm the details of Prof. Acharya's course and the multigrid tutorial before including those anecdotes.
 export default function AboutPage() {
   return (
-    <main id="main-content" className="page-shell about-page">
+    <main id="main-content" className="page-shell profile-page" tabIndex={-1}>
       <header className="about-introduction">
-        <div>
-          <p className="eyebrow">ABOUT</p>
-          <h1>Romil Lodaya<span className="yellow">.</span></h1>
-          <p className="about-lead">ML / AI engineer.</p>
-          <p className="about-summary">I’m interested in machine learning and the engineering that makes it useful. Here I share projects, technical notes, and occasional photographs.</p>
+        <div className="page-hero">
+          <h1>About {identity.givenName}</h1>
+          <p>I worked on medical-image segmentation in the Signal and Image Processing lab during my B.Tech. During my M.E. in Machine Learning, I earned an A+ in Applied Linear Algebra.</p>
+          <p>At Coachbuddy.ai, I used convex optimization to reconstruct a badminton shuttle’s 3D trajectory from 2D video. My work on numerical methods now focuses on multilevel solvers on graphs built from data and error indicators for approximate search.</p>
           <SocialLinks />
         </div>
-        <Portrait eager />
+        <Portrait />
       </header>
-      <section className="timeline-section" aria-labelledby="timeline-heading">
-        <div className="section-heading">
-          <h2 id="timeline-heading">Background<span className="yellow">.</span></h2>
-          <span className="sample-label">Layout preview</span>
-        </div>
-        <p className="timeline-intro">Education and work history will be added here.</p>
-        <ol className="timeline">
-          {milestones.map(milestone => (
-            <li key={milestone.year}>
-              <span className="timeline-date">{milestone.year}</span>
-              <div><h3>{milestone.title}</h3><p>{milestone.text}</p></div>
+
+      <section className="profile-section" aria-labelledby="experience">
+        <h2 id="experience">Experience</h2>
+        <ol className="profile-timeline" role="list">
+          {experience.map(({ role, organization, location, period, summary }) => (
+            <li key={organization}>
+              <p className="timeline-period">{period}</p>
+              <div className="timeline-detail">
+                <h3>{role}, {organization}</h3>
+                {location && <p className="timeline-meta">{location}</p>}
+                <p>{summary}</p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
-      <section className="resume-section" id="resume">
-        <div>
-          <h2>Résumé</h2>
-          <p>For current experience and education, visit my LinkedIn profile.</p>
+
+      <section className="profile-section" aria-labelledby="education">
+        <h2 id="education">Education</h2>
+        <ol className="profile-timeline" role="list">
+          {education.map(({ degree, institution, location, period, cgpa, highlights }) => (
+            <li key={degree}>
+              <p className="timeline-period">{period}</p>
+              <div className="timeline-detail">
+                <h3>{degree}</h3>
+                <p className="timeline-meta">{institution}, {location}</p>
+                <p><strong>CGPA {cgpa}</strong></p>
+                <p>{highlights.join(' ')}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="profile-section" aria-labelledby="skills">
+        <h2 id="skills">Skills</h2>
+        <dl className="profile-skills">
+          <dt>Programming</dt>
+          <dd>{skills.programming.map(({ name, proficiency }) => `${name} (${proficiency})`).join(', ')}</dd>
+          <dt>Tools</dt>
+          <dd>{skills.tools.join(', ')}</dd>
+          <dt>Mathematics</dt>
+          <dd>{skills.mathematics.join(', ')}</dd>
+        </dl>
+      </section>
+
+      <section className="profile-section" aria-labelledby="cv">
+        <h2 id="cv">CV</h2>
+        <div className="hero-actions profile-actions">
+          <a className="primary-link" href={assetPath(cvPdfPath)} download>Download CV (PDF)</a>
+          <a className="text-link" href={assetPath('/cv/')}>View CV online</a>
         </div>
-        <a className="primary-link" href="https://www.linkedin.com/in/romil-lodaya/" target="_blank" rel="noreferrer">
-          <SiteIcon name="linkedin" />Visit LinkedIn <span>↗</span>
-        </a>
       </section>
     </main>
   );

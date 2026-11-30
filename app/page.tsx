@@ -1,23 +1,94 @@
-import Link from 'next/link';
-import { projects, writing, fieldNotes } from './content';
+import type { Metadata } from 'next';
+import { assetPath } from '../lib/asset-path';
+import { siteUrl } from '../lib/site-url';
+import { Scribble } from './components/design-elements';
+import { HnswLayers } from './components/hnsw-layers';
+import { PublicationAuthors } from './components/publication-authors';
 import { SocialLinks } from './components/social-links';
-import { SiteIcon } from './components/site-icon';
-import { IdeaNetwork } from './components/idea-network';
-import { Scribble, WaveDivider } from './components/design-elements';
-import { PhotoArt } from './components/photo-art';
-import { ProjectCard } from './components/project-card';
+import { cvPdfPath, education, experience, identity, publications, researchProjects } from './content/profile';
+
+export const metadata: Metadata = {
+  title: { absolute: identity.name },
+  description: `${identity.name} studies multilevel solvers on data graphs and error indicators for approximate search.`,
+  alternates: { canonical: '/' },
+};
+
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: identity.name,
+  url: siteUrl.href,
+  sameAs: identity.links.map(({ href }) => href),
+  alumniOf: education.map(({ institution }) => ({
+    '@type': 'CollegeOrUniversity',
+    name: institution,
+  })),
+  jobTitle: 'Machine Learning Scientist',
+};
+
 export default function Home() {
- return <main id="main-content" className="home-page">
-  <div className="page-shell">
-   <section className="portfolio-hero" aria-labelledby="hello">
-    <div className="hero-copy"><p className="eyebrow">ML / AI ENGINEER</p><h1 id="hello">Hi, I’m <span>Romil.<Scribble/></span></h1><p className="hero-lead">Machine learning.<br/>From ideas to working systems.</p><p className="hero-description">Projects, experiments, and notes on what I’m learning and building.</p><div className="hero-actions"><Link className="primary-link" href="/projects">View projects <SiteIcon name="arrow"/></Link><Link className="quiet-link" href="/about">About me <span>↗</span></Link></div><SocialLinks/></div>
-    <IdeaNetwork/>
-   </section>
-   <section className="work-section" aria-labelledby="selected-work"><div className="section-heading"><div><p className="eyebrow">Projects</p><h2 id="selected-work">Selected work<span className="yellow">.</span></h2></div><Link className="quiet-link" href="/projects">All projects <span>↗</span></Link></div><div className="home-project-grid">{projects.slice(0,2).map(project => <ProjectCard key={project.slug} project={project} home/>)}</div>{projects.some(project => project.example) && <p className="content-note">Example ML projects. Real work and repositories coming soon.</p>}</section>
-   <WaveDivider/>
-   <section className="home-writing" aria-labelledby="latest-writing"><div className="section-heading"><div><p className="eyebrow">Writing</p><h2 id="latest-writing">Notes & articles<span className="red">.</span></h2></div><Link className="quiet-link" href="/writing">All writing <span>↗</span></Link></div><div className="writing-spread"><div>{writing.slice(0,3).map(post=><article className="home-post" key={post.slug}><div className="post-meta">{post.category}<span>·</span>{post.readTime}</div><h3><Link href={`/writing/${post.slug}`}>{post.title}</Link></h3><p>{post.excerpt}</p><Link className="read-link" href={`/writing/${post.slug}`}>Read article <span>→</span></Link></article>)}</div><aside className="notebook-aside"><div className="aside-rule"/><h3>Explore</h3><ul className="arrow-list"><li><Link href="/projects">Projects & experiments</Link></li><li><Link href="/writing">Writing</Link></li><li><Link href="/playground">Browser tools</Link></li><li><Link href="/field-notes">Photos & field notes</Link></li></ul><span className="aside-spark" aria-hidden="true">✳</span></aside></div></section>
-   <section className="playground-callout"><div className="playground-icon" aria-hidden="true">↗<span>✳</span></div><div><p className="eyebrow">Playground</p><h2>Tools & experiments</h2><p>Interactive tools that run in your browser.</p></div><Link className="quiet-link" href="/playground">Open playground <span>→</span></Link></section>
-   <section className="home-photos" aria-labelledby="offscreen-title"><div className="section-heading"><div><p className="eyebrow">Field notes</p><h2 id="offscreen-title">Photos & places<span className="mint">.</span></h2></div><Link className="quiet-link" href="/field-notes">Field notes <span>↗</span></Link></div><div className="photo-grid">{fieldNotes.map(note=><Link className="photo-card" href={`/field-notes/${note.slug}`} key={note.slug}><PhotoArt art={note.art} label={note.title}/><h3>{note.title}<span>↗</span></h3></Link>)}</div><p className="content-note">Sample photographs from Unsplash. Credits in each entry.</p></section>
-  </div>
- </main>;
+  const [masters] = education;
+
+  return (
+    <main id="main-content" className="page-shell" tabIndex={-1}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, '\\u003c') }}
+      />
+      <header className="portfolio-hero">
+        <div className="hero-copy">
+          <h1>{identity.givenName} <span>{identity.familyName}<Scribble /></span></h1>
+          <p className="hero-lead">I work on numerical methods for machine learning, studying multilevel solvers on data graphs and error signals for approximate search.</p>
+          <p className="hero-description">I’m applying to PhD programs starting in Fall 2027. I earned an {masters.degree} (CGPA {masters.cgpa}).</p>
+          <div className="hero-actions">
+            <a className="primary-link" href={assetPath(cvPdfPath)} download>Download CV (PDF)</a>
+            <a className="text-link" href={assetPath('/research/')}>Research</a>
+          </div>
+          <SocialLinks />
+        </div>
+        <HnswLayers />
+      </header>
+
+      <section className="home-section" aria-labelledby="current-research">
+        <h2 id="current-research">Current research</h2>
+        <div className="research-previews">
+          {researchProjects.map(({ slug, question, preview }) => (
+            <article className="research-preview" key={slug}>
+              <h3>{question}</h3>
+              <p>{preview.summary}</p>
+              <p className="research-preview-result">{preview.result}</p>
+              <a className="text-link" href={assetPath(`/research/#${slug}`)}>{preview.linkLabel}</a>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="home-section" aria-labelledby="selected-publications">
+        <h2 id="selected-publications">Selected publications</h2>
+        <ul className="home-publications" role="list">
+          {publications.map((publication) => (
+            <li key={publication.title}>
+              <h3>{publication.title}</h3>
+              <p><PublicationAuthors publication={publication} /></p>
+              <p><em>{publication.venue}</em> · {publication.year}</p>
+            </li>
+          ))}
+        </ul>
+        <a className="text-link" href={assetPath('/publications/')}>View publications</a>
+      </section>
+
+      <section className="home-section" aria-labelledby="experience">
+        <h2 id="experience">Experience</h2>
+        <ol className="home-timeline" role="list">
+          {experience.map(({ role, organization, period }) => (
+            <li key={organization}>
+              <h3>{organization}</h3>
+              <p>{role}</p>
+              <p>{period}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  );
 }

@@ -1,0 +1,232 @@
+.page {
+  max-width: 790px;
+  padding-block: clamp(32px, 5vw, 60px) 72px;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+}
+
+.heading h1 {
+  font-size: clamp(2.5rem, 5vw, 3.625rem);
+  line-height: 1.12;
+}
+
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .55em;
+  margin-top: 8px;
+  font-size: .9375rem;
+}
+
+.contacts > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .55em;
+}
+
+.contacts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.download {
+  flex: none;
+}
+
+.section {
+  margin-top: 32px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.section h2 {
+  margin-bottom: 10px;
+  font-size: 1.625rem;
+}
+
+.section h3 {
+  font-size: 1.125rem;
+}
+
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entries > li + li {
+  margin-top: 14px;
+}
+
+.entryHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+
+.entryHeading p,
+.institution {
+  color: var(--muted);
+  font-size: .9375rem;
+}
+
+.bullets {
+  margin: 0;
+  padding-inline-start: 1.25em;
+  list-style: disc outside;
+}
+
+:is(p, h3, .entryHeading) + .bullets {
+  margin-top: 4px;
+}
+
+.bullets li + li {
+  margin-top: 3px;
+}
+
+.bullets li::marker {
+  color: var(--mint);
+}
+
+.skills {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 16px;
+}
+
+.skills dt {
+  font-weight: 700;
+}
+
+.references {
+  margin-top: 28px;
+  color: var(--muted);
+}
+
+@media screen and (max-width: 540px) {
+  .entryHeading {
+    display: block;
+  }
+
+  .skills {
+    display: block;
+  }
+
+  .skills dd + dt {
+    margin-top: 8px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm 15mm;
+  }
+
+  :global(html:root):has(.page),
+  :global(body):has(.page) {
+    background: white;
+    color: black;
+    color-scheme: only light;
+  }
+
+  body:has(.page) > :global(.site-header),
+  body:has(.page) > :global(.footer-landscape),
+  body:has(.page) > :global(.skip-link),
+  .download {
+    display: none;
+  }
+
+  main.page {
+    --accent: black;
+    --muted: black;
+    --mint: black;
+    --line: black;
+
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    font-size: 11pt;
+    line-height: 1.36;
+    orphans: 2;
+    widows: 2;
+  }
+
+  .heading {
+    display: block;
+    break-inside: avoid;
+  }
+
+  .heading h1 {
+    font-size: 26pt;
+  }
+
+  .contacts {
+    margin-top: 5pt;
+  }
+
+  .contacts a {
+    display: inline;
+    min-height: auto;
+  }
+
+  .contacts,
+  .entryHeading p,
+  .institution {
+    font-size: 10pt;
+  }
+
+  .section {
+    margin-top: 12pt;
+    padding-top: 5pt;
+    border-top-width: .5pt;
+  }
+
+  .section h2 {
+    font-size: 14pt;
+    margin-bottom: 4pt;
+    break-after: avoid;
+  }
+
+  .section h3 {
+    font-size: 11pt;
+  }
+
+  .entries > li,
+  .bullets > li {
+    break-inside: avoid;
+  }
+
+  .entries > li + li {
+    margin-top: 6pt;
+  }
+
+  .bullets li + li {
+    margin-top: 2pt;
+  }
+
+  .bullets li::marker {
+    font-size: .85em;
+  }
+
+  .skills {
+    gap: 2pt 10pt;
+  }
+
+  .references {
+    margin-top: 10pt;
+  }
+}
