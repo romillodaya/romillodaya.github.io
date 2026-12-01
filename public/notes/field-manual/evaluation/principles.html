@@ -1,0 +1,119 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evaluation principles · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Evaluation principles</h1>
+<p class="lede">"This one sounds better" is how most teams decide, and it is why they cannot tell after a year whether they have improved. Evaluation is the instrument the whole project depends on. Build it first, and treat it with the care you would give the model.</p>
+
+<h2>Why listening and nodding fails</h2>
+<table>
+<tr><th>Failure</th><th>What happens</th></tr>
+<tr><td>You know which is which</td><td>You hear what you expect. The new model, the one you spent a week on, sounds better.</td></tr>
+<tr><td>Loudness and order</td><td>The louder clip and the one heard second are preferred, independent of quality.</td></tr>
+<tr><td>Too few samples</td><td>Five clips cannot distinguish a real 60/40 preference from a coin flip. See the numbers in <a href="statistics.html">Statistics</a>.</td></tr>
+<tr><td>Cherry-picking</td><td>You replay the good ones and remember them.</td></tr>
+<tr><td>No record</td><td>Last month's model is judged from memory. Nothing can be compared across time.</td></tr>
+<tr><td>One dimension</td><td>"Good" mixes clarity, naturalness, speaker match and correctness. A model can improve one and break another.</td></tr>
+</table>
+
+<div class="co know">
+<ul>
+<li><strong>An evaluation is a claim plus a procedure:</strong> "model B is better than A at X, for inputs like P, measured by M under protocol Q."</li>
+<li><strong>Freeze the test set and the protocol.</strong> A number is only comparable to numbers produced the same way.</li>
+<li><strong>Every reported number carries its uncertainty and its sample size.</strong></li>
+<li><strong>Automatic metrics are for speed; human judgment is for truth.</strong> Use the first all the time and check it against the second regularly.</li>
+</ul>
+</div>
+
+<h2>The evaluation stack</h2>
+<table>
+<tr><th>Layer</th><th>Example for a speech generator</th><th>Cost</th><th>Run it</th></tr>
+<tr><td>1. Sanity checks</td><td>Output is not silent, not clipped, right duration, right sample rate</td><td>Free</td><td>Every generation</td></tr>
+<tr><td>2. Objective metrics</td><td>Word error rate of a recognizer on the output; real-time factor</td><td>Seconds</td><td>Every checkpoint, on a small fixed subset</td></tr>
+<tr><td>3. Learned proxy metrics</td><td>Predicted quality score; speaker-embedding similarity</td><td>Seconds</td><td>Every checkpoint</td></tr>
+<tr><td>4. Structured human tests</td><td>Blind A/B preference, MOS, MUSHRA</td><td>Hours of people</td><td>For decisions: which model ships, which direction to pursue</td></tr>
+<tr><td>5. Outcome in use</td><td>User ratings, task success, complaints</td><td>Slow</td><td>After release</td></tr>
+</table>
+<p>Lower layers are proxies for higher ones. A proxy is useful only while it agrees with the layer above it, so check: when automatic metrics say B beats A, does a blind human test agree? Record each check. When they disagree, the human test wins and you have learned what your proxy misses.</p>
+
+<h2>Designing an evaluation</h2>
+<ol>
+<li><strong>Write the claim you want to be able to make.</strong> It names the quality (intelligibility, similarity, naturalness, speed) and the population of inputs.</li>
+<li><strong>Build the test set to represent that population.</strong> Tag every item with slices: speaker gender and accent, utterance length, text type (numbers, names, questions), recording condition. Include a small hard set of known failure cases.</li>
+<li><strong>Pick one primary metric per quality, plus guardrails.</strong> The primary metric decides. Guardrails are things that must not get worse (speed, intelligibility while you chase naturalness).</li>
+<li><strong>Fix the protocol.</strong> Decoding settings, number of samples per prompt, random seeds, text normalization, metric-model versions. Write it in a file that lives beside the test set.</li>
+<li><strong>Add reference points.</strong> See below.</li>
+<li><strong>Decide the decision rule in advance.</strong> "We switch if the primary metric improves with a 95% interval excluding zero and no guardrail degrades by more than X."</li>
+</ol>
+
+<h3>Reference points every evaluation needs</h3>
+<table>
+<tr><th>Reference</th><th>Why</th></tr>
+<tr><td>Real recordings through the same pipeline</td><td>The ceiling. If real speech scores 4.3 on your metric, 4.2 is nearly done and 3.0 is not.</td></tr>
+<tr><td>The pretrained base model, untouched</td><td>What you had for free.</td></tr>
+<tr><td>The current best model</td><td>What you must beat.</td></tr>
+<tr><td>A deliberately bad system</td><td>The floor. An evaluation that cannot separate the floor from the ceiling is broken, and this is how you find out.</td></tr>
+</table>
+
+<h2>Test-set discipline</h2>
+<ul>
+<li><strong>Development set:</strong> look at it as much as you like; tune on it.</li>
+<li><strong>Test set:</strong> use for numbers you report. Every time you make a choice based on it, a little of its value is spent. After many rounds the model is fitted to it and the number flatters you.</li>
+<li><strong>Version it.</strong> When you add or fix items, it becomes v2, and v1 numbers are not comparable to v2 numbers. Re-score the baselines.</li>
+<li><strong>Refresh it</strong> once or twice a year with new items of the same kind, and check that conclusions hold.</li>
+</ul>
+
+<h2>Averages hide the problem</h2>
+<p>A model that is slightly better on 95% of inputs and catastrophically wrong on 5% can have a better average and be a worse product. After every evaluation:</p>
+<ul>
+<li>Break the metric down by slice. Look for any slice that moved the wrong way.</li>
+<li>Sort items by score and listen to the worst twenty. Write down what went wrong in each, in a few words. Group the notes into categories. This list is your research agenda.</li>
+<li>Look at items where A and B disagree most, in both directions.</li>
+</ul>
+
+<h2>Generative models need extra care</h2>
+<ul>
+<li>Output is random. Generate several samples per prompt with fixed seeds and report the spread, or you are measuring luck.</li>
+<li>Quality and diversity trade against each other through the sampling settings. State the settings; compare at matched settings or at each model's best.</li>
+<li>Never evaluate from a demo page of selected samples, yours or anyone else's.</li>
+</ul>
+
+<div class="co trap" data-l="Goodhart's law">
+<p>When a metric becomes the target, people (and optimizers) find ways to raise it that do not raise the quality it stood for. A speech model can lower recognizer word error rate by sounding flat and over-articulated. Keep a human check in the loop, keep guardrail metrics, and be suspicious of gains that show up in exactly one number.</p>
+</div>
+
+<div class="co do">
+<p>Write the one-page evaluation specification for your current project: the claim, the test-set composition with slices, primary and guardrail metrics, protocol, reference points, decision rule. Circulate it to your team before the next training run. Then build it: <a href="harness.html">Build the harness</a>.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why include a deliberately bad system in an evaluation?</summary><p>To prove the evaluation can tell bad from good. If it cannot separate the floor from the ceiling, it cannot rank your models either.</p></details>
+<details><summary>Your team has picked checkpoints on the test set for six months. What is the consequence?</summary><p>The models are partly fitted to the test set and its numbers flatter them. Choose on a development set and refresh the test set.</p></details>
+<details><summary>Give a Goodhart's-law example in speech synthesis.</summary><p>Optimizing a recognizer's error rate on synthetic speech rewards flat, slow, over-articulated delivery that people dislike.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can state the claim my current evaluation is able to support, in one sentence.</li>
+<li>My test set is frozen, versioned, tagged with slices, and separate from the set I tune on.</li>
+<li>I have one primary metric per quality and explicit guardrails.</li>
+<li>My evaluation includes real recordings, the base model, the current best and a deliberately bad system.</li>
+<li>I have checked at least once that my automatic metrics agree with a blind human test.</li>
+<li>After each evaluation I look at slices and listen to the worst cases.</li>
+<li>Decision rules are written before results come in.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lecture 12: evaluation</a> What evaluations are for and how they go wrong, from people who build benchmarks.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2411.00640">Adding Error Bars to Evals (Miller, Anthropic, 2024)</a> A statistician's treatment of model evaluation: standard errors, paired comparisons, power. Written for language models; applies unchanged to audio.</li>
+<li data-t="blog"><a href="https://www.anthropic.com/research/statistical-approach-to-model-evals">A statistical approach to model evaluations (Anthropic)</a> The readable summary of that paper.</li>
+<li data-t="blog"><a href="https://hamel.dev/blog/posts/evals/">Your AI Product Needs Evals (Hamel Husain)</a> How a working team builds evaluation up from error analysis.</li>
+<li data-t="blog"><a href="https://www.fast.ai/posts/2019-09-24-metrics.html">The problem with metrics is a big problem for AI (Rachel Thomas)</a> Goodhart's law with examples.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1902.10811">Do ImageNet Classifiers Generalize to ImageNet? (Recht et al., 2019)</a> What happens when a field reuses one test set for years.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1811.12808">Model Evaluation, Model Selection, and Algorithm Selection in Machine Learning (Raschka)</a> Holdout, cross-validation, bootstrap and tests, in one reference.</li>
+</ul>
+</main>
+</body></html>

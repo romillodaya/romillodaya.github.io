@@ -1,0 +1,118 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Approaching a problem · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Approaching a problem</h1>
+<p class="lede">Someone hands you a sentence: "make the voice sound more like our brand", "can we transcribe support calls", "the model is bad at names". This page is the procedure for turning a sentence like that into work, and it applies to any problem in AI, not only audio. Most failed projects fail here, before any model is trained.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Define success before you think about solutions.</strong> A metric, a threshold and a test set. If you cannot say what "done" is, you cannot finish.</li>
+<li><strong>Measure the cheapest thing that could work first:</strong> an existing model, a rule, a person. That number is your baseline and often your answer.</li>
+<li><strong>Find the assumption most likely to be false and test it first.</strong></li>
+<li><strong>Many "model problems" are not model problems.</strong> They are data, pre-processing, decoding or evaluation problems, and those are cheaper to fix.</li>
+</ul>
+</div>
+
+<h2>The seven steps</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 760 196" role="img" aria-label="Seven steps from a request to a plan: restate the request, define the task, define success, measure baselines, check feasibility, find the riskiest assumption, write the plan.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="10" y="12" width="170" height="60" rx="7"/><text x="22" y="36">1 · Restate</text><text class="s" x="22" y="54">who needs what, and why</text>
+<rect class="b" x="200" y="12" width="170" height="60" rx="7"/><text x="212" y="36">2 · Define the task</text><text class="s" x="212" y="54">inputs, outputs, constraints</text>
+<rect class="b2" x="390" y="12" width="170" height="60" rx="7"/><text x="402" y="36">3 · Define success</text><text class="s" x="402" y="54">metric, threshold, test set</text>
+<rect class="b2" x="580" y="12" width="170" height="60" rx="7"/><text x="592" y="36">4 · Baselines</text><text class="s" x="592" y="54">measure what exists</text>
+<rect class="b" x="10" y="124" width="170" height="60" rx="7"/><text x="22" y="148">5 · Feasibility</text><text class="s" x="22" y="166">data, signal, budget</text>
+<rect class="b" x="200" y="124" width="170" height="60" rx="7"/><text x="212" y="148">6 · Riskiest assumption</text><text class="s" x="212" y="166">test it before building</text>
+<rect class="b" x="390" y="124" width="170" height="60" rx="7"/><text x="402" y="148">7 · Plan</text><text class="s" x="402" y="166">milestones, kill criteria</text>
+<path class="a" d="M180,42h17" marker-end="url(#ah)"/><path class="a" d="M370,42h17" marker-end="url(#ah)"/><path class="a" d="M560,42h17" marker-end="url(#ah)"/>
+<path class="a" d="M665,72v26H95v23" marker-end="url(#ah)"/><path class="a" d="M180,154h17" marker-end="url(#ah)"/><path class="a" d="M370,154h17" marker-end="url(#ah)"/>
+</svg></div>
+<table>
+<tr><th>Step</th><th>Questions to answer</th><th>Output</th></tr>
+<tr><td><strong>1. Restate the request</strong></td><td>Who will use the result? What will they do differently when it exists? What happens today without it? What is the deadline and why?</td><td>Two sentences the requester agrees with.</td></tr>
+<tr><td><strong>2. Define the task</strong></td><td>What exactly goes in and comes out? Which languages, speakers, lengths, conditions? Limits on latency, cost per request, memory, licence? What is explicitly out of scope?</td><td>A task statement with constraints.</td></tr>
+<tr><td><strong>3. Define success</strong></td><td>Which measurable quality has to reach which value on which data? What must not get worse? Who signs off?</td><td>An evaluation specification (<a href="../evaluation/principles.html">principles</a>, <a href="../templates/eval_spec.txt">template</a>).</td></tr>
+<tr><td><strong>4. Measure baselines</strong></td><td>What do existing models or services score, untouched? What does a simple rule score? What does a person score, or the real recordings?</td><td>A table with three or four numbers. The gap between best baseline and target is the real size of the project.</td></tr>
+<tr><td><strong>5. Check feasibility</strong></td><td>Is the information needed actually in the input (can a person do the task from the same input)? Does enough data exist, with rights to use it? Has someone solved this (two hours of literature search)? Does the budget cover the plausible approaches?</td><td>A go, a no-go, or a list of what must be found out.</td></tr>
+<tr><td><strong>6. Riskiest assumption</strong></td><td>List what must be true for the plan to work. Which is least certain? What is the cheapest test of it?</td><td>The first experiment.</td></tr>
+<tr><td><strong>7. Plan</strong></td><td>Which approach, starting from the cheapest rung of the <a href="../training/fine-tuning.html">customization ladder</a>? What are the milestones and the decision at each? When do we stop?</td><td>A one-page plan with experiment cards for the first two steps.</td></tr>
+</table>
+
+<h2>A worked example</h2>
+<p><em>Request:</em> "Customers say our voice assistant sounds off and reads numbers wrong. Can you fix the model?"</p>
+<table>
+<tr><th>Step</th><th>What it produces here</th></tr>
+<tr><td>1. Restate</td><td>Support callers hear order numbers and amounts read incorrectly, and find the voice less natural than the previous vendor's. Product wants complaints about the voice to drop before the next release in eight weeks.</td></tr>
+<tr><td>2. Task</td><td>English text up to 40 words → 24 kHz speech in the existing brand voice, first audio within 300 ms, on current GPUs. The voice identity is fixed. Other languages are out of scope.</td></tr>
+<tr><td>3. Success</td><td>Two separate qualities. <strong>Correctness of numbers:</strong> error rate on a 200-sentence set of amounts, dates, order numbers and phone numbers, scored by a recognizer plus a manual check; target under 2%. <strong>Naturalness:</strong> blind A/B preference against the current system on 30 everyday sentences; target a clear majority. Guardrails: speaker similarity and latency must not get worse.</td></tr>
+<tr><td>4. Baselines</td><td>Current system: 31% of number sentences wrong; real recordings of the voice talent: 0%. Blind preference of current system against the talent's recordings: 22%. Two alternative open models scored for reference.</td></tr>
+<tr><td>5. Feasibility</td><td>Listening to the 62 wrong sentences shows 55 are the same failure: digits read one way when another was meant ("1,250" as "one comma two five zero"). That is in the text processing before the model, not in the model. Naturalness: eleven hours of the talent's recordings exist, with rights.</td></tr>
+<tr><td>6. Riskiest assumption</td><td>That number errors are a text-normalization problem. Test: run the 200 sentences through a normalizer first and re-score. One afternoon, no GPU.</td></tr>
+<tr><td>7. Plan</td><td>Week 1: normalization fix and re-score (expected to close most of the number gap). Weeks 2–3: decoding sweep and a LoRA fine-tune on the eleven hours, with a learning curve. Week 4: blind test. Decision points after each. Full fine-tuning only if LoRA leaves a measured gap.</td></tr>
+</table>
+<p>The request said "fix the model". Half of it was fixed without touching the model, and the other half got a measurable target. That is what the first two days of a project are for. The text-processing side is covered in <a href="../models/tts-frontend.html">Text, alignment &amp; conditioning</a>.</p>
+
+<h2>Is it a modelling problem at all?</h2>
+<div class="co rule">
+<p>Before proposing training, sort the failures you observed into five bins by listening to or reading at least fifty of them:</p>
+<ol>
+<li><strong>Input processing:</strong> normalization, tokenization, sample rate, wrong prompt format. Fix in code.</li>
+<li><strong>Decoding:</strong> sampling settings, length limits, missing averaged weights. Fix with a sweep.</li>
+<li><strong>Data:</strong> the model has never seen this kind of input, or saw it mislabelled. Fix with data.</li>
+<li><strong>Model capacity or method:</strong> the model saw plenty and still fails. Fix with training or a different model.</li>
+<li><strong>Evaluation:</strong> the output is fine and the metric or the expectation is wrong. Fix the measurement.</li>
+</ol>
+<p>Work on the largest bin. In practice bins 1, 2 and 3 hold most of the failures, and bin 4 is where people start.</p>
+</div>
+
+<h2>Questions worth asking the person who asked</h2>
+<ul>
+<li>Can you show me five examples of what is wrong, and five of what good looks like?</li>
+<li>If I could fix only one thing, which?</li>
+<li>How would you check that it is fixed?</li>
+<li>What is this worth: what happens if it takes a month, or cannot be done?</li>
+<li>What must not change?</li>
+</ul>
+
+<h2>The first two days of any project</h2>
+<ul class="check">
+<li>The request is restated in two sentences and the requester agreed.</li>
+<li>I collected at least fifty real examples, failures included, and looked at every one.</li>
+<li>There is a written success measure: metric, threshold, test set, guardrails.</li>
+<li>Baselines are measured: the current system, an untouched alternative, and the ceiling.</li>
+<li>Failures are sorted into the five bins and I know which is largest.</li>
+<li>I searched for prior work for two hours and wrote down what exists.</li>
+<li>The riskiest assumption is named and its test is scheduled first.</li>
+<li>The plan starts from the cheapest approach and has a decision point after each milestone.</li>
+</ul>
+
+<div class="co trap">
+<ul>
+<li><strong>Solving the problem you find interesting</strong> instead of the one that was asked.</li>
+<li><strong>Starting with the model.</strong> Weeks of training before anyone has defined how the result will be judged.</li>
+<li><strong>No baseline.</strong> A fine-tune that scores 3.1 means nothing if nobody measured that the untouched model scores 3.0.</li>
+<li><strong>Discovering a constraint at the end:</strong> the licence forbids commercial use, the model is five times too slow, the data cannot leave the country.</li>
+<li><strong>One big plan</strong> with no point at which you would stop or change direction.</li>
+</ul>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>A colleague says "the model needs more data". What do you ask first?</summary><p>How do we know? Which failures did you look at, and in which of the five bins do they fall? Is there a learning curve showing the metric still improving with data? More data only helps bin 3.</p></details>
+<details><summary>Why measure a human or real-recording score?</summary><p>It is the ceiling for the metric on this test set. It tells you how large the remaining gap is, and if real recordings do not score clearly better than a bad system, the metric is not measuring what you need.</p></details>
+<details><summary>What makes an assumption "riskiest"?</summary><p>It is both uncertain and fatal to the plan if false. A certain assumption needs no test; an uncertain one that changes nothing does not either.</p></details>
+<details><summary>You have eight weeks. What should exist at the end of week one?</summary><p>An evaluation that everyone accepts, baseline numbers, a sorted failure analysis, and the result of the first cheap test of the riskiest assumption.</p></details>
+</div>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="docs"><a href="https://developers.google.com/machine-learning/guides/rules-of-ml">Rules of Machine Learning (Martin Zinkevich, Google)</a> Forty-three rules from running ML projects. Rule 1: do not be afraid to launch without machine learning.</li>
+<li data-t="blog"><a href="https://karpathy.github.io/2019/04/25/recipe/">A Recipe for Training Neural Networks (Karpathy)</a> Its first step, "become one with the data", is step 4 and 5 of this page.</li>
+<li data-t="blog"><a href="https://eugeneyan.com/writing/ml-design-docs/">How to Write Design Docs for Machine Learning Systems (Eugene Yan)</a> A template for the written output of this procedure.</li>
+<li data-t="blog"><a href="http://joschu.net/blog/opinionated-guide-ml-research.html">An Opinionated Guide to ML Research (Schulman)</a> On choosing problems and working goal-first.</li>
+<li data-t="blog"><a href="https://cs.stanford.edu/~jsteinhardt/ResearchasaStochasticDecisionProcess.html">Research as a Stochastic Decision Process (Steinhardt)</a> Why the riskiest step goes first.</li>
+<li data-t="blog"><a href="https://hamel.dev/blog/posts/evals/">Your AI Product Needs Evals (Hamel Husain)</a> Error analysis as the start of every project.</li>
+</ul>
+</main>
+</body></html>

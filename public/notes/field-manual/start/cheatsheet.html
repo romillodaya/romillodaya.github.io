@@ -1,0 +1,123 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Numbers to remember · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Numbers to remember</h1>
+<p class="lede">The formulas, constants and defaults that let you sanity-check a model, a run or a result in your head. Each links to the page that explains it.</p>
+
+<h2>Sanity checks on a model</h2>
+<table>
+<tr><th>Quantity</th><th>Rule</th><th>Example</th></tr>
+<tr><td>Loss of an untrained classifier or language model</td><td>ln(vocabulary size)</td><td>1,024-entry codebook → 6.93. 50,257 text tokens → 10.82. If step 0 is far from this, there is a bug.</td></tr>
+<tr><td>Perplexity</td><td>e<sup>loss</sup> (loss in nats). Bits per token = loss ÷ 0.693</td><td>Loss 3.0 → perplexity 20, 4.3 bits.</td></tr>
+<tr><td>Transformer parameters</td><td>≈ 12 × layers × width² (plus vocabulary × width for embeddings)</td><td>12 layers, width 768 → 85M + 39M embeddings = 124M (GPT-2 small).</td></tr>
+<tr><td>Loss you can reach on one batch</td><td>≈ 0. A model that cannot memorize one batch has a bug.</td><td><a href="../training/recipe.html">Recipe</a></td></tr>
+</table>
+<table>
+<tr><th class="n">Vocabulary</th><th class="n">256</th><th class="n">1,024</th><th class="n">2,048</th><th class="n">4,096</th><th class="n">32,000</th><th class="n">50,257</th></tr>
+<tr><td class="n">ln(V)</td><td class="n">5.55</td><td class="n">6.93</td><td class="n">7.62</td><td class="n">8.32</td><td class="n">10.37</td><td class="n">10.82</td></tr>
+</table>
+
+<h2>Compute and memory</h2>
+<table>
+<tr><th>Quantity</th><th>Rule</th></tr>
+<tr><td>Training FLOPs</td><td>≈ 6 × parameters × tokens processed</td></tr>
+<tr><td>Inference FLOPs</td><td>≈ 2 × parameters per token</td></tr>
+<tr><td>GPU-hours</td><td>FLOPs ÷ (peak FLOP/s × utilization × 3,600)</td></tr>
+<tr><td>Peak 16-bit throughput</td><td>A100 ≈ 312 TFLOP/s, H100 and H200 ≈ 990, B200 roughly 2× an H100</td></tr>
+<tr><td>Realistic utilization (MFU)</td><td>30–50% when well tuned. Under 15% means something is starving the GPU.</td></tr>
+<tr><td>Training memory floor</td><td>16 bytes per trainable parameter (32-bit AdamW), plus activations</td></tr>
+<tr><td>Inference memory</td><td>2 bytes per parameter in 16-bit, 1 byte in 8-bit, 0.5 in 4-bit, plus cache</td></tr>
+<tr><td>Chinchilla rule (language-model pretraining)</td><td>About 20 training tokens per parameter is compute-optimal in that study's setting</td></tr>
+</table>
+<p class="small">Details and a calculator: <a href="../compute/budgeting.html">Compute budgeting</a>. Scaling: <a href="../compute/scaling-laws.html">Scaling laws</a>.</p>
+
+<h2>Audio arithmetic</h2>
+<table>
+<tr><th>Representation</th><th class="n">Frames per second</th><th class="n">Positions per hour of audio</th></tr>
+<tr><td>Log-mel spectrogram, 10 ms hop</td><td class="n">100</td><td class="n">360K</td></tr>
+<tr><td>Whisper encoder output, wav2vec 2.0, HuBERT, WavLM</td><td class="n">50</td><td class="n">180K</td></tr>
+<tr><td>EnCodec 24 kHz, SoundStream (× number of codebooks if flattened)</td><td class="n">75</td><td class="n">270K per codebook</td></tr>
+<tr><td>DAC 44.1 kHz (× codebooks)</td><td class="n">≈86</td><td class="n">≈310K per codebook</td></tr>
+<tr><td>Mimi (× codebooks)</td><td class="n">12.5</td><td class="n">45K per codebook</td></tr>
+<tr><td>Text of the same speech, for comparison</td><td class="n">≈3–4 tokens</td><td class="n">≈12K</td></tr>
+</table>
+<ul>
+<li>Speech models mostly run at 16 kHz; high-quality synthesis at 24, 44.1 or 48 kHz. A signal sampled at rate f can only contain frequencies below f/2.</li>
+<li>Thirty seconds of audio is 1,500 positions for Whisper's encoder, 2,250 EnCodec frames and 375 Mimi frames. Frame rate sets your sequence length, and so your cost.</li>
+<li>WER = (substitutions + deletions + insertions) ÷ reference words. It can exceed 100%.</li>
+<li>Real-time factor = processing time ÷ audio duration. Below 1 is faster than real time.</li>
+</ul>
+<p class="small">Details: <a href="../models/audio.html">Audio models</a>, <a href="../evaluation/audio.html">Audio evaluation</a>.</p>
+
+<h2>Starting hyperparameters</h2>
+<table>
+<tr><th>Setting</th><th>From scratch (transformer)</th><th>Full fine-tune</th><th>LoRA</th></tr>
+<tr><td>Optimizer</td><td colspan="3">AdamW, betas (0.9, 0.95–0.999), no weight decay on biases and norm gains</td></tr>
+<tr><td>Peak learning rate</td><td>3e-4 to 1e-3 (smaller for bigger models)</td><td>1e-5 to 5e-5</td><td>1e-4 to 3e-4</td></tr>
+<tr><td>Weight decay</td><td>0.01–0.1</td><td>0–0.01</td><td>0</td></tr>
+<tr><td>Warmup</td><td>1–5% of steps</td><td>a few hundred steps</td><td>a few hundred steps</td></tr>
+<tr><td>Schedule</td><td colspan="3">Linear warmup, then cosine decay to 0–10% of peak</td></tr>
+<tr><td>Gradient clipping</td><td colspan="3">Global norm 1.0, and log the norm before clipping</td></tr>
+<tr><td>Precision</td><td colspan="3">bfloat16 autocast on any recent NVIDIA GPU</td></tr>
+<tr><td>LoRA rank and alpha</td><td>–</td><td>–</td><td>rank 8–16, alpha = 2 × rank</td></tr>
+</table>
+<p class="small">These are places to start a sweep, not answers. The learning rate is the one to tune first. <a href="../training/optimization.html">Optimization</a>, <a href="../training/fine-tuning.html">Fine-tuning</a>.</p>
+
+<h2>Statistics you need at the listening table</h2>
+<table>
+<tr><th class="n">Items or judgments (n)</th><th class="n">20</th><th class="n">50</th><th class="n">100</th><th class="n">200</th><th class="n">400</th><th class="n">1,000</th></tr>
+<tr><td class="n">95% interval on a 50% rate</td><td class="n">±22%</td><td class="n">±14%</td><td class="n">±10%</td><td class="n">±7%</td><td class="n">±5%</td><td class="n">±3%</td></tr>
+</table>
+<table>
+<tr><th>True preference for the new model</th><th class="n">55%</th><th class="n">60%</th><th class="n">65%</th><th class="n">70%</th></tr>
+<tr><td>Blind A/B judgments needed to detect it (5% significance, 80% power)</td><td class="n">≈780</td><td class="n">≈195</td><td class="n">≈85</td><td class="n">≈47</td></tr>
+</table>
+<ul>
+<li>Standard error of a mean = standard deviation ÷ √n. A 95% interval is about ±2 standard errors.</li>
+<li>Halving the error bar needs four times the data.</li>
+<li>Compare models on the same items and analyse the per-item differences. Paired tests see effects that unpaired ones miss.</li>
+<li>Three seeds at least for any claim that depends on a training run. Report mean and spread, never the best seed.</li>
+<li>If a data set obeys error ∝ n<sup>−b</sup>, doubling the data multiplies the error by 2<sup>−b</sup>. With b = 0.3 that is a 19% relative reduction per doubling.</li>
+</ul>
+<p class="small">Calculators: <a href="../evaluation/statistics.html">Statistics for comparisons</a>, <a href="../compute/scaling-laws.html">Scaling laws &amp; data sufficiency</a>.</p>
+
+<h2>Reinforcement learning</h2>
+<table>
+<tr><th>Quantity</th><th>Formula or default</th></tr>
+<tr><td>Return</td><td>G = r₀ + γ·r₁ + γ²·r₂ + …; γ typically 0.99 (often 1 for language models)</td></tr>
+<tr><td>Bellman optimality</td><td>Q*(s, a) = E[r + γ · max over a′ of Q*(s′, a′)]</td></tr>
+<tr><td>Q-learning update</td><td>Q(s, a) ← Q(s, a) + α · (r + γ · max Q(s′, ·) − Q(s, a))</td></tr>
+<tr><td>Policy gradient</td><td>∇J = E[∇ log π(a|s) · A]; loss = −(A · log π(a|s)).mean()</td></tr>
+<tr><td>Advantage</td><td>Group-relative: reward − mean reward of the prompt's samples. GAE: λ = 0.95</td></tr>
+<tr><td>PPO</td><td>ratio = π_new / π_old; loss = −min(ratio·A, clip(ratio, 1−ε, 1+ε)·A); ε = 0.2</td></tr>
+<tr><td>Reward model (Bradley–Terry)</td><td>loss = −log σ(r_chosen − r_rejected)</td></tr>
+<tr><td>DPO</td><td>loss = −log σ(β · [(log π − log π_ref)(chosen) − (log π − log π_ref)(rejected)]); β ≈ 0.1–0.5</td></tr>
+<tr><td>Monitor in post-training</td><td>Mean reward, KL from the reference, response length, entropy, and an evaluation not used as the reward</td></tr>
+</table>
+<p class="small">Details: <a href="../rl/foundations.html">RL foundations</a>, <a href="../rl/policy-gradients.html">Policy gradients</a>, <a href="../rl/language-models.html">RL for language models</a>.</p>
+
+<h2>Human evaluation</h2>
+<ul>
+<li>Cohen's κ: below 0.2 slight, 0.2–0.4 fair, 0.4–0.6 moderate, 0.6–0.8 substantial agreement.</li>
+<li>Many items with a few ratings each beats a few items with many ratings.</li>
+<li>Trap trials 5–10%; exclusion rules written before seeing results; sessions under 30 minutes.</li>
+</ul>
+
+
+<h2>Rules that prevent most disasters</h2>
+<ol>
+<li><strong>Build the evaluation before the model.</strong></li>
+<li><strong>Overfit one batch before training on everything.</strong></li>
+<li><strong>Estimate the cost before launching. Benchmark for two minutes before trusting the estimate.</strong></li>
+<li><strong>Write the prediction and the kill criterion before the run starts.</strong></li>
+<li><strong>Change one thing at a time against a baseline you can reproduce.</strong></li>
+<li><strong>Pilot at 10% scale.</strong></li>
+<li><strong>Look at the data and listen to the outputs, not only the curves.</strong></li>
+<li><strong>Test checkpoint resume in the first five minutes of a project.</strong></li>
+<li><strong>Never choose anything on the test set.</strong></li>
+<li><strong>If it is not written down with its config and code version, it did not happen.</strong></li>
+</ol>
+</main>
+</body></html>

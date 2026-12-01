@@ -1,0 +1,90 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starter kit · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Starter kit</h1>
+<p class="lede">Everything else in this manual is reading. This page is the part you run. It is a small but complete research setup in the <code>starter/</code> folder, a set of fill-in templates, and a blind listening tool. All of it was executed and tested when it was written; the numbers quoted below are from those runs on a laptop CPU.</p>
+
+<h2>What is in the kit</h2>
+<table>
+<tr><th>Where</th><th>What</th><th>Use it for</th></tr>
+<tr><td><a href="../starter/"><code>starter/</code></a></td><td>A training project: config, seeded training, checkpoints with exact resume, per-item evaluation, paired comparison, tests</td><td>Practising the whole workflow in seconds per run. Copying its structure into your real project.</td></tr>
+<tr><td><code>starter/rl_gridworld.py</code>, <code>rl_finetune.py</code>, <code>pref_finetune.py</code></td><td>Tabular Q-learning; reinforcement learning with a verifiable reward; DPO and rejection-sampling fine-tuning on the same model</td><td>The exercises of the <a href="../rl/foundations.html">reinforcement learning</a> section.</td></tr>
+<tr><td><code>starter/probe.py</code></td><td>Linear probes on each layer of a trained model, with an untrained control</td><td>The exercise on <a href="../models/interpretability.html">Understanding a model</a>.</td></tr>
+<tr><td><code>starter/drills/find_the_bugs.py</code></td><td>A training script with eight planted problems that runs without errors</td><td>Debugging practice. Answers are in the file beside it.</td></tr>
+<tr><td><a href="../templates/"><code>templates/</code></a></td><td>Experiment card, evaluation specification, run budget sheet, research log, experiment memo (LaTeX), manifest example</td><td>Copy, fill in. Each is explained on the page that introduces it.</td></tr>
+<tr><td><a href="../tools/ab-listen.html"><code>tools/ab-listen.html</code></a></td><td>Blind A/B listening test in the browser: random order, loudness matching, results with a confidence interval</td><td>Replacing "this one sounds better" with a number. See <a href="../evaluation/audio.html">Audio evaluation</a>.</td></tr>
+<tr><td><code>tools/check_links.py</code>, <code>tools/build_search.py</code></td><td>Link checker and search-index builder for this manual</td><td>Run both after you add or edit pages.</td></tr>
+</table>
+
+<h2>Set up your machine</h2>
+<p>The default Python on this machine has neither NumPy nor PyTorch installed, so this is the first thing to do. From the <code>starter</code> folder:</p>
+<pre><code>python3 -m venv .venv                 # a private environment for this project
+source .venv/bin/activate
+pip install -r requirements.txt       # torch, numpy, pytest
+python -m pytest -q                   # 7 checks, about 20 seconds: "7 passed"</code></pre>
+<p>If you prefer <a href="https://docs.astral.sh/uv/">uv</a> (faster, with lock files; the manual recommends it for real projects), install it from its site and use <code>uv venv</code> and <code>uv pip install -r requirements.txt</code> instead. For GPU work, follow the install selector on <a href="https://pytorch.org/get-started/locally/">pytorch.org</a> for the right CUDA build.</p>
+
+<h2>The task</h2>
+<p>The model learns two-digit addition written as text: given <code>12+07=</code> it must produce <code>019</code>. It is a toy, chosen because it trains in about twenty seconds on a CPU and still has everything a real task has: a fixed train/validation/test split, slices (how many carries the sum needs), a per-item metric (exact match, from real generation), and enough difficulty that data size and random seed visibly matter.</p>
+
+<h2>A fifteen-minute tour</h2>
+<table>
+<tr><th>Run</th><th>What to look at</th></tr>
+<tr><td><code>python train.py --overfit-one-batch</code></td><td>"PASS: memorized one batch in 88 steps". The first test of any training code (<a href="../training/recipe.html">Recipe</a>).</td></tr>
+<tr><td><code>python train.py run_name=base-s0</code></td><td>The first line: validation loss 2.57 at step 0 against the expected ln(12) = 2.48. Then accuracy reaching 1.0. Open <code>runs/base-s0/</code>: config with code version, metrics, checkpoints, summary.</td></tr>
+<tr><td><code>python evaluate.py --run runs/base-s0</code></td><td>Accuracy with a 95% interval and by slice. Open <code>eval_test.jsonl</code>: one row per item. That file, not the average, is the result.</td></tr>
+<tr><td><code>python train.py run_name=small-s0 data_fraction=0.08</code><br><code>python evaluate.py --run runs/small-s0</code><br><code>python compare.py runs/small-s0 runs/base-s0</code></td><td>A paired comparison: in the test run, +7.3 points of accuracy with interval [+5.7, +8.9], broken down by slice, plus the list of the 75 items that changed outcome.</td></tr>
+<tr><td><code>python train.py run_name=x --stop-after 500</code><br><code>python train.py run_name=x --resume</code></td><td>A rehearsed crash and an exact resume. The test suite checks that resumed weights are bit-for-bit identical to an uninterrupted run.</td></tr>
+<tr><td><code>python train.py --config configs/pilot.json run_name=pilot lr=1e-5</code></td><td>A deliberately bad learning rate hitting its kill criterion: "KILLED at step 150".</td></tr>
+</table>
+
+<h2>Exercises</h2>
+<h3>1 · Seed noise</h3>
+<pre><code>for s in 0 1 2; do python train.py run_name=seed-$s data_fraction=0.06 seed=$s; python evaluate.py --run runs/seed-$s --ckpt last.pt; done</code></pre>
+<p>In the test run the three seeds scored 0.912, 0.913 and 0.962: a five-point spread from nothing but the random seed. Each run's own interval was about ±1.7 points. The interval describes uncertainty from the test set; it knows nothing about training randomness. This is why a single run per condition cannot support a claim about a method (<a href="../evaluation/statistics.html">Statistics</a>).</p>
+<h3>2 · A learning curve that is not a power law</h3>
+<pre><code>for f in 0.01 0.02 0.04 0.08 0.16; do python train.py run_name=f-$f data_fraction=$f; python evaluate.py --run runs/f-$f --ckpt last.pt; done</code></pre>
+<p>The test run gave accuracies of 0.025, 0.074, 0.167, 0.927 and 0.999. The task goes from failing to solved between 4% and 8% of the data: a threshold, not a smooth power law. Paste the error rates into the extrapolator on <a href="../compute/scaling-laws.html">Scaling laws</a> and see how badly a straight line fits. Rule-like tasks behave this way; perceptual tasks such as speech are usually smoother. Either way you only find out by measuring.</p>
+<h3>3 · A fair comparison</h3>
+<p>Pick a change (wider model: <code>d_model=128</code>; more layers; dropout 0.1). Write an experiment card with a predicted accuracy at <code>data_fraction=0.06</code>. Run baseline and change with three seeds each. Decide with the seed calculator on the statistics page whether the difference is real.</p>
+<h3>4 · A learning-rate sweep</h3>
+<p>Five values spaced by 3× around the default (<code>lr=2e-4</code> to <code>lr=2e-2</code>). Plot <code>val_loss</code> from each <code>metrics.jsonl</code> on one log-scale chart. At the high end you will see the instability from the loss-curve gallery for real.</p>
+<h3>5 · The bug hunt</h3>
+<p><code>python drills/find_the_bugs.py</code> prints a slowly falling loss and no errors. Eight things are wrong with it. Forty-five minutes, then <code>drills/answers.txt</code>.</p>
+<h3>6 · Reinforcement learning</h3>
+<pre><code>python rl_gridworld.py
+python train.py run_name=weak steps=300 data_fraction=0.1
+python rl_finetune.py --run runs/weak</code></pre>
+<pre><code>python pref_finetune.py --run runs/weak --method rft
+python pref_finetune.py --run runs/weak --method dpo</code></pre>
+<p>In the test runs, reward-only fine-tuning took a weak model from 0.21 to between 0.42 and 0.51 test accuracy (three seeds) in 300 steps without ever showing it a correct answer; rejection-sampling fine-tuning reached about 0.34; DPO with default settings made it worse, and the script shows why. Explained on <a href="../rl/policy-gradients.html">Policy gradients</a> and <a href="../rl/language-models.html">RL for language models</a>.</p>
+<h3>7 · A probe</h3>
+<pre><code>python probe.py --run runs/base-s0</code></pre>
+<p>Which layer makes "the sum is at least 100" and "the ones digits carry" readable, against an untrained control. Explained on <a href="../models/interpretability.html">Understanding a model</a>.</p>
+
+<h2>Turning it into your audio project</h2>
+<table>
+<tr><th>Keep as is</th><th>Replace</th></tr>
+<tr><td><code>fm/config.py</code>: one dataclass, file plus overrides, saved with each run</td><td><code>fm/data.py</code>: load your manifest; return features or tokens and the slice tags</td></tr>
+<tr><td>The run directory: config, metrics, last and best checkpoints, summary</td><td><code>fm/model.py</code>: your model, or a loader for the pretrained one you fine-tune</td></tr>
+<tr><td>Atomic checkpoints, <code>--resume</code>, <code>--stop-after</code>, the resume test</td><td><code>mini_eval</code>: your fast metrics on a fixed subset (for example recognizer error and speaker similarity on thirty items)</td></tr>
+<tr><td><code>evaluate.py</code> writing one row per item with set version and slices; <code>compare.py</code> refusing mismatched sets</td><td>The metric columns: WER, similarity, predicted quality, speed</td></tr>
+<tr><td><code>tests/test_smoke.py</code>: splits do not overlap, step-0 loss is sane, no future leakage, one batch can be memorized, end-to-end run, exact resume</td><td>Add tests for sample rate, feature shapes and transcript-audio consistency</td></tr>
+</table>
+<p>Then add a tracker (<a href="../craft/tracking.html">Tracking</a>) and price the first real run (<a href="../compute/budgeting.html">Compute budgeting</a>).</p>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>My machine has a working environment and the seven starter tests pass.</li>
+<li>I completed the tour and opened every file a run writes.</li>
+<li>I ran three seeds and saw the spread for myself.</li>
+<li>I ran the learning curve and compared it with a power-law fit.</li>
+<li>I ran one comparison with an experiment card, seeds and an interval.</li>
+<li>I found at least six of the eight planted bugs before reading the answers.</li>
+<li>I ran a blind A/B session with the listening tool on real audio.</li>
+<li>My real project has a config, run directory, resume test and per-item evaluation modelled on this one.</li>
+</ul>
+</main>
+</body></html>

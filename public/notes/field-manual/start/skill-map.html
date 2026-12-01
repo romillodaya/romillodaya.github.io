@@ -1,0 +1,139 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skill map · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Skill map</h1>
+<p class="lede">The things a strong ML researcher can do, one line each. Rate yourself on every line. The point is to turn "I don't know what I don't know" into a list.</p>
+<table>
+<tr><th>Level</th><th>Meaning</th></tr>
+<tr><td><strong>0</strong></td><td>Have not met it, or only the name.</td></tr>
+<tr><td><strong>1</strong></td><td>Understand the idea when I read about it.</td></tr>
+<tr><td><strong>2</strong></td><td>Can do it with documentation or an example open.</td></tr>
+<tr><td><strong>3</strong></td><td>Can do it cold, and could teach it.</td></tr>
+</table>
+<p class="small">Ratings are saved in this browser. Re-rate every month; the summary shows where to spend the next month. A realistic target for the 24-week roadmap is level 2 or above everywhere and level 3 in evaluation, training and research craft. New skills added later appear at level 0; existing ratings are kept.</p>
+
+<h2>Where you stand</h2>
+<div id="areas"></div>
+<p class="small" id="tot"></p>
+<div id="sknote"></div>
+<p><button class="b" id="clr">Clear all ratings…</button></p>
+
+<div id="skills"></div>
+</main>
+<script>
+(function(){
+var F=window.FM,R=F.ROOT;
+var D=[
+['Foundations',[
+ ['Derive backpropagation through a two-layer network by hand','foundations/deep-learning-core.html'],
+ ['Explain cross-entropy, KL divergence and perplexity, and state the expected loss of an untrained model','foundations/math.html'],
+ ['Write a complete PyTorch training loop from a blank file','foundations/pytorch.html'],
+ ['Use broadcasting, indexing and einsum without shape bugs','foundations/pytorch.html'],
+ ['Explain why initialization, normalization and residual connections make deep networks trainable','foundations/deep-learning-core.html'],
+ ['Explain low-rank structure (SVD) and why LoRA works','foundations/math.html'],
+ ['Diagnose bias against variance and choose grouped cross-validation and the right metric','foundations/classical-ml.html']]],
+['Models',[
+ ['Implement a transformer block from scratch','models/transformers.html'],
+ ['Count the parameters and FLOPs of a model by hand','models/transformers.html'],
+ ['Explain rotary positions, pre-norm, RMSNorm, SwiGLU and the key-value cache','models/transformers.html'],
+ ['Train a BPE tokenizer and explain how residual vector quantization tokenizes audio','models/audio.html'],
+ ['Explain autoregressive, diffusion and flow-matching generation and when to use each','models/generative.html'],
+ ['Explain CTC, attention encoder-decoder and transducer speech recognition','models/audio.html'],
+ ['Choose mel-spectrogram settings and explain what a vocoder does','models/audio.html'],
+ ['Explain text normalization, alignment approaches and conditioning mechanisms in TTS','models/tts-frontend.html'],
+ ['Place a new speech model in one of the three audio-LLM designs and name its tokenizer rate','models/audio-llms.html'],
+ ['Run a linear probe with a proper control and design an intervention','models/interpretability.html']]],
+['Training',[
+ ['Run the overfit-one-batch test and know what each failure means','training/recipe.html'],
+ ['Diagnose the common loss-curve shapes','training/recipe.html'],
+ ['Choose learning rate, warmup, schedule, batch size and weight decay, and justify each','training/optimization.html'],
+ ['Debug NaNs and a model that does not learn, systematically','training/recipe.html'],
+ ['Choose between prompting, LoRA, partial and full fine-tuning','training/fine-tuning.html'],
+ ['Detect and measure catastrophic forgetting','training/fine-tuning.html'],
+ ['Build leak-free splits and write a dataset manifest','training/data.html'],
+ ['Clean an audio dataset with automatic filters','training/data.html'],
+ ['Train or fine-tune a GAN vocoder or codec and read its diagnostics','training/gan-training.html'],
+ ['Train a flow-matching model and set time sampling, averaging, guidance and steps','training/diffusion-training.html'],
+ ['Choose a hyperparameter search method and budget','training/optimization.html']]],
+['Compute & scale',[
+ ['Estimate the time and cost of a run before launching it','compute/budgeting.html'],
+ ['Estimate whether a model and batch fit in GPU memory','compute/budgeting.html'],
+ ['Profile a training loop and find the bottleneck','compute/efficiency.html'],
+ ['Use mixed precision, compilation and multi-GPU training correctly','compute/efficiency.html'],
+ ['Write crash-safe checkpointing and prove that resume works','compute/efficiency.html'],
+ ['Run a learning-curve study to decide whether more data helps','compute/scaling-laws.html'],
+ ['Explain the Kaplan and Chinchilla scaling laws and where they stop applying','compute/scaling-laws.html'],
+ ['Choose between DDP, FSDP and model parallelism and launch a multi-GPU job','compute/efficiency.html']]],
+['Evaluation',[
+ ['Design a frozen evaluation set with slices','evaluation/principles.html'],
+ ['Compute WER and CER correctly, including text normalization','evaluation/audio.html'],
+ ['Compute speaker similarity, predicted MOS and Fréchet audio distance, and name their failure modes','evaluation/audio.html'],
+ ['Run a blind, loudness-matched listening test','evaluation/audio.html'],
+ ['Compute bootstrap confidence intervals and paired significance','evaluation/statistics.html'],
+ ['Size a test: how many items and raters are needed to see a given difference','evaluation/statistics.html'],
+ ['Maintain a one-command evaluation harness that stores per-item results','evaluation/harness.html'],
+ ['Compare many runs fairly: same eval version, same decoding settings','evaluation/harness.html'],
+ ['Run a human evaluation with screening, agreement statistics and a mixed-effects analysis','evaluation/human-eval.html']]],
+['Research craft',[
+ ['Write an experiment card with a numeric prediction before running','craft/experiment-design.html'],
+ ['Design ablations with single changes and matched budgets','craft/experiment-design.html'],
+ ['Track every run: config, code version, seed, data version','craft/tracking.html'],
+ ['Read a paper in three passes and critique its evaluation','craft/papers.html'],
+ ['Write a two-page experiment memo with confidence intervals','craft/writing.html'],
+ ['Produce a clean LaTeX table and a publication-quality plot','craft/writing.html'],
+ ['Keep a research log and a weekly review','craft/tracking.html'],
+ ['Keep a calibration log of predictions against outcomes','craft/taste.html'],
+ ['Turn a vague request into a task, success measure, baselines and plan','craft/approach.html'],
+ ['Get into an unfamiliar research codebase and reproduce its result','craft/reading-code.html'],
+ ['Use language models as tools and components, with verification','craft/working-with-llms.html'],
+ ['Plan a multi-month project with decision milestones and stop criteria','craft/long-projects.html'],
+ ['Write a paper, a rebuttal and a talk','craft/publishing.html'],
+ ['Check consent, licences and misuse risk before shipping a voice model','craft/responsible.html'],
+ ['Implement the core drills from scratch under time','craft/lab-readiness.html']]],
+['Inference',[
+ ['Explain and tune sampling: temperature, top-p, guidance scale, number of steps','inference/inference.html'],
+ ['Measure real-time factor and latency and plot quality against speed','inference/inference.html'],
+ ['Quantize or compile a model and verify that quality held','inference/inference.html'],
+ ['Test that outputs do not change with batch size or padding','inference/inference.html'],
+ ['Release a model with regression tests, a staged rollout and monitoring','inference/production.html']]],
+['Reinforcement learning',[
+ ['Define MDP terms and write the Bellman equation; run Q-learning','rl/foundations.html'],
+ ['Derive the policy gradient and explain why a baseline reduces variance','rl/policy-gradients.html'],
+ ['Write the PPO clipped loss and explain each of its ingredients','rl/policy-gradients.html'],
+ ['Debug an RL run with entropy, KL and value-fit diagnostics','rl/practice.html'],
+ ['Explain RLHF, DPO and GRPO and implement the DPO loss','rl/language-models.html'],
+ ['Design rewards for a speech model and keep an independent evaluation','rl/audio.html']]]
+];
+var KEY='skills',S=F.LS.get(KEY,{}),box=document.getElementById('skills'),areas=document.getElementById('areas'),bars=[];
+function id(a,i){return a+':'+i;}
+function summary(){
+  var n=0,sum=0,cnt=[0,0,0,0];
+  D.forEach(function(g,gi){var s=0;g[1].forEach(function(_,i){var v=S[id(g[0],i)]||0;s+=v;sum+=v;n++;cnt[v]++;});
+    var avg=s/g[1].length;bars[gi].fill.style.width=(avg/3*100).toFixed(0)+'%';bars[gi].val.textContent=avg.toFixed(1)+' / 3';});
+  document.getElementById('tot').textContent=n+' skills. Level 0: '+cnt[0]+' · level 1: '+cnt[1]+' · level 2: '+cnt[2]+' · level 3: '+cnt[3]+'. Overall average '+(sum/n).toFixed(2)+' of 3.';
+}
+D.forEach(function(g){
+  var row=F.el('div','area');row.appendChild(F.el('span',null,g[0]));var m=F.el('div','meter'),f=F.el('i');m.appendChild(f);row.appendChild(m);var val=F.el('span');row.appendChild(val);areas.appendChild(row);bars.push({fill:f,val:val});
+  box.appendChild(F.el('h2',null,g[0]));
+  g[1].forEach(function(sk,i){
+    var r=F.el('div','sk'),a=F.el('a',null,sk[0]);a.href=R+sk[1];r.appendChild(a);
+    var lv=F.el('div','lv');lv.setAttribute('role','group');lv.setAttribute('aria-label','Level for: '+sk[0]);
+    [0,1,2,3].forEach(function(n){var b=F.el('button',null,String(n));b.type='button';b.setAttribute('aria-pressed',(S[id(g[0],i)]||0)===n);if((S[id(g[0],i)]||0)===n)b.className='on';
+      b.addEventListener('click',function(){S[id(g[0],i)]=n;F.LS.set(KEY,S);lv.querySelectorAll('button').forEach(function(x,k){x.className=k===n?'on':'';x.setAttribute('aria-pressed',k===n);});summary();});
+      lv.appendChild(b);});
+    r.appendChild(lv);box.appendChild(r);
+  });
+});
+summary();
+var clr=document.getElementById('clr'),note=document.getElementById('sknote');
+clr.addEventListener('click',function(){var n=Object.keys(S).filter(function(k){return S[k]>0;}).length;
+  if(!n){F.notice(note,'There are no ratings to clear.',[['OK',function(){}]],true);return;}
+  if(!window.confirm('Clear all '+n+' skill ratings and start from level 0?\n\nYou can undo this afterwards.'))return;
+  F.LS.set('undo-skills',S);F.LS.set(KEY,{});location.reload();});
+var und=F.LS.get('undo-skills',null);
+if(und)F.notice(note,'Skill ratings were cleared.',[['Undo',function(){F.LS.set(KEY,und);F.LS.del('undo-skills');location.reload();}],['Dismiss',function(){F.LS.del('undo-skills');}]],true);
+})();
+</script>
+</body></html>

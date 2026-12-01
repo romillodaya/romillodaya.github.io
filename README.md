@@ -30,8 +30,6 @@ The GitHub Actions workflow deploys on pushes to `main` and uses the public URL 
 
 On macOS with Google Chrome installed in `/Applications`, run `npm run build:pages` and then `npm run cv:pdf`. The script prints the exported CV to A4 and updates `romil-lodaya-cv.pdf` in both `public/cv/` and `out/cv/`.
 
-## Private notes
+## Field Manual notes
 
-Run `npm run notes:encrypt` and enter a strong, unique passphrase twice at the hidden prompt. Set `NOTES_SOURCE` if the source is outside `/Users/romil/projects/Fable-5.2`. The build uses `NOTES_PASSWORD` when supplied, and `npm run notes:verify` requires it in the environment.
-
-Commit only the generated ciphertext and the generic unlock files under `public/notes/field-manual/`. File and directory names remain public. Open `/notes/field-manual/` on the deployed site and use “Remember on this device” only in a trusted browser. The password cannot be recovered. If you lose it, rebuild from the source with a new one.
+Run `npm run notes:publish` to copy the Field Manual from `/Users/romil/projects/Fable-5.2` (or `NOTES_SOURCE`) into `public/notes/field-manual/`, then commit that folder. It is served at `/notes/field-manual/` and is unlisted: nothing on the site links to it, it is not in the sitemap, and every page carries `noindex, nofollow`. Anyone with the URL can read it.

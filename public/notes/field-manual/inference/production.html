@@ -1,0 +1,93 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From model to product · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>From model to product</h1>
+<p class="lede">A model is not done when its evaluation looks good. It is done when it runs reliably for real users, its quality is known while it runs, and a bad version can be found and rolled back before many people hear it. Researchers who understand this get their work shipped; the ones who do not hand over checkpoints that sit unused.</p>
+
+<div class="co know">
+<ul>
+<li><strong>The offline evaluation is a prediction</strong> of how the model will do in use. Production data is the test of that prediction.</li>
+<li><strong>Every release is an experiment:</strong> rolled out gradually, compared against the current version, with a rollback ready.</li>
+<li><strong>Monitor inputs, outputs and the system,</strong> because quality usually degrades silently.</li>
+<li><strong>A golden set and regression tests</strong> are the evaluation harness, run automatically on every candidate.</li>
+</ul>
+</div>
+
+<h2>The path</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 760 120" role="img" aria-label="Release path: offline evaluation, packaging and regression tests, shadow deployment, canary to a small share of traffic, gradual rollout, and continuous monitoring that can trigger rollback.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="6" y="20" width="112" height="56" rx="7"/><text x="62" y="43" text-anchor="middle">Offline eval</text><text class="s" x="62" y="60" text-anchor="middle">harness, blind test</text>
+<rect class="b" x="134" y="20" width="112" height="56" rx="7"/><text x="190" y="43" text-anchor="middle">Package</text><text class="s" x="190" y="60" text-anchor="middle">export, regression</text>
+<rect class="b" x="262" y="20" width="112" height="56" rx="7"/><text x="318" y="43" text-anchor="middle">Shadow</text><text class="s" x="318" y="60" text-anchor="middle">real inputs, unseen</text>
+<rect class="b" x="390" y="20" width="112" height="56" rx="7"/><text x="446" y="43" text-anchor="middle">Canary</text><text class="s" x="446" y="60" text-anchor="middle">1–5% of traffic</text>
+<rect class="b" x="518" y="20" width="112" height="56" rx="7"/><text x="574" y="43" text-anchor="middle">Rollout</text><text class="s" x="574" y="60" text-anchor="middle">gradually to 100%</text>
+<rect class="b2" x="646" y="20" width="108" height="56" rx="7"/><text x="700" y="43" text-anchor="middle">Monitor</text><text class="s" x="700" y="60" text-anchor="middle">rollback ready</text>
+<path class="a" d="M118,48h13" marker-end="url(#ah)"/><path class="a" d="M246,48h13" marker-end="url(#ah)"/><path class="a" d="M374,48h13" marker-end="url(#ah)"/><path class="a" d="M502,48h13" marker-end="url(#ah)"/><path class="a" d="M630,48h13" marker-end="url(#ah)"/>
+<path class="a" d="M700,76v26H446V79" marker-end="url(#ah)"/><text class="s" x="573" y="114" text-anchor="middle">a regression found in monitoring sends the release back</text>
+</svg></div>
+
+<h2>Before release</h2>
+<table>
+<tr><th>Item</th><th>Why</th></tr>
+<tr><td>Exported model with its exact preprocessing, tokenizer, normalizer and decoding config, versioned together</td><td>Most production regressions are mismatches in these, not in the weights</td></tr>
+<tr><td>A golden set: a few hundred fixed inputs with expected outputs or scores, run automatically</td><td>Catches regressions from code, library or hardware changes</td></tr>
+<tr><td>Parity tests: same outputs from the exported model as from the research model; batch-size invariance; streaming against non-streaming</td><td>See the correctness checks in <a href="inference.html">Inference</a></td></tr>
+<tr><td>Latency and cost at expected load, at the median and 95th percentile</td><td>A model that meets latency on one request may not at a hundred</td></tr>
+<tr><td>Failure behaviour: empty input, very long input, unsupported language, timeouts</td><td>What the user hears when the model cannot help</td></tr>
+<tr><td>Model card, licence check, consent check for voices</td><td><a href="../craft/responsible.html">Responsible voice work</a></td></tr>
+</table>
+
+<h2>Releasing</h2>
+<ul>
+<li><strong>Shadow mode:</strong> the new model processes real inputs in parallel and its outputs are logged, not served. Real input distribution, zero user risk.</li>
+<li><strong>Canary:</strong> serve a small share of traffic and compare against the current model on live metrics.</li>
+<li><strong>A/B test:</strong> for user-facing quality, randomize users between versions and compare outcomes that matter (task completion, complaints, ratings) with the statistics from <a href="../evaluation/statistics.html">Statistics</a>. Decide the success metric and duration in advance.</li>
+<li><strong>Rollback:</strong> one action, tested, that returns to the previous version.</li>
+</ul>
+
+<h2>Monitoring</h2>
+<table>
+<tr><th>Layer</th><th>What to watch</th><th>For speech</th></tr>
+<tr><td>Inputs</td><td>Distribution shift: lengths, languages, audio levels, sample rates, new vocabulary</td><td>Share of numbers and names in TTS requests; noise level and duration of ASR audio</td></tr>
+<tr><td>Outputs</td><td>Cheap quality proxies on every request or a sample</td><td>ASR confidence; TTS output duration against text length (catches skipping and babbling); silence and clipping ratios; predicted quality on a sample</td></tr>
+<tr><td>Outcomes</td><td>What users do</td><td>Re-requests, corrections, abandonment, complaints mentioning the voice</td></tr>
+<tr><td>System</td><td>Latency percentiles, errors, timeouts, cost per request</td><td>Time to first audio; real-time factor under load</td></tr>
+<tr><td>Human review</td><td>A small random sample listened to regularly</td><td>The only check that catches what no metric was built for</td></tr>
+</table>
+<div class="co rule">
+<p><strong>Alert on change, not only on thresholds.</strong> A proxy that moves suddenly after a release, a library upgrade or a traffic shift is the signal, even if it is still "within range". Every alert links to the golden-set results and the last release notes.</p>
+</div>
+
+<h2>The data loop</h2>
+<p>Production is where your next evaluation set and training data come from: the failures users hit are exactly the slices your test set lacks. Sample and review them regularly, add the hard ones to the stress set, and, where users have consented and policy allows, to training data. Version every addition so that evaluation numbers stay comparable over time.</p>
+
+<div class="co trap">
+<ul>
+<li>Text normalization updated in production but not in training, or the reverse.</li>
+<li>An inference library or driver upgrade changing outputs with no model change and no regression test.</li>
+<li>Only aggregate metrics monitored, so a failure that affects one language or one customer is invisible.</li>
+<li>Training on production data without consent or without a frozen, separate evaluation set.</li>
+</ul>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>My model's release package includes preprocessing, normalizer, tokenizer and decoding config, versioned with the weights.</li>
+<li>There is a golden set and parity tests that run automatically on every candidate.</li>
+<li>I can describe shadow, canary and A/B releases and when to use each.</li>
+<li>I know the cheap output proxies I would monitor for my model.</li>
+<li>Production failures feed a versioned stress set.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="docs"><a href="https://developers.google.com/machine-learning/guides/rules-of-ml">Rules of Machine Learning (Zinkevich)</a> Monitoring, launching and the training–serving gap.</li>
+<li data-t="paper"><a href="https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html">Hidden Technical Debt in Machine Learning Systems (Sculley et al., 2015)</a></li>
+<li data-t="book"><a href="https://huyenchip.com/books/">Designing Machine Learning Systems (Chip Huyen)</a> Deployment, monitoring and data distribution shifts.</li>
+<li data-t="course"><a href="https://fullstackdeeplearning.com/">Full Stack Deep Learning</a> Lectures on deployment, monitoring and continual learning.</li>
+<li data-t="blog"><a href="https://eugeneyan.com/writing/ml-design-docs/">How to Write Design Docs for Machine Learning Systems (Eugene Yan)</a></li>
+</ul>
+</main>
+</body></html>

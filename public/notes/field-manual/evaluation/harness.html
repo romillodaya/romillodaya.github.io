@@ -1,0 +1,128 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build the harness · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Build the harness</h1>
+<p class="lede">An evaluation harness is one command that takes a checkpoint and returns numbers you can trust and compare. It is the highest-value piece of engineering in a research project, and it is the first thing to build. This page is a blueprint you can implement in a few days.</p>
+
+<div class="co know">
+<ul>
+<li><strong>One command, any checkpoint:</strong> <code>python eval.py --ckpt runs/X/best.pt --set tts_v3</code>.</li>
+<li><strong>Store per-item results, not only averages.</strong> Per-item tables are what make paired tests, slices and error analysis possible later.</li>
+<li><strong>Version the three things a score depends on:</strong> the test set, the decoding configuration, and the metric models.</li>
+<li><strong>Same harness for every model</strong>, including baselines and other people's systems.</li>
+</ul>
+</div>
+
+<h2>The pipeline</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 760 196" role="img" aria-label="Evaluation pipeline: frozen evaluation set, generate with a checkpoint and decoding configuration, cached outputs, metric workers, per-item results table, aggregate and compare with confidence intervals, report and decide.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="10" y="12" width="170" height="60" rx="7"/><text x="22" y="36">1 · Evaluation set</text><text class="s" x="22" y="54">frozen manifest, versioned</text>
+<rect class="b" x="200" y="12" width="170" height="60" rx="7"/><text x="212" y="36">2 · Generate</text><text class="s" x="212" y="54">checkpoint + decode config</text>
+<rect class="b" x="390" y="12" width="170" height="60" rx="7"/><text x="402" y="36">3 · Outputs</text><text class="s" x="402" y="54">one file per item, cached</text>
+<rect class="b" x="580" y="12" width="170" height="60" rx="7"/><text x="592" y="36">4 · Metric workers</text><text class="s" x="592" y="54">one script per metric</text>
+<rect class="b2" x="10" y="124" width="170" height="60" rx="7"/><text x="22" y="148">5 · Per-item table</text><text class="s" x="22" y="166">run, item, slices, metrics</text>
+<rect class="b" x="200" y="124" width="170" height="60" rx="7"/><text x="212" y="148">6 · Aggregate, compare</text><text class="s" x="212" y="166">intervals, paired vs baseline</text>
+<rect class="b" x="390" y="124" width="170" height="60" rx="7"/><text x="402" y="148">7 · Report, decide</text><text class="s" x="402" y="166">table, slices, worst cases</text>
+<path class="a" d="M180,42h17" marker-end="url(#ah)"/><path class="a" d="M370,42h17" marker-end="url(#ah)"/><path class="a" d="M560,42h17" marker-end="url(#ah)"/>
+<path class="a" d="M665,72v26H95v23" marker-end="url(#ah)"/>
+<path class="a" d="M180,154h17" marker-end="url(#ah)"/><path class="a" d="M370,154h17" marker-end="url(#ah)"/>
+</svg></div>
+<p class="cap">The per-item table (5) is the asset. Everything after it can be recomputed in seconds; everything before it is cached so that adding a metric never requires generating again.</p>
+
+<h2>Stage by stage</h2>
+<table>
+<tr><th>Stage</th><th>Build</th><th>Rules</th></tr>
+<tr><td>1. Evaluation set</td><td>A manifest: item ID, input text, reference or prompt audio, slice tags. A second small manifest for the stress set.</td><td>Immutable once named. Changes make a new version. Record its hash in results.</td></tr>
+<tr><td>2. Generate</td><td>A function from (checkpoint, item, decode config, seed) to an output file.</td><td>Decode config is a named, versioned file. Seeds are fixed and identical across models. Record generation time per item for speed metrics.</td></tr>
+<tr><td>3. Outputs</td><td><code>eval_out/{run_id}/{set}/{decode_cfg}/{item_id}_s{seed}.wav</code></td><td>Skip items that already exist. Keep outputs for the runs you care about; they are your listening-test material.</td></tr>
+<tr><td>4. Metric workers</td><td>Each takes the outputs folder and the manifest and writes one column per item.</td><td>Independent scripts. Pin the version of every model used inside a metric (recognizer, speaker encoder, MOS predictor). Unit-test each on real recordings and on a degraded copy.</td></tr>
+<tr><td>5. Per-item table</td><td>One row per (run, item, seed): metric values plus slice tags. Parquet or JSON lines.</td><td>Append-only. Never store only the mean.</td></tr>
+<tr><td>6. Aggregate and compare</td><td>Means with bootstrap intervals; paired difference against a named baseline; breakdown by slice.</td><td>Refuse to compare runs with different set version, decode config or metric versions.</td></tr>
+<tr><td>7. Report</td><td>A table of runs × metrics with intervals; the slice breakdown; links to the twenty worst items and the twenty largest disagreements with baseline.</td><td>Logged to your tracker beside the training run.</td></tr>
+</table>
+
+<h3>The per-item row</h3>
+<pre><code>{"run": "241112-lora-r16-s0", "ckpt_step": 12000, "set": "tts_v3", "decode": "t0.8_p0.95_v2",
+ "item": "long_042", "seed": 0, "slice": {"len": "long", "spk": "f", "type": "numbers"},
+ "wer": 0.071, "sim": 0.63, "utmos": 3.91, "rtf": 0.42, "dur_s": 11.8,
+ "versions": {"asr": "whisper-large-v3", "spk": "wavlm-base-plus-sv", "set_sha": "9f2c1e"}}</code></pre>
+
+<h3>The comparison, in full</h3>
+<pre><code>import pandas as pd
+df = pd.read_parquet("eval_results.parquet")
+a = df[df.run == BASE].set_index(["item", "seed"]).sort_index()
+b = df[df.run == NEW ].set_index(["item", "seed"]).sort_index()
+assert (a.index == b.index).all(), "runs must be scored on identical items and seeds"
+for m in ["wer", "sim", "utmos"]:
+    d, (lo, hi) = paired_bootstrap(a[m].values, b[m].values)     # from the statistics page
+    print(f"{m:6s} base {a[m].mean():.3f}  new {b[m].mean():.3f}  diff {d:+.3f}  [{lo:+.3f}, {hi:+.3f}]")
+print(b.assign(d=b.wer - a.wer).groupby(b["slice"].str["len"]).d.mean())   # where did it change?</code></pre>
+
+<h2>Two speeds</h2>
+<table>
+<tr><th></th><th>Mini evaluation</th><th>Full evaluation</th></tr>
+<tr><td>Items</td><td>30–50, fixed subset</td><td>The whole set, several seeds, plus the stress set</td></tr>
+<tr><td>Runs</td><td>Inside the training loop, every N steps</td><td>Offline, on chosen checkpoints</td></tr>
+<tr><td>Time budget</td><td>Under 2–3 minutes</td><td>Whatever it takes</td></tr>
+<tr><td>Purpose</td><td>Curves during training; checkpoint selection; kill criteria</td><td>Decisions and reported numbers</td></tr>
+</table>
+
+<h2>Comparing a hundred experiments</h2>
+<ul>
+<li><strong>A leaderboard table</strong>: one row per run with primary metric, guardrails, intervals, cost, and the <em>config difference from the baseline</em> in words. If you cannot say in one line how a run differs from the baseline, it should not have been run.</li>
+<li><strong>Only like with like.</strong> The table is filtered to one evaluation-set version and one decode config at a time.</li>
+<li><strong>A fixed anchor run.</strong> The baseline is re-evaluated whenever anything in the harness changes; if its number moves, the harness changed, not the models.</li>
+<li><strong>A quality-against-cost plot.</strong> Primary metric against real-time factor or training cost. The runs on the frontier are the only ones worth discussing.</li>
+<li><strong>The human test attaches here.</strong> When two runs lead the table, their cached outputs go into a blind A/B. Store the judgments in the same per-item format.</li>
+</ul>
+
+<div class="co trap">
+<ul>
+<li>A metric model silently upgraded (a new recognizer version) between two evaluations.</li>
+<li>Different decoding settings for the baseline and the new model because the defaults changed.</li>
+<li>Evaluating in training mode, or without the averaged weights the model is meant to be used with.</li>
+<li>Only the average saved; a question about one slice a month later means regenerating everything.</li>
+<li>An evaluation so slow that people stop running it. Keep the mini evaluation fast.</li>
+</ul>
+</div>
+
+<div class="co do" data-l="Definition of done">
+<ul>
+<li>Running the command twice on the same checkpoint gives identical numbers.</li>
+<li>Real recordings score better than your best model, and a deliberately degraded system scores worse than your worst.</li>
+<li>A published number for one public model is reproduced within its interval.</li>
+<li>Adding a new metric does not require regenerating audio.</li>
+<li>A colleague can evaluate their checkpoint without asking you anything.</li>
+</ul>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why store per-item results rather than averages?</summary><p>They make paired tests, slice analysis, error analysis and new metrics possible later without regenerating outputs.</p></details>
+<details><summary>The baseline's score changed after a harness update, with no model change. What does that mean?</summary><p>The harness changed what it measures. Re-score every run you intend to compare, and record the harness version.</p></details>
+<details><summary>Which three things must match for two scores to be comparable?</summary><p>The evaluation-set version, the decoding configuration, and the versions of the metric models.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>One command evaluates any checkpoint of my project.</li>
+<li>Per-item results are stored with set version, decode config and metric versions.</li>
+<li>The harness passes all five points in the definition of done.</li>
+<li>A mini evaluation runs inside training and a full one runs offline.</li>
+<li>I keep a leaderboard where each run's difference from baseline is stated in one line.</li>
+<li>Blind listening tests draw from cached outputs and their judgments are stored in the same table.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="tool"><a href="https://github.com/wavlab-speech/versa">VERSA</a> Use it for the metric-worker stage instead of wiring twenty metric repositories yourself.</li>
+<li data-t="code"><a href="https://github.com/BytedanceSpeech/seed-tts-eval">seed-tts-eval</a> A small, widely used reference implementation of the WER and similarity panel for TTS.</li>
+<li data-t="tool"><a href="https://huggingface.co/spaces/hf-audio/open_asr_leaderboard">Open ASR Leaderboard</a> A public example of fixed protocol, fixed normalizer and speed reported with accuracy.</li>
+<li data-t="code"><a href="https://github.com/EleutherAI/lm-evaluation-harness">lm-evaluation-harness</a> Read its task and result formats as a design reference for versioned, reproducible evaluation.</li>
+<li data-t="docs"><a href="https://docs.wandb.ai/guides/tables/">Weights &amp; Biases Tables</a> Per-item results with audio players in the browser, linked to the training run.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2405.14782">Lessons from the Trenches on Reproducible Evaluation of Language Models</a> The practical problems of keeping evaluation comparable over time.</li>
+</ul>
+</main>
+</body></html>

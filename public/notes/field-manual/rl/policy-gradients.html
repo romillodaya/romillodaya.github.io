@@ -1,0 +1,136 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Policy gradients &amp; PPO · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Policy gradients &amp; PPO</h1>
+<p class="lede">Value-based methods learn how good each action is and then act greedily. Policy-gradient methods skip that and nudge the policy itself: make the actions that led to good outcomes more likely, and the ones that led to bad outcomes less likely. This is the family used to fine-tune language models and speech models, because a model that outputs token probabilities already is a policy.</p>
+
+<div class="co know">
+<ul>
+<li><strong>The gradient of expected reward</strong> is the average of ∇ log π(action) × (how much better than expected that action turned out).</li>
+<li><strong>Subtracting a baseline</strong> from the reward does not change the gradient on average but can reduce its noise enormously. Measured below: without one, shifting all rewards by a constant destroyed training.</li>
+<li><strong>Actor-critic</strong> methods learn the baseline (a value function). <strong>Group-relative</strong> methods take it from other samples for the same prompt.</li>
+<li><strong>PPO</strong> limits how far one update can move the policy, which is what makes reusing a batch for several steps safe.</li>
+</ul>
+</div>
+
+<h2>The policy gradient</h2>
+<p>We want to raise J(θ), the expected return when acting with policy π<sub>θ</sub>. We cannot differentiate through the environment, or through the sampling, but we can differentiate the log-probability of what was sampled. The identity ∇p = p · ∇log p (the "log-derivative trick") gives:</p>
+<pre><code>∇θ J(θ) = E[ Σ_t ∇θ log πθ(a_t | s_t) · A_t ]
+
+A_t = how much better the outcome after a_t was than expected
+      REINFORCE:        A_t = G_t            (the return; unbiased, very noisy)
+      with a baseline:  A_t = G_t − b(s_t)   (still unbiased if b does not depend on a_t)
+      actor-critic:     A_t ≈ r_t + γ·V(s_{t+1}) − V(s_t)</code></pre>
+<p>Read it as a weighted version of supervised learning: it is the gradient of the log-likelihood of the actions the policy actually took, each weighted by its advantage. Positive advantage pulls the action's probability up; negative pushes it down. In code, the loss is one line:</p>
+<pre><code>loss = -(advantage.detach() * logp_of_sampled_actions).mean()</code></pre>
+
+<h2>Why the baseline matters: a measurement</h2>
+<p><code>starter/rl_finetune.py</code> trains the small addition model with a verifiable reward: 1 if the sampled answer is correct, 0 if not. Its advantage is the reward minus the mean reward of the 8 answers sampled for the same prompt. The flags <code>--no-baseline</code> and <code>--reward-offset</code> let you take the baseline away and shift every reward by a constant. Same weak starting model (test accuracy 0.205), 300 steps, three seeds each:</p>
+<table>
+<tr><th>Reward</th><th>Advantage</th><th class="n">Seed 0</th><th class="n">Seed 1</th><th class="n">Seed 2</th><th class="n">Mean</th></tr>
+<tr><td>0 or 1</td><td>reward − group mean</td><td class="n">0.507</td><td class="n">0.415</td><td class="n">0.500</td><td class="n">0.474</td></tr>
+<tr><td>0 or 1</td><td>raw reward</td><td class="n">0.483</td><td class="n">0.565</td><td class="n">0.496</td><td class="n">0.515</td></tr>
+<tr><td>10 or 11</td><td>raw reward</td><td class="n">0.001</td><td class="n">0.016</td><td class="n">0.000</td><td class="n">0.006</td></tr>
+<tr><td>10 or 11</td><td>reward − group mean</td><td class="n">0.507</td><td class="n">0.415</td><td class="n">0.500</td><td class="n">0.474</td></tr>
+</table>
+<ul>
+<li><strong>With 0/1 rewards the baseline made no measurable difference.</strong> The difference between the first two rows is inside the seed spread. A zero reward already gives a zero gradient, so failed samples do no harm.</li>
+<li><strong>Shift every reward by 10 and the raw version collapses</strong> to almost zero accuracy. Every sampled answer, right or wrong, is now pushed up with weight about 10. The policy reinforces whatever it already happens to sample, becomes confidently wrong, and the one-point difference that carries the information drowns.</li>
+<li><strong>With the baseline the offset vanishes</strong>: the group mean subtracts it, and the results match the first row to three decimals.</li>
+</ul>
+<p>Real rewards (a quality score from 1 to 5, a similarity between 0.5 and 0.9) are rarely centred on zero, which is why every practical method has a baseline.</p>
+
+<h2>Actor-critic and advantage estimation</h2>
+<p>An actor-critic method trains two things: the <strong>actor</strong> (the policy) and a <strong>critic</strong> V(s) that predicts the return from each state, trained by regression. The critic provides the baseline and lets the advantage be estimated before an episode ends.</p>
+<table>
+<tr><th>Advantage estimate</th><th>Bias</th><th>Variance</th></tr>
+<tr><td>Full return minus V(s)</td><td>None</td><td>High</td></tr>
+<tr><td>One-step TD error r + γV(s′) − V(s)</td><td>From an imperfect critic</td><td>Low</td></tr>
+<tr><td>Generalized advantage estimation (GAE), a λ-weighted average of n-step estimates</td><td>A dial: λ near 1 is less biased, near 0 is less noisy</td><td>Usual setting λ = 0.95</td></tr>
+</table>
+
+<h2>PPO: limit each step</h2>
+<p>A policy-gradient step that is too large can wreck a policy, and a wrecked policy collects bad data, so it rarely recovers. Trust-region methods restrict how far the policy moves per update. PPO does it with a clipped objective that is simple enough to write in four lines:</p>
+<pre><code>ratio = torch.exp(logp_new - logp_old)                 # π_new(a|s) / π_old(a|s) for the sampled actions
+unclipped = ratio * adv
+clipped = torch.clamp(ratio, 1 - eps, 1 + eps) * adv   # eps is usually 0.2
+policy_loss = -torch.min(unclipped, clipped).mean()
+# full loss: policy_loss + c1 * value_loss - c2 * entropy</code></pre>
+<div class="fig"><svg class="dg" viewBox="0 0 640 210" role="img" aria-label="Two plots of the PPO objective against the probability ratio. When the advantage is positive, the objective rises with the ratio until 1 plus epsilon, then is flat. When the advantage is negative, the objective is flat below 1 minus epsilon and falls as the ratio grows above it. Flat regions give no gradient, so the policy has no incentive to move further.">
+<g transform="translate(40,20)">
+<text x="120" y="0" text-anchor="middle">Advantage &gt; 0</text>
+<line class="a" x1="0" y1="160" x2="250" y2="160"/><line class="a" x1="0" y1="20" x2="0" y2="160"/>
+<line x1="100" y1="20" x2="100" y2="160" stroke="var(--line2)" stroke-dasharray="3 3"/><line x1="150" y1="20" x2="150" y2="160" stroke="var(--line2)" stroke-dasharray="3 3"/>
+<path class="l1" d="M0,150 L150,60 L250,60"/>
+<text class="s" x="100" y="176" text-anchor="middle">1−ε</text><text class="s" x="150" y="176" text-anchor="middle">1+ε</text><text class="s" x="250" y="176" text-anchor="end">ratio →</text>
+<text class="s" x="200" y="52" text-anchor="middle">no gain past here</text>
+</g>
+<g transform="translate(350,20)">
+<text x="120" y="0" text-anchor="middle">Advantage &lt; 0</text>
+<line class="a" x1="0" y1="160" x2="250" y2="160"/><line class="a" x1="0" y1="20" x2="0" y2="160"/>
+<line x1="100" y1="20" x2="100" y2="160" stroke="var(--line2)" stroke-dasharray="3 3"/><line x1="150" y1="20" x2="150" y2="160" stroke="var(--line2)" stroke-dasharray="3 3"/>
+<path class="l2" d="M0,60 L100,60 L250,150"/>
+<text class="s" x="100" y="176" text-anchor="middle">1−ε</text><text class="s" x="150" y="176" text-anchor="middle">1+ε</text><text class="s" x="250" y="176" text-anchor="end">ratio →</text>
+<text class="s" x="50" y="52" text-anchor="middle">no gain past here</text>
+</g>
+</svg></div>
+<p class="cap">The objective (vertical) as the new policy's probability for an action moves relative to the old one (horizontal). Once an action has been made ε more likely (if it was good) or ε less likely (if it was bad), the flat part gives no further gradient. The batch can then be reused for several epochs without the policy running away.</p>
+<table>
+<tr><th>PPO ingredient</th><th>Purpose</th></tr>
+<tr><td>Clipped ratio, ε ≈ 0.2</td><td>Caps how far one batch can move the policy</td></tr>
+<tr><td>Several epochs over each batch of samples</td><td>Data efficiency; safe only because of the clip</td></tr>
+<tr><td>Value loss on the critic</td><td>Keeps advantages meaningful</td></tr>
+<tr><td>Entropy bonus</td><td>Discourages premature collapse to a deterministic policy</td></tr>
+<tr><td>Advantage normalization per batch</td><td>Removes the reward-scale problem shown above</td></tr>
+<tr><td>Monitoring the KL between old and new policy</td><td>Early warning; some implementations stop the epoch when it exceeds a target</td></tr>
+</table>
+
+<h2>Without a critic: group-relative advantages</h2>
+<p>For language models a critic is expensive: it is often a second network as large as the policy. Group-relative methods drop it. For each prompt, sample a group of responses, score them, and use each response's reward minus the group mean (often divided by the group's standard deviation) as its advantage. GRPO combines this with PPO's clipping and a penalty for drifting from a reference model. <code>starter/rl_finetune.py</code> is the minimal version: group-mean advantage, one update per batch (so the ratio is 1 and clipping is not needed), and an optional drift penalty (<code>--kl</code>).</p>
+<p>Two more measurements from the same script, single seed each, so treat them as suggestive: sampling temperature 0.5 gave 0.477 and 2.0 gave 0.403 against 0.507 at 1.0; and groups of 2 answers for 256 prompts gave 0.403 against 0.507 for groups of 8 for 64 prompts, at the same number of samples. A group of two gives a very noisy baseline. With the drift penalty at weight 0.5, accuracy reached 0.348: the penalty did its job of holding the policy near where it started.</p>
+
+<div class="co do">
+<ol>
+<li>Reproduce the four-row table. Then try <code>--reward-offset -0.5</code> without a baseline (rewards of −0.5 and +0.5) and predict the result first.</li>
+<li>Add advantage normalization (divide by the group standard deviation plus a small number) and measure whether it changes the result beyond seed noise.</li>
+<li>Add a second pass over each batch with the PPO clipped loss. You will need to store the log-probabilities from sampling time as <code>logp_old</code>. Compare one and four passes per batch at equal numbers of samples.</li>
+<li>Log the entropy of the answer-digit distribution during training and watch it in the offset-10 run that collapses.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why is subtracting a baseline allowed: does it not change the objective?</summary><p>The expected value of ∇log π(a|s) under the policy is zero, so E[∇log π · b(s)] = 0 for any b that does not depend on the action. The average gradient is unchanged; only its variance changes.</p></details>
+<details><summary>Explain the collapse with rewards of 10 and 11 and no baseline.</summary><p>Every sample receives a large positive weight, so each update mostly raises the probability of whatever was sampled. The policy sharpens around its current, mostly wrong, answers; the useful difference of 1 between right and wrong is small relative to that push.</p></details>
+<details><summary>What problem does PPO's clipping solve that plain policy gradient does not?</summary><p>It bounds how much one batch can change the policy, which prevents destructive steps and allows several gradient steps on the same samples.</p></details>
+<details><summary>Why do language-model methods often drop the critic?</summary><p>The critic would be another large network to train and serve, and with a single reward at the end of a response, a per-prompt group of samples gives a cheap, decent baseline.</p></details>
+<details><summary>Is a policy-gradient method on-policy or off-policy, and why does it matter?</summary><p>On-policy: the gradient formula assumes the samples came from the current policy. Reusing old samples needs a correction (the probability ratio), which is exactly what PPO's ratio is, and why it must be kept near 1.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can derive the policy gradient with the log-derivative trick.</li>
+<li>I can explain why a baseline keeps the gradient unbiased and reduces variance.</li>
+<li>I reproduced the baseline experiment and can explain the collapse.</li>
+<li>I can write the PPO clipped loss from memory and explain each ingredient in the table.</li>
+<li>I can explain GAE and what λ trades.</li>
+<li>I can explain how group-relative advantages replace a critic.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="docs"><a href="https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html">Spinning Up: Intro to Policy Optimization</a> The derivation, step by step, with minimal code.</li>
+<li data-t="blog"><a href="https://karpathy.github.io/2016/05/31/rl/">Deep Reinforcement Learning: Pong from Pixels (Karpathy)</a> Policy gradients explained through a 130-line agent.</li>
+<li data-t="blog"><a href="https://lilianweng.github.io/posts/2018-04-08-policy-gradient/">Policy Gradient Algorithms (Lilian Weng)</a> Every major variant with its equations.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1707.06347">Proximal Policy Optimization Algorithms (Schulman et al., 2017)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1506.02438">High-Dimensional Continuous Control Using Generalized Advantage Estimation (Schulman et al., 2015)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1502.05477">Trust Region Policy Optimization (Schulman et al., 2015)</a> The idea PPO simplifies.</li>
+<li data-t="blog"><a href="https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/">The 37 Implementation Details of PPO</a> What the paper does not say.</li>
+<li data-t="book"><a href="http://incompleteideas.net/book/the-book-2nd.html">Sutton &amp; Barto, chapter 13</a> Policy-gradient methods in the textbook.</li>
+<li data-t="course"><a href="https://rail.eecs.berkeley.edu/deeprlcourse/">Berkeley CS285</a> Lectures on policy gradients and actor-critic methods.</li>
+<li data-t="course"><a href="https://huggingface.co/learn/deep-rl-course">Hugging Face Deep RL Course</a> Units on policy gradients, actor-critic and PPO with code.</li>
+</ul>
+</main>
+</body></html>

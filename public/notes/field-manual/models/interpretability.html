@@ -1,0 +1,108 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Understanding a model · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Understanding a model</h1>
+<p class="lede">Evaluation tells you how well a model does. Analysis tells you why, and what is inside it: which layer carries the speaker, which the words; what a codebook entry encodes; which input a decision depended on. For an audio researcher this is practical, not philosophical. It decides which layer to take features from, which part to fine-tune, and where a failure comes from.</p>
+
+<div class="co know">
+<ul>
+<li><strong>A linear probe</strong> is a simple classifier trained on a layer's activations to predict some property. High probe accuracy means the property is easy to read out from that layer, not that the model uses it.</li>
+<li><strong>Always run the control:</strong> the same probe on an untrained model, or on shuffled labels. Random networks are more decodable than intuition says.</li>
+<li><strong>Interventions beat observations.</strong> Changing an activation and watching the output change is stronger evidence than any correlation.</li>
+<li><strong>Attention maps are suggestive, not explanations.</strong></li>
+</ul>
+</div>
+
+<h2>The toolbox</h2>
+<table>
+<tr><th>Method</th><th>Question it answers</th><th>Caution</th></tr>
+<tr><td>Look at examples sorted by a unit's activation</td><td>What makes this neuron, channel or codebook entry fire?</td><td>Units often respond to several unrelated things</td></tr>
+<tr><td>Linear probing</td><td>Which layer makes property X easy to read out?</td><td>Needs a control; says nothing about whether the model uses X</td></tr>
+<tr><td>Representation similarity (for example CKA) across layers or models</td><td>Which layers of two models compute similar things?</td><td>Depends on the data you compare on</td></tr>
+<tr><td>Ablation</td><td>Does the output depend on this layer, head or feature?</td><td>Networks can compensate; removing a part may shift the problem elsewhere</td></tr>
+<tr><td>Activation patching</td><td>Copy an activation from one input into a run on another: which component carries the difference?</td><td>Sensitive to the choice of input pairs</td></tr>
+<tr><td>Attribution (gradients, integrated gradients)</td><td>Which input frames or tokens mattered for this output?</td><td>Noisy; can highlight edges and artifacts; check against ablation</td></tr>
+<tr><td>Logit lens</td><td>Project intermediate layers through the output layer: when does the answer appear?</td><td>Works best in models whose layers share a basis with the output</td></tr>
+<tr><td>Sparse autoencoders</td><td>Decompose activations into many interpretable features</td><td>A research area with fast-moving methods; expensive at scale</td></tr>
+</table>
+
+<h2>A probe on the starter model</h2>
+<p><code>starter/probe.py</code> takes the hidden state at the "=" position (where the model must start writing the answer) after the embedding and after each block, and trains a linear classifier on it to predict two facts the model was never labelled with. It does the same on an untrained model of the same shape as the control. Results from the test run (test-set accuracy of the probe):</p>
+<table>
+<tr><th>Probe target</th><th>Layer</th><th class="n">Trained model</th><th class="n">Untrained control</th></tr>
+<tr><td rowspan="3">Is a + b at least 100?<br><span class="small">needed for the first answer digit, predicted at "="; guessing scores 0.517</span></td><td>Embedding</td><td class="n">0.483</td><td class="n">0.483</td></tr>
+<tr><td>After block 1</td><td class="n">0.997</td><td class="n">0.799</td></tr>
+<tr><td>After block 2</td><td class="n">1.000</td><td class="n">0.832</td></tr>
+<tr><td rowspan="3">Do the ones digits carry?<br><span class="small">needed for the second answer digit, predicted one step later; guessing scores 0.580</span></td><td>Embedding</td><td class="n">0.580</td><td class="n">0.580</td></tr>
+<tr><td>After block 1</td><td class="n">0.786</td><td class="n">0.793</td></tr>
+<tr><td>After block 2</td><td class="n">0.974</td><td class="n">0.849</td></tr>
+</table>
+<ul>
+<li><strong>The embedding row is a sanity check.</strong> At the "=" position the embedding is the same for every item, so it carries no information and the probe does no better than guessing. If this row had been high, the probe would be leaking information.</li>
+<li><strong>The untrained control reaches 0.80–0.85.</strong> Random attention mixes the digit embeddings into the "=" position, and a linear probe can read a lot from that. Without the control column, every number in the trained column would look like evidence of learning.</li>
+<li><strong>"Sum at least 100" is computed by block 1</strong> (0.997 against 0.799 for the control), which makes sense: it is needed right here.</li>
+<li><strong>The ones carry is no better than the control after block 1 and clearly present after block 2</strong> (0.974 against 0.849). It is needed one step later, and the model computes it later.</li>
+</ul>
+<p>A probe answers "is it readable here", and this one gives a plausible story. To show the model actually <em>uses</em> the carry representation, you would intervene: patch the block-2 activation from an item with a carry into one without, and see whether the tens digit of the answer changes.</p>
+
+<h2>For audio models specifically</h2>
+<table>
+<tr><th>Question</th><th>How people answer it</th><th>What it changes in practice</th></tr>
+<tr><td>Which layer of a self-supervised speech encoder to use as features?</td><td>Layer-wise probes for phonetic, word, speaker and prosodic information. The general finding: acoustic and speaker detail in early layers, phonetic and word content in middle to late layers, with the very last layers shaped by the pretraining objective.</td><td>Take features from the layer that suits the task, or learn a weighted sum of all layers (the SUPERB benchmark protocol)</td></tr>
+<tr><td>What does each codebook of a codec carry?</td><td>Decode with codebooks removed or swapped; probe each codebook for content and speaker</td><td>How many codebooks a language model must predict; which carry voice for conversion</td></tr>
+<tr><td>Is the voice prompt actually used, or just copied?</td><td>Patch or ablate the prompt's influence; compare outputs across prompts</td><td>Explains leakage of prompt noise and failures of cloning</td></tr>
+<tr><td>Why did the recognizer hallucinate?</td><td>Attribution over input frames and over previous text tokens; check whether the decoder ignored the audio</td><td>Separates a language-model prior problem from an acoustic one</td></tr>
+<tr><td>Which attention heads track alignment?</td><td>Find heads whose attention is monotonic over the text; ablate them</td><td>Diagnosing skipped and repeated words in synthesis</td></tr>
+</table>
+
+<div class="co trap">
+<ul>
+<li><strong>Probes that are too strong.</strong> A multi-layer probe can learn the task itself from almost any features. Prefer linear probes, and compare with the control.</li>
+<li><strong>Normalizing with test statistics</strong>, or letting the probe see the same items it is tested on.</li>
+<li><strong>Treating an attention map as the reason.</strong> Attention weights show where information was read from, not what was done with it.</li>
+<li><strong>One example.</strong> Analyses of a single input make vivid slides and weak evidence.</li>
+</ul>
+</div>
+
+<div class="co do">
+<ol>
+<li>Run <code>python probe.py --run runs/base-s0</code> and reproduce the table. Then add a third target (is the first operand's tens digit even?) and predict the result before running.</li>
+<li>Implement the intervention described above: patch the block-2 activation at "=" between items with and without a ones carry, and measure how often the generated tens digit flips.</li>
+<li>For your work model: extract features from every layer of the speech encoder for 1,000 utterances and train two linear probes per layer, one for speaker identity and one for a content label. Plot accuracy against layer for both, with a control.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>A probe on layer 6 predicts speaker identity with 95% accuracy. What can you conclude?</summary><p>That speaker identity is linearly readable from layer 6. Not that the model uses it there, and not that it is absent elsewhere. Compare with a control (untrained model or shuffled labels) and other layers.</p></details>
+<details><summary>Why did the untrained model score 0.80 on the probe?</summary><p>Random attention and random MLPs still mix information from the operand digits into the "=" position. A trained linear readout can extract a lot from such random but information-preserving features.</p></details>
+<details><summary>What is the difference between ablation and activation patching?</summary><p>Ablation removes or zeroes a component and asks whether the output depends on it. Patching replaces a component's activation with its value from a different input and asks whether that component carries the difference between the inputs.</p></details>
+<details><summary>What does the SUPERB weighted-sum protocol assume, and why is it useful?</summary><p>That different tasks need information from different layers. Learning a weighting over all layers avoids guessing the right one, and the learned weights show which layers mattered.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can explain what a linear probe shows and what it does not.</li>
+<li>I ran the starter probe and can explain every row, including the control column.</li>
+<li>I can explain ablation, activation patching and attribution, and when each is the right tool.</li>
+<li>I know which layer of my speech encoder I use as features and why.</li>
+<li>I have analysed what each codebook of my codec carries.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="paper"><a href="https://arxiv.org/abs/2102.12452">Probing Classifiers: Promises, Shortcomings, and Advances (Belinkov, 2021)</a> What probes can and cannot show.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1909.03368">Designing and Interpreting Probes with Control Tasks (Hewitt &amp; Liang, 2019)</a> The case for controls.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2107.04734">Layer-wise Analysis of a Self-supervised Speech Representation Model (Pasad et al., 2021)</a> Which layer of wav2vec 2.0 holds what.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2105.01051">SUPERB (Yang et al., 2021)</a> The benchmark and its weighted-sum protocol.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1703.01365">Axiomatic Attribution for Deep Networks (Sundararajan et al., 2017)</a> The integrated-gradients method.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1905.00414">Similarity of Neural Network Representations Revisited: CKA (Kornblith et al., 2019)</a></li>
+<li data-t="blog"><a href="https://transformer-circuits.pub/">Transformer Circuits Thread (Anthropic)</a> Mechanistic interpretability: circuits, features, sparse autoencoders.</li>
+<li data-t="blog"><a href="https://www.neelnanda.io/mechanistic-interpretability/getting-started">Getting started in mechanistic interpretability (Neel Nanda)</a> A curated route in, with exercises.</li>
+<li data-t="tool"><a href="https://github.com/TransformerLensOrg/TransformerLens">TransformerLens</a> Hooks, caching and patching for transformer analysis.</li>
+<li data-t="course"><a href="https://www.arena.education/">ARENA</a> Its interpretability chapter is the best hands-on curriculum.</li>
+</ul>
+</main>
+</body></html>

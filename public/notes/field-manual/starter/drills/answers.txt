@@ -1,0 +1,53 @@
+ANSWERS: find_the_bugs.py
+Do not read this until you have spent 45 minutes on the script.
+
+Training step
+1. No opt.zero_grad(). Gradients from every earlier step are added to the current one, so the
+   update direction is a sum over the whole history.
+   Fix: opt.zero_grad(set_to_none=True) before loss.backward().
+   How you could have noticed: log the gradient norm; it grows without bound.
+
+2. Softmax before cross_entropy. F.cross_entropy applies log-softmax itself, so the model is
+   trained on softmax(softmax(logits)). It still "learns", slowly, and the loss can never go
+   below about ln(V) - 1 because probabilities are squeezed into [0, 1].
+   Fix: pass logits, not probs.
+   How you could have noticed: the step-0 loss is right (2.48) but the loss cannot fall far.
+
+3. total += loss keeps every step's computation graph alive. Memory grows with every step.
+   Fix: total += loss.item().
+   How you could have noticed: peak memory is far larger than a model of this size needs, and
+   grows with the number of steps.
+
+Schedule
+4. sched.step() is never called. The learning rate stays at the first warmup value, 1/200 of
+   the intended peak, for the whole run.
+   Fix: sched.step() after opt.step().
+   How you could have noticed: the printed lr never changes. Always log the learning rate.
+
+Model
+5. No causal mask. nn.TransformerEncoder attends in both directions unless given a mask, so
+   when predicting an answer digit the model can read the next input tokens, which contain the
+   first two answer digits. Training loss looks great; real generation is poor.
+   Fix: pass mask=nn.Transformer.generate_square_subsequent_mask(x.size(1)) to self.body.
+   How you could have noticed: change a later input token and check earlier outputs do not
+   move (tests/test_smoke.py has exactly this test).
+
+Data
+6. Train and validation overlap: rows[:8000] and rows[7000:9000] share 1,000 examples. The
+   validation number is partly a measure of memorization. The split is also re-made with a
+   random shuffle on every run instead of being fixed.
+   Fix: use the "split" field already in the manifest (fm/data.py), or non-overlapping slices.
+
+Measurement
+7. Evaluation runs in training mode. Dropout (0.2) is active, and no torch.no_grad() is used.
+   Fix: model.eval() and torch.no_grad() around evaluation, model.train() afterwards.
+
+8. Accuracy is measured with teacher forcing: the model is fed the true previous answer digits
+   and only has to get each next digit right. In use, the model must generate all three digits
+   from its own outputs. Teacher-forced accuracy overstates real accuracy, and with bug 5 it
+   is close to meaningless.
+   Fix: generate the answer token by token from the prompt and compare the whole answer
+   (see mini_eval in train.py).
+
+Checked: with all eight fixes and the loop extended to 1,500 steps, generation accuracy on the
+validation split reaches about 0.99, and peak memory roughly halves.

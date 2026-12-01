@@ -1,0 +1,160 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Text, alignment &amp; conditioning · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Text, alignment &amp; conditioning</h1>
+<p class="lede">A speech synthesizer has to solve three problems before it makes a sound: what exactly should be said, when each sound happens, and in whose voice and manner. Most of the errors users complain about (wrong numbers, mispronounced names, skipped words, flat delivery, the wrong voice) come from these three, not from audio quality.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Text is not what is spoken.</strong> "$1,250", "Dr.", "2026" and "read" all need decisions before a model sees them.</li>
+<li><strong>Text and audio have different lengths</strong>, and something must decide how long each sound lasts. Every synthesis design is defined by how it solves this alignment.</li>
+<li><strong>Conditioning is how you steer:</strong> the mechanisms that inject text, speaker and style into the network.</li>
+<li><strong>Whatever the model was trained on, it must be given at inference:</strong> the same normalization, the same symbol set, the same prompt layout.</li>
+</ul>
+</div>
+
+<h2>The path from text to sound</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 760 170" role="img" aria-label="Text is normalized into spoken-form words, converted to phonemes or other units, aligned to time by a duration model or learned attention, turned into acoustic features by the acoustic model, which is also conditioned on speaker and style, and finally converted to a waveform by a vocoder or codec decoder.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="8" y="20" width="104" height="56" rx="7"/><text x="60" y="43" text-anchor="middle">Raw text</text><text class="s" x="60" y="60" text-anchor="middle">"Dr. Lee, $1,250"</text>
+<rect class="b2" x="134" y="20" width="112" height="56" rx="7"/><text x="190" y="43" text-anchor="middle">Normalize</text><text class="s" x="190" y="60" text-anchor="middle">to spoken words</text>
+<rect class="b2" x="268" y="20" width="112" height="56" rx="7"/><text x="324" y="43" text-anchor="middle">Units</text><text class="s" x="324" y="60" text-anchor="middle">phonemes / tokens</text>
+<rect class="b2" x="402" y="20" width="112" height="56" rx="7"/><text x="458" y="43" text-anchor="middle">Align to time</text><text class="s" x="458" y="60" text-anchor="middle">how long is each</text>
+<rect class="b" x="536" y="20" width="104" height="56" rx="7"/><text x="588" y="43" text-anchor="middle">Acoustic model</text><text class="s" x="588" y="60" text-anchor="middle">mel or tokens</text>
+<rect class="b" x="662" y="20" width="90" height="56" rx="7"/><text x="707" y="43" text-anchor="middle">Vocoder</text><text class="s" x="707" y="60" text-anchor="middle">waveform</text>
+<rect class="b" x="466" y="112" width="244" height="44" rx="7"/><text x="588" y="132" text-anchor="middle">Speaker and style</text><text class="s" x="588" y="147" text-anchor="middle">ID, embedding, prompt audio, description</text>
+<path class="a" d="M112,48h19" marker-end="url(#ah)"/><path class="a" d="M246,48h19" marker-end="url(#ah)"/><path class="a" d="M380,48h19" marker-end="url(#ah)"/><path class="a" d="M514,48h19" marker-end="url(#ah)"/><path class="a" d="M640,48h19" marker-end="url(#ah)"/><path class="a" d="M588,112V79" marker-end="url(#ah)"/>
+</svg></div>
+<p class="cap">Older systems implement each highlighted box as a separate component. Recent end-to-end systems fold some of them into the network, which moves the problem into the training data instead of removing it.</p>
+
+<h2>1 · Text normalization</h2>
+<p>Turning written form into the words to be spoken.</p>
+<table>
+<tr><th>Written</th><th>Spoken (one of several valid readings)</th><th>Why it is hard</th></tr>
+<tr><td>$1,250</td><td>one thousand two hundred fifty dollars</td><td>Symbol order, grouping, currency</td></tr>
+<tr><td>2026 / 2,026 / room 2026</td><td>twenty twenty-six / two thousand twenty-six / twenty twenty-six or two oh two six</td><td>Depends on what the number is</td></tr>
+<tr><td>3/4</td><td>three quarters / March fourth / the third of April</td><td>Type and locale</td></tr>
+<tr><td>Dr. / St.</td><td>doctor or drive / saint or street</td><td>Context</td></tr>
+<tr><td>AI, NASA, SQL</td><td>letter by letter, or as a word</td><td>Convention per term</td></tr>
+</table>
+<ul>
+<li><strong>Rule-based normalizers</strong> (weighted grammars, as in NVIDIA's NeMo text processing) are predictable and auditable, and remain the usual choice in production.</li>
+<li><strong>Letting the model learn it</strong> from raw text works for common patterns when training data is large, and fails unpredictably on rare ones: exactly the amounts, IDs and dates a business cares about.</li>
+<li><strong>The same normalizer must be applied to training transcripts and to inference text.</strong> If training transcripts say "twenty" and inference feeds "20", the model is guessing.</li>
+</ul>
+<div class="co rule">
+<p><strong>When users report wrong numbers, dates, names or abbreviations, look at normalization before anything else.</strong> Build a test list of a few hundred such strings with their expected spoken form and run it on every release. It needs no GPU and catches the errors people notice most.</p>
+</div>
+
+<h2>2 · Choosing input units</h2>
+<table>
+<tr><th>Unit</th><th>For</th><th>Against</th></tr>
+<tr><td>Characters or bytes</td><td>No extra tools; any language</td><td>The model must learn spelling-to-sound itself. Fine for regular spelling, weak for English names and rare words unless data is very large.</td></tr>
+<tr><td>Phonemes (via a pronunciation dictionary plus a grapheme-to-phoneme model)</td><td>Pronunciation is explicit and fixable: add the word to the lexicon. Needs less data.</td><td>A tool per language; errors in the tool become errors in speech; words with two pronunciations ("read", "lead") need context.</td></tr>
+<tr><td>Subword tokens from a text language model</td><td>Lets a pretrained language model's knowledge carry over; natural for systems built on one</td><td>Pronunciation is implicit again</td></tr>
+<tr><td>Mixed input</td><td>Characters by default, phonemes where you need to force a pronunciation</td><td>Must be trained that way</td></tr>
+</table>
+<p>For a product, the ability to fix one mispronounced name in a minute (a lexicon entry or an inline phoneme override) is often worth more than a small gain in average quality.</p>
+
+<h2>3 · Alignment: which sound when</h2>
+<p>A sentence of twenty phonemes becomes several hundred frames. Something has to map one to the other, in order, without skipping or repeating.</p>
+<div class="fig"><svg class="dg" viewBox="0 0 560 190" role="img" aria-label="An alignment grid: text units on the vertical axis, audio frames on the horizontal axis. The alignment is a staircase path that moves right through frames and steps up to the next unit, never going backward. The number of frames spent on each step is that unit's duration.">
+<g id="grid"></g>
+<text class="s" x="290" y="182" text-anchor="middle">audio frames →</text>
+<text class="s" x="8" y="20">text units ↑</text>
+</svg></div>
+<p class="cap">Each row is a text unit, each column an audio frame. A valid alignment is a staircase: it only moves right or up. The width of each step is that unit's duration.</p>
+<table>
+<tr><th>Approach</th><th>How alignment is obtained</th><th>Character</th><th>Examples</th></tr>
+<tr><td>Learned attention</td><td>The decoder attends over text while generating frames</td><td>Simple; can skip, repeat or babble on long or unusual inputs</td><td>Tacotron 2</td></tr>
+<tr><td>External forced alignment + duration predictor</td><td>An aligner labels each training utterance with phoneme durations; a small network learns to predict them</td><td>Robust and controllable (speed, pauses); needs an aligner per language</td><td>FastSpeech 2</td></tr>
+<tr><td>Monotonic alignment search</td><td>The model finds the most likely staircase itself during training</td><td>No external aligner, still robust</td><td>Glow-TTS, VITS, Matcha-TTS</td></tr>
+<tr><td>Implicit, in an autoregressive token model</td><td>Text is a prefix; the model keeps track of its position internally</td><td>Very natural rhythm; occasional skips, repeats and hallucinated words, more so on long inputs</td><td>VALL-E and other codec language models</td></tr>
+<tr><td>Implicit, in a flow model</td><td>Text padded to the audio length; total duration given; the network learns the rest</td><td>Simple pipeline; robust once trained; total length must be chosen</td><td>E2 TTS, F5-TTS</td></tr>
+</table>
+<p><strong>Forced alignment</strong> is also a tool in its own right: given audio and its transcript, find when each word or phoneme occurs. You use it to cut long recordings into utterances, to verify transcripts, and to measure timing. The Montreal Forced Aligner is the standard dedicated tool; CTC-based alignment with a recognition model (as in torchaudio and WhisperX) needs no pronunciation dictionary.</p>
+
+<h2>4 · Conditioning: voice, style, control</h2>
+<table>
+<tr><th>What you want to control</th><th>How it is given to the model</th></tr>
+<tr><td>A fixed set of training speakers</td><td>A learned embedding per speaker ID</td></tr>
+<tr><td>A new speaker from a sample</td><td>A speaker-verification embedding of the sample, or the sample itself as a prompt the model continues ("zero-shot cloning")</td></tr>
+<tr><td>Style or emotion from an example</td><td>A reference encoder that summarizes the example's prosody; or the prompt carries it</td></tr>
+<tr><td>Style from a description</td><td>A text description encoded by a language model ("calm, slow, warm")</td></tr>
+<tr><td>Speed, pitch, pauses</td><td>Directly through predicted durations and pitch in designs that expose them; through tags or prompt choice in designs that do not</td></tr>
+</table>
+<h3>Mechanisms for injecting a condition</h3>
+<table>
+<tr><th>Mechanism</th><th>How</th><th>Typical use</th></tr>
+<tr><td>Add or concatenate</td><td>Add the condition vector to every frame's input, or append it as extra channels</td><td>Speaker embeddings; frame-aligned features</td></tr>
+<tr><td>Adaptive normalization (FiLM)</td><td>The condition sets the scale and shift of normalization layers</td><td>Global attributes: speaker, style, diffusion time</td></tr>
+<tr><td>Cross-attention</td><td>The network attends over a sequence of condition vectors</td><td>Text; description prompts</td></tr>
+<tr><td>Prefix / in-context</td><td>The condition is placed before the sequence and attended to like any other context</td><td>Text and voice prompts in token and infilling models</td></tr>
+<tr><td>Guidance at sampling</td><td>Extrapolate between conditional and unconditional predictions</td><td>Strengthening any of the above (<a href="../training/diffusion-training.html">diffusion training</a>)</td></tr>
+</table>
+<p>Prompt-based voice cloning copies everything in the prompt: the voice, and also its noise, room, speed and mood. Choose prompts as carefully as training data, and evaluate with several prompts per voice.</p>
+
+<h2>Symptom → component</h2>
+<table>
+<tr><th>Complaint</th><th>Look first at</th></tr>
+<tr><td>Wrong numbers, dates, currencies, abbreviations</td><td>Normalization</td></tr>
+<tr><td>A name or technical term mispronounced the same way every time</td><td>Units: lexicon or grapheme-to-phoneme</td></tr>
+<tr><td>Words skipped, repeated, or extra words; breaks down on long sentences</td><td>Alignment; decoding settings of an autoregressive model</td></tr>
+<tr><td>Rushed or dragging delivery, odd pauses</td><td>Durations; punctuation handling in normalization</td></tr>
+<tr><td>Right words, wrong voice</td><td>Speaker conditioning; prompt quality; guidance scale</td></tr>
+<tr><td>Flat or mismatched emotion</td><td>Style conditioning; the prompt; training-data variety</td></tr>
+<tr><td>Fine on short text, degrades after 20 seconds</td><td>Trained lengths; chunking strategy</td></tr>
+</table>
+
+<div class="co do">
+<ol>
+<li>Write the normalization test list for your product: 200 strings with numbers, dates, money, names, abbreviations and mixed-language text, each with its expected spoken form. Score your current system on it.</li>
+<li>Run a forced aligner on ten of your training utterances and look at the word boundaries against the waveform. Check three that your transcript-agreement filter flagged as suspicious.</li>
+<li>Synthesize one sentence with five different prompts of the same speaker. Note what changed besides the words. That is what the prompt controls.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why can an end-to-end model that reads raw text still need a normalizer?</summary><p>It learns common patterns from data but has seen few examples of any particular amount, ID or date format, so rare forms fail unpredictably. A rule-based normalizer makes those cases deterministic and testable.</p></details>
+<details><summary>What does a duration predictor give you that learned attention does not?</summary><p>Robustness and control. Durations are explicit, so the model cannot skip or repeat, and speed or pauses can be changed by scaling them. The price is needing alignments for training and often flatter rhythm.</p></details>
+<details><summary>Why do codec language models sometimes skip or repeat words?</summary><p>They track their position in the text implicitly while generating one token at a time. Nothing forces a monotonic walk through the text, so sampling errors can make them lose or revisit their place, more often on long inputs.</p></details>
+<details><summary>A cloned voice sounds right but every output has a faint hum. Where does it come from?</summary><p>Very likely the prompt recording. In-context cloning reproduces the prompt's acoustic conditions along with the voice. Clean or replace the prompt.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can describe what my system does for normalization, units, alignment and conditioning, and where each lives in the code.</li>
+<li>Training transcripts and inference text go through the same normalization.</li>
+<li>I have a normalization test list and its current score.</li>
+<li>I can explain three ways of obtaining alignment and the failure pattern of each.</li>
+<li>I can fix a single mispronounced word in my system and know how long it takes.</li>
+<li>I can name the conditioning mechanism my model uses for text, for speaker and for style.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="book"><a href="https://web.stanford.edu/~jurafsky/slp3/">Speech and Language Processing (Jurafsky &amp; Martin)</a> The text-to-speech chapter covers normalization, pronunciation and prosody.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1712.05884">Tacotron 2</a>, <a href="https://arxiv.org/abs/2006.04558">FastSpeech 2</a>, <a href="https://arxiv.org/abs/2005.11129">Glow-TTS</a>. Attention, duration prediction and monotonic alignment search: the three classic answers to alignment.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2108.10447">One TTS Alignment To Rule Them All (Badlani et al., 2021)</a> A general learned-alignment framework, with a clear statement of the problem.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1803.09017">Style Tokens (Wang et al., 2018)</a> Learning style from reference audio without labels.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2412.06602">Towards Controllable Speech Synthesis in the Era of Large Language Models: A Survey</a> How control of voice, emotion and style is done in current systems.</li>
+<li data-t="tool"><a href="https://montreal-forced-aligner.readthedocs.io/">Montreal Forced Aligner</a> Phoneme- and word-level alignment with pretrained models for many languages.</li>
+<li data-t="docs"><a href="https://pytorch.org/audio/stable/tutorials/forced_alignment_tutorial.html">torchaudio: forced alignment tutorial</a> CTC-based alignment explained step by step.</li>
+<li data-t="tool"><a href="https://github.com/m-bain/whisperX">WhisperX</a> Word-level timestamps for transcripts by combining recognition with alignment.</li>
+<li data-t="tool"><a href="https://github.com/NVIDIA/NeMo-text-processing">NeMo text processing</a> Rule-based normalization and its inverse for many languages.</li>
+<li data-t="tool"><a href="https://github.com/bootphon/phonemizer">phonemizer</a> Text to phonemes for many languages, built on eSpeak NG.</li>
+</ul>
+</main>
+<script>
+(function(){ // draw the alignment grid: 5 text units x 16 frames, with a monotonic staircase path
+var g=document.getElementById('grid'),NS='http://www.w3.org/2000/svg',units=['h','ə','l','oʊ','(pause)'],dur=[2,3,3,5,3],x0=86,y0=150,cw=28,ch=24,col=0;
+function add(tag,attrs,text){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;g.appendChild(e);return e;}
+units.forEach(function(u,r){add('text',{x:x0-10,y:y0-r*ch-7,'text-anchor':'end','class':'s'},u);
+  for(var c=0;c<16;c++){var on=c>=col&&c<col+dur[r];add('rect',{x:x0+c*cw,y:y0-(r+1)*ch,width:cw,height:ch,'class':on?'cell':'cell0'});}
+  add('text',{x:x0+(col+dur[r]/2)*cw,y:y0-r*ch-7,'text-anchor':'middle','class':'s'},dur[r]+' frames');col+=dur[r];});
+})();
+</script>
+</body></html>

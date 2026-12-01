@@ -1,0 +1,12 @@
+RESEARCH LOG   <project>
+One entry per working session. Newest at the top. Write for yourself in six months.
+
+<YYYY-MM-DD>
+  Tried:      <what I did, with run names>
+  Happened:   <what I observed, with numbers>
+  Think:      <what I believe now, and how sure>
+  Next:       <the next step and why>
+  Prediction: <for the next run: number, confidence>
+
+CALIBRATION (review monthly)
+  date | prediction | confidence | outcome | hit?

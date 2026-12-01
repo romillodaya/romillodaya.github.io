@@ -1,0 +1,98 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taste &amp; staying valuable · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Taste &amp; staying valuable</h1>
+<p class="lede">You asked how to become someone who cannot be replaced by a tool or by anyone who can follow a tutorial. The honest answer is that the mechanical parts of this job are being automated quickly, and the judgment parts are not. This page is about the judgment parts and how to train them deliberately.</p>
+
+<h2>What is getting cheap, and what is not</h2>
+<table>
+<tr><th>Getting cheap</th><th>Staying scarce</th></tr>
+<tr><td>Writing a training loop, a data loader, a model definition</td><td>Deciding which model is worth training and what would count as success</td></tr>
+<tr><td>Running a sweep</td><td>Knowing which three hyperparameters matter here and what the result means</td></tr>
+<tr><td>Producing a plot</td><td>Noticing that the plot is wrong, or that it shows something nobody was looking for</td></tr>
+<tr><td>Summarizing a paper</td><td>Knowing which papers to distrust and which idea transfers to your problem</td></tr>
+<tr><td>Computing a metric</td><td>Designing a measurement that tracks what users care about and resists being gamed</td></tr>
+<tr><td>Fixing a stack trace</td><td>Finding the silent bug that produces a plausible, wrong number</td></tr>
+<tr><td>Generating text about results</td><td>Being the person others trust when you say a result is real</td></tr>
+</table>
+<p>AI tools multiply the output of someone with the right-hand column and expose someone without it: they make it very easy to produce a large volume of confident, unverified work. Use them heavily for the left column. Own the right column yourself.</p>
+
+<h2>Habits of people who are good at this</h2>
+<table>
+<tr><th>Habit</th><th>In practice</th></tr>
+<tr><td><strong>Predict before looking</strong></td><td>A number written down before every run and every evaluation. Over months this calibrates intuition; nothing else does.</td></tr>
+<tr><td><strong>Look at raw things</strong></td><td>Listen to outputs, read examples, inspect individual failures. Aggregates come second.</td></tr>
+<tr><td><strong>Short loops</strong></td><td>Arrange work so that most questions get an answer in minutes or hours. Invest in whatever shortens the loop: a mini evaluation, a small proxy task, cached features.</td></tr>
+<tr><td><strong>Simple baselines first</strong></td><td>The dumbest thing that could work, measured properly, before anything clever.</td></tr>
+<tr><td><strong>Distrust good news</strong></td><td>When a result is better than expected, look for the bug or the leak before celebrating. Most surprising improvements are errors.</td></tr>
+<tr><td><strong>Write to think</strong></td><td>Log, cards, memos. Confusion that survives in your head does not survive a written paragraph.</td></tr>
+<tr><td><strong>Build tools</strong></td><td>When you do something by hand the third time, script it. The harness, the launcher, the plotting script.</td></tr>
+<tr><td><strong>Finish</strong></td><td>A question closed with a written conclusion, positive or negative. Half-finished threads are worth nothing.</td></tr>
+<tr><td><strong>Ask for criticism early</strong></td><td>Show the plan before the run and the draft before it is polished.</td></tr>
+<tr><td><strong>Depth in one thing, working knowledge of the rest</strong></td><td>Be the person who really understands one area (for you, audio evaluation is a strong candidate: few people do it well) and can read across the others.</td></tr>
+</table>
+
+<h2>Training your taste</h2>
+<p>Taste is the ability to guess, before spending the money, which ideas will work and which results matter. It comes from many cycles of guess and feedback, and you can speed those cycles up.</p>
+<ol>
+<li><strong>Keep a calibration log.</strong> Date, prediction, confidence, outcome. Review monthly. You will find specific blind spots: perhaps you always overestimate what more data buys, or underestimate learning-rate sensitivity.</li>
+<li><strong>Keep an ideas list and rate it.</strong> For each idea: chance of working, value if it does, cost. Revisit after you or someone else tries it. Were your ratings right?</li>
+<li><strong>Predict papers.</strong> Read the abstract and the setup, then guess the main table before looking. Guess which ablation mattered.</li>
+<li><strong>Borrow other people's judgment.</strong> Ask a senior researcher to rank your ideas list and explain the ranking. Read OpenReview reviews. Notice what experienced people check first.</li>
+<li><strong>Keep a short list of the important open problems in your area</strong> and check new techniques against it. When something arrives that bears on one of them, you will recognize it; most people will not.</li>
+</ol>
+
+<h2>Choosing problems</h2>
+<ul>
+<li><strong>Work on what your evaluation says is the biggest gap</strong>, not on what is most interesting to implement.</li>
+<li><strong>Prefer methods that improve with more data and compute.</strong> Hand-built cleverness tends to be overtaken; this is the lesson of the last fifteen years of the field.</li>
+<li><strong>Mix sizes.</strong> Mostly problems you are fairly sure you can solve in weeks, plus one harder bet that would matter a lot.</li>
+<li><strong>Ask "if this works, then what?"</strong> If the answer is "a slightly better number that changes no decision", pick something else.</li>
+</ul>
+
+<h2>Making the skill visible</h2>
+<p>Being good is necessary. Other people knowing it is what makes you hard to replace.</p>
+<ul>
+<li>Memos your team rereads. Evaluation infrastructure your team depends on.</li>
+<li>A public write-up, reproduction or small tool once a quarter.</li>
+<li>Contributions to open-source projects you use: a bug fix in a metric library counts.</li>
+<li>Talks at an internal reading group; later a workshop paper. Interspeech and ICASSP are the venues for speech.</li>
+<li>Relationships with a few people ahead of you, kept alive by sending them specific questions and useful results.</li>
+</ul>
+
+<div class="co do">
+<p>Start the calibration log today with the next thing you are about to run or evaluate. One line: what you expect, how sure you are. Set a monthly reminder to score it. This single habit, kept for a year, does more for judgment than any course on this site.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>What is a calibration log and why keep one?</summary><p>A record of predictions, confidence and outcomes. Reviewing it shows where your intuition is reliably wrong, which is how judgment improves.</p></details>
+<details><summary>A colleague's result is 20% better than anyone expected. What is your first move?</summary><p>Look for the bug or the leak: reproduce it, check the evaluation, check the splits.</p></details>
+<details><summary>Which kinds of ideas tend to last, according to the Bitter Lesson?</summary><p>General methods that improve with more data and compute, rather than hand-built knowledge.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I keep a calibration log and have reviewed it at least once.</li>
+<li>I keep a rated ideas list and revisit the ratings.</li>
+<li>I can name the three most important open problems in my area and why they are hard.</li>
+<li>When a result is surprisingly good, my first move is to look for the error.</li>
+<li>I have a clear area of depth and can say what it is.</li>
+<li>I have produced something this quarter that people outside my team can see.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="blog"><a href="https://www.cs.virginia.edu/~robins/YouAndYourResearch.html">You and Your Research (Richard Hamming)</a> The classic talk on why some scientists do significant work and most do not. Read it once a year.</li>
+<li data-t="blog"><a href="http://joschu.net/blog/opinionated-guide-ml-research.html">An Opinionated Guide to ML Research (John Schulman)</a> Problem choice, progress and growth, specific to this field.</li>
+<li data-t="blog"><a href="https://colah.github.io/notes/taste/">Research Taste Exercises (Chris Olah)</a> Concrete exercises for the section above.</li>
+<li data-t="blog"><a href="https://karpathy.github.io/2016/09/07/phd/">A Survival Guide to a PhD (Karpathy)</a> Useful outside a PhD: choosing problems, writing, giving talks.</li>
+<li data-t="blog"><a href="https://distill.pub/2017/research-debt/">Research Debt (Olah &amp; Carter)</a> Why clear explanation is itself a research contribution.</li>
+<li data-t="blog"><a href="https://blog.gregbrockman.com/how-i-became-a-machine-learning-practitioner">How I became a machine learning practitioner (Greg Brockman)</a> An experienced engineer's account of re-learning from the ground up, discomfort included.</li>
+<li data-t="blog"><a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html">The Bitter Lesson (Rich Sutton)</a> One page on which kinds of ideas last.</li>
+<li data-t="blog"><a href="https://paulgraham.com/greatwork.html">How to Do Great Work (Paul Graham)</a> Long, general, and good on curiosity and persistence.</li>
+</ul>
+</main>
+</body></html>

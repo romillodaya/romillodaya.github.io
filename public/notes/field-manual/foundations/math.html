@@ -1,0 +1,79 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The math you need · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>The math you need</h1>
+<p class="lede">You do not need a mathematics degree. You need a small set of ideas held firmly enough that you can read a loss function, predict a tensor shape, and tell whether a number is plausible. This page lists that set and where each idea shows up in daily work.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Minimizing cross-entropy is maximum likelihood.</strong> Almost every model you train is fitted by making the observed data more probable under the model.</li>
+<li><strong>Backpropagation is the chain rule</strong> applied from the loss backward, one vector-Jacobian product per layer.</li>
+<li><strong>An untrained model's loss is ln(number of classes).</strong> It is guessing uniformly. This is your first sanity check on every run.</li>
+<li><strong>An error bar shrinks with √n.</strong> Four times the data for half the uncertainty.</li>
+</ul>
+</div>
+
+<h2>The working set</h2>
+<table>
+<tr><th>Area</th><th>What to hold firmly</th><th>Where you meet it</th></tr>
+<tr><td>Linear algebra</td><td>Matrix multiplication as composition of linear maps and the shape rule (a×b)(b×c) → a×c. Dot product as similarity. Norms. Rank. The singular value decomposition: any matrix is a sum of rank-one pieces, ordered by importance.</td><td>Every layer. Attention scores are dot products. Cosine similarity of speaker embeddings. LoRA assumes the weight <em>update</em> is low-rank.</td></tr>
+<tr><td>Calculus</td><td>Gradient as the direction of steepest increase. Chain rule. The Jacobian of a layer, and that you never build it: you only multiply by it.</td><td>Autograd, vanishing and exploding gradients, why residual connections help.</td></tr>
+<tr><td>Probability</td><td>Random variables, expectation, variance. Conditional probability and Bayes' rule. The Gaussian. Likelihood. Sampling from a categorical distribution.</td><td>Language models factor p(sequence) into a product of conditionals. Diffusion adds Gaussian noise. Temperature reshapes a categorical.</td></tr>
+<tr><td>Information theory</td><td>Entropy as average surprise. Cross-entropy H(p, q) as the cost of coding p with q. KL divergence as their gap. Perplexity = e<sup>cross-entropy</sup>.</td><td>The training loss of every classifier and language model. Bitrate of a codec: frames per second × codebooks × log<sub>2</sub>(codebook size).</td></tr>
+<tr><td>Optimization</td><td>Gradient descent. Why minibatch gradients are noisy and why that is fine. Momentum. Curvature and conditioning: the usable learning rate is set by the steepest direction. Adaptive methods rescale each parameter's step.</td><td>Choosing learning rate and batch size. Reading a loss curve.</td></tr>
+<tr><td>Statistics</td><td>Standard error, confidence interval, paired comparison, the bootstrap, what a p-value does and does not say.</td><td>Every time you say model B is better than model A. See <a href="../evaluation/statistics.html">Statistics for comparisons</a>.</td></tr>
+<tr><td>Numerics</td><td>32-bit, 16-bit and bfloat16 floats: range and precision. Why you compute log-sum-exp instead of exp then log. What NaN and inf mean and how they spread.</td><td>Mixed-precision training. Loss suddenly NaN.</td></tr>
+<tr><td>Signals (for audio)</td><td>Sampling and the Nyquist limit. The Fourier transform as a change of basis into frequencies. The short-time transform and its window/hop trade-off. The mel scale.</td><td>Every audio front-end. See <a href="../models/audio.html">Audio models</a>.</td></tr>
+</table>
+
+<h2>A worked example: cross-entropy by hand</h2>
+<p>A model predicts three classes with probabilities (0.7, 0.2, 0.1) and the true class is the first. The loss is −ln 0.7 = 0.36 nats. Had it predicted (0.1, 0.2, 0.7), the loss would be −ln 0.1 = 2.30. A uniform guess costs −ln(1/3) = 1.10, which is the "untrained model" value ln(3). Averaged over a dataset, this number is the training loss of every classifier and language model you will train. Perplexity is e<sup>loss</sup>: a loss of 1.10 is a perplexity of 3, the model is "choosing among three equally likely options".</p>
+
+<h2>Five derivations worth doing once by hand</h2>
+<ol>
+<li><strong>Softmax with cross-entropy.</strong> Show that the gradient of the loss with respect to the logits is (predicted probabilities − one-hot target). It explains why confident wrong predictions produce large gradients.</li>
+<li><strong>Backprop through one linear layer.</strong> For y = Wx, given ∂L/∂y, derive ∂L/∂W = (∂L/∂y) x<sup>T</sup> and ∂L/∂x = W<sup>T</sup> (∂L/∂y).</li>
+<li><strong>Variance through a linear layer.</strong> If inputs and weights are independent with zero mean, Var(y) = fan_in × Var(w) × Var(x). Setting this to Var(x) gives you the standard initializations.</li>
+<li><strong>KL between two Gaussians.</strong> It is the regularizer in every VAE and shows up throughout diffusion.</li>
+<li><strong>Bitrate of a codec.</strong> 75 frames per second × 8 codebooks × 10 bits (1,024 entries) = 6 kbps. Do it for the codec you use at work.</li>
+</ol>
+
+<div class="co do">
+<p>Open a notebook and check derivations 1 and 2 numerically: compute the gradient with your formula, compute it with <code>loss.backward()</code>, and compare with <code>torch.allclose</code>. An hour here removes the mystery from autograd for good.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>A model with a 1,024-entry codebook starts training at loss 9.8. What does that tell you?</summary><p>An untrained model should be near ln(1,024) = 6.93. Much higher means its first predictions are confidently wrong: usually an output layer initialized too large, logits scaled wrongly, or targets misaligned. Fix it before training.</p></details>
+<details><summary>Your accuracy has an error bar of ±2 points on 500 items. How many items for ±1?</summary><p>About 2,000. The error bar shrinks with the square root of the number of items, so halving it takes four times as many.</p></details>
+<details><summary>Why does it matter that the softmax cross-entropy gradient is (predicted − one-hot)?</summary><p>Confident wrong predictions give large gradients and confident right ones almost none, which is why mislabelled data hurts, and why the loss function must receive raw logits rather than probabilities.</p></details>
+<details><summary>A codec uses 8 codebooks of 1,024 entries at 75 frames per second. What is its bitrate?</summary><p>75 × 8 × log₂(1,024) = 75 × 8 × 10 = 6,000 bits per second, 6 kbps.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can state the output shape of any matrix product, broadcast or einsum before running it.</li>
+<li>I can explain cross-entropy, KL divergence and perplexity to a colleague without notes.</li>
+<li>I can compute the expected initial loss for my model and I check it at step 0.</li>
+<li>I derived the softmax cross-entropy gradient and the linear-layer backward pass by hand and verified them numerically.</li>
+<li>I can explain what the SVD says about a matrix and why a rank-8 update can be enough.</li>
+<li>I can compute the bitrate and tokens per second of an audio codec from its configuration.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.3blue1brown.com/topics/linear-algebra">3Blue1Brown: Essence of Linear Algebra</a> The geometric picture. Three hours that make everything after easier.</li>
+<li data-t="video"><a href="https://www.3blue1brown.com/topics/neural-networks">3Blue1Brown: Neural Networks</a> Gradient descent, backpropagation, and a visual tour of transformers and attention.</li>
+<li data-t="book"><a href="https://mml-book.github.io/">Mathematics for Machine Learning (Deisenroth, Faisal, Ong)</a> Free. Part I is the reference for everything in the table above.</li>
+<li data-t="blog"><a href="https://explained.ai/matrix-calculus/">The Matrix Calculus You Need for Deep Learning (Parr &amp; Howard)</a> Exactly the calculus used in backprop and nothing else.</li>
+<li data-t="docs"><a href="https://cs229.stanford.edu/section/cs229-linalg.pdf">Stanford CS229 linear algebra review</a> and <a href="https://cs229.stanford.edu/section/cs229-prob.pdf">probability review</a>. Short refreshers written for people who knew it once.</li>
+<li data-t="course"><a href="https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/">MIT 18.06 Linear Algebra (Strang)</a> If you want the full course. Lectures on the four subspaces and the SVD are the ones to keep.</li>
+<li data-t="tool"><a href="https://seeing-theory.brown.edu/">Seeing Theory</a> Interactive probability and statistics, including confidence intervals.</li>
+<li data-t="book"><a href="https://www.inference.org.uk/itila/book.html">Information Theory, Inference, and Learning Algorithms (MacKay)</a> Free. Chapters 1–2 and 4 for entropy and coding.</li>
+<li data-t="blog"><a href="https://distill.pub/2017/momentum/">Why Momentum Really Works (Distill)</a> Interactive, and the clearest explanation of conditioning.</li>
+<li data-t="book"><a href="https://greenteapress.com/wp/think-dsp/">Think DSP (Downey)</a> Free. Signal processing taught with Python instead of integrals.</li>
+</ul>
+</main>
+</body></html>

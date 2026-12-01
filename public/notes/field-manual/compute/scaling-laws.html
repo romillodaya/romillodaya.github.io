@@ -1,0 +1,128 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scaling laws &amp; data sufficiency · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Scaling laws &amp; data sufficiency</h1>
+<p class="lede">"How much data is enough?" and "should we train a bigger model?" have the same answer: measure how your metric changes as you scale the thing in question on small, cheap runs, fit a curve, and extrapolate. That is what a scaling law is, and it is how large labs decide what to spend on.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Loss falls as a power law</strong> in data, parameters and compute, over many orders of magnitude. On a log-log plot, a power law is a straight line.</li>
+<li><strong>Power laws mean diminishing returns.</strong> Every further fixed improvement costs a constant <em>multiple</em> more, not a constant amount more.</li>
+<li><strong>A run is limited by one of three things</strong> (data, model size, or training compute) and scaling the wrong one buys nothing.</li>
+<li><strong>Four small runs and a straight-line fit</strong> answer "would more data help?" for your task better than any published rule.</li>
+</ul>
+</div>
+
+<h2>What the published laws say</h2>
+<table>
+<tr><th>Study</th><th>Finding</th><th>Use with care because</th></tr>
+<tr><td>Kaplan et al., 2020</td><td>Language-model loss follows power laws in parameters N, tokens D and compute C, with little sensitivity to architectural shape at fixed N.</td><td>Hyperparameters were not retuned per scale, which biased its advice toward larger models on less data.</td></tr>
+<tr><td>Hoffmann et al., 2022 ("Chinchilla")</td><td>For a fixed compute budget, model size and data should grow together. The optimum in their setting is about 20 training tokens per parameter. They fit loss = E + A/N<sup>α</sup> + B/D<sup>β</sup> with α ≈ 0.34 and β ≈ 0.28.</td><td>It describes single-pass pretraining of text models with effectively unlimited data. Fine-tuning, repeated epochs and audio are different regimes.</td></tr>
+<tr><td>Hestness et al., 2017; Sun et al., 2017</td><td>Across vision, speech and language, error falls as a power law in training-set size; exponents differ by task.</td><td>The exponent for your task is unknown until you measure it.</td></tr>
+</table>
+<p>The numbers do not transfer to your audio fine-tune. The <em>method</em> does: sweep at small scale, fit, extrapolate, then check the prediction with one larger run.</p>
+
+<h2>Which resource is limiting you?</h2>
+<table>
+<tr><th>You see</th><th>Limit</th><th>What helps</th><th>What does not</th></tr>
+<tr><td>Training loss far below validation loss; validation stopped improving or rose</td><td>Data</td><td>More or cleaner data, augmentation, a stronger pretrained base</td><td>A bigger model, more steps</td></tr>
+<tr><td>Training and validation loss close together and both flat</td><td>Model capacity (or the optimization)</td><td>A bigger model, a better base, checking the learning rate</td><td>More epochs over the same data</td></tr>
+<tr><td>Both still falling when the run ended</td><td>Compute</td><td>More steps</td><td>Anything else, until you have trained longer</td></tr>
+</table>
+
+<h2>The learning curve: would more data help?</h2>
+<ol>
+<li>Subsample the training data at 12.5%, 25%, 50% and 100%. Subsample by speaker or source, not by clip, if that is how new data would arrive.</li>
+<li>Train each with the same recipe. Let each run stop at its own best validation checkpoint; smaller sets peak earlier.</li>
+<li>Evaluate all on the same held-out set with the same settings.</li>
+<li>Plot error against data size on log-log axes. Fit a line. Extend it.</li>
+</ol>
+<p>The three smaller runs together cost 87.5% of one full run. That is the price of knowing whether a data-collection project worth months is going to pay off.</p>
+
+<div class="calc">
+<h3>Learning-curve extrapolator</h3>
+<p class="small">Enter a lower-is-better metric (WER, error rate, loss, 5 − MOS). Leave unused rows empty. Needs at least three points.</p>
+<table id="rows"><tr><th>Data amount (hours, examples, …)</th><th>Metric</th></tr></table>
+<div id="lcc"></div>
+<div class="tiles" id="lco"></div>
+<p class="verdict" id="lcv"></p>
+</div>
+<div class="co trap">
+<ul>
+<li><strong>The straight-line fit has no floor.</strong> Real curves flatten toward an irreducible error (label noise, the base model's limits, the metric's own noise). The extrapolation is therefore optimistic; read it as an upper bound on the benefit.</li>
+<li><strong>Small-data points are noisy.</strong> Run two or three seeds at the two smallest sizes; they anchor the slope.</li>
+<li><strong>More of the same is not the same as more variety.</strong> A curve measured by subsampling one source predicts the value of more data from that source only.</li>
+<li><strong>Do not extrapolate more than about one order of magnitude.</strong></li>
+</ul>
+</div>
+<div class="co rule">
+<p><strong>Decide with the marginal price.</strong> From the fit, compute what the next doubling of data buys (in metric points) and what it costs (collection plus training). Compare with the alternatives on the same scale: a bigger base model, a cleaner subset, a better method. Fund the cheapest point of improvement.</p>
+</div>
+
+<h2>The same method for model size and training time</h2>
+<ul>
+<li><strong>Model size:</strong> train three or four sizes (for example 0.25×, 0.5×, 1× the width or depth) on the same data to convergence. Retune at least the learning rate at each size; the best rate falls as models grow.</li>
+<li><strong>Training time:</strong> you already have this curve: validation metric against steps, on a log step axis. If it is a straight descending line at the end, more steps will help by a predictable amount.</li>
+<li><strong>Predict, then verify.</strong> Before the large run, write down the metric the fit predicts. A hit means you understand the regime and can plan the next scale-up on paper. A miss is the most informative thing that happened that week.</li>
+</ul>
+
+<div class="co do">
+<p>Run the four-point learning curve on your current fine-tuning task and paste the numbers into the tool. Put the plot and a three-sentence conclusion in a memo: is the project data-limited, by how much would doubling help, and what does that imply for the next month's plan.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>A learning curve has exponent b = 0.2. What does each doubling of data buy?</summary><p>A relative error reduction of 1 − 2^−0.2 ≈ 13%.</p></details>
+<details><summary>Training and validation loss are close together and both flat. More data or a bigger model?</summary><p>A bigger model, or check the optimization: this pattern says capacity, not data, is the limit.</p></details>
+<details><summary>Why not extrapolate a learning curve a hundredfold?</summary><p>Real curves flatten toward an irreducible error, regimes change, and the fit's uncertainty grows quickly beyond the measured range.</p></details>
+<details><summary>Why did the starter project's learning curve jump between 4% and 8% of the data?</summary><p>It is a rule-like task that is either learned or not. Not every task follows a smooth power law; that is why you measure.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can explain what a power law looks like on a log-log plot and what its exponent means for the value of doubling.</li>
+<li>I can state what Kaplan and Chinchilla found and why their numbers do not apply directly to fine-tuning.</li>
+<li>I can tell from curves whether a run is limited by data, capacity or compute.</li>
+<li>I have a learning curve for my current task and know the relative gain per doubling of data.</li>
+<li>I predicted the result of a larger run from smaller ones and checked the prediction.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lectures 9 and 11: scaling laws</a> How scaling laws are used to design experiments and choose hyperparameters at scale.</li>
+<li data-t="code"><a href="https://github.com/stanford-cs336/assignment3-scaling">CS336 assignment 3: scaling</a> Fit scaling laws under a fixed compute budget and predict the best configuration.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models (Kaplan et al., 2020)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2203.15556">Training Compute-Optimal Large Language Models (Hoffmann et al., 2022)</a> Chinchilla. Read sections 3 and 4.</li>
+<li data-t="code"><a href="https://github.com/karpathy/nanoGPT/blob/master/scaling_laws.ipynb">nanoGPT: scaling_laws.ipynb</a> The Chinchilla fits reproduced in a short notebook.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1712.00409">Deep Learning Scaling is Predictable, Empirically (Hestness et al., 2017)</a> Power-law learning curves across domains including speech.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1707.02968">Revisiting Unreasonable Effectiveness of Data (Sun et al., 2017)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2305.16264">Scaling Data-Constrained Language Models (Muennighoff et al., 2023)</a> What happens when you repeat data for many epochs: the regime most fine-tuning is in.</li>
+<li data-t="blog"><a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html">The Bitter Lesson (Sutton)</a> One page on why methods that scale with compute and data keep winning.</li>
+</ul>
+</main>
+<script>
+(function(){
+var F=window.FM,T=document.getElementById('rows'),D=[[12.5,14.2],[25,11.6],[50,9.7],[100,8.3],['',''],['','']],saved=F.LS.get('lc',null);
+if(saved&&saved.length===6)D=saved;
+D.forEach(function(r){var tr=F.el('tr');r.forEach(function(v,j){var td=F.el('td'),i=F.el('input');i.type='number';i.value=v;i.step='any';i.setAttribute('aria-label',j?'Metric':'Data amount');i.style.cssText='width:100%;padding:.35rem .5rem;border:1px solid var(--line2);border-radius:6px;background:var(--raised);color:var(--ink);font:inherit';i.addEventListener('input',run);td.appendChild(i);tr.appendChild(td);});T.appendChild(tr);});
+function run(){
+  var pts=[],raw=[];T.querySelectorAll('tr').forEach(function(tr){var i=tr.querySelectorAll('input');if(i.length<2)return;raw.push([i[0].value,i[1].value]);var x=parseFloat(i[0].value),y=parseFloat(i[1].value);if(x>0&&y>0)pts.push([x,y]);});
+  F.LS.set('lc',raw);pts.sort(function(a,b){return a[0]-b[0];});
+  var o=document.getElementById('lco'),vd=document.getElementById('lcv'),ch=document.getElementById('lcc');o.textContent='';
+  if(pts.length<3){ch.textContent='';vd.textContent='Enter at least three points with positive values.';return;}
+  var n=pts.length,sx=0,sy=0,sxx=0,sxy=0;pts.forEach(function(p){var x=Math.log(p[0]),y=Math.log(p[1]);sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;});
+  var slope=(n*sxy-sx*sy)/(n*sxx-sx*sx),ic=(sy-slope*sx)/n,b=-slope,f=function(x){return Math.exp(ic+slope*Math.log(x));};
+  var xmax=pts[n-1][0],fit=[],x0=pts[0][0];for(var k=0;k<=40;k++){var x=x0*Math.pow(10*xmax/x0,k/40);fit.push([x,f(x)]);}
+  F.chart(ch,{series:[{name:'measured',pts:pts,slot:1,dots:true,only:true},{name:'power-law fit and extrapolation',pts:fit,slot:2,dash:true}],logx:true,logy:true,xlab:'data amount',ylab:'metric (lower is better), log-log axes',h:260,label:'Learning curve with power-law extrapolation'});
+  var red=(1-Math.pow(2,-b))*100;
+  [[b.toFixed(2),'power-law exponent b'],[red.toFixed(0)+'%','relative gain per doubling'],[F.num(f(2*xmax)),'predicted at 2× data'],[F.num(f(4*xmax)),'predicted at 4×'],[F.num(f(10*xmax)),'predicted at 10×']].forEach(function(t){var d=F.el('div','tile');d.appendChild(F.el('b',null,t[0]));d.appendChild(F.el('span',null,t[1]));o.appendChild(d);});
+  var last=pts[n-1][1];
+  vd.textContent=b<=0.02?'The metric is not improving with data. More of the same data is unlikely to help; look at quality, method or the base model.':
+    'Doubling the data from '+F.num(xmax)+' to '+F.num(2*xmax)+' is predicted to move the metric from '+F.num(last)+' to about '+F.num(f(2*xmax))+' at best. '+(b<0.1?'That is a shallow slope: you are close to a plateau.':b<0.3?'A moderate slope: more data helps, with clear diminishing returns.':'A steep slope: the task is strongly data-limited.');
+}
+run();
+})();
+</script>
+</body></html>

@@ -1,0 +1,100 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading papers · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Reading papers</h1>
+<p class="lede">Papers are how you avoid spending a month rediscovering something published two years ago, and where you borrow evaluation protocols that already work. Reading them is a skill with a method. Most people read too many, too shallowly, in the wrong order.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Read in passes.</strong> Five minutes decides whether a paper deserves an hour. An hour decides whether it deserves a day.</li>
+<li><strong>Read the evidence before the story.</strong> Tables, figures and the experimental setup tell you what was shown. The introduction tells you what the authors would like you to believe.</li>
+<li><strong>A paper is read when you can write its claim, its evidence and its weakest point in five lines of your own.</strong></li>
+<li><strong>One deep read and two skims a week</strong> is enough to stay current in one area.</li>
+</ul>
+</div>
+
+<h2>Three passes</h2>
+<table>
+<tr><th>Pass</th><th>Time</th><th>Read</th><th>Come away with</th></tr>
+<tr><td>1. Survey</td><td>5–10 min</td><td>Title, abstract, figures and their captions, main results table, conclusion, section headings</td><td>What is claimed, what kind of paper it is, whether to continue</td></tr>
+<tr><td>2. Understand</td><td>About an hour</td><td>Everything except proofs and appendices, with a pen. Mark what you do not follow and references you have not read.</td><td>The method in your own words; the evidence for each claim</td></tr>
+<tr><td>3. Rebuild</td><td>Hours to days</td><td>Re-derive the method; read the appendix and the code; re-implement the core at small scale</td><td>The ability to use, extend or refute it. Only for papers your work depends on.</td></tr>
+</table>
+
+<h2>Questions to put to every paper</h2>
+<ol>
+<li><strong>What is the single main claim?</strong> One sentence.</li>
+<li><strong>Which table or figure is the evidence?</strong> If you cannot point to it, the claim is not supported.</li>
+<li><strong>What is it compared against, and was that comparison fair?</strong> Same data, same budget, baseline tuned? Is the strongest known baseline present?</li>
+<li><strong>How was it evaluated?</strong> Which test sets, which metrics, how many samples, any error bars or seeds? Would this evaluation notice if the method were worse on something that matters?</li>
+<li><strong>What does the ablation say actually caused the gain?</strong> Often it is one component, or the data.</li>
+<li><strong>What was needed to make it work that the abstract does not mention?</strong> Data scale, compute, tricks in the appendix.</li>
+<li><strong>What would I check first if I had to rely on this?</strong></li>
+<li><strong>What can I take?</strong> An evaluation protocol, a dataset, a training trick, an idea for my own problem.</li>
+</ol>
+<div class="co trap" data-l="Audio-specific warnings">
+<ul>
+<li>A demo page is a selection, not an evaluation. Judge by the numbers and protocol, then listen.</li>
+<li>MOS values from different papers are not comparable; only differences within one paper's test are.</li>
+<li>Check which recognizer and speaker encoder produced the WER and similarity numbers before comparing across papers.</li>
+<li>Many headline systems were trained on private data at a scale you do not have. Note what the result looks like on public data.</li>
+</ul>
+</div>
+
+<h2>Keeping notes</h2>
+<p>One entry per paper, five to ten lines: citation, claim, evidence, weakness, what I can use, link to my reproduction if any. A reference manager (Zotero) holds the PDFs; a single searchable notes file holds the entries. In a year this file is the most valuable thing you own professionally.</p>
+
+<h2>Finding what to read</h2>
+<table>
+<tr><th>Source</th><th>Use for</th></tr>
+<tr><td><a href="https://arxiv.org/list/eess.AS/recent">arXiv eess.AS</a> and <a href="https://arxiv.org/list/cs.SD/recent">cs.SD</a>; cs.CL and cs.LG for language and general ML</td><td>The daily feed for speech and audio. Skim titles twice a week; open at most a few.</td></tr>
+<tr><td><a href="https://huggingface.co/papers">Hugging Face Papers</a></td><td>What practitioners are paying attention to, with linked code and models.</td></tr>
+<tr><td><a href="https://www.semanticscholar.org/">Semantic Scholar</a> and Google Scholar alerts</td><td>Alerts on key papers ("cited by") and key authors in your area.</td></tr>
+<tr><td><a href="https://www.connectedpapers.com/">Connected Papers</a></td><td>The neighbourhood of one paper, when entering a new topic.</td></tr>
+<tr><td><a href="https://openreview.net/">OpenReview</a></td><td>Reviews and rebuttals for ICLR, NeurIPS and others. Reading expert reviewers criticizing a paper teaches critical reading faster than anything else.</td></tr>
+<tr><td><a href="https://www.isca-archive.org/">ISCA Archive</a></td><td>Interspeech proceedings: the main speech conference. ICASSP is the other.</td></tr>
+<tr><td><a href="https://www.alphaxiv.org/">alphaXiv</a></td><td>Discussion threads attached to arXiv papers.</td></tr>
+<tr><td>Survey papers and course reading lists</td><td>Entering a field. Start with a recent survey, then the five most-cited papers it lists.</td></tr>
+</table>
+<p class="small">Papers with Code, long the standard index of benchmarks and implementations, was shut down in 2025; Hugging Face Papers has taken over much of that role.</p>
+
+<h2>From reading to doing</h2>
+<ul>
+<li><strong>Reproduce one result a month at small scale.</strong> It shows what the paper left out and builds the code you will reuse.</li>
+<li><strong>Start a two-person reading group.</strong> One paper a week, one person presents it in ten minutes, the other attacks it. Having to explain is what makes it stick.</li>
+<li><strong>Turn a paper into an experiment card</strong> when it suggests something for your work: what would I expect on my data, what is the cheapest test.</li>
+</ul>
+
+<h2>Reading with an AI assistant</h2>
+<p>Useful for: explaining a derivation step, defining background terms, summarizing related work, generating questions to test yourself, and checking your own summary for errors. Not a substitute for: reading the experimental setup and tables yourself. Always ask it for the weakest point of the paper and then verify that weakness in the PDF. Do not cite or act on a claim you have only seen in a summary.</p>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>An abstract claims a new state of the art with MOS 4.5. What is your first question?</summary><p>Against which systems in the same listening test? MOS values are only comparable within one test.</p></details>
+<details><summary>When do you stop after the first pass?</summary><p>When the claim is not relevant to you, or the evidence does not look credible enough to spend an hour on.</p></details>
+<details><summary>What is the fastest way to learn what reviewers look for?</summary><p>Read reviews and rebuttals on OpenReview, and review papers yourself.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I use a three-pass method and stop at pass one for most papers.</li>
+<li>For a paper I have read, I can state the claim, the supporting table, the baselines and the weakest point.</li>
+<li>I keep one notes file with an entry per paper.</li>
+<li>I have a routine for new papers: sources, days, a time limit.</li>
+<li>I have read the reviews of at least three papers on OpenReview.</li>
+<li>I have reproduced a result from a paper at small scale.</li>
+<li>I have read the starred papers in <a href="../library/papers.html">the canon</a> for my area.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="paper"><a href="https://web.stanford.edu/class/ee384m/Handouts/HowtoReadPaper.pdf">How to Read a Paper (Keshav)</a> Three pages. The original three-pass method.</li>
+<li data-t="video"><a href="https://www.youtube.com/watch?v=733m6qBH-jI">Stanford CS230: Career Advice / Reading Research Papers (Andrew Ng)</a> A practical routine for reading and for building a research career.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1807.03341">Troubling Trends in Machine Learning Scholarship</a> What to be sceptical about, with examples.</li>
+<li data-t="tool"><a href="https://www.zotero.org/">Zotero</a> Free reference manager with a browser button and BibTeX export.</li>
+<li data-t="video"><a href="https://www.youtube.com/@YannicKilcher">Yannic Kilcher</a> Paper walkthroughs. Good for watching how an experienced reader questions a paper.</li>
+</ul>
+</main>
+</body></html>

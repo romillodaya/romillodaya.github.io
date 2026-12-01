@@ -1,0 +1,151 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speed, checkpoints, cloud · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Speed, checkpoints, cloud</h1>
+<p class="lede">Two ways to waste GPU money: a run that goes slower than it should, and a run that dies and has to start over. Both are engineering problems with known fixes, and both are cheaper to fix than to keep paying for.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Measure before optimizing.</strong> Time the data loader and the model step separately. Fix the larger one.</li>
+<li><strong>A GPU under 90% utilization is waiting for something</strong>, usually data.</li>
+<li><strong>Four switches give most of the speed:</strong> 16-bit autocast, the built-in attention function, <code>torch.compile</code>, and a data loader that keeps up.</li>
+<li><strong>A checkpoint you have not resumed from is not a checkpoint.</strong> Test resume on day one.</li>
+</ul>
+</div>
+
+<h2>Find the bottleneck</h2>
+<pre><code>t0 = time.perf_counter()
+for step, batch in enumerate(loader):
+    t1 = time.perf_counter()                 # time spent waiting for data
+    loss = train_step(batch)
+    torch.cuda.synchronize()                 # only while profiling
+    t2 = time.perf_counter()                 # time spent computing
+    data_t += t1 - t0; step_t += t2 - t1; t0 = t2</code></pre>
+<table>
+<tr><th>Reading</th><th>Meaning</th><th>Fix</th></tr>
+<tr><td>Data time is a large share; GPU utilization dips</td><td>Input-bound</td><td>More workers, precomputed features, sharded storage on local disk, length bucketing</td></tr>
+<tr><td>Step time dominates; utilization near 100%</td><td>Compute-bound. This is the good case.</td><td>Autocast, compile, larger batch, then a faster GPU</td></tr>
+<tr><td>Step time dominates; utilization low</td><td>Overhead-bound: tiny batches, Python in the loop, frequent synchronization</td><td>Larger batch, fewer <code>.item()</code> calls, compile</td></tr>
+<tr><td>Long pauses at intervals</td><td>Evaluation or checkpointing too often or too slow</td><td>Evaluate on a small fixed subset during training; full evaluation offline</td></tr>
+</table>
+<p>Watch live with <code>nvidia-smi dmon</code> or <code>nvtop</code>. For a deeper look, use the PyTorch profiler on fifty steps.</p>
+
+<h2>The speed checklist, in order of payoff</h2>
+<table>
+<tr><th>Switch</th><th>How</th><th>Notes</th></tr>
+<tr><td>16-bit autocast</td><td><code>with torch.autocast("cuda", dtype=torch.bfloat16):</code> around the forward pass and loss</td><td>Large speed-up and roughly half the activation memory. bfloat16 needs no gradient scaler.</td></tr>
+<tr><td>Fast 32-bit matmul</td><td><code>torch.set_float32_matmul_precision("high")</code></td><td>One line, for whatever stays in 32-bit.</td></tr>
+<tr><td>Built-in attention</td><td><code>F.scaled_dot_product_attention(q, k, v, is_causal=True)</code></td><td>Uses a memory-efficient kernel instead of materializing T×T matrices in Python.</td></tr>
+<tr><td>Compilation</td><td><code>model = torch.compile(model)</code></td><td>First steps are slow while it compiles. Variable input shapes trigger recompiles; bucket lengths.</td></tr>
+<tr><td>Data loader</td><td><code>num_workers</code> ≈ CPU cores per GPU, <code>pin_memory=True</code>, <code>persistent_workers=True</code></td><td>Precompute tokens or features so workers only read and collate.</td></tr>
+<tr><td>Batch shape</td><td>Bucket by length; cap total frames per batch</td><td>Padding is computation you pay for and throw away.</td></tr>
+<tr><td>Optimizer</td><td><code>torch.optim.AdamW(..., fused=True)</code></td><td>Small, free.</td></tr>
+<tr><td>Logging</td><td>Read <code>.item()</code> every N steps, not every step</td><td>Each read forces the CPU to wait for the GPU.</td></tr>
+<tr><td>Multi-GPU</td><td>Distributed data parallel (DDP), most easily through Accelerate or Lightning Fabric</td><td>Near-linear when not input-bound. Only after one GPU is fully used.</td></tr>
+</table>
+<p>Karpathy's GPT-2 reproduction video applies most of this list one switch at a time and prints the speed after each. It is the best hour you can spend on the topic. Record your own before-and-after for each switch; "tokens per second" belongs in your run log.</p>
+<div class="co" data-l="A note on depth">
+<p>Below this level are the kernels, memory hierarchies and accelerator details covered in CS336 lectures 5–8. Know that the level exists and what arithmetic intensity means; for day-to-day work the official PyTorch performance guide and a profiler get you most of the way. This is an area where specifics change with each hardware and library release, so check current documentation instead of trusting remembered numbers, including the ones in this manual.</p>
+</div>
+
+<h2>More than one GPU</h2>
+<p>Use more GPUs only after one GPU is fully used. Then choose the simplest scheme that fits the model in memory:</p>
+<table>
+<tr><th>Scheme</th><th>What is split</th><th>Use when</th></tr>
+<tr><td><strong>Data parallel (DDP)</strong></td><td>The batch. Each GPU holds a full copy of the model; gradients are averaged after each backward pass.</td><td>The model and its optimizer state fit on one GPU. Nearly every audio model you will train or fine-tune.</td></tr>
+<tr><td><strong>Sharded data parallel (FSDP, ZeRO)</strong></td><td>The batch, plus weights, gradients and optimizer state, sharded across GPUs and gathered when needed</td><td>Training state does not fit on one GPU (full fine-tuning of multi-billion-parameter models)</td></tr>
+<tr><td><strong>Tensor parallel</strong></td><td>Individual matrix multiplications across GPUs in one machine</td><td>Single layers too large; needs the fast links inside a server</td></tr>
+<tr><td><strong>Pipeline parallel</strong></td><td>Consecutive layers on different GPUs, with micro-batches flowing through</td><td>Very deep models across machines</td></tr>
+<tr><td><strong>Context or sequence parallel</strong></td><td>The sequence dimension</td><td>Very long sequences (long-form audio)</td></tr>
+</table>
+<pre><code># one machine, 8 GPUs, data parallel: the script calls init_process_group and wraps the model in DDP
+torchrun --nproc_per_node=8 train.py config.yaml
+
+# a Slurm cluster: request nodes and GPUs, then run torchrun on each node
+#SBATCH --nodes=2
+#SBATCH --gpus-per-node=8
+#SBATCH --time=24:00:00
+srun torchrun --nnodes=2 --nproc_per_node=8 --rdzv_backend=c10d --rdzv_endpoint=$HEAD_NODE:29500 train.py config.yaml</code></pre>
+<ul>
+<li><strong>Effective batch size</strong> is per-GPU batch × GPUs × accumulation steps. Changing the GPU count changes it; retune or keep it fixed with accumulation.</li>
+<li><strong>Only rank 0 logs and saves</strong>; every rank must call the same collective operations or the job hangs.</li>
+<li><strong>Each data-loader shard must be different</strong> (a distributed sampler), or every GPU trains on the same examples.</li>
+<li><strong>Across machines, the network matters.</strong> Without a fast interconnect, gradient communication can dominate step time. Measure scaling: 2× the GPUs should give close to 2× the throughput.</li>
+<li><strong>Libraries do most of this:</strong> Hugging Face Accelerate and Lightning Fabric wrap DDP and FSDP behind a few lines.</li>
+</ul>
+<p>Read further: <a href="https://huggingface.co/spaces/nanotron/ultrascale-playbook">The Ultra-Scale Playbook (Hugging Face)</a> explains every scheme above with measurements; <a href="https://jax-ml.github.io/scaling-book/">How to Scale Your Model (Google DeepMind)</a> covers the arithmetic; <a href="https://pytorch.org/tutorials/intermediate/FSDP_tutorial.html">PyTorch FSDP tutorial</a>; <a href="https://arxiv.org/abs/1910.02054">ZeRO (Rajbhandari et al., 2019)</a>; <a href="https://arxiv.org/abs/1909.08053">Megatron-LM (Shoeybi et al., 2019)</a>. CS336 lectures 7–8 are on parallelism.</p>
+
+<h2>Checkpoints that survive</h2>
+<pre><code>def save_ckpt(path, model, opt, sched, step, cfg, best_metric, ema=None):
+    tmp = path + ".tmp"
+    torch.save({
+        "model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+        "ema": ema.state_dict() if ema else None,
+        "step": step, "best_metric": best_metric, "cfg": cfg,
+        "torch_rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state_all(),
+    }, tmp)
+    os.replace(tmp, path)        # atomic: a crash never leaves a half-written file</code></pre>
+<table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>What to save</td><td>Model, optimizer, scheduler, averaged weights if used, step, best metric so far, full config, random-number states. Without optimizer and scheduler state a resumed run is a different run.</td></tr>
+<tr><td>How often</td><td>By wall-clock: every 15–30 minutes, plus at each evaluation. You should never lose more than that.</td></tr>
+<tr><td>How many to keep</td><td>The last two or three, the best by validation metric, and milestones if you plan to study training dynamics. Delete the rest automatically; disks fill.</td></tr>
+<tr><td>Where</td><td>Durable storage that outlives the machine: object storage or a persistent volume. A checkpoint on an instance's local disk dies with the instance.</td></tr>
+<tr><td>For sharing weights</td><td>Export the model weights alone in <code>safetensors</code> format with the config beside them.</td></tr>
+</table>
+<div class="co do">
+<p><strong>The resume test.</strong> Start a run. After the second checkpoint, kill it hard (<code>kill -9</code>). Restart with the resume flag. The loss curve and the learning-rate curve must continue as if nothing happened: no jump, no restart of warmup, same step count. Do this once per project in the first five minutes, and again after any change to the training script.</p>
+</div>
+
+<h2>Working in the cloud without losing money</h2>
+<ul>
+<li><strong>Run inside <code>tmux</code></strong> (or as a managed job) so a dropped connection does not kill training.</li>
+<li><strong>Make the environment reproducible</strong>: a lock file or a container image. Setting up by hand on every new instance is where an hour of paid idle time goes.</li>
+<li><strong>Keep data close.</strong> Copy the dataset to fast local disk in the same region at start. Streaming small files over the network starves the GPU.</li>
+<li><strong>Auto-stop.</strong> The script shuts the instance down when training ends or the kill criterion fires. An idle H100 left on over a weekend costs more than most experiments.</li>
+<li><strong>Set a budget alert</strong> with the provider.</li>
+<li><strong>Spot or preemptible instances</strong> can cost a fraction of on-demand. Use them once the resume test passes and checkpoints go to durable storage.</li>
+</ul>
+<table>
+<tr><th>Provider type</th><th>Examples</th><th>Trade-off</th></tr>
+<tr><td>Large clouds</td><td>AWS, Google Cloud, Azure</td><td>Most services and guarantees; highest GPU prices; often what your employer already has.</td></tr>
+<tr><td>Specialist GPU clouds</td><td>Lambda, CoreWeave, Crusoe, RunPod</td><td>Lower prices, simpler, fewer surrounding services.</td></tr>
+<tr><td>Marketplaces</td><td>Vast.ai</td><td>Cheapest; variable reliability. Fine for pilots and learning.</td></tr>
+<tr><td>Serverless and job platforms</td><td>Modal, SkyPilot (an open-source launcher across clouds)</td><td>Pay per second with no idle cost; less control over the machine.</td></tr>
+</table>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>GPU utilization is 40% and waiting for data is 55% of each step. What do you fix?</summary><p>The input pipeline: more loader workers, precomputed features, data on local disk, length bucketing.</p></details>
+<details><summary>What must a checkpoint contain to resume exactly?</summary><p>Model, optimizer and scheduler state, the step, random-number and data-sampler state, and the configuration.</p></details>
+<details><summary>The model fits on one GPU and you have eight. Which parallelism?</summary><p>Data parallel (DDP). Sharding and model parallelism are for state that does not fit.</p></details>
+<details><summary>Why write checkpoints to a temporary file and rename?</summary><p>A crash during writing would otherwise leave a corrupt file in place of the last good checkpoint.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I measured data time and step time separately on my current job and know which dominates.</li>
+<li>My job runs with autocast, built-in attention and compilation, and I recorded the speed-up from each.</li>
+<li>My GPU utilization is above 90% during training.</li>
+<li>My checkpoints include optimizer, scheduler and step, are written atomically, and go to durable storage.</li>
+<li>I passed the resume test on my current project.</li>
+<li>My cloud jobs stop themselves when finished and I have a budget alert set.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/watch?v=l8pRSuU81PU">Karpathy: Let's reproduce GPT-2 (124M)</a> The middle section applies each speed switch and measures it.</li>
+<li data-t="docs"><a href="https://pytorch.org/tutorials/recipes/recipes/tuning_guide.html">PyTorch Performance Tuning Guide</a> The official checklist.</li>
+<li data-t="docs"><a href="https://pytorch.org/docs/stable/amp.html">PyTorch automatic mixed precision</a> and <a href="https://pytorch.org/tutorials/intermediate/torch_compile_tutorial.html">torch.compile tutorial</a>.</li>
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lectures 5–8</a> GPUs, kernels and parallelism, for when you need to go below the checklist.</li>
+<li data-t="code"><a href="https://github.com/stanford-cs336/assignment2-systems">CS336 assignment 2: systems</a> Benchmarking, profiling and parallel training as exercises.</li>
+<li data-t="blog"><a href="https://horace.io/brrr_intro.html">Making Deep Learning Go Brrrr From First Principles (Horace He)</a> Compute-bound, memory-bound, overhead-bound: how to tell.</li>
+<li data-t="docs"><a href="https://pytorch.org/tutorials/beginner/ddp_series_intro.html">PyTorch distributed data parallel tutorial</a> and <a href="https://huggingface.co/docs/accelerate">Hugging Face Accelerate</a>.</li>
+<li data-t="tool"><a href="https://github.com/safetensors/safetensors">safetensors</a> The safe, fast format for sharing weights.</li>
+<li data-t="tool"><a href="https://github.com/skypilot-org/skypilot">SkyPilot</a> Launch jobs on the cheapest available cloud, with spot recovery.</li>
+<li data-t="course"><a href="https://missing.csail.mit.edu/">MIT: The Missing Semester</a> Shell, tmux, git, remote machines. Fills the gaps that make cloud work slow.</li>
+</ul>
+</main>
+</body></html>

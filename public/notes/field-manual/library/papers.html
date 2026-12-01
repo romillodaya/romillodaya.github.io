@@ -1,0 +1,140 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The paper canon · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>The paper canon</h1>
+<p class="lede">About ninety papers that people in this field assume you know. You do not read them in a month. Read the ones marked <strong>First</strong> properly, skim the rest to know what is in them, and come back when your work needs one. Tick a paper when you have a five-line note on it in your own words.</p>
+<p class="small">How to read them: <a href="../craft/papers.html">Reading papers</a>.</p>
+
+<h2>Deep learning foundations</h2>
+<ul class="check">
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> (2017). The transformer.</li>
+<li><a href="https://arxiv.org/abs/1512.03385">Deep Residual Learning for Image Recognition</a> (2015). Residual connections, which every deep model now uses.</li>
+<li><a href="https://arxiv.org/abs/1412.6980">Adam</a> (2014) and <a href="https://arxiv.org/abs/1711.05101">Decoupled Weight Decay Regularization</a> (2017). The optimizer you use every day.</li>
+<li><a href="https://arxiv.org/abs/1607.06450">Layer Normalization</a> (2016).</li>
+<li><a href="https://arxiv.org/abs/1912.02292">Deep Double Descent</a> (2019). Why classical intuition about model size and overfitting needs care.</li>
+</ul>
+
+<h2>Language models and scaling</h2>
+<ul class="check">
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/2203.15556">Training Compute-Optimal Large Language Models</a> (2022). Chinchilla: how to split a budget between model size and data.</li>
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/2106.09685">LoRA</a> (2021). Low-rank adaptation; the default fine-tuning method.</li>
+<li><a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models</a> (2020).</li>
+<li><a href="https://arxiv.org/abs/1810.04805">BERT</a> (2018). Masked pretraining of encoders; the template for wav2vec 2.0 and HuBERT.</li>
+<li><a href="https://arxiv.org/abs/2005.14165">Language Models are Few-Shot Learners</a> (2020). GPT-3: in-context learning from scale.</li>
+<li><a href="https://arxiv.org/abs/2104.09864">RoFormer: Rotary Position Embedding</a> (2021).</li>
+<li><a href="https://arxiv.org/abs/2203.02155">Training language models to follow instructions with human feedback</a> (2022). The post-training recipe behind assistant models.</li>
+<li><a href="https://arxiv.org/abs/2305.14314">QLoRA</a> (2023). Adapters on a 4-bit base.</li>
+<li><a href="https://arxiv.org/abs/2205.14135">FlashAttention</a> (2022). Why attention is memory-bound and how to fix it; a model systems paper.</li>
+</ul>
+
+<h2>Audio representations</h2>
+<ul class="check">
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/2107.03312">SoundStream</a> (2021). The neural codec with residual vector quantization; everything after builds on it.</li>
+<li><a href="https://arxiv.org/abs/2210.13438">High Fidelity Neural Audio Compression</a> (2022). EnCodec.</li>
+<li><a href="https://arxiv.org/abs/2306.06546">High-Fidelity Audio Compression with Improved RVQGAN</a> (2023). DAC.</li>
+<li><a href="https://arxiv.org/abs/2006.11477">wav2vec 2.0</a> (2020). Self-supervised speech representations.</li>
+<li><a href="https://arxiv.org/abs/2106.07447">HuBERT</a> (2021). Masked prediction of clustered units; source of "semantic tokens".</li>
+<li><a href="https://arxiv.org/abs/2110.13900">WavLM</a> (2021). The encoder behind many speaker-similarity metrics.</li>
+</ul>
+
+<h2>Speech recognition</h2>
+<ul class="check">
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/2212.04356">Robust Speech Recognition via Large-Scale Weak Supervision</a> (2022). Whisper. Read the data and evaluation sections closely.</li>
+<li><a href="https://distill.pub/2017/ctc/">Sequence Modeling with CTC</a> (2017). An explanation of the 2006 method, better than the original for learning it.</li>
+<li><a href="https://arxiv.org/abs/2005.08100">Conformer</a> (2020). Convolution plus attention; the standard recognition encoder.</li>
+<li><a href="https://arxiv.org/abs/1904.08779">SpecAugment</a> (2019).</li>
+<li><a href="https://arxiv.org/abs/2311.00430">Distil-Whisper</a> (2023). Distillation by pseudo-labelling.</li>
+</ul>
+
+<h2>Speech and audio generation</h2>
+<ul class="check">
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/2209.03143">AudioLM</a> (2022). Audio generation as language modelling over semantic and acoustic tokens.</li>
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/2301.02111">Neural Codec Language Models are Zero-Shot Text to Speech Synthesizers</a> (2023). VALL-E.</li>
+<li><a href="https://arxiv.org/abs/1609.03499">WaveNet</a> (2016). Where neural audio generation started.</li>
+<li><a href="https://arxiv.org/abs/1712.05884">Natural TTS Synthesis by Conditioning WaveNet on Mel Spectrogram Predictions</a> (2017). Tacotron 2: the two-stage design.</li>
+<li><a href="https://arxiv.org/abs/2010.05646">HiFi-GAN</a> (2020). The GAN vocoder most systems still use or descend from.</li>
+<li><a href="https://arxiv.org/abs/2106.06103">VITS</a> (2021). End-to-end TTS.</li>
+<li><a href="https://arxiv.org/abs/2306.05284">Simple and Controllable Music Generation</a> (2023). MusicGen and the delay pattern.</li>
+<li><a href="https://arxiv.org/abs/2306.15687">Voicebox</a> (2023). Flow-matching speech infilling.</li>
+<li><a href="https://arxiv.org/abs/2410.06885">F5-TTS</a> (2024). A simple flow-matching TTS with open code.</li>
+<li><a href="https://arxiv.org/abs/2406.02430">Seed-TTS</a> (2024). Read for its evaluation protocol.</li>
+<li><a href="https://arxiv.org/abs/2410.00037">Moshi</a> (2024). A full-duplex speech dialogue model; long, and a tour of current audio-LM design.</li>
+<li><a href="https://arxiv.org/abs/2402.13236">Towards audio language modeling: an overview</a> (2024). Survey.</li>
+</ul>
+
+<h2>Generative modelling</h2>
+<ul class="check">
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/2210.02747">Flow Matching for Generative Modeling</a> (2022).</li>
+<li><a href="https://arxiv.org/abs/1312.6114">Auto-Encoding Variational Bayes</a> (2013). The VAE.</li>
+<li><a href="https://arxiv.org/abs/1406.2661">Generative Adversarial Networks</a> (2014).</li>
+<li><a href="https://arxiv.org/abs/1711.00937">Neural Discrete Representation Learning</a> (2017). VQ-VAE.</li>
+<li><a href="https://arxiv.org/abs/2006.11239">Denoising Diffusion Probabilistic Models</a> (2020).</li>
+<li><a href="https://arxiv.org/abs/2207.12598">Classifier-Free Diffusion Guidance</a> (2022).</li>
+<li><a href="https://arxiv.org/abs/2112.10752">High-Resolution Image Synthesis with Latent Diffusion Models</a> (2021). Generate in a learned latent space; the pattern audio systems follow.</li>
+<li><a href="https://arxiv.org/abs/2206.00364">Elucidating the Design Space of Diffusion-Based Generative Models</a> (2022).</li>
+</ul>
+
+<h2>Evaluation and scientific method</h2>
+<ul class="check">
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/2411.00640">Adding Error Bars to Evals</a> (2024). Statistics for model evaluation.</li>
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/1807.03341">Troubling Trends in Machine Learning Scholarship</a> (2018).</li>
+<li><a href="https://aclanthology.org/W04-3250/">Statistical Significance Tests for Machine Translation Evaluation</a> (2004). The paired bootstrap.</li>
+<li><a href="https://arxiv.org/abs/2103.03098">Accounting for Variance in Machine Learning Benchmarks</a> (2021).</li>
+<li><a href="https://arxiv.org/abs/1709.06560">Deep Reinforcement Learning that Matters</a> (2017).</li>
+<li><a href="https://arxiv.org/abs/1707.05589">On the State of the Art of Evaluation in Neural Language Models</a> (2017). Tuned baselines win.</li>
+<li><a href="https://arxiv.org/abs/1902.10811">Do ImageNet Classifiers Generalize to ImageNet?</a> (2019).</li>
+<li><a href="https://arxiv.org/abs/1812.08466">Fréchet Audio Distance</a> (2018) and <a href="https://arxiv.org/abs/2311.01616">Adapting Fréchet Audio Distance for Generative Music Evaluation</a> (2023).</li>
+<li><a href="https://arxiv.org/abs/2204.02152">UTMOS</a> (2022). A predicted-MOS system and how it is validated.</li>
+<li><a href="https://arxiv.org/abs/1803.09010">Datasheets for Datasets</a> (2018) and <a href="https://arxiv.org/abs/1810.03993">Model Cards for Model Reporting</a> (2018).</li>
+<li><a href="http://www.incompleteideas.net/IncIdeas/BitterLesson.html">The Bitter Lesson</a> (2019). An essay, one page.</li>
+</ul>
+
+<h2>Training generators</h2>
+<ul class="check">
+<li><a href="https://arxiv.org/abs/2206.04658">BigVGAN</a> (2022). A vocoder that generalizes, and why anti-aliasing matters.</li>
+<li><a href="https://arxiv.org/abs/2309.15505">Finite Scalar Quantization</a> (2023). Quantization without codebook collapse.</li>
+<li><a href="https://arxiv.org/abs/2403.03206">Scaling Rectified Flow Transformers</a> (2024). Time sampling and weighting for flow models, compared carefully.</li>
+<li><a href="https://arxiv.org/abs/2309.03199">Matcha-TTS</a> (2023) and <a href="https://arxiv.org/abs/2406.18009">E2 TTS</a> (2024). Flow-matching speech with and without explicit alignment.</li>
+<li><a href="https://arxiv.org/abs/2006.04558">FastSpeech 2</a> (2020) and <a href="https://arxiv.org/abs/2005.11129">Glow-TTS</a> (2020). Duration prediction and monotonic alignment search.</li>
+</ul>
+
+<h2>Reinforcement learning and post-training</h2>
+<ul class="check">
+<li><strong>First.</strong> <a href="http://incompleteideas.net/book/the-book-2nd.html">Reinforcement Learning: An Introduction (Sutton &amp; Barto)</a>, chapters 1–6 and 13. A book, but the canon starts here.</li>
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/1707.06347">Proximal Policy Optimization</a> (2017).</li>
+<li><strong>First.</strong> <a href="https://arxiv.org/abs/2305.18290">Direct Preference Optimization</a> (2023).</li>
+<li><a href="https://arxiv.org/abs/1312.5602">Playing Atari with Deep Reinforcement Learning</a> (2013). DQN.</li>
+<li><a href="https://arxiv.org/abs/1506.02438">Generalized Advantage Estimation</a> (2015).</li>
+<li><a href="https://arxiv.org/abs/1706.03741">Deep RL from Human Preferences</a> (2017).</li>
+<li><a href="https://arxiv.org/abs/2210.10760">Scaling Laws for Reward Model Overoptimization</a> (2022).</li>
+<li><a href="https://arxiv.org/abs/2402.03300">DeepSeekMath</a> (2024), which introduced GRPO, and <a href="https://arxiv.org/abs/2501.12948">DeepSeek-R1</a> (2025).</li>
+<li><a href="https://arxiv.org/abs/2108.13264">Deep RL at the Edge of the Statistical Precipice</a> (2021). Reporting RL results honestly.</li>
+<li><a href="https://arxiv.org/abs/2404.05600">SpeechAlign</a> (2024) and <a href="https://arxiv.org/abs/2409.12403">Preference Alignment Improves Language Model-Based TTS</a> (2024). Preference optimization for speech.</li>
+<li><a href="https://arxiv.org/abs/1712.01818">Minimum Word Error Rate Training</a> (2017). Sequence-level training for recognition.</li>
+</ul>
+
+<h2>Audio language models, 2024–2026</h2>
+<ul class="check">
+<li><a href="https://arxiv.org/abs/2410.00037">Moshi</a> (2024), read for the design rather than the numbers.</li>
+<li><a href="https://arxiv.org/abs/2407.10759">Qwen2-Audio</a> (2024). Audio understanding with a language model.</li>
+<li><a href="https://arxiv.org/abs/2409.12117">Low Frame-rate Speech Codec</a> (2024) and <a href="https://arxiv.org/abs/2510.16718">U-Codec</a> (2025). The frame-rate trend.</li>
+<li><a href="https://arxiv.org/abs/2601.15621">Qwen3-TTS Technical Report</a> (2026). A current language-model-based synthesizer.</li>
+<li><a href="https://arxiv.org/abs/2510.06961">Open ASR Leaderboard</a> (2025). How a fair public comparison is run.</li>
+</ul>
+
+<h2>Understanding models</h2>
+<ul class="check">
+<li><a href="https://arxiv.org/abs/2102.12452">Probing Classifiers: Promises, Shortcomings, and Advances</a> (2021).</li>
+<li><a href="https://arxiv.org/abs/1909.03368">Designing and Interpreting Probes with Control Tasks</a> (2019).</li>
+<li><a href="https://arxiv.org/abs/2107.04734">Layer-wise Analysis of a Self-supervised Speech Representation Model</a> (2021).</li>
+<li><a href="https://transformer-circuits.pub/2021/framework/index.html">A Mathematical Framework for Transformer Circuits</a> (2021).</li>
+</ul>
+
+
+<div class="co" data-l="Adding to the canon">
+<p>When a paper turns out to matter for your work, add it here under the right heading with one line on why. A reading list you maintain is worth more than one you were handed.</p>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,148 @@
+<!doctype html><html lang="en" data-reviewed="2026-11" data-volatile="GPU prices"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compute budgeting · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Compute budgeting</h1>
+<p class="lede">Before any run you should be able to say three numbers: how long it takes, what it costs, and how likely it is to teach you something. This page gives you the first two in about two minutes.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Training compute ≈ 6 × N × D</strong> floating-point operations, where N is the parameter count and D is the number of tokens (sequence positions) processed over the whole run. Forward pass is about 2ND, backward about 4ND.</li>
+<li><strong>Time = FLOPs ÷ (GPU peak FLOP/s × utilization × number of GPUs).</strong> Utilization (MFU, model FLOPs utilization) is typically 30–50% for a well-tuned transformer job and far lower for a badly fed one.</li>
+<li><strong>The arithmetic is a lower bound, a short benchmark is the estimate.</strong> Run 200 steps, read tokens per second, extrapolate. If the benchmark is 5× worse than the arithmetic, you have found an inefficiency worth more than any hyperparameter.</li>
+<li><strong>Memory floor ≈ 16 bytes per parameter</strong> when training with AdamW in 32-bit (weights 4 + gradients 4 + two moment buffers 8), before activations.</li>
+</ul>
+</div>
+
+<h2>Estimate a run from first principles</h2>
+<div class="calc" id="c1">
+<h3>Run cost estimator</h3>
+<div class="fields">
+<label>Parameters (millions)<input id="p" type="number" value="300" min="0" step="10"></label>
+<label>Data measured in<select id="mode"><option value="a">hours of audio</option><option value="t">tokens</option></select></label>
+<label class="fa">Hours of audio<input id="hrs" type="number" value="500" min="0" step="10"></label>
+<label class="fa">Sequence positions per second<input id="fps" type="number" value="100" min="0" step="0.5"></label>
+<label class="ft" hidden>Tokens per epoch (millions)<input id="tok" type="number" value="500" min="0" step="10"></label>
+<label>Epochs (passes over the data)<input id="ep" type="number" value="10" min="0" step="1"></label>
+<label>GPU<select id="gpu"></select></label>
+<label>Number of GPUs<input id="ng" type="number" value="1" min="1" step="1"></label>
+<label>Peak TFLOP/s per GPU<input id="tf" type="number" value="989" min="1"></label>
+<label>Utilization (MFU, %)<input id="mfu" type="number" value="40" min="1" max="100"></label>
+<label>Price ($ per GPU-hour)<input id="pr" type="number" value="4.2" min="0" step="0.05"></label>
+</div>
+<div class="tiles" id="o1"></div>
+<p class="verdict" id="v1"></p>
+<p class="small">Sequence positions per second: use the frame rate your main transformer sees. 12.5 for Mimi frames, 50 for HuBERT or Whisper-encoder frames, 75 for EnCodec frames. Multiply by the number of codebooks only if you flatten them into one long sequence; if codebooks are summed into one embedding per frame, do not multiply.</p>
+</div>
+
+<h3>Reading the result</h3>
+<p>With the defaults (a 300M-parameter model, 500 hours of audio at 100 positions per second, 10 epochs, one H100 at 40% utilization) the answer is about two and a quarter hours and roughly ten dollars. Now turn it around. Forty hours on one H100 at 40% utilization is 5.7 × 10<sup>19</sup> FLOPs, which is enough to push about 9.5 billion tokens through a one-billion-parameter model. If your model and dataset are much smaller than that and the job still takes forty hours, the GPU is mostly waiting: on the data loader, on tiny batches, on full-precision math, or on evaluation running too often. Fixing that is covered in <a href="efficiency.html">Speed, checkpoints, cloud</a>.</p>
+<div class="co trap">
+<p>6ND assumes a plain transformer where every position passes through every parameter. It undercounts models with extra passes (diffusion or flow models sample one timestep per example per step, so D is examples × positions × epochs, the same formula, but they usually need many more epochs), GAN discriminators, convolutional front-ends on raw waveforms, and anything that runs a frozen teacher or codec on the fly. Treat it as a floor and let the benchmark correct it.</p>
+</div>
+
+<h2>Estimate a run from a benchmark</h2>
+<p>This is the number to trust. Start the real job, wait until throughput settles (skip the first minute: compilation and cache warm-up distort it), and read the step rate.</p>
+<div class="calc" id="c2">
+<h3>Extrapolate from measured speed</h3>
+<div class="fields">
+<label>Measured steps per second<input id="sps" type="number" value="2.5" min="0" step="0.1"></label>
+<label>Planned optimizer steps<input id="steps" type="number" value="200000" min="0" step="1000"></label>
+<label>Time spent in eval &amp; checkpoints (%)<input id="ov" type="number" value="8" min="0" max="90"></label>
+<label>Number of GPUs<input id="ng2" type="number" value="1" min="1"></label>
+<label>Price ($ per GPU-hour)<input id="pr2" type="number" value="4.2" min="0" step="0.05"></label>
+</div>
+<div class="tiles" id="o2"></div>
+</div>
+
+<h2>What the hardware offers</h2>
+<table>
+<tr><th>GPU</th><th class="n">Memory</th><th class="n">Peak dense 16-bit TFLOP/s</th><th class="n">Typical on-demand $/h</th><th>Use it when</th></tr>
+<tr><td>A100 80GB</td><td class="n">80 GB</td><td class="n">312</td><td class="n">~1.5–3</td><td>Fine-tunes and pilots where the job fits and speed is not the constraint. Often the best price per unit of work for small models.</td></tr>
+<tr><td>H100</td><td class="n">80 GB</td><td class="n">~990</td><td class="n">~2–6</td><td>The default workhorse. About three times an A100 on paper for transformer workloads.</td></tr>
+<tr><td>H200</td><td class="n">141 GB</td><td class="n">~990</td><td class="n">~4–10</td><td>Same compute as an H100 with far more memory. Pay for it only when memory is what limits your batch or sequence length.</td></tr>
+<tr><td>B200</td><td class="n">~180 GB</td><td class="n">~2,200</td><td class="n">~4–10</td><td>Large runs where wall-clock matters. Check that your software stack actually reaches the extra speed before committing.</td></tr>
+</table>
+<p class="small">Peak figures are vendor spec-sheet numbers without sparsity; real throughput depends on your model and software, so benchmark. Prices are a snapshot from public trackers in October–November 2026 (one index reported medians of about $2.75 for A100 80GB, $4.20 for H100, $5.70 for H200 and $8.19 for B200). They move month to month and differ several-fold between marketplaces, specialist GPU clouds and the big three clouds. Check a live tracker before you plan.</p>
+<div class="co rule">
+<p><strong>Pick the GPU by price per unit of work, not price per hour.</strong> Benchmark the same 200 steps on two GPU types and divide price by steps per second. A GPU that costs twice as much and runs three times faster is the cheaper one. If the cheaper card is not at least 90% utilized (<code>nvidia-smi</code>), a faster card will not help at all, because the bottleneck is elsewhere.</p>
+</div>
+
+<h2>Will it fit in memory?</h2>
+<table>
+<tr><th>Consumer</th><th>Rough size</th><th>Lever</th></tr>
+<tr><td>Weights, gradients, AdamW state</td><td>~16 bytes × parameters (1B parameters ≈ 16 GB)</td><td>LoRA or freezing shrinks the gradient and optimizer part to the trainable fraction.</td></tr>
+<tr><td>Activations kept for the backward pass</td><td>Grows with batch × sequence length × width × layers. Dominates for long audio sequences.</td><td>16-bit autocast roughly halves it. Shorter crops, smaller batch with gradient accumulation, gradient checkpointing (trades about 30% speed for memory).</td></tr>
+<tr><td>Attention</td><td>Quadratic in sequence length unless a memory-efficient kernel is used.</td><td>Use <code>F.scaled_dot_product_attention</code>. Lower the frame rate.</td></tr>
+<tr><td>Inference</td><td>~2 bytes × parameters in 16-bit, plus the key-value cache.</td><td>Quantization. See <a href="../inference/inference.html">Inference</a>.</td></tr>
+</table>
+<p>In practice: double the batch size until you hit out-of-memory, back off one step, and read <code>torch.cuda.max_memory_allocated()</code> so that the number goes in your notes.</p>
+
+<h2>Spending less for the same answer</h2>
+<table>
+<tr><th>Tactic</th><th>Why it works</th></tr>
+<tr><td>Pilot at 1–10% scale first</td><td>Most failed runs fail for reasons a ten-minute run would have shown: a bug, a bad learning rate, a broken eval.</td></tr>
+<tr><td>Write kill criteria before launch</td><td>"If validation loss is not below X by step Y, stop." Without this, sunk cost keeps bad runs alive.</td></tr>
+<tr><td>Precompute what never changes</td><td>Codec tokens, mel features, text tokens and speaker embeddings can be computed once on a cheap machine instead of on every epoch on an H100.</td></tr>
+<tr><td>Fix utilization before buying speed</td><td>Mixed precision, compiled model, enough data-loader workers, length bucketing. Often 2–5× for free.</td></tr>
+<tr><td>Spot or preemptible instances with tested resume</td><td>Large discount, at the price of interruptions. Only safe if resume is tested (see the checkpoint section in <a href="efficiency.html">Speed, checkpoints, cloud</a>).</td></tr>
+<tr><td>Start from a checkpoint</td><td>Fine-tuning from a good base, or from your own earlier run, removes most of the bill.</td></tr>
+<tr><td>Budget per question, not per run</td><td>Decide what an answer is worth, then design the cheapest set of runs that gives it. See <a href="../craft/experiment-design.html">Experiment design</a>.</td></tr>
+</table>
+
+<div class="co do">
+<p>Make a <strong>run budget sheet</strong> for your current project at work. One row per planned run: the question it answers, parameters, tokens, estimated GPU-hours and dollars from the calculator, your predicted result, and the decision each outcome leads to. After each run, add the actual time and cost. Within five runs your estimates will be within 30%, and you will start cancelling runs before they start.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Estimate: 500M parameters, 2 billion tokens, one H100 at 40% utilization.</summary><p>6 × 5×10⁸ × 2×10⁹ = 6×10¹⁸ FLOPs; 989×10¹² × 0.4 ≈ 4×10¹⁴ FLOP/s; about 15,000 seconds, a little over 4 hours.</p></details>
+<details><summary>GPU A costs $2/h at 1 step per second; GPU B costs $5/h at 3 steps per second. Which is cheaper per step?</summary><p>B: $5 / 10,800 steps ≈ $0.00046 per step against A's $2 / 3,600 ≈ $0.00056.</p></details>
+<details><summary>Your benchmark is three times slower than the 6ND estimate. What next?</summary><p>Profile before buying anything: data-loading time, GPU utilization, precision, batch size, synchronization in the loop.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can estimate the FLOPs, GPU-hours and cost of a training run from parameter count and dataset size in under two minutes.</li>
+<li>I know how many sequence positions per second my audio model's main transformer processes.</li>
+<li>I have benchmarked my current job and know its steps per second and GPU utilization.</li>
+<li>I compared the benchmark with the 6ND estimate and can explain the gap.</li>
+<li>I can estimate whether a model and batch will fit in memory before renting the machine.</li>
+<li>I keep a run budget sheet with predicted and actual cost.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lecture 2: resource accounting</a> FLOPs, memory and arithmetic intensity, taught as a core skill. Lecture 5 covers GPUs.</li>
+<li data-t="blog"><a href="https://blog.eleuther.ai/transformer-math/">Transformer Math 101 (EleutherAI)</a> The compute and memory formulas with worked examples.</li>
+<li data-t="code"><a href="https://github.com/karpathy/nanoGPT/blob/master/transformer_sizing.ipynb">nanoGPT: transformer_sizing.ipynb</a> Parameter, memory and FLOP accounting for GPT-2, line by line.</li>
+<li data-t="blog"><a href="https://kipp.ly/transformer-inference-arithmetic/">Transformer Inference Arithmetic (kipply)</a> The same style of reasoning applied to inference speed.</li>
+<li data-t="blog"><a href="https://horace.io/brrr_intro.html">Making Deep Learning Go Brrrr From First Principles (Horace He)</a> How to tell whether you are limited by compute, memory bandwidth or overhead.</li>
+<li data-t="tool"><a href="https://getdeploying.com/gpus">Cloud GPU price comparison (getdeploying)</a> Live per-hour prices across providers.</li>
+<li data-t="tool"><a href="https://lambda.ai/pricing">Lambda pricing</a> One specialist cloud's list prices, as a reference point.</li>
+</ul>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},F=window.FM;
+var G=[['A100 80GB',312,2.75],['H100',989,4.2],['H200',989,5.7],['B200',2200,8.19],['Custom',989,4.2]];
+G.forEach(function(g,i){var o=document.createElement('option');o.value=i;o.textContent=g[0];if(i===1)o.selected=true;$('gpu').appendChild(o);});
+$('gpu').addEventListener('change',function(){var g=G[+$('gpu').value];if(g[0]!=='Custom'){$('tf').value=g[1];$('pr').value=g[2];}run();});
+function v(i){var x=parseFloat($(i).value);return isFinite(x)?x:0;}
+function tiles(box,list){box.textContent='';list.forEach(function(t){var d=F.el('div','tile');d.appendChild(F.el('b',null,t[0]));d.appendChild(F.el('span',null,t[1]));box.appendChild(d);});}
+function run(){
+  var audio=$('mode').value==='a';
+  document.querySelectorAll('#c1 .fa').forEach(function(e){e.hidden=!audio;});document.querySelectorAll('#c1 .ft').forEach(function(e){e.hidden=audio;});
+  var N=v('p')*1e6,perEpoch=audio?v('hrs')*3600*v('fps'):v('tok')*1e6,D=perEpoch*v('ep'),fl=6*N*D;
+  var rate=v('tf')*1e12*v('mfu')/100*Math.max(1,v('ng')),hours=fl/rate/3600,gh=hours*Math.max(1,v('ng')),cost=gh*v('pr');
+  tiles($('o1'),[[F.num(D),'tokens processed'],[F.sci(fl),'training FLOPs'],[F.dur(hours),'wall-clock time'],[F.num(gh)+' h','GPU-hours'],[F.usd(cost),'estimated cost'],[F.usd(cost/10),'10% pilot'],[(N*16/1e9).toFixed(1)+' GB','memory floor per GPU']]);
+  $('v1').textContent='Tokens per parameter over the run: '+F.num(D/Math.max(N,1))+'. If a benchmark of the real job predicts much longer than '+F.dur(hours)+', profile before you pay for it.';
+  var h2=v('steps')/Math.max(v('sps'),1e-9)/3600/(1-Math.min(v('ov'),90)/100),g2=h2*Math.max(1,v('ng2'));
+  tiles($('o2'),[[F.dur(h2),'wall-clock time'],[F.num(g2)+' h','GPU-hours'],[F.usd(g2*v('pr2')),'estimated cost'],[F.usd(g2*v('pr2')*3),'with 3 seeds']]);
+}
+document.querySelectorAll('.calc input,.calc select').forEach(function(e){e.addEventListener('input',run);});
+run();
+})();
+</script>
+</body></html>

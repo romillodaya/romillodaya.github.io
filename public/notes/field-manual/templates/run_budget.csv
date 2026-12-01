@@ -1,0 +1,2 @@
+run_name,question,params_millions,tokens_billions,gpu,gpus,est_gpu_hours,est_cost_usd,predicted_result,decision_if_yes,decision_if_no,actual_gpu_hours,actual_cost_usd,actual_result
+241118-example-s0,"Does X improve Y?",300,1.8,H100,1,2.3,10,"WER 3.4 -> 3.0","adopt X","drop X",,,

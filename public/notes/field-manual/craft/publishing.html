@@ -1,0 +1,89 @@
+<!doctype html><html lang="en" data-reviewed="2026-11" data-volatile="deadlines and venue policies"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Publishing &amp; talks · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Publishing &amp; talks</h1>
+<p class="lede">Publishing is how research joins the record and how other researchers find out what you can do. You do not need to publish to be valuable, but you should know how the process works, and the habits it forces (a clear claim, fair baselines, reproducible results) are worth having anyway. This page covers where to publish, how review works, how to release code and models, and how to give a talk.</p>
+
+<h2>Where speech and ML work is published</h2>
+<table>
+<tr><th>Venue</th><th>Focus</th><th>Typical format</th></tr>
+<tr><td>Interspeech</td><td>Speech science and technology; the main speech conference</td><td>4 pages plus references; deadline usually in early spring, conference in late summer</td></tr>
+<tr><td>ICASSP</td><td>Signal processing including speech and audio</td><td>4 pages plus references; deadline usually in autumn</td></tr>
+<tr><td>ASRU, SLT</td><td>Speech recognition and spoken language (IEEE workshops, alternate years)</td><td>Short papers</td></tr>
+<tr><td>NeurIPS, ICML, ICLR</td><td>General machine learning; audio work with methodological contributions</td><td>8–10 pages; reviewed on OpenReview (ICLR fully public)</td></tr>
+<tr><td>ACL, EMNLP, NAACL</td><td>Language; spoken-language and speech-LM work</td><td>4 or 8 pages; rolling review cycles</td></tr>
+<tr><td>IEEE/ACM TASLP, Computer Speech &amp; Language</td><td>Journals: longer, slower, more complete</td><td>Full articles</td></tr>
+<tr><td>Workshops at the conferences above</td><td>Early or narrower work; lower bar, faster feedback</td><td>Short papers, sometimes non-archival</td></tr>
+<tr><td>arXiv preprints, technical reports, blog posts</td><td>Immediate release; no review</td><td>Any</td></tr>
+</table>
+<p class="small">Deadlines move each year. Check the venue's own site, or a deadline tracker, before planning around one.</p>
+
+<h2>How peer review works</h2>
+<ol>
+<li><strong>Submission,</strong> usually anonymous: no names, no identifying links. Check the venue's rules on preprints during review.</li>
+<li><strong>Reviews:</strong> typically three to four reviewers score soundness, novelty, clarity and significance.</li>
+<li><strong>Rebuttal:</strong> a short response period. Answer each concern directly, add the requested experiment if you can, concede what is right, and be courteous. Reviewers who feel heard raise scores; reviewers who feel argued with do not.</li>
+<li><strong>Decision</strong> by area chairs, who weigh the reviews and the rebuttal.</li>
+<li><strong>Camera-ready:</strong> the final version, de-anonymized, with requested changes.</li>
+</ol>
+<p>Rejection is normal: acceptance rates at the large ML conferences are around a quarter to a third. Read the reviews twice, a day apart; fix what is fair; resubmit. Being a reviewer yourself is the fastest way to learn what reviewers look for.</p>
+
+<h2>What reviewers check, so check it first</h2>
+<ul class="check">
+<li>The contribution is stated in the introduction and supported by a specific table or figure.</li>
+<li>Baselines are strong, recent and given the same tuning budget.</li>
+<li>Comparisons control for model size, data and compute.</li>
+<li>Results have uncertainty: seeds, confidence intervals, listener and item counts for listening tests.</li>
+<li>Ablations show which parts of the method matter.</li>
+<li>Evaluation follows a standard protocol, or explains why not.</li>
+<li>Limitations are stated, and claims do not exceed the evidence.</li>
+<li>Enough detail to reproduce: hyperparameters, data, compute, code availability.</li>
+</ul>
+
+<h2>Releasing code and models</h2>
+<ul>
+<li>A README with one command to reproduce the main result, and expected outputs.</li>
+<li>Pinned environment; released checkpoints with their configs; the evaluation script exactly as used.</li>
+<li>Licences for code, weights and data stated separately (<a href="responsible.html">Responsible voice work</a>).</li>
+<li>A model card, and for voice models, the release decision about misuse.</li>
+<li>Audio samples drawn at random, labelled as such, alongside any selected examples.</li>
+</ul>
+
+<h2>Giving a talk</h2>
+<table>
+<tr><th>Length</th><th>Structure</th></tr>
+<tr><td>5 minutes (team update)</td><td>Question, result with its number, what it means, what next</td></tr>
+<tr><td>15–20 minutes (conference)</td><td>Problem and why it matters (2–3 min); the one idea, with a picture (5 min); the key evidence (5 min); limits and takeaway (2 min). One message.</td></tr>
+<tr><td>45–60 minutes (seminar, job talk)</td><td>A story across several results, with the context and the open problems that make it yours</td></tr>
+</table>
+<ul>
+<li><strong>One idea per slide, stated in the slide title</strong> as a sentence: "Lower frame rate halves cost without hurting intelligibility", not "Results".</li>
+<li><strong>Audio examples:</strong> few, short, loudness-matched, and played from the slide without fumbling.</li>
+<li><strong>Rehearse aloud with a timer,</strong> twice. Cut, then cut again.</li>
+<li><strong>End on the takeaway slide,</strong> not "Thank you, questions?".</li>
+</ul>
+<p>Posters follow the same rule: a title that states the finding, one figure that carries it, and the ability to explain it in two minutes standing up.</p>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I know the main venues for my area and their usual timing.</li>
+<li>I can describe the review process and how to write a rebuttal.</li>
+<li>I have reviewed a paper, formally or as practice on OpenReview.</li>
+<li>I have released code that reproduces a result with one command.</li>
+<li>I have given a talk with sentence titles and a single message, and rehearsed it with a timer.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/watch?v=Unzc731iCUY">How to Speak (Patrick Winston, MIT)</a> An hour on giving talks, from one of the best lecturers on the subject.</li>
+<li data-t="video"><a href="https://www.microsoft.com/en-us/research/academic-program/give-great-research-talk/">How to give a great research talk (Simon Peyton Jones)</a></li>
+<li data-t="tool"><a href="https://aideadlin.es/">AI conference deadlines</a> A community-maintained countdown. Confirm on the venue's site.</li>
+<li data-t="docs"><a href="https://neurips.cc/public/guides/PaperChecklist">NeurIPS paper checklist</a> What a major venue asks authors to confirm.</li>
+<li data-t="tool"><a href="https://openreview.net/">OpenReview</a> Read reviews and rebuttals of accepted and rejected papers.</li>
+<li data-t="blog"><a href="https://www.jakobfoerster.com/how-to-ml-paper">How to ML Paper (Foerster)</a> and <a href="writing.html">Writing &amp; LaTeX</a> in this manual.</li>
+<li data-t="tool"><a href="https://www.isca-archive.org/">ISCA Archive</a> Interspeech papers, free.</li>
+</ul>
+</main>
+</body></html>

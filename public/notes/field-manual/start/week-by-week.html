@@ -1,0 +1,111 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Week by week · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Week by week</h1>
+<p class="lede">The <a href="roadmap.html">roadmap</a> as a schedule: 24 weeks of about ten hours each, roughly three of learning, five of building and two of applying it at work. Each week ends with a check you can tick only if it is really done. Slipping a week is fine; skipping the build part is not.</p>
+
+<div class="co rule">
+<p><strong>If a week overruns, carry the build task forward and drop the reading.</strong> The reading will still be there; the skill only comes from the building.</p>
+</div>
+
+<h2>Weeks 1–4 · Re-entry and the measuring stick</h2>
+<table>
+<tr><th>Week</th><th>Learn (~3 h)</th><th>Build (~5 h)</th><th>Apply at work (~2 h)</th></tr>
+<tr><td class="n">1</td><td><a href="https://www.youtube.com/watch?v=VMj-3S1tku0">micrograd</a>; <a href="starter-kit.html">Starter kit</a>; <a href="../craft/approach.html">Approaching a problem</a></td><td>Environment set up; starter tests pass; the fifteen-minute tour</td><td>Draft the evaluation specification for your current project (<a href="../templates/eval_spec.txt">template</a>)</td></tr>
+<tr><td class="n">2</td><td>makemore 1–2; <a href="../foundations/math.html">Math</a>; <a href="../foundations/pytorch.html">PyTorch re-entry</a></td><td>A training loop from a blank file, timed; five Tensor Puzzles</td><td>Freeze evaluation set v1 with a manifest; measure baselines</td></tr>
+<tr><td class="n">3</td><td>makemore 3–4; <a href="../foundations/deep-learning-core.html">Deep learning core</a>; <a href="../training/recipe.html">Recipe &amp; debugging</a></td><td>The bug hunt (<code>drills/find_the_bugs.py</code>); overfit one batch on your work code</td><td>One-command evaluation with per-item results (<a href="../evaluation/harness.html">harness</a>)</td></tr>
+<tr><td class="n">4</td><td><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY">Let's build GPT</a>; <a href="../training/optimization.html">Optimization</a></td><td>Character GPT, then a five-value learning-rate sweep with a written prediction</td><td>One blind A/B decision with the <a href="../tools/ab-listen.html">listening tool</a>; start the run budget sheet</td></tr>
+</table>
+<ul class="check">
+<li>Week 1: starter tests pass; skill map rated; evaluation specification drafted.</li>
+<li>Week 2: training loop from memory in under 40 minutes; evaluation set v1 frozen with baseline numbers.</li>
+<li>Week 3: at least six of eight planted bugs found; one-command evaluation runs on any checkpoint.</li>
+<li>Week 4: GPT trains; learning-rate sweep written up; first blind A/B result with an interval.</li>
+</ul>
+
+<h2>Weeks 5–8 · CS336, part one</h2>
+<table>
+<tr><th>Week</th><th>Learn</th><th>Build</th><th>Apply at work</th></tr>
+<tr><td class="n">5</td><td>CS336 lectures 1–2; <a href="../models/transformers.html">Transformers &amp; tokenization</a></td><td>Assignment 1: BPE tokenizer</td><td>Experiment card and cost estimate for the next real run (<a href="../compute/budgeting.html">calculator</a>)</td></tr>
+<tr><td class="n">6</td><td>CS336 lectures 3–4</td><td>Assignment 1: model components</td><td>Paired bootstrap on your last two models (<a href="../evaluation/statistics.html">Statistics</a>)</td></tr>
+<tr><td class="n">7</td><td><a href="../evaluation/principles.html">Evaluation principles</a></td><td>Assignment 1: training run; compare measured throughput with the 6ND estimate</td><td>Slice analysis; listen to the worst twenty items</td></tr>
+<tr><td class="n">8</td><td>CS336 lectures 5–6; <a href="../compute/efficiency.html">Speed, checkpoints, cloud</a></td><td>Profile your GPT; record the speed-up from autocast, attention kernel and compile</td><td>Resume test on your work codebase</td></tr>
+</table>
+<ul class="check">
+<li>Week 5: BPE tokenizer passes the assignment tests.</li>
+<li>Week 6: model components pass; paired comparison of two work models written down.</li>
+<li>Week 7: assignment 1 complete; predicted throughput within a factor of two of measured.</li>
+<li>Week 8: speed-ups recorded; work codebase passes a resume test.</li>
+</ul>
+
+<h2>Weeks 9–14 · CS336, part two, and the audio track</h2>
+<table>
+<tr><th>Week</th><th>Learn</th><th>Build</th><th>Apply at work</th></tr>
+<tr><td class="n">9</td><td>CS336 lectures 7–8; <a href="https://huggingface.co/learn/audio-course">Audio course</a> units 1–2; <a href="../models/audio.html">Audio models</a></td><td>Assignment 2: benchmarking and profiling</td><td>Draw your pipeline with rates and sequence lengths at every stage</td></tr>
+<tr><td class="n">10</td><td>Audio course units 3–4; <a href="https://kyutai.org/codec-explainer/">codec explainer</a></td><td>Codec reconstruction at 1, 2, 4 and 8 codebooks, scored</td><td>Reconstruction ceiling of your codec or vocoder</td></tr>
+<tr><td class="n">11</td><td>CS336 lecture 9; <a href="../compute/scaling-laws.html">Scaling laws</a></td><td>Assignment 3 begins</td><td>Launch the four-point learning curve on work data</td></tr>
+<tr><td class="n">12</td><td>CS336 lecture 11</td><td>Assignment 3 complete</td><td>Learning-curve memo with the extrapolator plot</td></tr>
+<tr><td class="n">13</td><td>CS336 lectures 10 and 12; <a href="../inference/inference.html">Inference</a>; <a href="../evaluation/audio.html">Audio evaluation</a>; <a href="../evaluation/human-eval.html">Human evaluations</a></td><td>Decoding sweep on your work model</td><td>Freeze the chosen decoding config in the harness</td></tr>
+<tr><td class="n">14</td><td>CS336 lectures 13–14; <a href="../training/data.html">Data</a></td><td>Manifest with transcript-agreement scores for your data</td><td>Listen to the worst fifty; compute the label-noise rate</td></tr>
+</table>
+<ul class="check">
+<li>Week 9: work pipeline drawn with rates; assignment 2 profiling done.</li>
+<li>Week 10: codec ceiling measured for my work model.</li>
+<li>Week 11: learning-curve runs launched with a written prediction.</li>
+<li>Week 12: assignment 3 complete; learning-curve memo sent.</li>
+<li>Week 13: decoding sweep done and config frozen.</li>
+<li>Week 14: label-noise rate known; manifest versioned.</li>
+</ul>
+
+<h2>Weeks 15–18 · Customizing, generating, and starting the study</h2>
+<table>
+<tr><th>Week</th><th>Learn</th><th>Build</th><th>Apply at work</th></tr>
+<tr><td class="n">15</td><td>Audio course units 5–6; <a href="../training/fine-tuning.html">Fine-tuning</a></td><td>Fine-tune a small Whisper; measure forgetting on a general set</td><td>Choose the study question (steps 1–6 of <a href="../craft/approach.html">Approaching a problem</a>)</td></tr>
+<tr><td class="n">16</td><td><a href="../models/generative.html">Generative families</a>; <a href="../models/tts-frontend.html">Text, alignment &amp; conditioning</a>; <a href="../training/gan-training.html">GAN</a> and <a href="../training/diffusion-training.html">diffusion</a> training</td><td>The flow-matching toy experiments</td><td>Normalization test list for your product, scored</td></tr>
+<tr><td class="n">17</td><td>Three papers from <a href="../library/papers.html">the canon</a></td><td>Study: experiment card; reproduce the baseline; measure seed spread</td><td>Share the card with a colleague for criticism</td></tr>
+<tr><td class="n">18</td><td><a href="../craft/reading-code.html">Reading other people's code</a></td><td>Study: pilot at 10%; write the full-run prediction</td><td>Weekly status update (<a href="../craft/long-projects.html">template</a>)</td></tr>
+</table>
+<ul class="check">
+<li>Week 15: fine-tune result with forgetting measured; study question chosen.</li>
+<li>Week 16: flow-matching toy plots made; normalization score known.</li>
+<li>Week 17: baseline reproduced with seed spread.</li>
+<li>Week 18: pilot done; full-run prediction written.</li>
+</ul>
+
+<h2>Weeks 19–22 · Reinforcement learning, and finishing the study</h2>
+<table>
+<tr><th>Week</th><th>Learn</th><th>Build</th><th>Apply at work</th></tr>
+<tr><td class="n">19</td><td><a href="../rl/foundations.html">RL foundations</a>; Sutton &amp; Barto chapters 1–3</td><td>Gridworld variations, each predicted before running</td><td>Study: full runs, three seeds</td></tr>
+<tr><td class="n">20</td><td><a href="../rl/policy-gradients.html">Policy gradients &amp; PPO</a>; Sutton &amp; Barto chapters 6 and 13</td><td>Reproduce the baseline table; add the PPO clipped loss</td><td>Study: runs finishing; error analysis</td></tr>
+<tr><td class="n">21</td><td><a href="../rl/practice.html">RL in practice</a>; <a href="../rl/language-models.html">RL for language models</a>; CS336 lectures 15–16</td><td>The three-method comparison; iterative DPO</td><td>Study: paired evaluation and a blind test</td></tr>
+<tr><td class="n">22</td><td><a href="../rl/audio.html">RL for speech &amp; audio</a></td><td>Best-of-N gap of your work model, no training</td><td>Study: memo in LaTeX (<a href="../templates/experiment_memo.tex">template</a>), reviewed by a colleague</td></tr>
+</table>
+<ul class="check">
+<li>Week 19: gridworld start-state value reproduced by hand; study runs launched.</li>
+<li>Week 20: baseline and offset table reproduced.</li>
+<li>Week 21: three-method comparison reproduced; study evaluated with intervals and a blind test.</li>
+<li>Week 22: best-of-N gap measured; study memo reviewed.</li>
+</ul>
+
+<h2>Weeks 23–24 · Depth, readiness, and the next quarter</h2>
+<table>
+<tr><th>Week</th><th>Learn</th><th>Build</th><th>Apply at work</th></tr>
+<tr><td class="n">23</td><td><a href="../models/interpretability.html">Understanding a model</a>; <a href="../models/audio-llms.html">Audio language models</a></td><td>Layer probe on your speech encoder; five-line cards for two recent models</td><td>Present the study in five minutes</td></tr>
+<tr><td class="n">24</td><td><a href="../craft/lab-readiness.html">Lab readiness</a>; <a href="../craft/taste.html">Taste</a></td><td>Half of the implementation drills</td><td>Re-rate the skill map; calibration review; plan the next quarter</td></tr>
+</table>
+<ul class="check">
+<li>Week 23: probe plot for my encoder; study presented.</li>
+<li>Week 24: skill map re-rated and compared with week 1; next quarter planned.</li>
+</ul>
+
+<h2>After week 24</h2>
+<ul>
+<li>One paper deeply and two skimmed each week (<a href="../craft/papers.html">Reading papers</a>).</li>
+<li>The rest of the implementation drills, one a week.</li>
+<li>A public write-up or reproduction each quarter (<a href="../craft/publishing.html">Publishing &amp; talks</a>).</li>
+<li>Update <a href="../models/audio-llms.html">the frontier page</a> every quarter.</li>
+</ul>
+</main>
+</body></html>

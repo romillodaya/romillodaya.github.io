@@ -1,0 +1,62 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs,graphicx,amsmath,hyperref}
+\usepackage[capitalise]{cleveref}
+
+% The title states the finding, not the topic.
+\title{Full fine-tuning adds 0.04 speaker similarity over LoRA at five times the cost}
+\author{Your Name}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{TL;DR}
+\begin{itemize}
+  \item The result, with the number and its interval.
+  \item What it means for the decision we had to make.
+  \item What we do next.
+\end{itemize}
+
+\section{Question}
+What we wanted to know and why it mattered. Two or three sentences.
+
+\section{Setup}
+Baseline run. The one thing that changed. Data manifest and hash, evaluation set and version,
+decoding configuration, seeds, compute. Enough for a colleague to rerun it.
+
+\section{Results}
+\Cref{tab:main} shows the main comparison.
+
+\begin{table}[h]
+  \centering
+  \caption{Voice adaptation on \textsc{tts-v3} (300 items). Mean $\pm$ std over 3 seeds.
+           Bold: better than the base model beyond the 95\% interval. PLACEHOLDER NUMBERS.}
+  \label{tab:main}
+  \begin{tabular}{lccc}
+    \toprule
+    Method          & WER (\%) $\downarrow$ & SIM $\uparrow$        & GPU-h \\
+    \midrule
+    Real recordings & 2.1                   & 0.78                  & --    \\
+    Base model      & 3.4                   & 0.52                  & 0     \\
+    LoRA, rank 16   & \textbf{2.9 $\pm$ 0.1} & \textbf{0.61 $\pm$ 0.01} & 6  \\
+    Full fine-tune  & \textbf{2.9 $\pm$ 0.2} & \textbf{0.65 $\pm$ 0.01} & 30 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% \begin{figure}[h]\centering\includegraphics[width=.7\linewidth]{figures/main.pdf}
+% \caption{One message, stated here.}\label{fig:main}\end{figure}
+
+\section{Reading}
+What we now believe. What else could explain the result, and why we do or do not think so.
+What surprised us relative to the prediction on the experiment card.
+
+\section{Next}
+The decision taken. The next question this opens.
+
+\appendix
+\section{Runs and configs}
+Run names, links, config diffs against baseline, random samples (state the seed).
+
+\end{document}

@@ -1,0 +1,18 @@
+EXPERIMENT   <date>  <short-name>
+Question     <one sentence: what do we want to know?>
+Why now      <the decision this informs>
+Hypothesis   <what you think is true>
+Prediction   <a NUMBER for the primary metric, and how confident you are>
+Decision     If <outcome A>: <action>.   If <outcome B>: <action>.
+Setup        Baseline: <run name, reproduced? seed spread?>
+             Change:   <the ONE thing that differs>
+             Fixed:    data manifest <hash>, eval set <version>, decode config <name>, steps <n>
+Controls     <seeds; is the baseline tuned as carefully as the new method?>
+Cost         Pilot: <GPU-h, $>    Full: <GPU-h, $>
+Kill if      <metric> is not <threshold> by step <n>
+---------------- filled in afterwards ----------------
+Result       <primary metric with interval; guardrails>
+Surprise?    <prediction vs result>
+Conclusion   <what we now believe>
+Next         <decision taken; next question>
+Runs         <run names / links>

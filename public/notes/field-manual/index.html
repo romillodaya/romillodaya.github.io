@@ -1,0 +1,60 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field Manual for ML Research</title>
+<link rel="stylesheet" href="assets/style.css?v=3"><script src="assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Field Manual for ML Research</h1>
+<p class="lede">One place for the core of what a working ML researcher has to know: how to build, train, customize, evaluate and run models, how to decide which experiment is worth paying for, and the craft around it. Written for someone who was fluent once and wants to be fluent again, with audio models as the running example.</p>
+<p data-fm="resume"></p>
+
+<h2>The loop every project runs</h2>
+<p>Research is this loop, repeated. Most people are strong at <em>Train</em> and weak at <em>Question</em> and <em>Evaluate</em>, which is exactly where the money and the months go. Each box links to its section.</p>
+<div class="fig"><svg class="dg" viewBox="0 0 782 232" role="img" aria-label="The research loop: question, data, model, train, evaluate, decide and write, then back to the next question. Compute and foundations sit underneath every step.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<a href="craft/experiment-design.html"><rect class="b2" x="10" y="14" width="112" height="58" rx="7"/><text x="66" y="40" text-anchor="middle">Question</text><text class="s" x="66" y="57" text-anchor="middle">what to run</text></a>
+<a href="training/data.html"><rect class="b" x="140" y="14" width="112" height="58" rx="7"/><text x="196" y="40" text-anchor="middle">Data</text><text class="s" x="196" y="57" text-anchor="middle">what goes in</text></a>
+<a href="models/transformers.html"><rect class="b" x="270" y="14" width="112" height="58" rx="7"/><text x="326" y="40" text-anchor="middle">Model</text><text class="s" x="326" y="57" text-anchor="middle">what learns</text></a>
+<a href="training/recipe.html"><rect class="b" x="400" y="14" width="112" height="58" rx="7"/><text x="456" y="40" text-anchor="middle">Train</text><text class="s" x="456" y="57" text-anchor="middle">make it learn</text></a>
+<a href="evaluation/principles.html"><rect class="b2" x="530" y="14" width="112" height="58" rx="7"/><text x="586" y="40" text-anchor="middle">Evaluate</text><text class="s" x="586" y="57" text-anchor="middle">did it work, really</text></a>
+<a href="craft/writing.html"><rect class="b" x="660" y="14" width="112" height="58" rx="7"/><text x="716" y="40" text-anchor="middle">Decide &amp; write</text><text class="s" x="716" y="57" text-anchor="middle">what we believe</text></a>
+<path class="a" d="M124,43h13" marker-end="url(#ah)"/><path class="a" d="M254,43h13" marker-end="url(#ah)"/><path class="a" d="M384,43h13" marker-end="url(#ah)"/><path class="a" d="M514,43h13" marker-end="url(#ah)"/><path class="a" d="M644,43h13" marker-end="url(#ah)"/>
+<path class="a" d="M716,72v26H66V75" marker-end="url(#ah)"/><text class="s" x="391" y="115" text-anchor="middle">each answer sets up the next question</text>
+<a href="compute/budgeting.html"><rect class="b" x="10" y="132" width="762" height="38" rx="7"/><text x="24" y="156">Compute &amp; scale</text><text class="s" x="146" y="156">every arrow above costs GPU-hours. Know the price before you launch.</text></a>
+<a href="foundations/math.html"><rect class="b" x="10" y="182" width="762" height="38" rx="7"/><text x="24" y="206">Foundations</text><text class="s" x="118" y="206">math, PyTorch and deep-learning core: the things you should not have to look up.</text></a>
+</svg></div>
+
+<h2>If you only change three things this month</h2>
+<div class="co do">
+<ol>
+<li><strong>Build the ruler before the next training run.</strong> A frozen evaluation set, a handful of automatic metrics and one blind listening protocol. Until that exists, every expensive run ends in "this one sounds better, I think". Start at <a href="evaluation/harness.html">Build the harness</a>.</li>
+<li><strong>Price every run before you launch it.</strong> Two minutes of arithmetic tells you whether a 40-hour job should have been a 4-hour job. Use the calculator in <a href="compute/budgeting.html">Compute budgeting</a>.</li>
+<li><strong>Write the prediction down first.</strong> One experiment card per question: what you expect, what you will do in each outcome, when you will kill it. See <a href="craft/experiment-design.html">Experiment design</a>.</li>
+</ol>
+</div>
+
+<h2>Everything in the manual</h2>
+<p class="small">Hollow dot: not started. Half: some checks ticked. Filled: done, meaning every check is ticked or you marked the page as read. Opening a page does not change anything.</p>
+<div class="cards" data-fm="sections"></div>
+
+<h2>How to use it</h2>
+<ul>
+<li><strong>Follow the <a href="start/roadmap.html">roadmap</a> for order.</strong> It sequences the courses (Stanford CS336 is the spine) against these pages so that you build while you watch.</li>
+<li><strong>Use the <a href="start/skill-map.html">skill map</a> to see what you do not know yet.</strong> Rate yourself now and again in three months.</li>
+<li><strong>Each page has the same four parts.</strong> <em>Know cold</em> is what to remember. <em>Decision rule</em> is how to choose. <em>Do this</em> is an exercise that produces something you keep. <em>Resources</em> are the few links worth your time, with the kind of thing each one is.</li>
+<li><strong>Tick the checks honestly.</strong> A check means you could do it tomorrow without notes, not that you read about it. Under each page title there is <strong>Mark as read</strong> for when you have worked through a page, and <strong>Mark as unread</strong> to take it back (it also unticks that page's checks, with an undo).</li>
+<li><strong>Keep the <a href="start/cheatsheet.html">numbers page</a> open while you work.</strong></li>
+<li><strong>Run things.</strong> The <a href="start/starter-kit.html">starter kit</a> is a small, tested research project with exercises, templates and a blind listening tool. The <a href="start/week-by-week.html">week-by-week plan</a> says what to run when.</li>
+<li><strong>Search everything</strong> with the box in the sidebar (press <code>/</code>): it searches the text of every page, not only titles.</li>
+<li><strong>Each page shows when it was last reviewed.</strong> Pages with prices, leaderboards or recent models say so; re-check those before relying on them.</li>
+</ul>
+
+<h2>Your progress</h2>
+<div data-fm="notice"></div>
+<div class="tiles" data-fm="summary"></div>
+<p class="small">Progress is stored in this browser only. Back it up before clearing browser data or switching machines. <strong>Reset</strong> clears every tick and every page marked as read, so you can start again; skill-map ratings are kept (the skill map has its own clear button), and you can undo a reset.</p>
+<p><button class="b" data-fm="export">Download progress backup</button> &nbsp; <label class="b">Restore from backup <input type="file" accept="application/json" data-fm="import" hidden></label> &nbsp; <button class="b" data-fm="reset">Reset reading progress…</button></p>
+
+<h2>What this manual is for</h2>
+<p>Writing a training loop is getting cheaper every month; tools will do most of it for you. What stays scarce is judgment: choosing the question, knowing what a run will cost and what it can teach, building measurements you can trust, noticing when a result is wrong, and explaining what you found so that other people act on it. The manual is organized around those skills. It is a map with depth in the places that matter most for audio research, not a complete account of the field; add to it as your work takes you further. The last page of the craft section, <a href="craft/taste.html">Taste &amp; staying valuable</a>, says this at more length.</p>
+</main>
+</body></html>

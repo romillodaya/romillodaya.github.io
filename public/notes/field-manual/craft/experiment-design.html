@@ -1,0 +1,129 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiment design · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Experiment design</h1>
+<p class="lede">The unit of research is a question, not a training run. A run is something you buy in order to change your mind about a question. If no outcome of the run would change what you do next, it is not an experiment, and you should not pay for it.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Write the prediction before the run.</strong> A number, not a direction. Surprise is only measurable against a prediction.</li>
+<li><strong>Each outcome maps to an action.</strong> "If it improves by more than X we switch; if not we drop the idea."</li>
+<li><strong>One change at a time against a baseline you reproduced yourself.</strong></li>
+<li><strong>The cheapest experiment that answers the question is the right one.</strong></li>
+</ul>
+</div>
+
+<h2>Should I run this?</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 762 404" role="img" aria-label="Decision flow of five questions. If you cannot name the decision each outcome leads to, do not run. If you are already sure of the outcome, do not run. If a cheaper experiment answers it, run that. If your evaluation cannot detect the expected effect, fix the evaluation. If the answer is not worth the cost, park it. Otherwise run it with a written prediction and kill criteria.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="10" y="10" width="410" height="52" rx="7"/><text x="24" y="41">1 · Can I name the action each outcome leads to?</text>
+<rect class="b" x="10" y="78" width="410" height="52" rx="7"/><text x="24" y="109">2 · Is the outcome really uncertain to me?</text>
+<rect class="b" x="10" y="146" width="410" height="52" rx="7"/><text x="24" y="177">3 · Is this the cheapest run that answers it?</text>
+<rect class="b" x="10" y="214" width="410" height="52" rx="7"/><text x="24" y="245">4 · Can my evaluation detect the effect I expect?</text>
+<rect class="b" x="10" y="282" width="410" height="52" rx="7"/><text x="24" y="313">5 · Is the answer worth what the run costs?</text>
+<rect class="b2" x="10" y="350" width="410" height="46" rx="7"/><text x="24" y="378">Run it, with a written prediction and kill criteria.</text>
+<rect class="b" x="474" y="10" width="278" height="52" rx="7"/><text class="s" x="486" y="32">Do not run yet. Think until the possible</text><text class="s" x="486" y="48">outcomes lead to different actions.</text>
+<rect class="b" x="474" y="78" width="278" height="52" rx="7"/><text class="s" x="486" y="100">Do not run. Record the prediction and</text><text class="s" x="486" y="116">spend the budget where you are unsure.</text>
+<rect class="b" x="474" y="146" width="278" height="52" rx="7"/><text class="s" x="486" y="168">Run the cheaper version first: smaller</text><text class="s" x="486" y="184">model, less data, an existing checkpoint.</text>
+<rect class="b" x="474" y="214" width="278" height="52" rx="7"/><text class="s" x="486" y="236">Fix the evaluation first. Measure its</text><text class="s" x="486" y="252">noise so you know what size is visible.</text>
+<rect class="b" x="474" y="282" width="278" height="52" rx="7"/><text class="s" x="486" y="304">Park it on the ideas list with its</text><text class="s" x="486" y="320">estimate. Revisit when it gets cheaper.</text>
+<g><path class="a" d="M215,62v13" marker-end="url(#ah)"/><path class="a" d="M215,130v13" marker-end="url(#ah)"/><path class="a" d="M215,198v13" marker-end="url(#ah)"/><path class="a" d="M215,266v13" marker-end="url(#ah)"/><path class="a" d="M215,334v13" marker-end="url(#ah)"/>
+<path class="a" d="M420,36h51" marker-end="url(#ah)"/><path class="a" d="M420,104h51" marker-end="url(#ah)"/><path class="a" d="M420,172h51" marker-end="url(#ah)"/><path class="a" d="M420,240h51" marker-end="url(#ah)"/><path class="a" d="M420,308h51" marker-end="url(#ah)"/></g>
+<g><text class="s" x="224" y="74">yes</text><text class="s" x="224" y="142">yes</text><text class="s" x="224" y="210">yes</text><text class="s" x="224" y="278">yes</text><text class="s" x="224" y="346">yes</text>
+<text class="s" x="438" y="30">no</text><text class="s" x="438" y="98">no</text><text class="s" x="438" y="166">no</text><text class="s" x="438" y="234">no</text><text class="s" x="438" y="302">no</text></g>
+</svg></div>
+
+<h2>The experiment card</h2>
+<p>Fill this in before launching anything that costs more than about twenty dollars or two hours. It takes ten minutes and it is where most bad runs get cancelled.</p>
+<pre><code>EXPERIMENT   2026-11-17  lora-rank-vs-full-ft
+Question     Does full fine-tuning beat LoRA r=16 on speaker similarity for new voices?
+Why now      Decides whether we need the 4x larger GPU budget for the next quarter.
+Hypothesis   Full FT improves SIM by > 0.03 on unseen-speaker slice; WER unchanged.
+Prediction   SIM 0.61 -> 0.65 (70% confident). WER within +-0.2.
+Decision     If SIM gain >= 0.03 with interval excluding 0: adopt full FT for voice work.
+             If smaller: stay with LoRA, close the question.
+Setup        Baseline: run 241105-lora-r16 (reproduced, seed spread 0.008 SIM).
+             Change: all weights trainable, lr swept {1e-5, 2e-5, 5e-5}. Nothing else.
+             Same data manifest (sha 9f2c1e), same steps, eval set tts_v3, decode t0.8.
+Controls     3 seeds each for the final comparison. LoRA lr re-swept for fairness.
+Cost         Pilot 10%: 0.5 GPU-h, $2.  Full: 3 lr x 6 h + 2 extra seeds x 6 h = 30 GPU-h, $126.
+Kill if      Pilot val loss not below baseline's at the same step; or NaN; or SIM < 0.55 at 25%.
+---- filled in afterwards ----
+Result       ...            Surprise?  ...
+Conclusion   ...            Next       ...</code></pre>
+
+<h2>Choosing what to work on</h2>
+<p>You will always have more ideas than budget. Rank them with three rough numbers each: the chance it works, how much it matters if it does, and what it costs to find out. Work on the highest (chance × value) ÷ cost. Two corollaries that go against instinct:</p>
+<ul>
+<li><strong>Do the step most likely to kill the project first.</strong> If an idea depends on three things being true, test the least likely one before building the other two.</li>
+<li><strong>Prefer experiments that are informative either way.</strong> A cheap run that would redirect the project whichever way it comes out beats an expensive run that only confirms the plan.</li>
+</ul>
+
+<h2>Baselines, controls, ablations</h2>
+<table>
+<tr><th>Practice</th><th>What it protects against</th></tr>
+<tr><td><strong>Reproduce the baseline in your own code and evaluation</strong> before changing anything</td><td>Comparing your new run against a number produced by a different pipeline. This is the commonest way published gains evaporate.</td></tr>
+<tr><td><strong>Give the baseline the same tuning effort</strong> as the new method</td><td>Crediting the method with what was really a better learning rate.</td></tr>
+<tr><td><strong>Match the budget</strong>: parameters, training steps, data, compute</td><td>A "better method" that is simply bigger or trained longer.</td></tr>
+<tr><td><strong>Change one thing</strong></td><td>Not knowing which of three simultaneous changes helped.</td></tr>
+<tr><td><strong>Ablate</strong>: remove each component of the final system in turn</td><td>Carrying parts that do nothing. Do it at the end, on the full system.</td></tr>
+<tr><td><strong>Run seeds</strong> for the comparisons that carry your conclusion</td><td>Mistaking noise for an effect. See <a href="../evaluation/statistics.html">Statistics</a>.</td></tr>
+<tr><td><strong>Record the code version of every run</strong></td><td>A bug fix between run A and run B being reported as a method.</td></tr>
+</table>
+
+<h3>Confounders to check for by name</h3>
+<p>More parameters · more steps or data · a different learning rate or schedule · different preprocessing or normalization · different decoding settings · a changed evaluation set or metric version · a different seed · a code change you forgot · pretrained weights that differ. When a result looks too good, walk this list before telling anyone.</p>
+
+<h2>From pilot to full run</h2>
+<ol>
+<li><strong>Pilot at about 10% of the cost.</strong> It should reproduce the baseline's early curve and show the change doing something in the predicted direction.</li>
+<li><strong>Predict the full result from the pilot</strong> and write it on the card.</li>
+<li><strong>Run with kill criteria armed.</strong> Check at the times the card says, not constantly.</li>
+<li><strong>Fill in the card the same day.</strong> A negative result with a clear conclusion is a finished experiment. A positive result nobody wrote down is not.</li>
+</ol>
+
+<div class="co trap">
+<ul>
+<li><strong>Launch first, think later.</strong> The GPU is free tonight, so something gets run. The cost is not the GPU; it is the days spent interpreting a run that had no question.</li>
+<li><strong>The moving baseline.</strong> Each new run is compared with the previous run instead of a fixed reference, and after ten steps nobody knows what caused what.</li>
+<li><strong>Stopping when it looks good.</strong> Checking results repeatedly and stopping at a favourable moment is a way of choosing the answer.</li>
+<li><strong>Sunk cost.</strong> A run that has cost $200 and missed its kill criterion gets "a bit longer". That is what the criterion was for.</li>
+</ul>
+</div>
+
+<div class="co do">
+<p>For the next run you plan at work, fill in the card and take it through the five questions. If it survives, run it. A month from now, look at five completed cards: how often was the prediction right? Being wrong half the time is healthy; being right every time means the experiments were too safe to teach anything.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>You are 95% sure how an experiment will turn out. Should you run it?</summary><p>Usually not. Record the prediction and spend the budget where you are uncertain, unless a decision needs the confirmation.</p></details>
+<details><summary>A new method beats the baseline by 3% and has 20% more parameters. What is the problem?</summary><p>The comparison is confounded by size. Match parameters, or show that a baseline of the same size does not get the gain.</p></details>
+<details><summary>Why reproduce the baseline yourself before comparing?</summary><p>So both numbers come from the same data, code and evaluation; a published number from a different setup is not comparable.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>Every run I launch above a cost threshold has a card with a numeric prediction, a decision rule and kill criteria.</li>
+<li>I reproduced my baseline in my own setup and know its seed spread.</li>
+<li>I can list the confounders for my current comparison and how each is controlled.</li>
+<li>I rank candidate experiments by chance, value and cost before choosing.</li>
+<li>I pilot at reduced scale and predict the full result from the pilot.</li>
+<li>I have stopped a run because it hit its kill criterion.</li>
+<li>I fill in results and conclusions on the day a run finishes, including negative ones.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="blog"><a href="http://joschu.net/blog/opinionated-guide-ml-research.html">An Opinionated Guide to ML Research (John Schulman)</a> Choosing problems, making progress, and personal development. The best short guide there is.</li>
+<li data-t="blog"><a href="https://cs.stanford.edu/~jsteinhardt/ResearchasaStochasticDecisionProcess.html">Research as a Stochastic Decision Process (Jacob Steinhardt)</a> The argument for doing the most informative-per-hour step first, made precise.</li>
+<li data-t="docs"><a href="https://github.com/google-research/tuning_playbook">Deep Learning Tuning Playbook</a> Its section on scientific, nuisance and fixed hyperparameters is experiment design for tuning.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1807.03341">Troubling Trends in Machine Learning Scholarship (Lipton &amp; Steinhardt, 2018)</a> How papers mislead: unexplained gains, missing ablations, mathiness.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1707.05589">On the State of the Art of Evaluation in Neural Language Models (Melis et al., 2017)</a> Well-tuned baselines beating years of "improvements".</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1709.06560">Deep Reinforcement Learning that Matters (Henderson et al., 2017)</a> Seeds, implementations and hyperparameters changing conclusions.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2108.02497">How to avoid machine learning pitfalls (Lones)</a> A checklist to run your design against.</li>
+</ul>
+</main>
+</body></html>

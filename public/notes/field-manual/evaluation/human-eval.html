@@ -1,0 +1,116 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Running human evaluations · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Running human evaluations</h1>
+<p class="lede"><a href="audio.html">Audio evaluation</a> says which listening test to run and what makes it valid. This page is about running one at a size that supports a decision: finding listeners, writing instructions, catching inattentive raters, measuring whether raters agree, and analysing ratings in a way that accounts for the fact that some people are harsher than others.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Listeners differ systematically.</strong> One rates everything a point lower; another cannot hear high-frequency artifacts. Analysis must account for the rater, not only the item.</li>
+<li><strong>Agreement between raters is a property of your test,</strong> not just of the raters. Low agreement means unclear instructions, too-small differences, or a vague question.</li>
+<li><strong>Quality control is designed in:</strong> qualification, trap trials and pre-registered exclusion rules.</li>
+<li><strong>Pay fairly and get consent.</strong> It is right, and it buys attention.</li>
+</ul>
+</div>
+
+<h2>Who listens</h2>
+<table>
+<tr><th>Pool</th><th>Good for</th><th>Watch out for</th></tr>
+<tr><td>Colleagues not on the project</td><td>Quick A/B decisions; small, attentive, cheap</td><td>Expert ears differ from users'; a few people; social pressure</td></tr>
+<tr><td>Trained expert listeners</td><td>MUSHRA on high-quality systems, codecs</td><td>Expensive, few; again not representative of users</td></tr>
+<tr><td>Crowdsourcing platforms (Prolific, Amazon Mechanical Turk, specialist vendors)</td><td>MOS and preference at scale; demographic and language targeting</td><td>Inattention, headphones not used, bots; requires qualification and checks</td></tr>
+<tr><td>Real users</td><td>The truth that matters</td><td>Slow, confounded, needs a product and consent</td></tr>
+</table>
+
+<h2>Designing the task</h2>
+<ul>
+<li><strong>One question per task,</strong> phrased in plain words: "Which sounds more like a real person speaking?" not "Rate the naturalness".</li>
+<li><strong>Anchors.</strong> Show what each end of a scale sounds like before starting (a real recording, a degraded clip).</li>
+<li><strong>Qualification.</strong> A short screening test with known answers: identical pairs, obviously degraded clips, a headphone check that distinguishes headphones from speakers.</li>
+<li><strong>Trap trials</strong> mixed in at random (about 5–10% of trials) with a clear correct answer.</li>
+<li><strong>Exclusion rules written before you see results:</strong> for example, exclude raters who fail more than one trap or finish in less time than the audio takes to play.</li>
+<li><strong>Session length</strong> under 20–30 minutes; fatigue degrades judgments.</li>
+<li><strong>Many items, a moderate number of ratings per item.</strong> More items generalize better than more ratings of the same few items.</li>
+<li><strong>Randomize</strong> order and positions per rater; balance which rater hears which items.</li>
+</ul>
+
+<h2>Do raters agree?</h2>
+<table>
+<tr><th>Statistic</th><th>For</th><th>Reading</th></tr>
+<tr><td>Raw agreement</td><td>Any categorical rating</td><td>Inflated by chance; never report alone</td></tr>
+<tr><td>Cohen's κ</td><td>Two raters, categories</td><td>Agreement corrected for chance: 0 is chance, 1 is perfect</td></tr>
+<tr><td>Krippendorff's α</td><td>Any number of raters, missing ratings, nominal or ordinal or interval scales</td><td>The general-purpose choice; above about 0.67 is often treated as tentatively acceptable, above 0.8 as good</td></tr>
+<tr><td>Intraclass correlation</td><td>Numeric ratings such as MOS</td><td>How much of the rating variance is due to items rather than raters and noise</td></tr>
+</table>
+<div class="calc">
+<h3>Cohen's κ for two raters</h3>
+<p class="small">Count how often rater 1 and rater 2 gave each pair of answers on the same items.</p>
+<div class="tw"><table id="kt"><tr><th>Rater 1 \ Rater 2</th><th>A</th><th>B</th><th>No preference</th></tr></table></div>
+<div class="tiles" id="ko"></div>
+<p class="verdict" id="kv"></p>
+</div>
+
+<h2>Analysing ratings properly</h2>
+<p>Averaging all MOS ratings per system and comparing means ignores two things: raters differ in harshness, and items differ in difficulty. If system A happened to get more harsh raters, the plain average penalizes it. A <strong>mixed-effects model</strong> handles this by estimating each rater's and each item's offset along with the system effect:</p>
+<pre><code>import statsmodels.formula.api as smf
+# ratings: one row per judgment with columns score, system, rater, item
+m = smf.mixedlm("score ~ C(system)", ratings, groups=ratings["rater"],
+                vc_formula={"item": "0 + C(item)"}).fit()
+print(m.summary())          # system coefficients with standard errors that account for raters and items</code></pre>
+<p>For preference tests, the equivalent is a logistic mixed model, or simply the paired bootstrap from <a href="statistics.html">Statistics</a> resampling raters and items together. Either way the interval gets wider than the naive one, and that wider interval is the honest one.</p>
+
+<h2>Reporting</h2>
+<ul class="check">
+<li>Test type, exact question wording, and scale anchors.</li>
+<li>Number of listeners, how recruited, screening, how many were excluded and by which pre-set rule.</li>
+<li>Number of items, how they were sampled, and ratings per item.</li>
+<li>Listening conditions: headphones required, loudness normalization.</li>
+<li>Results with intervals that account for raters and items; agreement statistics.</li>
+<li>Payment and consent arrangements.</li>
+</ul>
+
+<div class="co trap">
+<ul>
+<li>Changing exclusion rules after seeing which ones favour your system.</li>
+<li>Comparing MOS values from separate tests run on different days with different listeners.</li>
+<li>Twenty ratings each on five items: precise about those five items, uninformative about the system.</li>
+<li>Paying per task so little that speed is the only rational strategy.</li>
+</ul>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why can a plain mean MOS favour one system unfairly?</summary><p>If raters were not balanced across systems, harsher or more lenient raters can land disproportionately on one system. A model with rater and item effects removes that imbalance.</p></details>
+<details><summary>Raw agreement is 80% but κ is 0.1. What happened?</summary><p>One answer dominates, so two raters agree often by chance. Corrected for chance, they barely agree beyond it.</p></details>
+<details><summary>Agreement on your A/B test is low. Name three causes.</summary><p>The systems are genuinely close; the question is vague or answers depend on taste; raters are inattentive or not using headphones.</p></details>
+</div>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="docs"><a href="https://www.itu.int/rec/T-REC-P.808">ITU-T P.808</a> The standard for crowdsourced speech-quality tests, including qualification and trap questions.</li>
+<li data-t="docs"><a href="https://www.itu.int/rec/R-REC-BS.1534">ITU-R BS.1534 (MUSHRA)</a> Listener screening and post-screening rules.</li>
+<li data-t="tool"><a href="https://github.com/microsoft/P.808">Microsoft P.808 toolkit</a> An open implementation of crowdsourced MOS tests.</li>
+<li data-t="tool"><a href="https://github.com/audiolabs/webMUSHRA">webMUSHRA</a> Self-hosted MUSHRA and A/B pages.</li>
+<li data-t="tool"><a href="https://www.prolific.com/">Prolific</a> A crowdsourcing platform used widely for research studies.</li>
+<li data-t="docs"><a href="https://www.statsmodels.org/stable/mixed_linear.html">statsmodels: linear mixed-effects models</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2411.00640">Adding Error Bars to Evals</a> Clustered standard errors: the same idea for items that come in groups.</li>
+</ul>
+</main>
+<script>
+(function(){
+var F=window.FM,T=document.getElementById('kt'),L=['A','B','None'],D=[[18,3,2],[4,12,3],[1,2,5]],inp=[];
+L.forEach(function(r,i){var tr=T.insertRow();tr.insertCell().textContent=r==='None'?'No preference':r;inp.push([]);
+  L.forEach(function(c,j){var td=tr.insertCell(),x=document.createElement('input');x.type='number';x.min='0';x.value=D[i][j];x.setAttribute('aria-label','Rater 1 '+r+', rater 2 '+c);
+    x.style.cssText='width:5rem;padding:.3rem .45rem;border:1px solid var(--line2);border-radius:6px;background:var(--raised);color:var(--ink);font:inherit';x.addEventListener('input',run);td.appendChild(x);inp[i].push(x);});});
+function run(){var m=inp.map(function(r){return r.map(function(x){var v=parseFloat(x.value);return isFinite(v)&&v>0?v:0;});}),n=0,agree=0,rs=[0,0,0],cs=[0,0,0];
+  m.forEach(function(r,i){r.forEach(function(v,j){n+=v;rs[i]+=v;cs[j]+=v;if(i===j)agree+=v;});});
+  var o=document.getElementById('ko'),vd=document.getElementById('kv');o.textContent='';if(!n){vd.textContent='Enter counts.';return;}
+  var po=agree/n,pe=rs.reduce(function(s,v,i){return s+v*cs[i];},0)/(n*n),k=pe<1?(po-pe)/(1-pe):1;
+  [[(po*100).toFixed(0)+'%','raw agreement'],[(pe*100).toFixed(0)+'%','expected by chance'],[k.toFixed(2),'Cohen’s κ'],[String(n),'items rated by both']].forEach(function(t){var d=F.el('div','tile');d.appendChild(F.el('b',null,t[0]));d.appendChild(F.el('span',null,t[1]));o.appendChild(d);});
+  vd.textContent=k<0.2?'Slight agreement: the raters mostly disagree beyond chance. Check the question, the instructions and whether the systems differ audibly.':k<0.4?'Fair agreement. Common for subtle preference tests; treat individual judgments as noisy and collect many.':k<0.6?'Moderate agreement.':k<0.8?'Substantial agreement.':'Almost perfect agreement.';}
+run();
+})();
+</script>
+</body></html>

@@ -1,0 +1,122 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tracking &amp; reproducibility · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Tracking &amp; reproducibility</h1>
+<p class="lede">Three months from now someone will ask which data, code and settings produced the model that sounded best in March. With an afternoon of setup, the answer is one lookup. Without it, the result is gone.</p>
+
+<div class="co know">
+<p><strong>A run is reproducible when five things are recorded automatically at launch:</strong> the code version, the complete configuration, the data version, the random seed, and the software environment. Automatically, because anything that relies on remembering will be forgotten on the run that matters.</p>
+</div>
+
+<h2>The minimum setup</h2>
+<table>
+<tr><th>Piece</th><th>Tool</th><th>Rule</th></tr>
+<tr><td>Code version</td><td>git</td><td>Commit before launching. Log the commit hash, and save the diff if the tree is dirty.</td></tr>
+<tr><td>Configuration</td><td>One YAML or dataclass per run; Hydra or OmegaConf when it grows</td><td>Every hyperparameter comes from config. No constants edited in code between runs. Save the fully resolved config with the run.</td></tr>
+<tr><td>Experiment tracker</td><td>Weights &amp; Biases (or MLflow, or Trackio if you want it local and free)</td><td>Every run logs there, including the failed ones.</td></tr>
+<tr><td>Data version</td><td>Manifest file in git, its hash in the config</td><td>See <a href="../training/data.html">Data</a>.</td></tr>
+<tr><td>Environment</td><td><code>uv</code> with a lock file, or a container image</td><td>Record library versions, CUDA version and GPU type with the run.</td></tr>
+<tr><td>Seed</td><td>One integer in config</td><td>Seeds Python, NumPy, PyTorch and data-loader workers.</td></tr>
+<tr><td>Research log</td><td>A dated text file</td><td>One entry per working session: what I tried, what happened, what I think, what next.</td></tr>
+</table>
+
+<h2>Launching a run</h2>
+<pre><code>import random, subprocess, numpy as np, torch, wandb
+
+def seed_all(s):
+    random.seed(s); np.random.seed(s); torch.manual_seed(s); torch.cuda.manual_seed_all(s)
+
+def start_run(cfg):                       # cfg: a plain dict of every setting
+    git = subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
+    dirty = subprocess.check_output(["git", "status", "--porcelain"]).decode().strip() != ""
+    seed_all(cfg["seed"])
+    run = wandb.init(project=cfg["project"], name=cfg["run_name"], group=cfg["experiment"],
+                     config={**cfg, "git": git, "git_dirty": dirty,
+                             "torch": torch.__version__, "gpu": torch.cuda.get_device_name(0)})
+    return run
+
+# in the loop
+wandb.log({"train/loss": loss, "train/lr": lr, "train/grad_norm": gnorm,
+           "perf/tokens_per_s": tps}, step=step)
+wandb.log({"samples/prompt_03": wandb.Audio(wav, sample_rate=24000, caption=text)}, step=step)</code></pre>
+
+<h3>Naming</h3>
+<p>Run names that sort and explain themselves: <code>241117-ftvslora-fullft-lr2e5-s0</code> (date, experiment, what differs from baseline, seed). Group all runs of one experiment card under one group name. Prefix metrics consistently (<code>train/</code>, <code>val/</code>, <code>eval/</code>, <code>perf/</code>) so that dashboards work across projects.</p>
+
+<h2>What to log</h2>
+<table>
+<tr><th>Kind</th><th>Items</th></tr>
+<tr><td>Scalars, every N steps</td><td>Training loss, learning rate, gradient norm, throughput, GPU memory</td></tr>
+<tr><td>Scalars, every evaluation</td><td>Validation loss, each mini-evaluation metric</td></tr>
+<tr><td>Media, every evaluation</td><td>Audio for the same fixed prompts with fixed seeds, so you can scrub through training and hear it change</td></tr>
+<tr><td>Once</td><td>Resolved config, code version, data hash, environment, parameter count, command line</td></tr>
+<tr><td>At the end</td><td>Final metrics with intervals, path to the best checkpoint, total cost, one line of conclusion</td></tr>
+</table>
+
+<h2>Randomness</h2>
+<ul>
+<li>Seeding makes runs repeatable in distribution; exact bit-for-bit repeatability on GPUs needs extra flags (<code>torch.use_deterministic_algorithms(True)</code>) and costs speed. Use it when debugging, not by default.</li>
+<li>Data-loader workers need their own seeding (<code>worker_init_fn</code> and a seeded <code>generator</code>), or augmentations repeat across workers.</li>
+<li>Different seeds should give somewhat different results. Measure that spread once; it is the yardstick for every later comparison.</li>
+</ul>
+
+<h2>A project layout that scales</h2>
+<pre><code>project/
+  pyproject.toml  uv.lock        environment, pinned
+  configs/                       base.yaml + one small override file per experiment
+  src/                           model, data, training and evaluation code (importable, tested)
+  scripts/                       train.py  eval.py  prepare_data.py
+  data/manifests/                versioned manifests (the audio itself lives elsewhere)
+  runs/&lt;run_name&gt;/               config.yaml  checkpoints/  samples/  eval/
+  notebooks/                     analysis only, never training
+  reports/                       memos and figures
+  cards/                         experiment cards
+  LOG.md                         research log</code></pre>
+
+<h2>Research code hygiene</h2>
+<ul>
+<li><strong>A smoke test:</strong> the whole training script runs for five steps on CPU with a tiny config. Run it before every launch; it catches most crashes that would otherwise happen forty minutes into a paid job.</li>
+<li><strong>Tests for the data pipeline and for shapes.</strong> These are where silent errors live.</li>
+<li><strong>Assertions at boundaries:</strong> sample rate, tensor shapes, value ranges, no NaN.</li>
+<li><strong>Notebooks for looking, scripts for running.</strong> Anything that produces a result you will cite must be a script under version control.</li>
+<li><strong>Delete dead code paths.</strong> Flags nobody uses are where next month's bug hides.</li>
+</ul>
+
+<div class="co do">
+<p>Pick the best model your team has right now and try to answer from records alone: which commit, which config, which data, which seed, what evaluation numbers. Every question you cannot answer is an item to add to <code>start_run</code>. Then launch one run with the function above and confirm all five facts appear in the tracker.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Name the five facts recorded automatically when a run starts.</summary><p>Code version, resolved configuration, data version, seed and software environment.</p></details>
+<details><summary>Why are notebooks a poor place to run training you will cite?</summary><p>Hidden state and out-of-order execution make results hard to reproduce, and notebooks are awkward to version and review.</p></details>
+<details><summary>Same seed, same code, slightly different results on a GPU. Is that a bug?</summary><p>Usually not: some GPU kernels are nondeterministic. Enable deterministic algorithms when you need exact repeatability for debugging.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>Every run records code version, resolved config, data hash, seed and environment without my doing anything.</li>
+<li>All hyperparameters come from configuration files.</li>
+<li>My runs log learning rate, gradient norm, throughput and fixed-prompt audio.</li>
+<li>Run names and metric names follow one convention across the project.</li>
+<li>I have a five-step smoke test and run it before launching.</li>
+<li>I keep a dated research log.</li>
+<li>I can reproduce last month's best result from its record.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="docs"><a href="https://docs.wandb.ai/quickstart">Weights &amp; Biases quickstart</a> Ten minutes to the first logged run. Then read the guides on audio logging, sweeps and artifacts.</li>
+<li data-t="tool"><a href="https://github.com/gradio-app/trackio">Trackio</a> A lightweight, local-first tracker with a W&amp;B-compatible API. <a href="https://mlflow.org/">MLflow</a> is the established self-hosted option.</li>
+<li data-t="tool"><a href="https://hydra.cc/">Hydra</a> Composable configs with command-line overrides and sweeps.</li>
+<li data-t="tool"><a href="https://docs.astral.sh/uv/">uv</a> Fast Python environment and dependency management with lock files.</li>
+<li data-t="docs"><a href="https://pytorch.org/docs/stable/notes/randomness.html">PyTorch: Reproducibility</a> What is and is not deterministic, and the flags that control it.</li>
+<li data-t="code"><a href="https://github.com/ashleve/lightning-hydra-template">lightning-hydra-template</a> A complete example of the layout above. Read it for structure even if you do not adopt it.</li>
+<li data-t="docs"><a href="https://www.cs.mcgill.ca/~jpineau/ReproducibilityChecklist.pdf">The Machine Learning Reproducibility Checklist (Pineau)</a> What conferences ask authors to report.</li>
+<li data-t="blog"><a href="https://kidger.site/thoughts/just-know-stuff/">Just Know Stuff (Patrick Kidger)</a> A long list of what a strong ML practitioner is expected to know, software included.</li>
+<li data-t="course"><a href="https://missing.csail.mit.edu/">MIT: The Missing Semester</a> Git, shell and tooling fluency.</li>
+</ul>
+</main>
+</body></html>

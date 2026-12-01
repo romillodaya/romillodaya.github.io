@@ -1,16 +1,11 @@
-import { createCipheriv, createDecipheriv, pbkdf2Sync, randomBytes } from 'node:crypto';
-import { lstat, readdir, readFile, realpath } from 'node:fs/promises';
+import { lstat, readdir, realpath } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const publicDir = fileURLToPath(new URL('../../public/', import.meta.url));
 export const notesDir = join(publicDir, 'notes');
 export const outputDir = join(notesDir, 'field-manual');
-export const iterations = 600_000;
-export const checkValue = Buffer.from('Private notes key check v1');
-export const runtimeFiles = ['_unlock.js', '_unlock.css'];
 const excludedDirs = new Set(['node_modules', '__pycache__']);
-const htmlTemplate = new URL('loader.html', import.meta.url);
 
 export async function listFiles(root, { source = false } = {}) {
   async function walk(directory) {
@@ -49,38 +44,6 @@ export async function checkOutputParent() {
   }
 }
 
-export function payloadPath(path) {
-  return path.endsWith('.html') ? path : `${path}.enc`;
-}
-
-export function deriveKey(password, salt) {
-  if (!password) throw new Error('Enter a nonempty notes password.');
-  return pbkdf2Sync(password, salt, iterations, 32, 'sha256');
-}
-
-export function encrypt(bytes, key) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  return Buffer.concat([iv, cipher.update(bytes), cipher.final(), cipher.getAuthTag()]);
-}
-
-export function decrypt(bytes, key) {
-  if (bytes.length < 28) throw new Error('Invalid encrypted payload.');
-  const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
-  decipher.setAuthTag(bytes.subarray(-16));
-  return Buffer.concat([decipher.update(bytes.subarray(12, -16)), decipher.final()]);
-}
-
-export async function readTemplate() {
-  return readFile(htmlTemplate, 'utf8');
-}
-
-export function renderLoader(template, path, metadata, bytes) {
-  const prefix = '../'.repeat(path.split('/').length - 1);
-  const payload = JSON.stringify({ ...metadata, page: bytes.toString('base64') });
-  return template.replaceAll('{{prefix}}', prefix).replace('{{payload}}', payload);
-}
-
 function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
@@ -117,8 +80,4 @@ ${links.join('\n')}
 </ul></main></body></html>`));
   }
   return pages;
-}
-
-export function runtimeSource(name) {
-  return new URL(name, import.meta.url);
 }

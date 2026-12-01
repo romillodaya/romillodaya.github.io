@@ -10,8 +10,7 @@
     "build": "vinext build",
     "build:pages": "NEXT_STATIC_EXPORT=true next build",
     "cv:pdf": "node scripts/build-cv-pdf.mjs",
-    "notes:encrypt": "node scripts/encrypt-notes.mjs",
-    "notes:verify": "node scripts/verify-notes.mjs",
+    "notes:publish": "node scripts/publish-notes.mjs",
     "start": "vinext start",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
   },

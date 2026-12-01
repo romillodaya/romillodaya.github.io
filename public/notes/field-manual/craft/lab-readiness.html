@@ -1,0 +1,87 @@
+<!doctype html><html lang="en" data-reviewed="2026-11" data-volatile="descriptions of hiring processes"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab readiness &amp; drills · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Lab readiness &amp; drills</h1>
+<p class="lede">You asked to be at the level of researchers at the strongest labs. That level shows up in a few concrete abilities: implementing a method from its description, quickly and correctly; finding the bug in a training run; estimating cost and feasibility in your head; critiquing a paper's evidence; and designing an experiment that settles a question. This page turns those into timed drills you can practise, whether or not you ever interview anywhere.</p>
+<p class="small">Descriptions of what labs test come from interview-preparation sites and candidate reports, not from the labs, and vary by lab and role. Treat them as indicative. The drills are useful regardless.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Research engineer and research scientist roles overlap</strong> and differ by lab. Both expect strong implementation and solid fundamentals; scientist roles weigh research judgment and publications more.</li>
+<li><strong>The recurring themes:</strong> implement from scratch (attention, a transformer block, a training step), debug a broken training setup, reason about systems and scale, and discuss research design and taste.</li>
+<li><strong>Speed comes from having done it before,</strong> by hand, several times. That is what the drills are for.</li>
+</ul>
+</div>
+
+<h2>Implementation drills</h2>
+<p>Write each from a blank file, without references, against a timer. Then test it against the library version or a hand-computed case. Repeat each until it is under the target time.</p>
+<table>
+<tr><th>Drill</th><th class="n">Target</th><th>Test against</th></tr>
+<tr><td>Softmax, cross-entropy and their gradient (NumPy)</td><td class="n">15 min</td><td>Finite differences</td></tr>
+<tr><td>Linear layer, layer norm and a two-layer MLP with manual backward pass</td><td class="n">30 min</td><td>Autograd</td></tr>
+<tr><td>Multi-head causal self-attention</td><td class="n">20 min</td><td><code>F.scaled_dot_product_attention</code></td></tr>
+<tr><td>A pre-norm transformer block and a decoder-only model</td><td class="n">30 min</td><td>Parameter count by formula; causal-mask test</td></tr>
+<tr><td>Training loop with warmup, cosine schedule, clipping, checkpointing</td><td class="n">20 min</td><td>The starter project's resume test</td></tr>
+<tr><td>AdamW step</td><td class="n">15 min</td><td><code>torch.optim.AdamW</code></td></tr>
+<tr><td>BPE training on a small text</td><td class="n">30 min</td><td>Hand-checked merges</td></tr>
+<tr><td>Greedy, top-k and top-p sampling with a key-value cache</td><td class="n">30 min</td><td>Same tokens with and without the cache (greedy)</td></tr>
+<tr><td>LoRA wrapper for a linear layer</td><td class="n">15 min</td><td>Starts identical to the base layer</td></tr>
+<tr><td>Flow-matching training step and Euler sampler</td><td class="n">15 min</td><td>2D toy samples</td></tr>
+<tr><td>Residual vector quantizer (forward and straight-through gradient)</td><td class="n">25 min</td><td>Reconstruction error falls with more codebooks</td></tr>
+<tr><td>CTC greedy decoding; word error rate with edit distance</td><td class="n">20 min</td><td>jiwer</td></tr>
+<tr><td>Paired bootstrap confidence interval</td><td class="n">10 min</td><td>Coverage on synthetic data (about 95%)</td></tr>
+<tr><td>Policy-gradient step with group baseline; PPO clipped loss; DPO loss</td><td class="n">20 min</td><td>The starter RL scripts</td></tr>
+</table>
+<ul class="check">
+<li>I did every implementation drill once.</li>
+<li>I did every implementation drill under its target time.</li>
+</ul>
+
+<h2>Debugging drills</h2>
+<ul class="check">
+<li>Found at least six of the eight bugs in <code>starter/drills/find_the_bugs.py</code> in 45 minutes.</li>
+<li>Had a colleague (or an assistant) plant three bugs in my own training code and found them using only the training logs and the ladder in <a href="../training/recipe.html">Recipe &amp; debugging</a>.</li>
+<li>Explained the eight loss-curve shapes from the gallery without the captions.</li>
+<li>Broke the gridworld in three ways and predicted which still learn (<a href="../rl/practice.html">RL in practice</a>).</li>
+</ul>
+
+<h2>Estimation drills</h2>
+<p>Answer in your head or on paper in two minutes, then check with the calculators.</p>
+<ol>
+<li>How long does it take to train a 1-billion-parameter model on 20 billion tokens on 8 H100s? (<a href="../compute/budgeting.html">Compute budgeting</a>)</li>
+<li>How much GPU memory does full fine-tuning of a 3-billion-parameter model with AdamW need, before activations? And with LoRA?</li>
+<li>A codec runs at 25 frames per second with 4 codebooks, flattened. How many tokens is one hour of audio? How does that compare with the text of the same speech?</li>
+<li>How many blind A/B judgments do you need to detect a 60/40 preference? (<a href="../evaluation/statistics.html">Statistics</a>)</li>
+<li>A model generates audio at real-time factor 0.2 on one GPU. How many GPUs for 1,000 simultaneous streams?</li>
+</ol>
+<div class="quiz"><details><summary>Answers</summary><p>(1) 6 × 10⁹ × 2 × 10¹⁰ = 1.2 × 10²⁰ FLOPs; 8 × 990 × 10¹² × 0.4 ≈ 3.2 × 10¹⁵ FLOP/s; about 10.5 hours. (2) About 16 bytes × 3 × 10⁹ = 48 GB; with LoRA, roughly 6 GB of 16-bit weights plus a small amount for the adapters. (3) 25 × 4 × 3,600 = 360,000 tokens, against roughly 12,000 text tokens. (4) About 195. (5) Each GPU sustains about 5 real-time streams, so about 200 GPUs, before batching gains.</p></details></div>
+
+<h2>Research judgment drills</h2>
+<ul class="check">
+<li><strong>Paper critique, 30 minutes:</strong> for a recent paper in your area, write the claim, the evidence, the three most important weaknesses and the experiment that would address each. Compare with its OpenReview reviews if they exist.</li>
+<li><strong>Experiment design, 20 minutes:</strong> "We think our synthesizer is worse on long sentences. Design the study." Card, data, metric, controls, cost, decision rule.</li>
+<li><strong>Problem framing, 20 minutes:</strong> take a vague request from your job and do steps 1–6 of <a href="approach.html">Approaching a problem</a> on paper.</li>
+<li><strong>Explain-it, 5 minutes each, aloud:</strong> attention; why residual connections help; flow matching; the bias–variance trade-off; PPO's clip; DPO; why a baseline reduces variance; what a codec's first codebook carries.</li>
+<li><strong>Your own work, 10 minutes:</strong> present a project: the question, what you tried, what failed and why, what you would do differently. Have a colleague interrupt with questions.</li>
+</ul>
+
+<h2>A portfolio that speaks for you</h2>
+<ul>
+<li>One or two repositories that run, with clean code and a reproduced result.</li>
+<li>A technical write-up or blog post explaining something well, with your own measurements.</li>
+<li>A contribution to an open-source project in your area.</li>
+<li>A paper or workshop paper, if your situation allows it.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="code"><a href="https://github.com/srush/Tensor-Puzzles">Tensor Puzzles</a> and <a href="https://github.com/srush/GPU-Puzzles">GPU Puzzles</a> (Sasha Rush). Short, hard exercises.</li>
+<li data-t="code"><a href="https://github.com/stanford-cs336/assignment1-basics">CS336 assignments</a> The best long-form implementation practice available.</li>
+<li data-t="book"><a href="https://huyenchip.com/ml-interviews-book/">Machine Learning Interviews Book (Chip Huyen)</a> Free. Roles, process and question types across the industry.</li>
+<li data-t="blog"><a href="https://kidger.site/thoughts/just-know-stuff/">Just Know Stuff (Patrick Kidger)</a> A long list of what strong ML people are expected to know.</li>
+<li data-t="blog"><a href="https://www.tryexponent.com/guides/openai-research-engineer-interview-guide">A research-engineer interview guide (Exponent)</a> One preparation site's description of a lab's loop. Indicative only.</li>
+</ul>
+</main>
+</body></html>

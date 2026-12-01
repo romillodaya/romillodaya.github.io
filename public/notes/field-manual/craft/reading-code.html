@@ -1,0 +1,92 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading other people's code · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Reading other people's code</h1>
+<p class="lede">Most of your work will start from someone else's repository: a paper's release, an open model, a toolkit. Research code is usually written for one deadline by one person, and it rarely says what it assumes. Being able to get into an unfamiliar codebase quickly, reproduce its result, and change it safely is one of the most valuable practical skills in the field.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Run it before you read it.</strong> A working example run tells you more than an hour of reading.</li>
+<li><strong>Reproduce one published number</strong> before changing anything. Otherwise you cannot tell your bugs from theirs.</li>
+<li><strong>Follow one batch</strong> from disk to loss with a debugger, writing down shapes as you go.</li>
+<li><strong>Change in small, tested steps</strong> on a branch, keeping the original runnable alongside.</li>
+</ul>
+</div>
+
+<h2>The first day with a new repository</h2>
+<ol>
+<li><strong>Read the README, the paper's experimental-setup section and the issue tracker.</strong> Open issues tell you which parts do not work and which numbers do not reproduce.</li>
+<li><strong>Set up the environment exactly as specified</strong>, versions included. Fix the version problems now, not after a week.</li>
+<li><strong>Run the provided inference example</strong> with the released checkpoint. Then run evaluation on the smallest provided test set and compare with the reported number.</li>
+<li><strong>Find the entry points:</strong> the training script, the evaluation script, the model class, the dataset class, the config files. Write them down with one line each.</li>
+<li><strong>Map config to code.</strong> For each setting you care about, find where it is read. Note defaults that differ between config files, command-line flags and code.</li>
+<li><strong>Trace one batch.</strong> Put a breakpoint at the start of the training step. Step into the data loader, the forward pass and the loss. Record the shape, dtype, value range and sample rate at each boundary.</li>
+<li><strong>Find the loss and the optimizer setup</strong>, including anything unusual: loss weights, parameter groups, schedulers, gradient clipping, weight averaging.</li>
+<li><strong>Write a one-page map</strong> for yourself: files, data flow, where each paper equation lives, open questions.</li>
+</ol>
+
+<h2>Tools that make it fast</h2>
+<table>
+<tr><th>Tool</th><th>Use</th></tr>
+<tr><td>Editor "go to definition" and "find references"</td><td>Navigate instead of searching by eye</td></tr>
+<tr><td><code>rg</code> (ripgrep) or <code>git grep</code></td><td>Find every use of a config key, a function, a magic number</td></tr>
+<tr><td>A debugger: <code>breakpoint()</code> in Python, or your editor's debugger</td><td>Stop inside the forward pass and inspect tensors</td></tr>
+<tr><td>Forward hooks</td><td>Record shapes and statistics of every layer without editing the model</td></tr>
+<tr><td><code>torchinfo.summary(model, input_size=...)</code></td><td>Layer list with shapes and parameter counts</td></tr>
+<tr><td><code>git log -p</code>, <code>git blame</code></td><td>Why a strange line exists; whether it was a late fix</td></tr>
+<tr><td>An AI coding assistant</td><td>"Explain this file", "where is the loss computed", "what shape does this function expect". Verify its answers in the code; they are often confidently wrong about details.</td></tr>
+</table>
+
+<h2>Red flags in research code</h2>
+<ul>
+<li>Evaluation code that differs from what the paper describes (normalization, test subset, decoding settings).</li>
+<li>Hard-coded paths, sample rates or dataset statistics in the middle of model code.</li>
+<li>Silent fallbacks: <code>try/except</code> that hides a failed load and continues with random weights.</li>
+<li>Several config files with conflicting defaults, and no record of which one produced the paper's results.</li>
+<li>Randomness without seeds; results that vary from run to run more than the paper's reported improvement.</li>
+<li>Checkpoints that load with "missing keys" warnings that nobody reads.</li>
+</ul>
+
+<h2>Changing it safely</h2>
+<ul>
+<li><strong>Fork, then branch.</strong> Keep the upstream remote so you can pull fixes.</li>
+<li><strong>Write a reproduction test first:</strong> a script that evaluates the released checkpoint on a small fixed subset and asserts the number. Run it after every change.</li>
+<li><strong>Change one thing per commit</strong>, with a message that says why.</li>
+<li><strong>Prefer adding over editing:</strong> a new config, a new module, a flag that defaults to the original behaviour. Then the baseline remains reproducible from the same code.</li>
+<li><strong>Keep your diff small and readable.</strong> If you need to change a lot, wrap their code rather than rewriting it.</li>
+<li><strong>Contribute fixes back</strong> when you find real bugs. It builds a reputation and means you do not carry a patch forever.</li>
+</ul>
+
+<div class="co do">
+<p>Take the repository of the open model closest to your work (for synthesis, F5-TTS is a readable example; for language models, nanoGPT). Do the eight first-day steps and produce the one-page map. Time-box it to one day. Then make one change behind a flag (a different learning-rate schedule, a different loss weight) and confirm the reproduction test still passes with the flag off.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why reproduce a published number before changing anything?</summary><p>So that every later difference can be attributed to your change. Without it, you cannot tell whether a gap comes from your modification, your environment, or a mismatch with what the authors actually ran.</p></details>
+<details><summary>The checkpoint loads with a warning listing missing keys. What do you do?</summary><p>Stop and read the list. Missing keys mean those layers keep random initialization; it usually indicates a version or naming mismatch, and results will be silently worse.</p></details>
+<details><summary>What is the advantage of adding a flag rather than editing their code in place?</summary><p>The original behaviour stays available from the same code, so the baseline and the change can be run and compared side by side, and the reproduction test keeps meaning something.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I have a first-day routine for new repositories and have used it.</li>
+<li>I can trace one batch through an unfamiliar model with a debugger and record shapes at each boundary.</li>
+<li>I write a reproduction test before modifying someone else's code.</li>
+<li>I keep modifications on a branch, behind flags, in small commits.</li>
+<li>I have contributed a fix to an open-source project I use.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="course"><a href="https://missing.csail.mit.edu/">MIT: The Missing Semester</a> Lectures on version control, debugging and profiling, and the command line.</li>
+<li data-t="book"><a href="https://git-scm.com/book/en/v2">Pro Git</a> Free. Branches, remotes and history, properly.</li>
+<li data-t="docs"><a href="https://code.visualstudio.com/docs/python/debugging">VS Code: Python debugging</a> Breakpoints, stepping and inspecting tensors in an editor.</li>
+<li data-t="tool"><a href="https://github.com/BurntSushi/ripgrep">ripgrep</a> Fast code search.</li>
+<li data-t="tool"><a href="https://github.com/TylerYep/torchinfo">torchinfo</a> Model summaries with shapes.</li>
+<li data-t="code"><a href="https://github.com/karpathy/nanoGPT">nanoGPT</a> and <a href="https://github.com/SWivid/F5-TTS">F5-TTS</a>. Two readable codebases to practise on.</li>
+</ul>
+</main>
+</body></html>

@@ -1,0 +1,145 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Writing &amp; LaTeX · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Writing &amp; LaTeX</h1>
+<p class="lede">A result that is not written down in a form someone else can check does not exist. Writing is also where you find out whether you understood what you did: gaps that were invisible in your head show up on the page.</p>
+
+<h2>Three documents every researcher keeps</h2>
+<table>
+<tr><th>Document</th><th>Written</th><th>Reader</th><th>Length</th></tr>
+<tr><td><strong>Research log</strong></td><td>Every working session</td><td>You, later</td><td>A few lines</td></tr>
+<tr><td><strong>Experiment memo</strong></td><td>When a question is answered</td><td>Your team; your manager; you in six months</td><td>One or two pages</td></tr>
+<tr><td><strong>Paper or technical report</strong></td><td>When several memos add up to a contribution</td><td>People who were not there</td><td>Four to nine pages</td></tr>
+</table>
+
+<h2>The experiment memo</h2>
+<pre><code>TITLE     States the finding: "Full fine-tuning adds 0.04 speaker similarity over LoRA at 5x the cost"
+
+TL;DR     Three bullets. The result with numbers and intervals. The decision it implies.
+
+QUESTION  What we wanted to know and why it mattered. Two or three sentences.
+
+SETUP     Baseline. The one thing that changed. Data version, eval set version, decoding config,
+          seeds, compute. Enough for a colleague to rerun it.
+
+RESULTS   One table. One figure. Each with a caption that says what to see in it.
+
+READING   What we now believe. What else could explain the result, and why we do or do not
+          think so. What surprised us relative to the prediction.
+
+NEXT      The decision taken. The next question this opens.
+
+APPENDIX  Run names and links, configs, extra tables, random samples.</code></pre>
+<p>Write the TL;DR and the table first. If you cannot write three true bullets, the experiment is not finished.</p>
+
+<h2>Rules for reporting numbers</h2>
+<ul>
+<li><strong>Every metric shows its direction</strong> (↑ or ↓), its unit, and the number of items it was computed on.</li>
+<li><strong>Every comparison shows uncertainty:</strong> a confidence interval, or mean ± standard deviation over seeds with the number of seeds.</li>
+<li><strong>Bold only what is actually better</strong> beyond the uncertainty.</li>
+<li><strong>Report digits you can defend.</strong> If the interval is ±0.3, write 8.3, not 8.2917.</li>
+<li><strong>Name the evaluation set and its version, the decoding settings, and the checkpoint.</strong></li>
+<li><strong>Put cost beside quality:</strong> parameters, training GPU-hours, real-time factor.</li>
+<li><strong>Include the baseline and the reference points</strong> (real recordings, base model) in the same table.</li>
+<li><strong>Show random samples and say so.</strong> "Ten samples drawn with seed 0 from the test set", never the ten best.</li>
+<li><strong>Report what did not work.</strong> One paragraph of negative results saves the next person a week.</li>
+</ul>
+
+<h2>Figures</h2>
+<table>
+<tr><th>Do</th><th>Because</th></tr>
+<tr><td>One message per figure, stated in the title or caption</td><td>A reader should know what to look for before decoding axes.</td></tr>
+<tr><td>Label both axes with quantity and unit</td><td>"loss" against "step" is not enough: which loss, which split.</td></tr>
+<tr><td>Log scale for quantities that vary by multiples (learning rate, data size, steps)</td><td>Power laws and sweeps become readable.</td></tr>
+<tr><td>Shaded band or error bars for spread over seeds</td><td>Two lines without spread invite over-reading.</td></tr>
+<tr><td>Same colour for the same method in every figure</td><td>Readers learn the mapping once.</td></tr>
+<tr><td>A colour-blind-safe palette, and line styles or markers as a second cue</td><td>Roughly one reader in twelve cannot separate red from green.</td></tr>
+<tr><td>Text at least as large as the caption; export as PDF or SVG</td><td>Figures get shrunk into two-column layouts.</td></tr>
+<tr><td>Generate every figure from a script that reads logged results</td><td>You will need to regenerate it, and you need it to match the table.</td></tr>
+</table>
+
+<h2>LaTeX: what you need</h2>
+<p>LaTeX is the standard for ML papers and worth using for memos too, because equations, tables, references and cross-references stay correct as the document changes. Start in <a href="https://www.overleaf.com/">Overleaf</a> (browser-based, nothing to install) from a conference template.</p>
+<table>
+<tr><th>Package</th><th>For</th></tr>
+<tr><td><code>booktabs</code></td><td>Clean tables: <code>\toprule</code>, <code>\midrule</code>, <code>\bottomrule</code>, no vertical lines</td></tr>
+<tr><td><code>graphicx</code></td><td>Including figures</td></tr>
+<tr><td><code>amsmath</code>, <code>amssymb</code></td><td>Equations and symbols</td></tr>
+<tr><td><code>hyperref</code>, <code>cleveref</code></td><td>Clickable references; <code>\cref{tab:main}</code> writes "Table 2" for you</td></tr>
+<tr><td><code>siunitx</code></td><td>Aligning numbers on the decimal point; consistent units</td></tr>
+<tr><td><code>natbib</code> or <code>biblatex</code></td><td>Citations from a <code>.bib</code> file</td></tr>
+</table>
+<pre><code>\begin{table}[t]
+  \centering
+  \caption{Voice adaptation on \textsc{tts-v3} (300 items). Mean $\pm$ std over 3 seeds.
+           Bold: better than the base model beyond the 95\% interval.}
+  \label{tab:main}
+  \begin{tabular}{lccc}
+    \toprule
+    Method          &amp; WER (\%) $\downarrow$ &amp; SIM $\uparrow$        &amp; GPU-h \\
+    \midrule
+    Real recordings &amp; 2.1                   &amp; 0.78                  &amp; --    \\
+    Base model      &amp; 3.4                   &amp; 0.52                  &amp; 0     \\
+    LoRA, rank 16   &amp; \textbf{2.9 $\pm$ 0.1} &amp; \textbf{0.61 $\pm$ 0.01} &amp; 6  \\
+    Full fine-tune  &amp; \textbf{2.9 $\pm$ 0.2} &amp; \textbf{0.65 $\pm$ 0.01} &amp; 30 \\
+    \bottomrule
+  \end{tabular}
+\end{table}</code></pre>
+<p class="small">The numbers above are placeholders to show the layout.</p>
+<ul>
+<li><strong>Generate tables from data.</strong> <code>DataFrame.to_latex()</code> or a small script writes the rows; you never retype a number.</li>
+<li><strong>Get BibTeX from <a href="https://dblp.org/">DBLP</a></strong> or the publisher, not from a search engine's auto-generated entry. Cite the published version when one exists.</li>
+<li><strong>Use a consistent notation</strong> and define each symbol once. The <a href="https://github.com/goodfeli/dlbook_notation">Deep Learning book notation</a> is a ready-made convention.</li>
+<li><strong>Keep the source in git.</strong> Overleaf can sync with a repository.</li>
+</ul>
+
+<h2>Writing a paper</h2>
+<ol>
+<li><strong>One idea.</strong> State the contribution in two sentences before writing anything else. If you cannot, it is not ready.</li>
+<li><strong>Write early.</strong> Draft the introduction and an empty results table before the experiments are finished. The draft shows which experiments are missing.</li>
+<li><strong>Structure:</strong> abstract; introduction ending in a bulleted list of contributions; method; experimental setup; results; ablations and analysis; related work; limitations; conclusion.</li>
+<li><strong>Figure 1 explains the idea</strong> to someone who reads nothing else.</li>
+<li><strong>Claims in the introduction point forward</strong> to the section or table that supports each.</li>
+<li><strong>State limitations plainly.</strong> Reviewers find them anyway; readers trust you more when you found them first.</li>
+<li><strong>Give it to someone outside the project</strong> and watch where they get lost. Fix those places.</li>
+</ol>
+
+<h2>The five-minute update</h2>
+<p>For team meetings: one slide or five sentences. What question; what I expected; what happened, with the number and its interval; what I conclude; what I do next and what I need. Lead with the conclusion. Nobody needs the chronological story of your week.</p>
+
+<div class="co do">
+<p>Write the memo for the last experiment you ran, using the template, in LaTeX, with one generated table and one generated figure. Time-box it to two hours. Send it to one colleague and ask them only this: "what would you want to check before believing it?"</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>What goes in the title of an experiment memo?</summary><p>The finding, stated as a sentence.</p></details>
+<details><summary>Why generate tables and figures from scripts?</summary><p>No transcription errors, and they can be regenerated when results change.</p></details>
+<details><summary>The interval is ±0.3 and the table says 8.2917. What is wrong?</summary><p>False precision. Report the digits the uncertainty supports: 8.3.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I write a memo for every answered question, with a finding in the title.</li>
+<li>My tables show direction, n, uncertainty, baseline, reference points and cost.</li>
+<li>My figures are generated by scripts and follow the rules in the table.</li>
+<li>I can produce a LaTeX document with a booktabs table, a figure, an equation, cross-references and a bibliography.</li>
+<li>I can state the contribution of my current project in two sentences.</li>
+<li>I can give a five-minute update that leads with the conclusion.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="docs"><a href="https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes">Learn LaTeX in 30 minutes (Overleaf)</a> Enough to write a memo today.</li>
+<li data-t="video"><a href="https://www.microsoft.com/en-us/research/academic-program/write-great-research-paper/">How to write a great research paper (Simon Peyton Jones)</a> Seven suggestions, each of which will improve your next document.</li>
+<li data-t="blog"><a href="https://www.approximatelycorrect.com/2018/01/29/heuristics-technical-scientific-writing-machine-learning-perspective/">Heuristics for Scientific Writing (Zachary Lipton)</a> Short rules from an ML perspective.</li>
+<li data-t="blog"><a href="https://cs.stanford.edu/people/widom/paper-writing.html">Tips for Writing Technical Papers (Jennifer Widom)</a> How to structure the introduction and the body.</li>
+<li data-t="blog"><a href="https://www.jakobfoerster.com/how-to-ml-paper">How to ML Paper (Jakob Foerster)</a> A compact template for the standard ML paper.</li>
+<li data-t="paper"><a href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003833">Ten Simple Rules for Better Figures (Rougier et al.)</a></li>
+<li data-t="book"><a href="https://clauswilke.com/dataviz/">Fundamentals of Data Visualization (Wilke)</a> Free. Choosing a chart and making it honest.</li>
+<li data-t="docs"><a href="https://matplotlib.org/cheatsheets/">Matplotlib cheatsheets</a> The plotting library you will use for papers.</li>
+</ul>
+</main>
+</body></html>

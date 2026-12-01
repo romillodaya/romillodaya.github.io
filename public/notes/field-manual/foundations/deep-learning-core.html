@@ -1,0 +1,97 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep learning core · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Deep learning core</h1>
+<p class="lede">The ideas under every architecture. Models change every year; these have not changed much in ten. If you can explain why each piece exists, new papers become variations on things you already know.</p>
+
+<div class="co know">
+<p>A trained model is the product of four choices: <strong>data</strong>, <strong>objective</strong>, <strong>architecture</strong> and <strong>optimization</strong>. In practice the gains rank roughly in that order. When results disappoint, suspect the data and the objective before the architecture.</p>
+</div>
+
+<h2>The parts and why each exists</h2>
+<table>
+<tr><th>Part</th><th>Problem it solves</th><th>Current default</th></tr>
+<tr><td>Backpropagation</td><td>Computing the gradient of one scalar with respect to millions of parameters at the cost of about two forward passes.</td><td>Autograd. You should still be able to do one layer by hand.</td></tr>
+<tr><td>Initialization</td><td>Signals and gradients shrinking or growing exponentially with depth.</td><td>Scale weights by 1/√fan_in (Xavier, He). Library defaults are usually fine; custom layers need thought.</td></tr>
+<tr><td>Normalization</td><td>Activation scales drifting during training, which forces tiny learning rates.</td><td>LayerNorm or RMSNorm in transformers, placed before each sub-layer. BatchNorm in convolutional nets; it behaves differently in train and eval mode.</td></tr>
+<tr><td>Residual connections</td><td>Deep stacks being hard to optimize. A residual block only has to learn a correction, and gradients have a direct path.</td><td>Around every sub-layer.</td></tr>
+<tr><td>Activations</td><td>Without a nonlinearity, a stack of layers is one linear map.</td><td>GELU or SiLU; SwiGLU in recent transformer MLPs. ReLU in older and convolutional code.</td></tr>
+<tr><td>Loss</td><td>Turning "what I want" into a differentiable number.</td><td>See the table below.</td></tr>
+<tr><td>Optimizer</td><td>Different parameters need different step sizes.</td><td>AdamW. See <a href="../training/optimization.html">Optimization</a>.</td></tr>
+<tr><td>Regularization</td><td>Fitting the training set better than the world.</td><td>More and cleaner data first. Then weight decay, dropout, augmentation, early stopping.</td></tr>
+</table>
+
+<h2>Other architectures you will meet</h2>
+<p>Transformers dominate, but audio systems are full of the older families, often inside a transformer-based system.</p>
+<table>
+<tr><th>Family</th><th>Idea</th><th>Where it lives in audio today</th></tr>
+<tr><td><strong>Convolutional networks</strong></td><td>Small filters slid over time (and frequency); weights shared across positions; strided convolutions downsample, transposed ones upsample</td><td>Waveform front-ends (wav2vec 2.0's feature encoder), codec encoders and decoders, vocoders, the convolution module inside Conformers</td></tr>
+<tr><td><strong>Recurrent networks (RNN, LSTM, GRU)</strong></td><td>A hidden state carried from step to step; gates in LSTMs and GRUs let gradients survive long sequences</td><td>Older recognition and synthesis systems; small streaming and on-device models; some codec bottlenecks</td></tr>
+<tr><td><strong>U-Nets</strong></td><td>An encoder that downsamples and a decoder that upsamples, with skip connections between matching resolutions</td><td>Speech enhancement and separation; backbones of many diffusion models</td></tr>
+<tr><td><strong>Conformers</strong></td><td>Transformer blocks with an added convolution module, capturing local and global structure</td><td>The standard encoder in recognition systems</td></tr>
+<tr><td><strong>State-space models (S4, Mamba)</strong></td><td>Recurrent-style models that train in parallel and run in time linear in sequence length</td><td>Long audio; some recent synthesis and recognition models</td></tr>
+</table>
+<p>The receptive field (how much input one output can see) is the concept that ties these together: convolutions grow it with depth and dilation, recurrence carries it in the state, attention makes it the whole sequence at quadratic cost. CS231n covers convolutions; <a href="https://colah.github.io/posts/2015-08-Understanding-LSTMs/">Understanding LSTM Networks (Olah)</a> is still the best short explanation of recurrent networks; <a href="https://arxiv.org/abs/2005.08100">Conformer</a> and <a href="https://arxiv.org/abs/2312.00752">Mamba</a> are the papers to know.</p>
+
+<h2>Losses you will meet</h2>
+<table>
+<tr><th>Loss</th><th>Used for</th><th>Note</th></tr>
+<tr><td>Cross-entropy</td><td>Classification, language models, codec-token models</td><td>Takes logits. Starts at ln(classes).</td></tr>
+<tr><td>Mean squared error, L1</td><td>Regression, diffusion and flow-matching targets, spectrogram reconstruction</td><td>MSE on spectrograms gives blurry audio by itself, which is why vocoders add adversarial losses.</td></tr>
+<tr><td>CTC</td><td>Speech recognition without frame-level alignment</td><td>Sums over all alignments of a shorter label sequence to a longer input.</td></tr>
+<tr><td>Contrastive (InfoNCE)</td><td>Self-supervised speech encoders, CLAP, speaker embeddings</td><td>Pull matching pairs together, push the rest of the batch apart. Batch size matters.</td></tr>
+<tr><td>Adversarial + feature matching</td><td>Vocoders and neural codecs</td><td>A discriminator supplies a learned perceptual loss. Hard to balance; usually combined with a multi-resolution spectral loss.</td></tr>
+<tr><td>KL term, commitment loss</td><td>VAEs, vector-quantized models</td><td>Keep the latent space usable.</td></tr>
+</table>
+
+<h2>Fitting, overfitting, generalizing</h2>
+<table>
+<tr><th>What you see</th><th>Name</th><th>What to do</th></tr>
+<tr><td>Training and validation loss both high</td><td>Underfitting</td><td>Train longer, raise capacity, check the learning rate, check for a bug.</td></tr>
+<tr><td>Training loss low, validation loss high and rising</td><td>Overfitting</td><td>More data, augmentation, stop earlier, a smaller model or stronger regularization. In fine-tuning: fewer steps and a lower learning rate.</td></tr>
+<tr><td>Both low, real-world performance poor</td><td>Distribution shift, or leakage between splits</td><td>Fix the splits and the evaluation set. See <a href="../training/data.html">Data</a>.</td></tr>
+</table>
+<p>Large modern models bend the classical picture: they can fit the training set exactly and still generalize, and validation error can fall, rise and fall again as model size or training time grows (double descent). The practical reading: do not assume a bigger model overfits more, and decide from validation curves, not from intuition about parameter counts.</p>
+
+<div class="co rule">
+<p><strong>Where to look first when a model underperforms:</strong> (1) is there a bug: can it overfit one batch? (2) is the data what you think it is: inspect a hundred examples; (3) is it trained enough: is the loss still falling? (4) only then the architecture.</p>
+</div>
+
+<div class="co do">
+<p>Build micrograd along with the video below, then answer in writing: why does a deep stack of sigmoid layers stop learning, and which three inventions in the table fixed it? Then train a small MLP on any dataset three times: with default initialization, with all weights multiplied by 10, and with normalization added. Plot the activation statistics per layer. You will see the reason these parts exist.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why do residual connections make deep networks trainable?</summary><p>The identity path lets gradients reach early layers undiminished, and each block only has to learn a correction to its input.</p></details>
+<details><summary>A model with batch norm is evaluated one example at a time but left in training mode. What happens?</summary><p>Batch norm normalizes with the statistics of a single example, which are meaningless, so outputs are garbage. In eval mode it uses the running statistics collected during training.</p></details>
+<details><summary>Which loss would you use for alignment-free recognition, for mel reconstruction, and for vocoder realism?</summary><p>CTC; L1 or L2 on the spectrogram; an adversarial loss plus feature matching.</p></details>
+<details><summary>What does a Conformer add to a transformer block, and why for speech?</summary><p>A convolution module, which captures local acoustic patterns that attention models less efficiently.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can explain backpropagation as the chain rule applied in reverse and compute it by hand for a small network.</li>
+<li>I can say what goes wrong without each of: sensible initialization, normalization, residual connections.</li>
+<li>I can name the right loss for classification, sequence prediction, alignment-free recognition and waveform reconstruction.</li>
+<li>I can tell underfitting, overfitting and distribution shift apart from curves and a few evaluations.</li>
+<li>I have built a scalar autograd engine and a small network on top of it.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/watch?v=VMj-3S1tku0">Karpathy: building micrograd</a> Backpropagation built from nothing in 2.5 hours. Start here.</li>
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ">Karpathy: makemore, parts 3 and 4</a> Activation statistics, batch norm, and backprop by hand through a real network.</li>
+<li data-t="book"><a href="https://udlbook.github.io/udlbook/">Understanding Deep Learning (Prince)</a> Free, current, and the clearest textbook. Chapters 3–9 cover this page.</li>
+<li data-t="book"><a href="https://fleuret.org/francois/lbdl.html">The Little Book of Deep Learning (Fleuret)</a> Free, 170 small pages. A fast, accurate overview of the whole field.</li>
+<li data-t="course"><a href="https://cs231n.github.io/">Stanford CS231n notes</a> Old but the sections on backprop, initialization and training dynamics are still the standard explanation.</li>
+<li data-t="book"><a href="https://d2l.ai/">Dive into Deep Learning</a> Free, with runnable PyTorch code for every concept.</li>
+<li data-t="blog"><a href="https://karpathy.medium.com/yes-you-should-understand-backprop-e2f06eab496b">Yes you should understand backprop (Karpathy)</a> Short. Why leaky abstractions bite.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1512.03385">Deep Residual Learning (He et al., 2015)</a> The residual connection.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1607.06450">Layer Normalization (Ba et al., 2016)</a> and <a href="https://arxiv.org/abs/1502.03167">Batch Normalization (Ioffe &amp; Szegedy, 2015)</a>.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1912.02292">Deep Double Descent (Nakkiran et al., 2019)</a> Why "bigger overfits more" is not a safe assumption.</li>
+</ul>
+</main>
+</body></html>

@@ -1,0 +1,107 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PyTorch re-entry · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>PyTorch re-entry</h1>
+<p class="lede">For someone who was good at TensorFlow. PyTorch is where research happens now, and the difference that matters is that you write the training loop yourself. That loop is short, and owning it is what lets you debug, measure and change anything.</p>
+
+<h2>From TensorFlow to PyTorch</h2>
+<table>
+<tr><th>You remember</th><th>PyTorch equivalent</th><th>What changes in practice</th></tr>
+<tr><td><code>tf.keras.Model</code>, layers</td><td><code>nn.Module</code> with <code>__init__</code> and <code>forward</code></td><td>Plain Python. You can print, step through and put a breakpoint anywhere.</td></tr>
+<tr><td><code>model.fit()</code></td><td>Your own loop</td><td>Twelve lines you control. No callbacks to fight.</td></tr>
+<tr><td><code>tf.GradientTape</code></td><td><code>loss.backward()</code></td><td>The graph is built as the code runs. Gradients accumulate into <code>.grad</code> until you zero them.</td></tr>
+<tr><td><code>tf.data</code></td><td><code>Dataset</code> + <code>DataLoader</code></td><td>Worker processes load batches; you write <code>__getitem__</code> and a collate function.</td></tr>
+<tr><td>Checkpoints, SavedModel</td><td><code>state_dict()</code> saved with <code>torch.save</code></td><td>You save a dictionary of tensors. Code and weights are separate.</td></tr>
+<tr><td><code>@tf.function</code></td><td><code>torch.compile(model)</code></td><td>Optional speed-up applied at the end, not a requirement.</td></tr>
+<tr><td>Channels last (NHWC)</td><td>Channels first (N, C, …)</td><td>Audio is usually (batch, channels, time); sequences (batch, time, features).</td></tr>
+<tr><td>Device placement is automatic</td><td><code>.to(device)</code> on model and tensors</td><td>A tensor on the wrong device is the most common first error.</td></tr>
+</table>
+
+<h2>The training step, complete</h2>
+<pre><code>model.train()
+for step, (x, y) in enumerate(loader):
+    x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
+    with torch.autocast("cuda", dtype=torch.bfloat16):      # 16-bit math where safe
+        logits = model(x)                                    # (B, T, V)
+        loss = F.cross_entropy(logits.view(-1, logits.size(-1)), y.view(-1))
+    opt.zero_grad(set_to_none=True)                          # clear old gradients
+    loss.backward()                                          # fill .grad
+    gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    opt.step()                                               # update weights
+    sched.step()                                             # update learning rate
+    if step % 50 == 0:
+        log(step=step, loss=loss.item(), lr=sched.get_last_lr()[0], gnorm=gnorm.item())</code></pre>
+<p>Every training script you will read, from nanoGPT to a production speech model, is this with more logging around it. Evaluation mirrors it with <code>model.eval()</code> and <code>torch.inference_mode()</code>.</p>
+
+<h2>Idioms to have in your fingers</h2>
+<table>
+<tr><th>Idiom</th><th>What to know</th></tr>
+<tr><td>Broadcasting</td><td>Shapes align from the right; size-1 dimensions stretch. It silently turns a (B,) minus (B,1) into (B,B). Assert shapes.</td></tr>
+<tr><td><code>view</code>, <code>reshape</code>, <code>transpose</code>, <code>permute</code></td><td><code>view</code> reinterprets memory and needs a contiguous tensor; <code>transpose</code> moves axes. Reshaping when you meant to transpose scrambles data without an error.</td></tr>
+<tr><td><code>einsum</code> and einops</td><td>Name the axes instead of counting them. <code>einsum("bhid,bhjd-&gt;bhij", q, k)</code> reads as what it does.</td></tr>
+<tr><td>Masks</td><td>Padding masks and causal masks are where sequence models break. Fill with <code>-inf</code> before softmax, and exclude padded positions from the loss.</td></tr>
+<tr><td><code>train()</code> and <code>eval()</code></td><td>Switch dropout and batch-norm behaviour. Forgetting <code>eval()</code> gives noisy, worse evaluation numbers.</td></tr>
+<tr><td><code>no_grad</code>, <code>inference_mode</code>, <code>detach</code></td><td>Stop building the graph when you do not need gradients. Saves memory and time.</td></tr>
+<tr><td><code>state_dict</code>, <code>register_buffer</code></td><td>Parameters and buffers are what gets saved and moved to the GPU. A plain tensor attribute is neither.</td></tr>
+<tr><td>Parameter groups</td><td>Give the optimizer a list of groups to apply different learning rates or no weight decay to some parameters.</td></tr>
+<tr><td>Hooks</td><td><code>register_forward_hook</code> lets you record activations from inside a model without editing it.</td></tr>
+<tr><td>dtype and device</td><td>NumPy gives float64 by default; converting it puts 64-bit tensors into your model. Create tensors with an explicit dtype and device.</td></tr>
+</table>
+
+<h2>The classic bugs</h2>
+<div class="co trap">
+<ul>
+<li><strong>Softmax before <code>cross_entropy</code>.</strong> The loss expects raw logits. Applying softmax first still trains, just badly.</li>
+<li><strong>Class dimension in the wrong place.</strong> <code>cross_entropy</code> wants (N, C) or (N, C, T). A (B, T, V) tensor must be flattened or permuted.</li>
+<li><strong>Targets off by one.</strong> In a language model the target at position t is the input at t+1. Check with one decoded example.</li>
+<li><strong>Forgetting <code>zero_grad</code>.</strong> Gradients add up across steps and the loss explodes.</li>
+<li><strong>Accumulating <code>loss</code> instead of <code>loss.item()</code>.</strong> Keeps every graph alive; memory grows until the job dies.</li>
+<li><strong>Calling <code>.item()</code> or <code>print</code> on a GPU tensor every step.</strong> Forces a synchronization and slows the loop.</li>
+<li><strong>Evaluating in train mode</strong>, or training in eval mode after an evaluation pass. Set the mode at the top of each function.</li>
+<li><strong>Padding counted in the loss or the metric.</strong> Use <code>ignore_index</code> and masks.</li>
+<li><strong>Same random augmentation in every worker.</strong> Seed data-loader workers separately.</li>
+</ul>
+</div>
+
+<div class="co do">
+<ol>
+<li>From a blank file and without looking anything up, write: a two-layer MLP module, a data loader over random tensors, the loop above, a checkpoint save and load. Time yourself. Repeat next week until it takes under twenty minutes.</li>
+<li>Implement <code>nn.Linear</code>, <code>nn.LayerNorm</code>, scaled dot-product attention and AdamW yourself and test each against the library version with <code>torch.allclose</code>.</li>
+<li>Do ten of the Tensor Puzzles below. They train exactly the broadcasting and indexing muscles that prevent shape bugs.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>You call loss.backward() twice without zero_grad(). What happens?</summary><p>Gradients add up: the next optimizer step uses the sum. That is a bug in a normal loop and exactly how gradient accumulation is implemented on purpose.</p></details>
+<details><summary>x has shape (B, T). What is wrong with x - x.mean(1)?</summary><p>x.mean(1) has shape (B,), which broadcasts against the last dimension T. It errors if B ≠ T and silently subtracts the wrong values if B = T. Use x.mean(1, keepdim=True).</p></details>
+<details><summary>Why use both model.eval() and torch.inference_mode() for evaluation?</summary><p>They do different jobs: eval() switches dropout and batch-norm to inference behaviour; inference_mode() stops gradient tracking to save memory and time.</p></details>
+<details><summary>A tensor made from a NumPy array is float64. What can go wrong?</summary><p>Dtype errors when it meets float32 weights, or silently slow 64-bit math and twice the memory. Convert explicitly with the dtype you mean.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I wrote a full training loop from a blank file without references.</li>
+<li>I can explain what each of zero_grad, backward, step and autocast does and what breaks without it.</li>
+<li>I implemented a linear layer, layer norm, attention and AdamW from scratch and matched the library.</li>
+<li>I can predict the result shape of a broadcast and I assert shapes at module boundaries.</li>
+<li>I know which of my tensors are parameters, which are buffers, and what lands in the state dict.</li>
+<li>I have triggered each bug in the list above on purpose once, to see what it looks like.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ">Karpathy: Neural Networks, Zero to Hero</a> The best re-entry there is. Code typed live, from a scalar autograd engine to a GPT.</li>
+<li data-t="docs"><a href="https://pytorch.org/tutorials/beginner/basics/intro.html">PyTorch: Learn the Basics</a> The official short path: tensors, datasets, modules, autograd, optimization, saving.</li>
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lecture 2</a> PyTorch and einops as used in research code, with resource accounting.</li>
+<li data-t="code"><a href="https://github.com/srush/Tensor-Puzzles">Tensor Puzzles (Sasha Rush)</a> Twenty-one small puzzles on broadcasting and indexing.</li>
+<li data-t="tool"><a href="https://einops.rocks/">einops</a> Readable reshaping. Used throughout modern model code.</li>
+<li data-t="code"><a href="https://github.com/karpathy/nanoGPT">nanoGPT</a> A complete, readable training script. Read <code>train.py</code> top to bottom.</li>
+<li data-t="docs"><a href="https://uvadlc-notebooks.readthedocs.io/">UvA Deep Learning Tutorials</a> Worked notebooks from introduction through transformers and generative models.</li>
+<li data-t="blog"><a href="http://blog.ezyang.com/2019/05/pytorch-internals/">PyTorch internals (Edward Yang)</a> What a tensor is underneath: storage, strides, views. Explains the <code>view</code> errors.</li>
+<li data-t="code"><a href="https://nn.labml.ai/">labml.ai annotated implementations</a> Paper implementations with side-by-side explanations.</li>
+</ul>
+</main>
+</body></html>

@@ -1,0 +1,9 @@
+{
+  "experiment": "pilot",
+  "steps": 200,
+  "eval_every": 50,
+  "ckpt_every": 50,
+  "log_every": 25,
+  "kill_at_step": 150,
+  "kill_if_val_loss_above": 2.0
+}

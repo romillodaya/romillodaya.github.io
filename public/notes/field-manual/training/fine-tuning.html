@@ -1,0 +1,121 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fine-tuning &amp; customizing · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Fine-tuning &amp; customizing</h1>
+<p class="lede">Most real work is making an existing model do a specific thing. There is a ladder of ways to do that, from free to very expensive, and the commonest mistake is starting too high on it.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Measure the base model before you touch it.</strong> The untouched model's score on your evaluation set is the number every fine-tune must beat, and it tells you how big the gap really is.</li>
+<li><strong>Climb the ladder from the cheapest rung.</strong> Each rung costs roughly ten times the one below.</li>
+<li><strong>Fine-tuning trades general ability for specific ability.</strong> Measure what you lose as well as what you gain.</li>
+<li><strong>The right amount of data is an empirical question</strong> answered by a learning curve, not a rule of thumb.</li>
+</ul>
+</div>
+
+<h2>The customization ladder</h2>
+<table>
+<tr><th>Rung</th><th>What changes</th><th>Data needed</th><th>Cost</th><th>Use when</th></tr>
+<tr><td>0. Inference settings</td><td>Nothing. Temperature, guidance, steps, prompt format, reference clip.</td><td>None</td><td>Minutes</td><td>Always first. Often half the perceived problem.</td></tr>
+<tr><td>1. In-context conditioning</td><td>Nothing. A voice prompt, a style prompt, examples in context.</td><td>Seconds to minutes per target</td><td>Free</td><td>The base model supports it and quality is close.</td></tr>
+<tr><td>2. Low-rank adapters (LoRA)</td><td>Small added matrices, typically 0.1–1% of the parameters. Base stays frozen.</td><td>Small to moderate</td><td>Low: fits on one modest GPU</td><td>The default when rungs 0–1 are not enough. Many variants can share one base.</td></tr>
+<tr><td>3. Partial fine-tune</td><td>Some layers (often the decoder or the top blocks), with the rest frozen.</td><td>Moderate</td><td>Medium</td><td>The mismatch is in one part: new output style, same input understanding.</td></tr>
+<tr><td>4. Full fine-tune</td><td>All weights.</td><td>Moderate to large</td><td>High; full memory cost</td><td>A large shift (new language, very different domain) and enough data to support it.</td></tr>
+<tr><td>5. Continued pretraining, then fine-tune</td><td>All weights on unlabeled in-domain data first.</td><td>Large unlabeled set</td><td>Very high</td><td>The domain is far from anything the base saw.</td></tr>
+<tr><td>6. Train from scratch</td><td>Everything.</td><td>Very large</td><td>Highest</td><td>No suitable base exists, or you need a different architecture. Rarely the right answer at work.</td></tr>
+</table>
+<div class="co rule">
+<p><strong>Move up a rung only when the rung below has been tried properly and measured.</strong> "Properly" means its settings were swept and the result is on your evaluation set with a confidence interval. If LoRA closes 80% of the gap, ask whether the last 20% is worth ten times the cost before running a full fine-tune.</p>
+</div>
+
+<h2>How LoRA works</h2>
+<p>For a frozen weight matrix W, learn two small matrices A (r × in) and B (out × r) and use W + (α/r)·B·A. B starts at zero, so training begins exactly at the base model. With rank r of 8 to 64, the trainable parameters are a fraction of a percent, the optimizer state shrinks to match, and the adapter can be merged into W afterward so inference costs nothing extra. It works because the change a task requires tends to have low rank even when the weights themselves do not.</p>
+<div class="fig"><svg class="dg" viewBox="0 0 700 190" role="img" aria-label="LoRA: the input goes through the frozen weight matrix W, and in parallel through a small matrix A that reduces it to rank r and a small matrix B that expands it back. The scaled low-rank output is added to the frozen output.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="10" y="70" width="90" height="50" rx="7"/><text x="55" y="99" text-anchor="middle">Input x</text>
+<rect class="b" x="200" y="16" width="210" height="50" rx="7"/><text x="305" y="37" text-anchor="middle">W (frozen)</text><text class="s" x="305" y="54" text-anchor="middle">d_out × d_in, millions of parameters</text>
+<rect class="b2" x="160" y="122" width="120" height="50" rx="7"/><text x="220" y="143" text-anchor="middle">A</text><text class="s" x="220" y="160" text-anchor="middle">r × d_in, trained</text>
+<rect class="b2" x="320" y="122" width="120" height="50" rx="7"/><text x="380" y="143" text-anchor="middle">B</text><text class="s" x="380" y="160" text-anchor="middle">d_out × r, starts at 0</text>
+<text class="s" x="300" y="116" text-anchor="middle">rank r, e.g. 16</text>
+<circle class="b" cx="510" cy="95" r="14"/><text x="510" y="100" text-anchor="middle">+</text>
+<rect class="b" x="580" y="70" width="110" height="50" rx="7"/><text x="635" y="91" text-anchor="middle">Output</text><text class="s" x="635" y="108" text-anchor="middle">Wx + (α/r)·BAx</text>
+<path class="a" d="M100,88L197,45" marker-end="url(#ah)"/><path class="a" d="M100,104L157,140" marker-end="url(#ah)"/><path class="a" d="M280,147h37" marker-end="url(#ah)"/>
+<path class="a" d="M410,41L499,85" marker-end="url(#ah)"/><path class="a" d="M440,147L499,106" marker-end="url(#ah)"/><path class="a" d="M524,95h53" marker-end="url(#ah)"/>
+<text class="s" x="470" y="140">× α/r</text>
+</svg></div>
+<p class="cap">Only A and B are trained. Because B starts at zero, the model starts exactly where the base model is. After training, BA can be added into W so inference costs nothing extra.</p>
+<pre><code>from peft import LoraConfig, get_peft_model
+cfg = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05,
+                 target_modules=["q_proj", "v_proj"])   # names depend on the model
+model = get_peft_model(base_model, cfg)
+model.print_trainable_parameters()                      # check the fraction is what you expect</code></pre>
+<table>
+<tr><th>Choice</th><th>Start at</th><th>If results are weak</th></tr>
+<tr><td>Rank r</td><td>8–16</td><td>Raise to 32–64. If that does not help, rank is not your limit.</td></tr>
+<tr><td>Alpha</td><td>2 × r</td><td>Acts like a learning-rate multiplier for the adapter.</td></tr>
+<tr><td>Target modules</td><td>Attention query and value projections</td><td>Add all linear layers including the MLPs. Usually helps more than raising rank.</td></tr>
+<tr><td>Learning rate</td><td>1e-4 to 3e-4</td><td>Sweep 3 values.</td></tr>
+</table>
+
+<h2>A fine-tuning protocol</h2>
+<ol>
+<li><strong>Baseline.</strong> Evaluate the base model on the target set <em>and</em> on a general "retain" set. Sweep inference settings first.</li>
+<li><strong>Split.</strong> Hold out validation and test data that share no speakers, sessions or sources with training. <a href="data.html">Data</a>.</li>
+<li><strong>Small first.</strong> Overfit a tiny subset to confirm the pipeline; then a pilot.</li>
+<li><strong>Sweep the learning rate</strong> over three values. Short warmup. Few epochs.</li>
+<li><strong>Evaluate during training</strong> on a fixed mini-set, with fixed prompts and seeds for samples.</li>
+<li><strong>Select the checkpoint by validation metric</strong>, not the last step. Fine-tunes usually peak early and then overfit.</li>
+<li><strong>Report three numbers:</strong> target metric against base, retain metric against base, and cost.</li>
+</ol>
+
+<h2>Forgetting</h2>
+<p>A fine-tuned model gets worse at things outside the fine-tuning data: other speakers, other languages, long inputs, robustness to noise. This is catastrophic forgetting, and you only see it if you measure it. Keep a retain set that represents what the base model could do and you still need. Ways to reduce it, roughly in order of effectiveness: fewer steps and a lower learning rate; adapters instead of full fine-tuning; mixing some general-domain data into training; freezing parts that should not change (for a speech recognizer, often the convolutional feature encoder).</p>
+
+<h2>How much data is enough?</h2>
+<p>It depends on how far the target is from what the base already does, which you cannot know in advance. Public write-ups show useful gains from minutes to a few hours of audio for adapting a voice, and from several hours to tens of hours for adapting a recognizer to a new domain or language, but these are orders of magnitude from other people's tasks, not predictions for yours.</p>
+<div class="co rule">
+<p><strong>Run a learning curve.</strong> Fine-tune on 12.5%, 25%, 50% and 100% of what you have, same recipe, same evaluation. If the metric is still improving steeply at 100%, more data will help and the curve tells you roughly how much. If it is flat, more of the same data will not help; look at data quality, the method, or the base model. The fitting tool is in <a href="../compute/scaling-laws.html">Scaling laws &amp; data sufficiency</a>.</p>
+</div>
+<p>Quality beats quantity at this scale. A hundred clean, consistent, correctly transcribed examples in exactly the target style regularly beat a thousand noisy ones. Before collecting more, listen to a random fifty of what you have.</p>
+
+<div class="co trap">
+<ul>
+<li>No base-model number, so nobody can say what the fine-tune bought.</li>
+<li>Using the pretraining learning rate. It erases the model.</li>
+<li>Reporting the last checkpoint when an earlier one was better.</li>
+<li>Evaluating only on speakers or texts that were in the fine-tuning set.</li>
+<li>Declaring victory on the target metric without checking the retain set.</li>
+</ul>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why is LoRA's B matrix initialized to zero?</summary><p>So the adapted model starts exactly at the base model and training begins without any perturbation.</p></details>
+<details><summary>Your fine-tune improves the target set but raises WER on general speech by 30%. Name three mitigations.</summary><p>Lower learning rate or fewer steps; adapters instead of full fine-tuning; mixing general data into training; freezing parts that should not change.</p></details>
+<details><summary>Speaker similarity at 2, 4 and 8 hours of data is 0.58, 0.61, 0.62. Collect more?</summary><p>The gain per doubling is shrinking fast. More of the same data is unlikely to help much; look at data quality, the method or the base model first.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I have base-model numbers on my target and retain sets, at tuned inference settings.</li>
+<li>I can explain LoRA's formula, why B starts at zero, and what rank, alpha and target modules control.</li>
+<li>I can say which rung of the ladder my current project is on and why the rung below was not enough.</li>
+<li>I select checkpoints by validation metric and I can show the curve.</li>
+<li>I measure forgetting on a retain set for every fine-tune.</li>
+<li>I ran a learning curve to decide whether more data is worth collecting.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="paper"><a href="https://arxiv.org/abs/2106.09685">LoRA: Low-Rank Adaptation of Large Language Models (Hu et al., 2021)</a> Short and readable. Section 4 and the rank experiments are the core.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2305.14314">QLoRA (Dettmers et al., 2023)</a> LoRA on a 4-bit base model: fine-tuning large models on small GPUs.</li>
+<li data-t="docs"><a href="https://huggingface.co/docs/peft">Hugging Face PEFT</a> The standard library for adapters, with task guides.</li>
+<li data-t="blog"><a href="https://huggingface.co/blog/fine-tune-whisper">Fine-Tune Whisper for Multilingual ASR (Hugging Face)</a> A complete worked audio fine-tune: data, collator, metric, training.</li>
+<li data-t="course"><a href="https://huggingface.co/learn/audio-course">Hugging Face Audio Course, units 5 and 6</a> Fine-tuning recognition and TTS models.</li>
+<li data-t="blog"><a href="https://magazine.sebastianraschka.com/p/practical-tips-for-finetuning-llms">Practical Tips for Finetuning LLMs Using LoRA (Raschka)</a> Results of many small experiments on rank, alpha and target modules.</li>
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lectures 15–16</a> Post-training: supervised fine-tuning and reinforcement-learning methods for language models.</li>
+</ul>
+</main>
+</body></html>

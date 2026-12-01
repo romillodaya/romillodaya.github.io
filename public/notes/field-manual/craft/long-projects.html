@@ -1,0 +1,88 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Running a long project · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Running a long project</h1>
+<p class="lede">A single experiment has a card and a kill criterion. A three-month project needs the same discipline at a larger scale: a sequence of decisions, each reached as cheaply as possible, with points where you would stop or change direction. Most research projects that fail do not fail on a single day. They drift: each week reasonable, the quarter wasted.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Milestones are decisions, not activities.</strong> "Know whether LoRA closes the gap" is a milestone; "train LoRA" is not.</li>
+<li><strong>Put the riskiest question first.</strong> The project is cheapest to cancel at the start.</li>
+<li><strong>Write down in advance what would make you stop or pivot.</strong> You will not decide it fairly later.</li>
+<li><strong>One page, kept current,</strong> that anyone can read to know where the project stands.</li>
+</ul>
+</div>
+
+<h2>Planning</h2>
+<ol>
+<li><strong>Start from the end:</strong> what claim or artifact exists in three months, and who uses it. (<a href="approach.html">Approaching a problem</a> covers the first two days.)</li>
+<li><strong>List the questions that must be answered to get there.</strong> Order them by how likely each is to kill the project, then by dependency.</li>
+<li><strong>Turn each question into a milestone</strong> with the cheapest experiment that answers it, a time and compute budget, and a decision for each outcome.</li>
+<li><strong>Estimate, then double.</strong> Research estimates are reliably optimistic, and the overrun is in debugging, data and evaluation, not in the idea.</li>
+<li><strong>Keep about a fifth of the time unallocated</strong> for the thing you will discover in week three.</li>
+</ol>
+<table>
+<tr><th>Milestone</th><th>Question</th><th>Cheapest test</th><th>Budget</th><th>If yes</th><th>If no</th></tr>
+<tr><td>M1 (week 2)</td><td>Is the gap real and measurable?</td><td>Evaluation set, baselines, blind test of current system against target</td><td>1 week, no GPU</td><td>Continue</td><td>Re-scope with the requester</td></tr>
+<tr><td>M2 (week 4)</td><td>Does the cheap method close most of it?</td><td>Decoding sweep, LoRA with a learning curve</td><td>40 GPU-h</td><td>Polish and ship</td><td>M3</td></tr>
+<tr><td>M3 (week 8)</td><td>Does full fine-tuning or more data close it?</td><td>Pilot at 10%, then full with 3 seeds</td><td>300 GPU-h</td><td>Ship</td><td>Write up the negative result; propose the next approach</td></tr>
+</table>
+<p class="small">An illustrative plan. The point is the shape: each row is a decision with a budget and two exits.</p>
+
+<h2>The weekly rhythm</h2>
+<ul>
+<li><strong>Monday:</strong> pick this week's question and write its card. Launch the long runs first.</li>
+<li><strong>Daily:</strong> research-log entry; check runs at the times their cards say, not continuously.</li>
+<li><strong>Friday:</strong> a short written update (below), and a look at the milestone table. Are we still on the cheapest path to the next decision?</li>
+<li><strong>Every month:</strong> calibration review: which predictions were right? Re-estimate the remaining milestones.</li>
+</ul>
+
+<h2>The status update</h2>
+<pre><code>PROJECT   voice adaptation        WEEK 5 of 12        STATUS  on track / at risk / blocked
+Decided   LoRA r16 closes 70% of the similarity gap at 1/5 the cost of full FT (memo link)
+This week Learning curve on 2, 4, 8, 11 h of data: still improving at 11 h (+0.02 SIM per doubling)
+Next      Ask product whether 6 more hours of recordings are possible; meanwhile decoding sweep
+Risks     Talent availability for more recordings; listening-test panel booked for week 7
+Needs     Decision on extra recordings by Friday</code></pre>
+<p>Lead with decisions and numbers. People reading it want to know what is now known, what is next, and what you need from them.</p>
+
+<h2>Pivot, persist or stop</h2>
+<div class="co rule">
+<p><strong>At each milestone, ask three questions in writing:</strong> (1) If we were starting today with what we now know, would we start this project? (2) What is the cheapest experiment that would change the answer? (3) What does continuing cost, in weeks and money, compared with the value written down at the start? If the answer to (1) is no and nothing cheap could change it, stop, and write up what was learned. A clear negative result delivered in week four is a success.</p>
+</div>
+<table>
+<tr><th>Sign</th><th>Usually means</th></tr>
+<tr><td>Each week's result is "promising, needs one more run"</td><td>No kill criterion; sunk cost is steering</td></tr>
+<tr><td>The evaluation changed twice</td><td>Success was never defined; or the metric is being shopped for</td></tr>
+<tr><td>Engineering work keeps growing while questions stay unanswered</td><td>Building infrastructure for a direction that has not been validated</td></tr>
+<tr><td>Nobody outside the team has seen results in a month</td><td>Missing the feedback that would redirect you</td></tr>
+</table>
+
+<h2>Finishing and handing over</h2>
+<ul>
+<li>A final memo: what was asked, what was found, what was decided, what is still open.</li>
+<li>Code with a README that reproduces the main result, and the reproduction test passing.</li>
+<li>Checkpoints, data manifests and evaluation outputs in durable storage with their versions.</li>
+<li>The research log and experiment cards, so that the next person can see what was tried and why it was dropped.</li>
+</ul>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>My current project has a milestone table with decisions, budgets and two exits per milestone.</li>
+<li>The riskiest question was tested first.</li>
+<li>I send a short written update every week that leads with decisions.</li>
+<li>I have written stop criteria for the project as a whole.</li>
+<li>I have stopped or re-scoped a project because of its own criteria.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="blog"><a href="https://cs.stanford.edu/~jsteinhardt/ResearchasaStochasticDecisionProcess.html">Research as a Stochastic Decision Process (Steinhardt)</a> How to order the steps of a project.</li>
+<li data-t="blog"><a href="http://joschu.net/blog/opinionated-guide-ml-research.html">An Opinionated Guide to ML Research (Schulman)</a> On goal-driven work and keeping a notebook.</li>
+<li data-t="book"><a href="https://basecamp.com/shapeup">Shape Up (Basecamp)</a> Free. Fixed time, variable scope: a useful way to bound open-ended work.</li>
+<li data-t="blog"><a href="https://www.cs.virginia.edu/~robins/YouAndYourResearch.html">You and Your Research (Hamming)</a> On working on important problems and finishing.</li>
+</ul>
+</main>
+</body></html>

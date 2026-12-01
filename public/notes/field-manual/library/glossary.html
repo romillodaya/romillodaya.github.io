@@ -1,0 +1,130 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glossary · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Glossary</h1>
+<p class="lede">Short definitions of the terms used across the manual. If you can define every entry without looking, you have the vocabulary of the field.</p>
+<p><input id="gq" type="search" placeholder="Filter terms" aria-label="Filter terms" style="width:100%;max-width:22rem;padding:.45rem .6rem;border:1px solid var(--line2);border-radius:6px;background:var(--raised);color:var(--ink);font:inherit"></p>
+<dl class="gl" id="gl">
+<dt>Ablation</dt><dd>Removing one component of a system and re-measuring, to learn what that component contributes.</dd>
+<dt>Activation patching</dt><dd>Replacing a component's activation with its value from another input to test whether that component carries the difference.</dd>
+<dt>Actor-critic</dt><dd>A reinforcement-learning method that trains a policy (actor) together with a value function (critic) that supplies its baseline.</dd>
+<dt>AdamW</dt><dd>The standard optimizer: per-parameter adaptive step sizes with weight decay applied separately from the gradient.</dd>
+<dt>Advantage</dt><dd>How much better an action turned out than the policy's average from that state: return minus value, or reward minus a group mean.</dd>
+<dt>Autocast (mixed precision)</dt><dd>Running most operations in 16-bit floats for speed and memory while keeping sensitive ones in 32-bit.</dd>
+<dt>Autoregressive model</dt><dd>A model that generates a sequence one element at a time, each conditioned on those before it.</dd>
+<dt>Backpropagation</dt><dd>Computing gradients of the loss with respect to all parameters by applying the chain rule backward through the network.</dd>
+<dt>Bandit</dt><dd>A one-step decision problem with unknown payoffs; the simplest form of the explore-exploit trade-off.</dd>
+<dt>Baseline</dt><dd>The reference system a new result is compared against. Useful only if reproduced in the same setup.</dd>
+<dt>Bellman equation</dt><dd>The value of a state or action equals the immediate reward plus the discounted value of what follows. The basis of value-based RL.</dd>
+<dt>bfloat16</dt><dd>A 16-bit float format with the range of 32-bit and less precision. The usual choice for autocast on recent GPUs.</dd>
+<dt>Bootstrap</dt><dd>Estimating the uncertainty of a statistic by recomputing it on many resamples (with replacement) of the data.</dd>
+<dt>BPE (byte-pair encoding)</dt><dd>A text tokenization method that builds a vocabulary by repeatedly merging the most frequent adjacent pair of symbols.</dd>
+<dt>Bradley–Terry model</dt><dd>A model of pairwise preferences: the probability that A is preferred to B is a sigmoid of the difference of their scores. Used to train reward models.</dd>
+<dt>Catastrophic forgetting</dt><dd>Loss of previously held abilities when a model is fine-tuned on new data.</dd>
+<dt>Checkpoint</dt><dd>A saved snapshot of model, optimizer and training state from which a run can resume or a model can be evaluated.</dd>
+<dt>CLAP</dt><dd>A model that embeds audio and text in one space; used to score how well audio matches a description.</dd>
+<dt>Classifier-free guidance</dt><dd>Mixing conditional and unconditional predictions at sampling time to strengthen adherence to the condition.</dd>
+<dt>Codebook</dt><dd>A table of vectors used for quantization; each input is replaced by the index of its nearest entry.</dd>
+<dt>Codebook collapse</dt><dd>When only a few entries of a vector-quantization codebook are used, wasting capacity.</dd>
+<dt>Codec (neural)</dt><dd>An autoencoder that compresses audio to a low-rate sequence of discrete tokens and reconstructs it.</dd>
+<dt>Cohen's κ</dt><dd>Agreement between two raters corrected for agreement expected by chance.</dd>
+<dt>Confidence interval</dt><dd>A range that would contain the true value in a stated fraction (usually 95%) of repeated experiments.</dd>
+<dt>Conformer</dt><dd>A transformer block with an added convolution module; the standard speech-recognition encoder.</dd>
+<dt>Context length</dt><dd>The maximum number of positions a model can attend over at once.</dd>
+<dt>Cross-entropy</dt><dd>The average negative log-probability the model assigns to the correct answer. The standard classification and language-model loss.</dd>
+<dt>CTC</dt><dd>A loss for sequence labelling without frame-level alignment; sums over all alignments of labels to frames.</dd>
+<dt>DDP (distributed data parallel)</dt><dd>Training one model on several GPUs, each processing part of every batch and synchronizing gradients.</dd>
+<dt>Decoder-only</dt><dd>A transformer in which each position attends only to earlier positions; trained to predict the next token.</dd>
+<dt>Diffusion model</dt><dd>A generative model trained to remove noise; samples by starting from noise and denoising in steps.</dd>
+<dt>Discount factor</dt><dd>γ, a number at most 1 that weights future rewards in the return.</dd>
+<dt>DPO (direct preference optimization)</dt><dd>Training a policy directly on preferred and rejected response pairs, without a separate reward model or sampling.</dd>
+<dt>EMA (exponential moving average) weights</dt><dd>A slowly updated average of the model's weights during training, often better for evaluation and sampling than the raw weights.</dd>
+<dt>Embedding</dt><dd>A learned vector representing a discrete item (a token) or summarizing an input (a speaker embedding).</dd>
+<dt>Entropy bonus</dt><dd>A term that rewards a policy for keeping its action distribution spread out, to keep exploring.</dd>
+<dt>Epoch</dt><dd>One pass over the training set.</dd>
+<dt>Exposure bias</dt><dd>A model trained on ground-truth previous tokens has never learned to recover from its own mistakes at inference.</dd>
+<dt>FAD (Fréchet audio distance)</dt><dd>A distance between the embedding distributions of generated and real audio. Lower is better; depends on the embedding model.</dd>
+<dt>FiLM</dt><dd>Conditioning by letting a condition vector set the scale and shift of a network's normalization layers.</dd>
+<dt>Fine-tuning</dt><dd>Continuing training of a pretrained model on new data for a specific purpose.</dd>
+<dt>FLOPs</dt><dd>Floating-point operations: a hardware-independent measure of computation.</dd>
+<dt>Flow matching</dt><dd>Training a network to predict the velocity that moves noise to data along a simple path; sampling by integrating that velocity.</dd>
+<dt>Forced alignment</dt><dd>Finding when each word or phoneme of a known transcript occurs in the audio.</dd>
+<dt>Frame rate</dt><dd>Number of feature vectors or token frames per second of audio.</dd>
+<dt>FSDP</dt><dd>Fully sharded data parallel: training with weights, gradients and optimizer state sharded across GPUs.</dd>
+<dt>G2P (grapheme-to-phoneme)</dt><dd>Converting spelling to pronunciation symbols.</dd>
+<dt>GAE (generalized advantage estimation)</dt><dd>An advantage estimate that blends short- and long-horizon estimates with a parameter λ.</dd>
+<dt>GAN</dt><dd>A generator trained against a discriminator that tries to tell its outputs from real data.</dd>
+<dt>Gradient accumulation</dt><dd>Summing gradients over several small batches before one optimizer step, to emulate a larger batch.</dd>
+<dt>Gradient checkpointing</dt><dd>Saving memory by recomputing some activations during the backward pass instead of storing them.</dd>
+<dt>Gradient clipping</dt><dd>Scaling down the gradient when its norm exceeds a threshold, to prevent destabilizing updates.</dd>
+<dt>GRPO</dt><dd>Group relative policy optimization: PPO-style updates with advantages computed relative to other samples for the same prompt, without a critic.</dd>
+<dt>Guardrail metric</dt><dd>A metric that must not get worse while you optimize a different one.</dd>
+<dt>Hallucination (recognition)</dt><dd>A recognizer producing fluent text that was not spoken, typically on silence or noise.</dd>
+<dt>Held-out set</dt><dd>Data never used in training, reserved for validation or testing.</dd>
+<dt>Key-value cache</dt><dd>Stored attention keys and values for past positions so each new token is computed without reprocessing the prefix.</dd>
+<dt>KL penalty</dt><dd>A term that keeps a fine-tuned policy close to a reference model, measured by KL divergence.</dd>
+<dt>Krippendorff's α</dt><dd>An agreement statistic for any number of raters, missing ratings and several scale types.</dd>
+<dt>Leakage</dt><dd>Test information reaching the model or the modelling decisions during training.</dd>
+<dt>Learning curve</dt><dd>Performance as a function of training-set size (or of training steps).</dd>
+<dt>Linear probe</dt><dd>A linear classifier trained on a layer's activations to test whether a property is linearly readable there.</dd>
+<dt>Logits</dt><dd>The unnormalized scores a model outputs before softmax.</dd>
+<dt>LoRA</dt><dd>Fine-tuning by learning a low-rank update to frozen weight matrices.</dd>
+<dt>LUFS</dt><dd>A unit of perceived loudness. Clips are normalized to the same LUFS before listening tests.</dd>
+<dt>Manifest</dt><dd>A file listing every example of a dataset with its path, metadata and split.</dd>
+<dt>Markov decision process</dt><dd>The formal setting of RL: states, actions, transition probabilities, rewards and a discount factor.</dd>
+<dt>Mel spectrogram</dt><dd>A time-frequency representation with frequency bands spaced according to hearing; usually log-scaled.</dd>
+<dt>MFU (model FLOPs utilization)</dt><dd>The fraction of a GPU's theoretical peak throughput that a training job actually achieves.</dd>
+<dt>Mixed-effects model</dt><dd>A regression with random effects for groups such as raters and items, giving honest uncertainty for repeated measurements.</dd>
+<dt>MOS (mean opinion score)</dt><dd>The average of listener ratings on a 1–5 scale. CMOS is the comparative version; SMOS rates speaker similarity.</dd>
+<dt>MUSHRA</dt><dd>A listening test rating several systems on a 0–100 scale against a shown reference, with a hidden reference and an anchor.</dd>
+<dt>Nyquist frequency</dt><dd>Half the sample rate: the highest frequency a sampled signal can represent.</dd>
+<dt>On-policy / off-policy</dt><dd>Whether a method learns only from the current policy's own data, or can reuse data from other or older policies.</dd>
+<dt>Overfitting</dt><dd>Fitting the training data in ways that do not carry over to new data.</dd>
+<dt>Paired test</dt><dd>A comparison that uses the same items for both systems and analyses per-item differences.</dd>
+<dt>Perplexity</dt><dd>The exponential of the cross-entropy; roughly, the number of equally likely choices the model is hesitating between.</dd>
+<dt>Policy</dt><dd>The agent's rule for choosing actions: a probability for each action in each state. A language model is a policy over tokens.</dd>
+<dt>PPO (proximal policy optimization)</dt><dd>A policy-gradient method that clips the probability ratio so one update cannot move the policy far.</dd>
+<dt>Pre-norm</dt><dd>Placing normalization before each sub-layer of a transformer block instead of after.</dd>
+<dt>Q-learning</dt><dd>Learning action values by repeatedly moving them toward the reward plus the discounted best next value.</dd>
+<dt>Quantization (of weights)</dt><dd>Storing weights in fewer bits to save memory and time at inference.</dd>
+<dt>Quantizer dropout</dt><dd>Training a residual quantizer with a random number of codebooks so that any prefix decodes sensibly.</dd>
+<dt>Real-time factor (RTF)</dt><dd>Processing time divided by audio duration. Below 1 is faster than real time.</dd>
+<dt>Rejection-sampling fine-tuning</dt><dd>Sampling several outputs, keeping the best by a reward or checker, and fine-tuning on them. The baseline for RL post-training.</dd>
+<dt>Residual stream</dt><dd>The running sum that every transformer block reads from and adds to.</dd>
+<dt>Return</dt><dd>The discounted sum of rewards from a point in an episode to its end.</dd>
+<dt>Reward hacking</dt><dd>A policy scoring highly on a reward by exploiting its flaws rather than doing the intended task.</dd>
+<dt>Reward model</dt><dd>A network trained, usually on human comparisons, to score outputs; used as the reward in RLHF.</dd>
+<dt>RLHF</dt><dd>Reinforcement learning from human feedback: a reward model learned from preferences, then policy optimization against it.</dd>
+<dt>RLVR</dt><dd>Reinforcement learning with verifiable rewards: the reward is computed by a program that checks the output.</dd>
+<dt>RoPE (rotary position embedding)</dt><dd>Encoding position by rotating query and key vectors inside attention, giving relative-position sensitivity.</dd>
+<dt>RVQ (residual vector quantization)</dt><dd>Quantizing a vector with a sequence of codebooks, each encoding the error left by the previous ones.</dd>
+<dt>Scaling law</dt><dd>An empirical relation, usually a power law, between performance and data, parameters or compute.</dd>
+<dt>Seed</dt><dd>The number that initializes random generators; determines initialization, data order and sampling.</dd>
+<dt>Self-supervised learning</dt><dd>Learning representations from unlabeled data by predicting parts of the input from other parts.</dd>
+<dt>Semantic tokens</dt><dd>Discrete units derived from a self-supervised speech model; carry content more than voice or acoustics.</dd>
+<dt>Slice</dt><dd>A subset of an evaluation set defined by an attribute (long utterances, female speakers, numbers).</dd>
+<dt>Speaker embedding</dt><dd>A vector summarizing voice identity, from a speaker-verification model.</dd>
+<dt>STFT</dt><dd>Short-time Fourier transform: the spectrum of successive short windows of a signal.</dd>
+<dt>Temperature</dt><dd>A divisor applied to logits before sampling. Below 1 sharpens the distribution; above 1 flattens it.</dd>
+<dt>Text normalization</dt><dd>Converting written text (numbers, abbreviations, symbols) into the words to be spoken.</dd>
+<dt>Tokenizer</dt><dd>The component that turns raw input (text, audio) into the discrete sequence a model processes.</dd>
+<dt>Top-p (nucleus) sampling</dt><dd>Sampling only from the smallest set of tokens whose probabilities sum to p.</dd>
+<dt>Transducer</dt><dd>A speech-recognition architecture designed for streaming, combining an acoustic encoder with a label predictor.</dd>
+<dt>Value function</dt><dd>The expected return from a state (V) or from a state and action (Q) under a policy.</dd>
+<dt>Vocoder</dt><dd>A model that converts a spectrogram or latent representation into a waveform.</dd>
+<dt>Warmup</dt><dd>Increasing the learning rate from near zero over the first steps of training.</dd>
+<dt>Weight decay</dt><dd>Shrinking weights slightly toward zero at each step; a regularizer.</dd>
+<dt>WER (word error rate)</dt><dd>Substitutions plus deletions plus insertions, divided by the number of reference words.</dd>
+<dt>Zero-shot</dt><dd>Performing a task, or imitating a voice, without any training examples of that specific task or voice.</dd>
+</dl>
+</main>
+<script>
+(function(){
+var q=document.getElementById('gq'),dl=document.getElementById('gl');
+q.addEventListener('input',function(){var t=q.value.trim().toLowerCase();
+  dl.querySelectorAll('dt').forEach(function(dt){var dd=dt.nextElementSibling,ok=!t||(dt.textContent+' '+dd.textContent).toLowerCase().indexOf(t)>=0;dt.hidden=!ok;dd.hidden=!ok;});});
+})();
+</script>
+</body></html>

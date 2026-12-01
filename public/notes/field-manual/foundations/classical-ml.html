@@ -1,0 +1,94 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Classical ML · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Classical machine learning</h1>
+<p class="lede">Before deep learning there was a set of methods and, more importantly, a set of ideas about generalization, validation and metrics. The ideas are still the ones you use to judge any model. The methods are still the right answer more often than people admit: as baselines, as probes, for tabular data, and inside deep-learning pipelines.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Bias and variance:</strong> error comes from a model too simple to fit the pattern, a model so flexible it fits the noise, and noise no model can remove.</li>
+<li><strong>Validation is how you choose; the test set is how you report.</strong> Cross-validation when data is scarce.</li>
+<li><strong>The metric must match the decision.</strong> Accuracy on imbalanced data is the classic trap.</li>
+<li><strong>For tabular data, gradient-boosted trees are still the default</strong> and usually beat neural networks.</li>
+</ul>
+</div>
+
+<h2>The methods worth knowing</h2>
+<table>
+<tr><th>Method</th><th>Idea</th><th>Where you still meet it</th></tr>
+<tr><td>Linear and logistic regression</td><td>Weighted sum of features; logistic adds a sigmoid for probabilities. Regularization (L2 ridge, L1 lasso) controls flexibility.</td><td>Linear probes; calibration; quick baselines; predicting MOS from a few features</td></tr>
+<tr><td>k-nearest neighbours</td><td>Predict from the closest training examples</td><td>Retrieval; speaker identification on embeddings; sanity-checking an embedding space</td></tr>
+<tr><td>Decision trees, random forests, gradient boosting</td><td>Split data on feature thresholds; forests average many trees; boosting adds trees that correct earlier errors</td><td>Tabular problems; data-quality filters on metadata; feature importance</td></tr>
+<tr><td>Support vector machines</td><td>Find the separating boundary with the widest margin; kernels make it non-linear</td><td>Small-data classification; historical speech papers</td></tr>
+<tr><td>k-means</td><td>Group points around k centres</td><td>Turning self-supervised speech features into discrete units (HuBERT's targets); initializing codebooks</td></tr>
+<tr><td>Gaussian mixture models</td><td>Data as a mix of Gaussian clusters, fitted with expectation-maximization</td><td>Classic speaker recognition and recognition systems; density estimation</td></tr>
+<tr><td>Hidden Markov models</td><td>Hidden states with transition and emission probabilities; Viterbi finds the best state path</td><td>The ancestor of forced alignment and CTC; still inside alignment tools</td></tr>
+<tr><td>Principal component analysis</td><td>Project data onto its directions of greatest variance</td><td>Visualizing embeddings; whitening; checking what varies in a representation</td></tr>
+</table>
+
+<h2>Bias, variance and capacity</h2>
+<p>Expected error on new data splits into bias² (systematic error from wrong assumptions), variance (sensitivity to the particular training sample) and irreducible noise. More flexible models trade bias for variance; regularization and more data reduce variance. Large neural networks complicate the picture (they can fit noise and still generalize, see double descent in <a href="deep-learning-core.html">Deep learning core</a>), but the diagnostic questions are the same: is training error high (bias), or is the gap between training and validation high (variance)?</p>
+
+<h2>Validation</h2>
+<ul>
+<li><strong>Hold-out split</strong> when data is plentiful.</li>
+<li><strong>k-fold cross-validation</strong> when it is not: train k times, each time holding out a different fold, and average. Report the mean and spread across folds.</li>
+<li><strong>Group k-fold</strong> when examples come in groups (speakers, recordings): a group must never appear in both the training and validation folds.</li>
+<li><strong>Time-ordered splits</strong> for data that drifts over time: train on the past, validate on the future.</li>
+<li><strong>Nested cross-validation</strong> when you also tune hyperparameters, so that tuning does not leak into the estimate.</li>
+</ul>
+
+<h2>Metrics for classifiers and detectors</h2>
+<table>
+<tr><th>Metric</th><th>Use when</th><th>Trap</th></tr>
+<tr><td>Accuracy</td><td>Classes balanced and errors equally costly</td><td>99% accuracy by always predicting the majority class on 1% positive data</td></tr>
+<tr><td>Precision and recall</td><td>One class matters (detecting bad recordings, wake words)</td><td>Each alone is easy to maximize; report both, or F1</td></tr>
+<tr><td>ROC curve and AUC</td><td>Comparing rankers across all thresholds</td><td>Can look good on very imbalanced data where precision is poor; use precision-recall curves there</td></tr>
+<tr><td>Equal error rate</td><td>Verification (speaker, spoofing detection): the threshold where false accepts equal false rejects</td><td>Hides the operating point you will actually use</td></tr>
+<tr><td>Calibration (reliability diagram, expected calibration error)</td><td>When predicted probabilities are used as confidences</td><td>Deep networks are often over-confident; temperature scaling fixes much of it</td></tr>
+<tr><td>Confusion matrix</td><td>Always, for multi-class problems</td><td>—</td></tr>
+</table>
+
+<div class="co rule">
+<p><strong>Before any deep model, fit the cheap one.</strong> Logistic regression on averaged embeddings, gradient boosting on metadata, k-nearest neighbours on speaker vectors. If it gets you 90% of the way in an hour, you have a baseline, a sanity check on your data, and sometimes the answer.</p>
+</div>
+
+<div class="co do">
+<ol>
+<li>Take 2,000 utterances from your data. Compute one averaged embedding per utterance from a pretrained speech encoder. Fit logistic regression for a label you care about (speaker gender, noisy versus clean, a quality flag) with group 5-fold cross-validation by speaker. Report the mean and spread.</li>
+<li>Repeat with ordinary (non-grouped) 5-fold. If the score jumps, you have measured leakage.</li>
+<li>Plot the embeddings with PCA coloured by speaker and by recording source. If sources separate more clearly than speakers, your model may be learning the channel.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Training error 2%, validation error 25%. Bias or variance, and what do you try?</summary><p>Variance (overfitting). More data, stronger regularization, a simpler model, augmentation, early stopping.</p></details>
+<details><summary>Why use group k-fold for speech?</summary><p>Utterances from the same speaker or recording are correlated. If they appear in both training and validation folds, the score measures recognition of seen speakers, not generalization.</p></details>
+<details><summary>A spoofing detector has an AUC of 0.99. Is it good enough to deploy?</summary><p>Not necessarily. AUC summarizes all thresholds; you need the false-accept and false-reject rates at the operating threshold, on data from the deployment conditions, including new attack types.</p></details>
+<details><summary>Where does k-means appear inside modern speech models?</summary><p>HuBERT clusters speech features with k-means to create its discrete prediction targets, and "semantic tokens" are k-means units of self-supervised features. Codebooks are also often initialized with k-means.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can explain bias, variance and irreducible error, and diagnose which dominates from training and validation error.</li>
+<li>I can choose between hold-out, k-fold, group k-fold and time-ordered validation.</li>
+<li>I can pick the right metric for an imbalanced detection problem and explain equal error rate.</li>
+<li>I fitted a logistic-regression baseline on embeddings with grouped cross-validation.</li>
+<li>I can say where k-means, GMMs and HMMs survive inside current speech systems.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="book"><a href="https://www.statlearning.com/">An Introduction to Statistical Learning, with Python (James, Witten, Hastie, Tibshirani, Taylor)</a> Free. The clearest book on this whole page.</li>
+<li data-t="docs"><a href="https://scikit-learn.org/stable/user_guide.html">scikit-learn User Guide</a> Every method here with practical advice; its sections on cross-validation and metrics are worth reading in full.</li>
+<li data-t="course"><a href="https://cs229.stanford.edu/">Stanford CS229: Machine Learning</a> The mathematical treatment.</li>
+<li data-t="book"><a href="https://hastie.su.domains/ElemStatLearn/">The Elements of Statistical Learning (Hastie, Tibshirani, Friedman)</a> Free. The reference when you need depth.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2207.08815">Why do tree-based models still outperform deep learning on tabular data? (Grinsztajn et al., 2022)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1706.04599">On Calibration of Modern Neural Networks (Guo et al., 2017)</a> Over-confidence and temperature scaling.</li>
+<li data-t="tool"><a href="https://xgboost.readthedocs.io/">XGBoost</a> and <a href="https://lightgbm.readthedocs.io/">LightGBM</a>. The gradient-boosting libraries.</li>
+</ul>
+</main>
+</body></html>

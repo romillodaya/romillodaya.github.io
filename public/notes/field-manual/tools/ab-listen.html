@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind A/B listening test</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+<script>try{var t=JSON.parse(localStorage.getItem('fm:theme'));document.documentElement.setAttribute('data-theme',t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));}catch(e){}</script>
+<style>
+main{max-width:44rem}
+.play{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.2rem 0}
+.play button,.choose button{font:inherit;font-size:1.05rem;padding:1.1rem .8rem;border:1px solid var(--line2);border-radius:9px;background:var(--raised);color:var(--ink);cursor:pointer}
+.play button.on{border-color:var(--accent);background:var(--accent-bg)}
+.play button.heard::after{content:"  ✓ heard";color:var(--ink2);font-size:.8rem}
+.choose{display:grid;grid-template-columns:1fr auto 1fr;gap:1rem}
+.choose button:disabled{opacity:.4;cursor:not-allowed}
+.choose button:not(:disabled):hover{border-color:var(--accent)}
+#drop{border:1px dashed var(--line2);border-radius:9px;padding:1.2rem;text-align:center;color:var(--ink2)}
+.stage{display:none}.stage.on{display:block}
+</style></head><body>
+<main>
+<p class="crumb">Field Manual · tool</p>
+<h1>Blind A/B listening test</h1>
+
+<section class="stage on" id="s-setup">
+<p class="lede">Compare two systems by ear without knowing which is which. Everything runs in this browser; no audio leaves the machine.</p>
+<div class="calc">
+<h3>1 · Load the two systems</h3>
+<p class="small">Choose one folder per system. Files are paired by name, so <code>item_012.wav</code> in A is compared with <code>item_012.wav</code> in B. Use the same text and the same voice prompt for both.</p>
+<div class="fields">
+<label>Folder for system A<input type="file" id="fa" webkitdirectory multiple accept="audio/*"></label>
+<label>Folder for system B<input type="file" id="fb" webkitdirectory multiple accept="audio/*"></label>
+</div>
+<p class="verdict" id="pairs">No files loaded yet.</p>
+<h3>2 · Set up the session</h3>
+<div class="fields">
+<label>Listener ID (initials are fine)<input type="text" id="rater" value=""></label>
+<label>Number of trials<input type="number" id="ntr" value="30" min="1"></label>
+<label>Loudness matching<select id="loud"><option value="1">on (recommended)</option><option value="0">off (files already normalized)</option></select></label>
+<label>"No preference" answer<select id="tie"><option value="1">allowed</option><option value="0">not allowed (forced choice)</option></select></label>
+</div>
+<label class="small" style="display:block;margin-top:.8rem">Question shown to the listener<input type="text" id="q" value="Which one sounds more natural?" style="display:block;width:100%;margin-top:.25rem;padding:.4rem .5rem;border:1px solid var(--line2);border-radius:6px;background:var(--raised);color:var(--ink);font:inherit"></label>
+<p style="margin-top:1rem"><button class="b" id="start" disabled>Start the test</button></p>
+</div>
+<div class="co" data-l="What this tool does for you">
+<ul>
+<li>Shuffles the order of items and, for every trial, which system is played as "1" and which as "2". Each listener gets a different order.</li>
+<li>Matches loudness between the two clips of a pair (by RMS level, an approximation of LUFS; for a formal test normalize the files beforehand).</li>
+<li>Requires both clips to be heard before a choice can be made, and records every judgment with its response time.</li>
+<li>Reports the preference with a 95% interval, so a result that could be chance is labelled as such.</li>
+</ul>
+</div>
+<div class="calc">
+<h3>Combine results from several listeners</h3>
+<p class="small">Drop the CSV files that listeners downloaded. Judgments are pooled and analysed together.</p>
+<input type="file" id="csvs" accept=".csv" multiple>
+<div class="tiles" id="pool"></div><p class="verdict" id="poolv"></p><div id="pooltab"></div>
+</div>
+</section>
+
+<section class="stage" id="s-test">
+<p class="pagep" id="prog"></p>
+<h2 id="qq" style="border:0;margin-top:.6rem;padding-top:0"></h2>
+<p class="small">Listen to both, as many times as you like. Keys: <code>1</code> and <code>2</code> play, <code>←</code> and <code>→</code> choose.</p>
+<div class="play"><button id="p1">▶ Play 1</button><button id="p2">▶ Play 2</button></div>
+<div class="choose"><button id="c1" disabled>1 is better</button><button id="c0" disabled>No preference</button><button id="c2" disabled>2 is better</button></div>
+</section>
+
+<section class="stage" id="s-done">
+<p class="lede">Finished. Thank you. Download your results and send the file to whoever is running the test.</p>
+<p><button class="b" id="dl">Download results (CSV)</button> &nbsp; <button class="b" id="reveal">Show the outcome</button> &nbsp; <button class="b" id="again">New session</button></p>
+<div id="out" hidden><div class="tiles" id="res"></div><p class="verdict" id="resv"></p></div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},A={},B={},trials=[],cur=0,ctx=null,src=null,heard=[false,false],t0=0,log=[];
+function stage(n){document.querySelectorAll('.stage').forEach(function(s){s.classList.toggle('on',s.id==='s-'+n);});}
+function base(f){return f.name.replace(/\.[^.]+$/,'');}
+function isAudio(f){return /\.(wav|flac|mp3|ogg|m4a|opus|aac)$/i.test(f.name);}
+function rng(seed){var h=1779033703^seed.length;for(var i=0;i<seed.length;i++){h=Math.imul(h^seed.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
+  var a=h>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function setFiles(which,files){var m={};Array.prototype.forEach.call(files,function(f){if(isAudio(f))m[base(f)]=f;});if(which==='a')A=m;else B=m;refresh();}
+function common(){return Object.keys(A).filter(function(k){return B[k];}).sort();}
+function refresh(){var na=Object.keys(A).length,nb=Object.keys(B).length,c=common().length;
+  $('pairs').textContent=(na||nb)?na+' files in A, '+nb+' in B, '+c+' matched pairs.'+(c<Math.max(na,nb)?' Unmatched files are ignored.':''):'No files loaded yet.';
+  $('start').disabled=!c;if(c)$('ntr').value=Math.min(parseInt($('ntr').value,10)||c,c);}
+function rmsGain(buf){ // gated RMS over all channels; returns {rms, peak}
+  var sum=0,n=0,peak=0;for(var ch=0;ch<buf.numberOfChannels;ch++){var d=buf.getChannelData(ch);for(var i=0;i<d.length;i++){var v=d[i],a=v<0?-v:v;if(a>peak)peak=a;if(a>0.001){sum+=v*v;n++;}}}
+  return {rms:n?Math.sqrt(sum/n):0,peak:peak};}
+function decode(file){return file.arrayBuffer().then(function(ab){return ctx.decodeAudioData(ab);});}
+function prepare(tr){ // decode both clips of a trial and compute matched gains
+  if(tr.buf)return Promise.resolve(tr);
+  return Promise.all([decode(A[tr.item]),decode(B[tr.item])]).then(function(b){
+    var ga=1,gb=1;if($('loud').value==='1'){var sa=rmsGain(b[0]),sb=rmsGain(b[1]),target=0.07; // about -23 dBFS RMS
+      ga=sa.rms?target/sa.rms:1;gb=sb.rms?target/sb.rms:1;var worst=Math.max(sa.peak*ga,sb.peak*gb);if(worst>0.98){ga*=0.98/worst;gb*=0.98/worst;}}
+    tr.buf={a:b[0],b:b[1]};tr.gain={a:ga,b:gb};return tr;});}
+function stop(){if(src){try{src.stop();}catch(e){}src=null;}$('p1').classList.remove('on');$('p2').classList.remove('on');}
+function play(slot){var tr=trials[cur];if(!tr||!tr.buf)return;stop();var sys=tr.order[slot],g=ctx.createGain();g.gain.value=tr.gain[sys];
+  src=ctx.createBufferSource();src.buffer=tr.buf[sys];src.connect(g);g.connect(ctx.destination);var me=src,btn=$(slot?'p2':'p1');btn.classList.add('on');
+  src.onended=function(){if(src===me){btn.classList.remove('on');src=null;}};src.start();
+  heard[slot]=true;btn.classList.add('heard');if(heard[0]&&heard[1])['c1','c0','c2'].forEach(function(i){$(i).disabled=false;});}
+function show(){stop();heard=[false,false];['p1','p2'].forEach(function(i){$(i).classList.remove('heard');$(i).disabled=true;});['c1','c0','c2'].forEach(function(i){$(i).disabled=true;});
+  $('prog').textContent='Trial '+(cur+1)+' of '+trials.length;
+  prepare(trials[cur]).then(function(){['p1','p2'].forEach(function(i){$(i).disabled=false;});t0=performance.now();if(trials[cur+1])prepare(trials[cur+1]);})
+   .catch(function(e){alert('Could not decode "'+trials[cur].item+'": '+e.message);});}
+function choose(slot){ // slot 0/1 = the clip played as 1/2; -1 = no preference
+  if($('c1').disabled)return;var tr=trials[cur];
+  log.push({rater:$('rater').value||'anon',trial:cur+1,item:tr.item,played_as_1:tr.order[0].toUpperCase(),choice:slot<0?'none':String(slot+1),preferred:slot<0?'none':tr.order[slot].toUpperCase(),rt_ms:Math.round(performance.now()-t0),loudness_matched:$('loud').value,question:$('q').value});
+  tr.buf=null;cur++;if(cur<trials.length)show();else{stop();stage('done');}}
+function start(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();
+  var r=rng(($('rater').value||'anon')+'|'+Date.now()),items=common();for(var i=items.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=items[i];items[i]=items[j];items[j]=t;}
+  var n=Math.max(1,Math.min(items.length,parseInt($('ntr').value,10)||items.length));
+  trials=items.slice(0,n).map(function(it){return {item:it,order:r()<0.5?['a','b']:['b','a']};});
+  cur=0;log=[];$('qq').textContent=$('q').value;$('c0').style.display=$('tie').value==='1'?'':'none';$('out').hidden=true;stage('test');show();}
+function binomP(k,n){var lf=[0],i;for(i=1;i<=n;i++)lf[i]=lf[i-1]+Math.log(i);var lp=[],s=0;for(i=0;i<=n;i++)lp[i]=lf[n]-lf[i]-lf[n-i]+n*Math.log(0.5);
+  for(i=0;i<=n;i++)if(lp[i]<=lp[k]+1e-9)s+=Math.exp(lp[i]);return Math.min(1,s);}
+function summarize(rows){var b=0,a=0,none=0;rows.forEach(function(r){if(r.preferred==='B')b++;else if(r.preferred==='A')a++;else none++;});var n=a+b;
+  if(!n)return {a:a,b:b,none:none,n:0,p:NaN,lo:0,hi:1,pv:1};var p=b/n,z=1.96,den=1+z*z/n,c=(p+z*z/(2*n))/den,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/den;
+  return {a:a,b:b,none:none,n:n,p:p,lo:c-h,hi:c+h,pv:n<=5000?binomP(b,n):NaN};}
+function tiles(box,s){box.textContent='';[[isNaN(s.p)?'–':(s.p*100).toFixed(0)+'%','prefer B, of '+s.n+' decided'],[(s.lo*100).toFixed(0)+'% – '+(s.hi*100).toFixed(0)+'%','95% interval'],[isNaN(s.pv)?'–':s.pv<0.001?'<0.001':s.pv.toFixed(3),'p-value against 50/50'],[s.a+' / '+s.b+' / '+s.none,'A / B / no preference']].forEach(function(t){
+  var d=document.createElement('div');d.className='tile';var bb=document.createElement('b');bb.textContent=t[0];var sp=document.createElement('span');sp.textContent=t[1];d.appendChild(bb);d.appendChild(sp);box.appendChild(d);});}
+function verdict(s){return !s.n?'No decided judgments.':s.lo>0.5?'Listeners prefer system B, and the result is unlikely to be chance.':s.hi<0.5?'Listeners prefer system A, and the result is unlikely to be chance.':'The interval includes 50%: this test cannot tell the systems apart. That is not evidence they are equal. Collect more judgments or accept that they are close.';}
+var COLS=['rater','trial','item','played_as_1','choice','preferred','rt_ms','loudness_matched','question'];
+function csv(rows){return COLS.join(',')+'\n'+rows.map(function(r){return COLS.map(function(c){var v=String(r[c]);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n')+'\n';}
+function parseCsv(text){var lines=text.trim().split(/\r?\n/),head=lines.shift().split(','),out=[];lines.forEach(function(l){var cells=[],cur='',q=false;for(var i=0;i<l.length;i++){var ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++;}else if(ch==='"')q=false;else cur+=ch;}else if(ch==='"')q=true;else if(ch===','){cells.push(cur);cur='';}else cur+=ch;}cells.push(cur);var o={};head.forEach(function(h,i){o[h]=cells[i];});out.push(o);});return out;}
+function pool(files){Promise.all(Array.prototype.map.call(files,function(f){return f.text();})).then(function(texts){var rows=[];texts.forEach(function(t){rows=rows.concat(parseCsv(t));});
+  var s=summarize(rows);tiles($('pool'),s);var raters={};rows.forEach(function(r){(raters[r.rater]=raters[r.rater]||[]).push(r);});
+  $('poolv').textContent=rows.length+' judgments from '+Object.keys(raters).length+' listener(s). '+verdict(s)+' Judgments by one listener or on one item are correlated, so with few listeners treat the interval as optimistic.';
+  var tb=document.createElement('table'),hr=tb.insertRow();['Listener','Decided','Prefer B','No preference'].forEach(function(h){var th=document.createElement('th');th.textContent=h;hr.appendChild(th);});
+  Object.keys(raters).sort().forEach(function(k){var x=summarize(raters[k]),tr=tb.insertRow();[k,x.n,x.n?(x.p*100).toFixed(0)+'%':'–',x.none].forEach(function(v){tr.insertCell().textContent=v;});});
+  $('pooltab').textContent='';$('pooltab').appendChild(tb);});}
+$('fa').addEventListener('change',function(e){setFiles('a',e.target.files);});$('fb').addEventListener('change',function(e){setFiles('b',e.target.files);});
+$('start').addEventListener('click',start);$('p1').addEventListener('click',function(){play(0);});$('p2').addEventListener('click',function(){play(1);});
+$('c1').addEventListener('click',function(){choose(0);});$('c2').addEventListener('click',function(){choose(1);});$('c0').addEventListener('click',function(){choose(-1);});
+$('dl').addEventListener('click',function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv(log)],{type:'text/csv'}));a.download='ab_'+($('rater').value||'anon')+'_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv';a.click();});
+$('reveal').addEventListener('click',function(){var s=summarize(log);tiles($('res'),s);$('resv').textContent=verdict(s);$('out').hidden=false;});
+$('again').addEventListener('click',function(){stage('setup');});$('csvs').addEventListener('change',function(e){if(e.target.files.length)pool(e.target.files);});
+document.addEventListener('keydown',function(e){if(!$('s-test').classList.contains('on'))return;if(e.key==='1')play(0);else if(e.key==='2')play(1);else if(e.key==='ArrowLeft')choose(0);else if(e.key==='ArrowRight')choose(1);});
+window.AB={setFiles:setFiles,start:start,play:play,choose:choose,log:function(){return log;},trials:function(){return trials;},summarize:summarize,csv:csv,parseCsv:parseCsv,rmsGain:rmsGain};
+})();
+</script>
+</body></html>

@@ -1,0 +1,100 @@
+<!doctype html><html lang="en" data-reviewed="2026-11" data-volatile="model names, leaderboards and reported results"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio language models &amp; frontier · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Audio language models &amp; the frontier</h1>
+<p class="lede">The direction of the field since 2024 is that speech systems are being rebuilt around large language models: recognizers with a language model as decoder, synthesizers that are language models over audio tokens, and single models that listen and speak at once. This page describes the designs, the trends that run through recent work, and how to keep up. It will date faster than any other page in the manual; the reasoning should not.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Three designs:</strong> audio in, text out (an encoder feeding a language model); text in, audio out (a language model over audio tokens); audio in, audio out (cascaded or end-to-end, and either taking turns or full-duplex).</li>
+<li><strong>Tokenizers are getting slower and smarter:</strong> 75 frames per second in 2022, 12.5 in Mimi, and recent work at 5 to 25 frames per second, because frame rate sets sequence length and therefore cost.</li>
+<li><strong>Post-training with rewards is now standard</strong> for these systems (<a href="../rl/audio.html">RL for speech &amp; audio</a>).</li>
+<li><strong>The evaluation problems get harder,</strong> not easier: conversation quality, turn-taking and reasoning over audio have few trusted benchmarks.</li>
+</ul>
+</div>
+
+<h2>Designs</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 760 250" role="img" aria-label="Three designs. Audio understanding: speech passes through an audio encoder and a projector into a language model that outputs text. Speech generation: text and a voice prompt go into a language model that outputs audio tokens, decoded to a waveform. Spoken dialogue: either a cascade of recognizer, language model and synthesizer, or one model that takes and produces audio streams simultaneously.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<text x="10" y="22">Audio understanding</text>
+<rect class="b" x="10" y="32" width="96" height="40" rx="6"/><text x="58" y="57" text-anchor="middle">Speech</text>
+<rect class="b" x="134" y="32" width="120" height="40" rx="6"/><text x="194" y="57" text-anchor="middle">Audio encoder</text>
+<rect class="b" x="282" y="32" width="96" height="40" rx="6"/><text x="330" y="57" text-anchor="middle">Projector</text>
+<rect class="b2" x="406" y="32" width="150" height="40" rx="6"/><text x="481" y="57" text-anchor="middle">Language model</text>
+<rect class="b" x="584" y="32" width="166" height="40" rx="6"/><text x="667" y="57" text-anchor="middle">Text: answer, transcript</text>
+<path class="a" d="M106,52h25" marker-end="url(#ah)"/><path class="a" d="M254,52h25" marker-end="url(#ah)"/><path class="a" d="M378,52h25" marker-end="url(#ah)"/><path class="a" d="M556,52h25" marker-end="url(#ah)"/>
+<text x="10" y="106">Speech generation</text>
+<rect class="b" x="10" y="116" width="244" height="40" rx="6"/><text x="132" y="141" text-anchor="middle">Text + voice prompt</text>
+<rect class="b2" x="282" y="116" width="274" height="40" rx="6"/><text x="419" y="141" text-anchor="middle">Language model over audio tokens</text>
+<rect class="b" x="584" y="116" width="166" height="40" rx="6"/><text x="667" y="141" text-anchor="middle">Decoder → waveform</text>
+<path class="a" d="M254,136h25" marker-end="url(#ah)"/><path class="a" d="M556,136h25" marker-end="url(#ah)"/>
+<text x="10" y="190">Spoken dialogue</text>
+<rect class="b" x="10" y="200" width="360" height="40" rx="6"/><text x="190" y="218" text-anchor="middle">Cascade: recognizer → language model → synthesizer</text><text class="s" x="190" y="233" text-anchor="middle">modular, easy to control; loses tone, adds latency</text>
+<rect class="b2" x="390" y="200" width="360" height="40" rx="6"/><text x="570" y="218" text-anchor="middle">End-to-end: one model on audio streams</text><text class="s" x="570" y="233" text-anchor="middle">keeps tone; full-duplex listens while speaking</text>
+</svg></div>
+
+<h3>Audio in, text out</h3>
+<p>A pretrained audio encoder (often Whisper's) turns speech into frames; a small projector maps them, usually downsampled, into the language model's embedding space; the language model is fine-tuned, often with adapters, to answer questions about audio, transcribe, translate or describe sounds. Examples: SALMONN, Qwen-Audio and Qwen2-Audio. Recognition is the special case, and recognizers built this way now lead the accuracy columns of public leaderboards, while compact CTC and transducer models remain far faster (the Open ASR Leaderboard reports both).</p>
+<h3>Text in, audio out</h3>
+<p>A language model, often initialized from a text model, predicts audio tokens from text and a voice prompt; a decoder turns tokens into audio. Recent technical reports describe this design with low-frame-rate tokenizers, streaming, and post-training with rewards. Qwen3-TTS's January 2026 report, for example, describes tokenizers at 12 and 25 frames per second and a streaming pipeline.</p>
+<h3>Audio in, audio out</h3>
+<p>A cascade is still the practical default for products: each part can be swapped, tested and controlled. End-to-end models keep information a transcript discards (tone, emotion, hesitation) and can be much faster to respond. Full-duplex models such as Moshi process the user's audio stream and their own at the same time, so they can be interrupted and can backchannel. In 2026 several larger full-duplex models were released for research, some built on Moshi's architecture.</p>
+
+<h2>Trends running through recent work</h2>
+<table>
+<tr><th>Trend</th><th>What and why</th><th>Examples</th></tr>
+<tr><td>Lower frame rates</td><td>Fewer positions per second means shorter sequences and faster generation. The challenge is keeping quality as each frame must carry more.</td><td>Mimi at 12.5 Hz; NVIDIA's low-frame-rate codec at 21.5 Hz; U-Codec at 5 Hz; tokenizers at 7.5 Hz in long-form synthesis</td></tr>
+<tr><td>Simpler quantization</td><td>Finite scalar quantization and single-codebook designs remove codebook collapse and the multi-codebook prediction problem</td><td>FSQ-based tokenizers; WavTokenizer; BigCodec</td></tr>
+<tr><td>Semantic content in the tokens</td><td>Distilling a self-supervised model or text alignment into the tokenizer, so tokens are easier for a language model to predict</td><td>Mimi; text-aligned tokenization such as TADA (2026)</td></tr>
+<tr><td>Continuous instead of discrete</td><td>Predict continuous latents (with a small diffusion or regression head) and avoid quantization loss</td><td>MELLE; diffusion heads on language-model outputs</td></tr>
+<tr><td>Streaming</td><td>Start speaking after the first words of input arrive</td><td>Streaming synthesis reporting first audio in about 100 ms on a modern GPU (VoXtream)</td></tr>
+<tr><td>Post-training</td><td>Preference and reward optimization to fix intelligibility, similarity and prosody</td><td><a href="../rl/audio.html">RL for speech &amp; audio</a></td></tr>
+<tr><td>Reasoning over audio</td><td>Applying the step-by-step reasoning and RL recipes of text models to audio questions</td><td>A 2026 survey on audio reasoning</td></tr>
+</table>
+
+<h2>Keeping up without drowning</h2>
+<ul>
+<li><strong>Follow the tokenizer.</strong> For any new system, find its frame rate, codebooks and whether tokens are discrete. That one line predicts its cost and much of its behaviour (<a href="audio.html">Audio models</a>).</li>
+<li><strong>Read technical reports for their evaluation sections</strong> and note which metrics and which test sets they use. Compare only numbers produced by the same protocol.</li>
+<li><strong>Check leaderboards with their protocol in mind:</strong> the Open ASR Leaderboard for recognition (accuracy and speed), arenas for synthesis preference. Rankings change monthly.</li>
+<li><strong>Prefer models with open weights and code</strong> for anything you will build on, and check the licence before the first experiment (<a href="../craft/responsible.html">Responsible voice work</a>).</li>
+<li><strong>Every quarter, update this page</strong> with three things that changed. That is the habit; the list is a by-product.</li>
+</ul>
+
+<div class="co do">
+<p>Pick two open speech models released in the last six months, one for recognition and one for synthesis. For each, write the five-line card: design (which of the three), tokenizer and frame rate, training data and licence, evaluation protocol and headline numbers, what you would test first on your data. Then run the recognition model through your own harness and compare with its reported numbers.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why does a tokenizer at 12.5 frames per second make a speech language model cheaper than one at 75?</summary><p>Six times fewer positions per second of audio: shorter sequences, fewer sequential decoding steps, and attention cost that falls faster than linearly.</p></details>
+<details><summary>What does a cascade lose that an end-to-end spoken dialogue model keeps?</summary><p>Everything not in the transcript: tone, emotion, emphasis, hesitation, overlapping speech. It also adds the latency of three stages.</p></details>
+<details><summary>What is the projector in an audio-understanding model for?</summary><p>It maps audio-encoder frames (usually downsampled) into vectors the language model can take as input embeddings, so the language model can attend to audio like text.</p></details>
+<details><summary>An LLM-based recognizer tops the accuracy ranking. Why might you still choose a CTC model?</summary><p>Speed, cost, streaming and robustness: compact CTC and transducer models can be tens of times faster and do not hallucinate text the way autoregressive decoders can.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can draw the three designs and place a new model in one of them.</li>
+<li>I can name four trends in recent speech tokenizers and the reason for each.</li>
+<li>I wrote five-line cards for two recent open models and evaluated one on my data.</li>
+<li>I check leaderboard numbers against their protocol before comparing.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="blog"><a href="https://kyutai.org/codec-explainer/">Neural audio codecs: how to get audio into LLMs (Kyutai)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2410.00037">Moshi (Défossez et al., 2024)</a> Full-duplex speech dialogue and the Mimi tokenizer.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2310.13289">SALMONN</a>, <a href="https://arxiv.org/abs/2311.07919">Qwen-Audio</a>, <a href="https://arxiv.org/abs/2407.10759">Qwen2-Audio</a>. Audio understanding with a language model.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2601.15621">Qwen3-TTS Technical Report (2026)</a> and <a href="https://arxiv.org/abs/2505.17589">CosyVoice 3 (2025)</a>. Recent language-model-based synthesis.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2409.12117">Low Frame-rate Speech Codec (2024)</a>, <a href="https://arxiv.org/abs/2510.16718">U-Codec (2025)</a>, <a href="https://arxiv.org/abs/2408.16532">WavTokenizer (2024)</a>, <a href="https://arxiv.org/abs/2309.15505">Finite Scalar Quantization (2023)</a>. Tokenizer directions.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2602.23068">TADA: text-acoustic dual alignment (2026)</a> and <a href="https://arxiv.org/abs/2407.08551">MELLE (2024)</a>. Text-aligned and continuous representations.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2509.15969">VoXtream (2025)</a> Streaming synthesis with very low latency.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2410.03751">Recent Advances in Speech Language Models: A Survey</a> and <a href="https://arxiv.org/abs/2605.21008">a 2026 survey of audio reasoning</a>.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2510.06961">Open ASR Leaderboard (2025)</a> The protocol behind the leaderboard, including why averages are not fixed quantities.</li>
+<li data-t="tool"><a href="https://huggingface.co/spaces/hf-audio/open_asr_leaderboard">Open ASR Leaderboard</a> and <a href="https://huggingface.co/spaces/TTS-AGI/TTS-Arena-V2">TTS Arena</a>. Check the current state.</li>
+</ul>
+</main>
+</body></html>

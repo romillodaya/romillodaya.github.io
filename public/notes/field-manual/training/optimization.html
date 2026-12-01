@@ -1,0 +1,134 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Optimization &amp; hyperparameters · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Optimization &amp; hyperparameters</h1>
+<p class="lede">There are a dozen knobs and one of them matters far more than the rest. Start from known-good defaults, tune the learning rate first, and treat tuning as a small experiment with a budget instead of a habit.</p>
+
+<div class="co know">
+<ul>
+<li><strong>The learning rate is the first thing to tune and the first thing to suspect.</strong> A wrong rate makes every other conclusion wrong.</li>
+<li><strong>Default recipe:</strong> AdamW, linear warmup, cosine decay, gradient clipping at norm 1.0, bfloat16 autocast.</li>
+<li><strong>Fine-tuning uses a rate 10–100× smaller than training from scratch.</strong></li>
+<li><strong>Compare methods only at each one's own tuned learning rate.</strong> Otherwise you are comparing how well the default happened to suit each.</li>
+</ul>
+</div>
+
+<h2>The knobs, in order of how much they matter</h2>
+<table>
+<tr><th>Knob</th><th>Start at</th><th>Notes</th></tr>
+<tr><td><strong>Peak learning rate</strong></td><td>Scratch: 3e-4 to 1e-3. Full fine-tune: 1e-5 to 5e-5. LoRA: 1e-4 to 3e-4.</td><td>Sweep on a log scale: five values across two orders of magnitude. Larger models want smaller rates.</td></tr>
+<tr><td><strong>Warmup</strong></td><td>1–5% of steps, or a few hundred steps for fine-tuning</td><td>Adam's statistics are unreliable in the first steps; full-size updates there can damage a pretrained model.</td></tr>
+<tr><td><strong>Schedule</strong></td><td>Cosine decay to 0–10% of peak</td><td>The low-rate tail is where the last gains come from. Cutting a run short on a cosine schedule leaves you at a high rate; set total steps honestly.</td></tr>
+<tr><td><strong>Batch size</strong></td><td>As large as fits, for throughput</td><td>Use gradient accumulation to reach an effective size beyond memory. After a change of more than 2×, retune the learning rate.</td></tr>
+<tr><td><strong>Weight decay</strong></td><td>0.01–0.1 from scratch; near 0 for fine-tuning</td><td>Apply to weight matrices only, not biases or norm gains.</td></tr>
+<tr><td>Gradient clipping</td><td>Global norm 1.0</td><td>Insurance against rare bad batches. If you are clipping on most steps, the rate is too high.</td></tr>
+<tr><td>Adam betas, epsilon</td><td>(0.9, 0.95) or (0.9, 0.999), 1e-8</td><td>Rarely worth tuning.</td></tr>
+<tr><td>Dropout</td><td>0 with plenty of data; 0.1 when fine-tuning on little</td><td></td></tr>
+<tr><td>Weight averaging (EMA)</td><td>Decay 0.999–0.9999 for diffusion, flow and GAN models</td><td>Evaluate and ship the averaged weights. Standard in generative audio; often the difference between a good and a mediocre sample.</td></tr>
+</table>
+
+<h2>See the schedule before you run it</h2>
+<div class="calc">
+<h3>Learning-rate schedule</h3>
+<div class="fields">
+<label>Peak learning rate<input id="pk" type="number" value="0.0003" step="0.0001" min="0"></label>
+<label>Total steps<input id="tot" type="number" value="100000" step="1000" min="1"></label>
+<label>Warmup steps<input id="wu" type="number" value="2000" step="100" min="0"></label>
+<label>Final rate (fraction of peak)<input id="fin" type="number" value="0.1" step="0.05" min="0" max="1"></label>
+<label>Decay<select id="sh"><option value="c">cosine</option><option value="l">linear</option><option value="k">constant</option></select></label>
+</div>
+<div id="lrc"></div>
+<div class="tiles" id="lro"></div>
+</div>
+<p class="small">Log the learning rate during training and compare it with this picture. Schedule bugs (stepping per epoch instead of per step, a wrong total after resuming) are common and invisible unless you plot it.</p>
+
+<h2>How to tune without wasting money</h2>
+<ol>
+<li><strong>Fix the evaluation first.</strong> Tuning against a noisy metric is tuning against noise.</li>
+<li><strong>Classify each hyperparameter</strong> for the question at hand: the one you are studying, the ones you must retune for a fair comparison (usually the learning rate), and the ones you hold fixed. This framing is from the Tuning Playbook.</li>
+<li><strong>Sweep at reduced scale.</strong> A learning-rate sweep on 10% of the steps finds the right order of magnitude. The optimum shifts with horizon, so confirm with two or three values at full length.</li>
+<li><strong>Search on a log scale, randomly or on a coarse grid,</strong> then narrow. The best value at the edge of your range means the range was wrong; extend it.</li>
+<li><strong>Look at the whole curve</strong>, not only the final number. A rate that is fastest early and unstable late tells you something a single number hides.</li>
+<li><strong>Stop when the gain is inside your seed noise.</strong></li>
+</ol>
+<div class="co trap">
+<ul>
+<li>Changing batch size, model size or data amount and keeping the old learning rate.</li>
+<li>Tuning your new method carefully and running the baseline at defaults.</li>
+<li>Resuming from a checkpoint without restoring the scheduler and optimizer state, which restarts warmup or jumps the rate.</li>
+<li>Picking hyperparameters on the test set.</li>
+</ul>
+</div>
+
+<h2>Search methods</h2>
+<table>
+<tr><th>Method</th><th>How it works</th><th>Use when</th></tr>
+<tr><td>Grid search</td><td>Every combination of a few values per setting</td><td>One or two settings. Wasteful beyond that, because most of the grid varies settings that do not matter.</td></tr>
+<tr><td>Random search</td><td>Sample settings at random from ranges (log scale for rates)</td><td>The sensible default. With several settings it explores each important one more thoroughly than a grid of the same size.</td></tr>
+<tr><td>Bayesian optimization (for example the TPE method in Optuna)</td><td>Fits a model of score against settings and proposes promising points</td><td>Each trial is expensive and you can run trials one after another</td></tr>
+<tr><td>Successive halving, Hyperband, ASHA</td><td>Start many trials, stop the worst early, give survivors more budget</td><td>Many cheap starts; learning curves that rank configurations early</td></tr>
+<tr><td>Population-based training</td><td>Many runs in parallel; poor runs copy the weights of good ones and perturb their settings during training</td><td>Large parallel compute; schedules that should change over training</td></tr>
+<tr><td>Hyperparameter transfer across sizes (μP)</td><td>Parameterize the model so that the best learning rate stays the same as width grows; tune small, train large</td><td>Scaling a model family; standard practice in large-model labs</td></tr>
+</table>
+<div class="co rule">
+<p><strong>For most projects: a random or quasi-random search of 10–30 short trials over the two or three settings that matter, on log scales, then a confirmation run of the best two at full length with seeds.</strong> Early stopping of clearly bad trials (successive halving) roughly doubles what a fixed budget buys. Write the search space and budget on the experiment card.</p>
+</div>
+<p>Tools: <a href="https://optuna.org/">Optuna</a> (search algorithms and pruning), <a href="https://docs.wandb.ai/guides/sweeps/">Weights &amp; Biases sweeps</a> (tracking-integrated), <a href="https://docs.ray.io/en/latest/tune/index.html">Ray Tune</a> (distributed). References: <a href="https://jmlr.org/papers/v13/bergstra12a.html">Random Search for Hyper-Parameter Optimization (Bergstra &amp; Bengio, 2012)</a>, <a href="https://arxiv.org/abs/1603.06560">Hyperband</a>, <a href="https://arxiv.org/abs/1711.09846">Population Based Training</a>, <a href="https://arxiv.org/abs/2203.03466">Tensor Programs V: μTransfer</a>.</p>
+
+<h2>Other optimizers to recognize</h2>
+<p>SGD with momentum (still standard in some vision work), Adafactor (memory-light), Lion and Muon (recent alternatives that appear in fast-training recipes), 8-bit and other memory-saving variants. AdamW remains the default you should be able to defend; switch only with an experiment that shows the gain on your task.</p>
+
+<div class="co do">
+<p>On your char-level GPT or your current work model: run five learning rates spaced by 3× around the default, each for 10% of the usual steps, three seeds for the middle one. Before looking, write down which will win and by how much. Plot all curves on one log-scale chart. Keep the plot; it is your reference for what a rate that is too high or too low looks like on this model.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>You raise the batch size from 64 to 512. What about the learning rate?</summary><p>Retune it. Larger batches usually tolerate a larger rate (square-root or linear scaling are starting points, not answers) and benefit from longer warmup. Run a short sweep.</p></details>
+<details><summary>The best learning rate in your sweep is the largest one you tried. What do you conclude?</summary><p>The range was wrong. Extend it until the optimum is inside.</p></details>
+<details><summary>Why exclude biases and normalization gains from weight decay?</summary><p>Decaying them shrinks scales toward zero without the regularizing benefit weight decay gives to weight matrices.</p></details>
+<details><summary>You compare two methods at the same default learning rate. What is wrong?</summary><p>The result mixes the effect of the method with how well that default suits each one. Tune the rate for both.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can justify my current peak learning rate, warmup and schedule with a sweep I ran.</li>
+<li>I plot the realized learning rate of every run.</li>
+<li>I retune the learning rate when batch size, model size or method changes.</li>
+<li>I know whether my model should be evaluated with averaged (EMA) weights.</li>
+<li>I can explain what AdamW does differently from SGD and from Adam with L2 regularization.</li>
+<li>I ran a learning-rate sweep with a written prediction and compared the result to it.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="docs"><a href="https://github.com/google-research/tuning_playbook">Deep Learning Tuning Playbook</a> The method for step 2 above, plus guidance on batch size, schedules and how long to train.</li>
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lecture 3</a> Hyperparameters of modern language models and the evidence behind them.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1412.6980">Adam (Kingma &amp; Ba, 2014)</a> and <a href="https://arxiv.org/abs/1711.05101">Decoupled Weight Decay: AdamW (Loshchilov &amp; Hutter, 2017)</a>.</li>
+<li data-t="blog"><a href="https://www.ruder.io/optimizing-gradient-descent/">An overview of gradient descent optimization algorithms (Ruder)</a> Momentum through Adam with pictures.</li>
+<li data-t="blog"><a href="https://distill.pub/2017/momentum/">Why Momentum Really Works (Distill)</a> Intuition for learning rate against curvature.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1506.01186">Cyclical Learning Rates (Smith, 2015)</a> Source of the learning-rate range test.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1706.02677">Accurate, Large Minibatch SGD (Goyal et al., 2017)</a> Linear scaling of learning rate with batch size, and warmup.</li>
+</ul>
+</main>
+<script>
+(function(){
+var F=window.FM,$=function(i){return document.getElementById(i)};
+function v(i){var x=parseFloat($(i).value);return isFinite(x)?x:0;}
+function lr(s,pk,tot,wu,fin,sh){if(s<wu)return pk*(s+1)/Math.max(wu,1);var p=Math.min(1,(s-wu)/Math.max(tot-wu,1)),lo=pk*fin;
+  if(sh==='k')return pk;if(sh==='l')return pk-(pk-lo)*p;return lo+(pk-lo)*0.5*(1+Math.cos(Math.PI*p));}
+function run(){
+  var pk=v('pk'),tot=Math.max(2,v('tot')),wu=Math.min(v('wu'),tot-1),fin=v('fin'),sh=$('sh').value,pts=[],sum=0,n=240;
+  for(var i=0;i<=n;i++){var s=Math.round(i/n*(tot-1));pts.push([s,lr(s,pk,tot,wu,fin,sh)]);}
+  if(wu>0)pts.push([wu,lr(wu,pk,tot,wu,fin,sh)]);pts.sort(function(a,b){return a[0]-b[0];});
+  for(var k=0;k<2000;k++)sum+=lr(k/2000*tot,pk,tot,wu,fin,sh);
+  F.chart($('lrc'),{series:[{name:'learning rate',pts:pts,slot:1}],xlab:'optimizer step',ylab:'learning rate',ymin:0,h:230,label:'Learning rate over training steps'});
+  var o=$('lro');o.textContent='';
+  [[F.num(lr(tot*0.1,pk,tot,wu,fin,sh)),'at 10% of training'],[F.num(lr(tot*0.5,pk,tot,wu,fin,sh)),'at 50%'],[F.num(lr(tot*0.9,pk,tot,wu,fin,sh)),'at 90%'],[F.num(sum/2000),'average over the run'],[(wu/tot*100).toFixed(1)+'%','of steps in warmup']].forEach(function(t){var d=F.el('div','tile');d.appendChild(F.el('b',null,t[0]));d.appendChild(F.el('span',null,t[1]));o.appendChild(d);});
+}
+document.querySelectorAll('.calc input,.calc select').forEach(function(e){e.addEventListener('input',run);});run();
+})();
+</script>
+</body></html>

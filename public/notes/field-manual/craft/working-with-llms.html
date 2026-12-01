@@ -1,0 +1,95 @@
+<!doctype html><html lang="en" data-reviewed="2026-11" data-volatile="tools and product names"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Working with language models · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Working with language models</h1>
+<p class="lede">Large language models are now part of a researcher's toolkit in two ways: as tools that speed up your own work (coding, reading, analysis), and as components inside systems you build (judges, data generators, retrieval, agents). Used well, they multiply your output. Used carelessly, they produce confident, wrong work faster than you can check it.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Delegate the work you can verify;</strong> keep the judgments you cannot.</li>
+<li><strong>A clear prompt is a clear specification:</strong> the task, the context, the constraints, the format, and examples.</li>
+<li><strong>Retrieval beats memory</strong> for facts: give the model the documents rather than trusting what it recalls.</li>
+<li><strong>Anything a model produces that enters a result</strong> (a number, a citation, a label, a line of code) is checked by you or by a test.</li>
+</ul>
+</div>
+
+<h2>As your research assistant</h2>
+<table>
+<tr><th>Task</th><th>Works well</th><th>Check</th></tr>
+<tr><td>Writing code</td><td>Boilerplate, data loaders, plotting, refactors, tests, scripts around your model</td><td>Run it. Read every line of training and evaluation code; subtle bugs there cost the most.</td></tr>
+<tr><td>Understanding code and papers</td><td>Explaining an unfamiliar file or derivation; defining terms; quizzing you</td><td>Confirm details in the source; summaries drop the caveats</td></tr>
+<tr><td>Debugging</td><td>Suggesting hypotheses from an error or a strange curve</td><td>Treat suggestions as hypotheses to test, one at a time</td></tr>
+<tr><td>Literature search</td><td>Finding related work, terms to search for</td><td>Every citation exists and says what is claimed. Models invent plausible references.</td></tr>
+<tr><td>Writing</td><td>Drafting, tightening, finding unclear passages</td><td>Every number against the table; every claim against your results</td></tr>
+<tr><td>Learning</td><td>Explaining at your level, generating exercises, checking your explanation</td><td>Do the exercises yourself; the effort is the learning</td></tr>
+</table>
+<div class="co rule">
+<p><strong>The rule for learning:</strong> while working through this manual, write the exercises yourself and use an assistant to explain, review and quiz. Once a skill is solid, delegate it freely. Skipping the struggle on fundamentals is the one way these tools make you less valuable.</p>
+</div>
+
+<h2>Writing good prompts</h2>
+<ul>
+<li><strong>State the task and why.</strong> "Rewrite this evaluation section for reviewers who will check whether the comparison is fair" beats "improve this".</li>
+<li><strong>Give the context the model cannot guess:</strong> your data, your constraints, what has been tried.</li>
+<li><strong>Specify the output:</strong> format, length, what to include and leave out.</li>
+<li><strong>Show examples</strong> of good output when the format or judgment is subtle.</li>
+<li><strong>Ask for uncertainty</strong> and for the reasoning behind a judgment when you need to check it.</li>
+<li><strong>Iterate on failures:</strong> when the output is wrong, change the prompt to address the specific failure and re-test on several inputs, as you would with any model.</li>
+</ul>
+
+<h2>As a component in what you build</h2>
+<table>
+<tr><th>Use</th><th>How it works</th><th>Main risk</th></tr>
+<tr><td>Judge or grader</td><td>A model scores outputs against a rubric or compares two</td><td>Bias toward length, position and its own style. Validate against human labels (<a href="../evaluation/llm.html">Language-model evaluation</a>).</td></tr>
+<tr><td>Synthetic data</td><td>Generate text prompts for TTS evaluation (numbers, names, edge cases), paraphrases, instructions, labels</td><td>Narrow, repetitive distributions; mistakes; contamination of test sets</td></tr>
+<tr><td>Retrieval-augmented generation</td><td>Search a document collection, put the relevant passages in the prompt, answer from them</td><td>Retrieval misses; the model ignoring or misreading the passages</td></tr>
+<tr><td>Tool use and agents</td><td>The model calls functions (search, code execution, your APIs) in a loop until a task is done</td><td>Compounding errors over many steps; cost; actions with side effects</td></tr>
+<tr><td>Text processing in an audio pipeline</td><td>Normalizing text, choosing emphasis, writing descriptions for style-controlled synthesis, post-editing transcripts</td><td>Latency; inconsistency between calls</td></tr>
+</table>
+<p>Build these the way you build anything else in this manual: a small evaluation set first, a simple version measured against it, and changes kept only when the evaluation improves. Start with the simplest design that could work; a single well-specified call often beats an elaborate agent.</p>
+
+<h2>Practical cautions</h2>
+<ul>
+<li><strong>Data handling.</strong> Do not paste customer audio transcripts, personal data or confidential code into external services unless your organization has approved that service for that data.</li>
+<li><strong>Reproducibility.</strong> Hosted models change. Record the model version, the prompt and the settings with any result that depends on them, and keep the raw outputs.</li>
+<li><strong>Cost and latency.</strong> Estimate tokens per item × items before running a large job, as you would GPU-hours.</li>
+<li><strong>Test-set contamination.</strong> Public benchmarks are in training data. A model "knowing" a test answer is not evidence of ability.</li>
+</ul>
+
+<div class="co do">
+<ol>
+<li>Use an assistant to generate 200 hard text inputs for your synthesizer's stress set (numbers, dates, names, abbreviations, mixed languages). Review every one by hand, fix or drop the bad ones, and note what fraction needed fixing.</li>
+<li>Build a small judge for one quality of your system's text outputs (for example, whether a transcript matches a reference meaning). Label 50 items yourself, measure agreement with the judge, and revise the rubric twice.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>An assistant wrote your evaluation script and it runs. What do you still do?</summary><p>Read every line, run it on cases with known answers (real recordings, a deliberately bad system), and check the numbers against a hand calculation on a few items. Evaluation bugs silently invalidate every result.</p></details>
+<details><summary>When is retrieval-augmented generation better than fine-tuning on your documents?</summary><p>When facts change, must be cited, or are too many to memorize reliably. Retrieval keeps the source visible and updatable; fine-tuning bakes in knowledge that is hard to verify or update.</p></details>
+<details><summary>Why validate a model-based judge against your own labels?</summary><p>Because it is a measuring instrument with unknown biases. Agreement with your labels on a sample tells you how far to trust it and where its rubric needs fixing.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I have a rule for which work I delegate to assistants and which I do myself.</li>
+<li>I verify every citation, number and line of evaluation code that came from a model.</li>
+<li>I know what data I may and may not send to external services at work.</li>
+<li>I built and validated a small judge or synthetic-data step against my own labels.</li>
+<li>I record model versions and prompts for any result that depends on them.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="docs"><a href="https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview">Prompt engineering overview (Anthropic)</a> Clear, practical guidance that applies to any model.</li>
+<li data-t="blog"><a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents (Anthropic)</a> When to use a single call, a workflow or an agent, and why simpler usually wins.</li>
+<li data-t="blog"><a href="https://lilianweng.github.io/posts/2023-06-23-agent/">LLM Powered Autonomous Agents (Lilian Weng)</a> Planning, memory and tool use.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2005.11401">Retrieval-Augmented Generation (Lewis et al., 2020)</a></li>
+<li data-t="docs"><a href="https://cookbook.openai.com/">OpenAI Cookbook</a> Worked examples of retrieval, evaluation and tool use.</li>
+<li data-t="blog"><a href="https://hamel.dev/blog/posts/llm-judge/">Using LLM-as-a-Judge (Hamel Husain)</a></li>
+<li data-t="docs"><a href="https://docs.claude.com/en/docs/claude-code/overview">Claude Code documentation</a> The coding assistant used to build this manual; the same practices apply to others.</li>
+</ul>
+</main>
+</body></html>

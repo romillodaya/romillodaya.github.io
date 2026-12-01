@@ -1,0 +1,108 @@
+<!doctype html><html lang="en" data-reviewed="2026-11" data-volatile="recent papers and methods"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RL for speech &amp; audio · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>RL for speech &amp; audio</h1>
+<p class="lede">The things you most want from a speech model (listeners prefer it, it says the right words, it sounds like the right person) are measured by other models or by people, not by a differentiable loss. That is exactly the situation reinforcement learning and preference optimization are for. Since 2024 these methods have moved from language models into speech synthesis and recognition, and they are now a normal last stage of training for language-model-based speech systems.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Speech models built as language models over audio tokens can be post-trained like text models:</strong> sample several outputs, score them, prefer the better ones.</li>
+<li><strong>The rewards are your evaluation metrics:</strong> a recognizer's error rate for intelligibility, speaker-embedding similarity, predicted quality, and listener preferences.</li>
+<li><strong>Whatever you reward, you can no longer use as an independent evaluation.</strong> Keep at least one metric and a blind listening test out of the reward.</li>
+<li><strong>Every audio metric can be gamed</strong>, so rewards are combined and the policy is kept near its starting point.</li>
+</ul>
+</div>
+
+<h2>Why it helps a speech model</h2>
+<table>
+<tr><th>Problem after supervised training</th><th>Why preference or reward training addresses it</th></tr>
+<tr><td>Training feeds the model ground-truth tokens; at inference it feeds on its own, and errors compound (exposure bias)</td><td>Rewards are computed on the model's own samples, so it learns from the mistakes it actually makes</td></tr>
+<tr><td>Skipped, repeated or hallucinated words in autoregressive synthesis</td><td>A recognizer-based reward penalizes them directly</td></tr>
+<tr><td>Voice drifts away from the prompt speaker</td><td>Speaker-similarity reward</td></tr>
+<tr><td>Flat or unnatural prosody that no metric captures well</td><td>Preferences from listeners</td></tr>
+<tr><td>Recognition: training minimizes token cross-entropy, but you care about word error rate</td><td>Use word error rate (or its expectation) as the objective</td></tr>
+</table>
+
+<h2>Rewards and how each is gamed</h2>
+<table>
+<tr><th>Reward</th><th>Measures</th><th>What the policy learns if it is the only reward</th></tr>
+<tr><td>Recognizer word or character error rate on the output</td><td>Intelligibility, correct content</td><td>Slow, flat, over-articulated speech that is easy for a recognizer and unpleasant for people. It may also learn the recognizer's quirks.</td></tr>
+<tr><td>Speaker-embedding similarity to the prompt</td><td>Voice identity</td><td>Copying the prompt's noise, room and microphone along with the voice</td></tr>
+<tr><td>Predicted quality (UTMOS and similar)</td><td>Naturalness, cleanliness</td><td>Artifacts the predictor happens to like; drift outside the predictor's training distribution</td></tr>
+<tr><td>Listener preference</td><td>What people actually prefer</td><td>Loudness, brightness, whatever listeners favour that you did not intend; expensive and noisy</td></tr>
+<tr><td>Emotion or style classifier</td><td>Requested style</td><td>Exaggerated delivery</td></tr>
+</table>
+<div class="co rule">
+<p><strong>Combine at least two rewards that pull in different directions</strong> (for example intelligibility and predicted quality, plus similarity for cloning), keep a drift penalty to the starting model, and judge the result with a held-out metric and a blind A/B test, neither of which was used for training (<a href="../evaluation/audio.html">Audio evaluation</a>).</p>
+</div>
+
+<h2>Methods in use</h2>
+<table>
+<tr><th>Approach</th><th>How</th><th>Examples</th></tr>
+<tr><td><strong>DPO on metric-ranked pairs</strong></td><td>Synthesize several candidates per text, rank them with automatic metrics, take best and worst as a pair, train with DPO. Repeat for a few rounds.</td><td>"Preference Alignment Improves Language Model-Based TTS" (2024) found pairs ranked by metrics worked better than pairs built against ground truth. SpeechAlign (2024) contrasts ground-truth codec tokens with the model's own samples and iterates.</td></tr>
+<tr><td><strong>Fine-grained preferences</strong></td><td>Mark which segment of a sample is bad and optimize at token level instead of whole utterance</td><td>FPO (2025)</td></tr>
+<tr><td><strong>Online RL with metric rewards</strong></td><td>GRPO with rewards from a recognizer, a speaker verifier and a quality measure</td><td>Align2Speak (2025), for languages with little data, building on Koel-TTS</td></tr>
+<tr><td><strong>Differentiable reward</strong></td><td>Predict the reward directly from the speech tokens with a differentiable model and backpropagate, avoiding sampling-based RL</td><td>DiffRO (2025), compared against GRPO in a 2025 study of RL for language-model-based recognition and synthesis</td></tr>
+<tr><td><strong>Human preferences for what metrics miss</strong></td><td>Small numbers of listener-labelled pairs per round, iterated</td><td>Work on conversational prosody (2025) reports useful gains from about 200 human pairs per round</td></tr>
+<tr><td><strong>Sequence-level training for recognition</strong></td><td>Minimize expected word error over sampled or beam hypotheses (minimum word error rate training); recent work applies GRPO with error-rate rewards to recognizers built on language models</td><td>MWER (2017); a 2025 study on LLM-based recognition reports a 5.3% relative error reduction</td></tr>
+</table>
+<p class="small">Results in this area are recent and mostly from the systems' own authors. Treat reported gains as a reason to try a method on your evaluation, not as a prediction for your model.</p>
+
+<h2>A recipe for a speech synthesizer you already have</h2>
+<ol>
+<li><strong>Evaluation first.</strong> Freeze the test set, the metric versions, and the blind A/B protocol. Decide which metric is held out of the reward.</li>
+<li><strong>Prompt set for training.</strong> A few thousand texts and voice prompts like your real use, disjoint from the test set. Include hard cases: numbers, names, long sentences.</li>
+<li><strong>Sample.</strong> Four to eight candidates per text from the current model at your normal sampling settings.</li>
+<li><strong>Score.</strong> Error rate, similarity, predicted quality. Combine into one ranking, for example rank by error rate and break ties by quality; drop candidates that fail a hard threshold.</li>
+<li><strong>Look before training.</strong> Listen to twenty best-versus-worst pairs. If the "best" is not clearly better to you, the reward is wrong.</li>
+<li><strong>Cheapest method first.</strong> Fine-tune on the best candidates (rejection sampling). Then DPO on best-worst pairs, logging the change in log-probability of the chosen samples. Online RL only if those plateau.</li>
+<li><strong>Evaluate on the held-out metric and the blind test</strong>, plus the stress set and per-speaker slices. Iterate: sample from the improved model, rebuild pairs, repeat for a few rounds while it helps.</li>
+</ol>
+<p>Cost: steps 3–4 are inference. For a model that synthesizes faster than real time, sampling eight candidates for 5,000 texts is a few GPU-hours, and scoring with three metric models is about the same again. The training step is small compared with the original training run. Price it with the calculator before you start (<a href="../compute/budgeting.html">Compute budgeting</a>).</p>
+
+<div class="co trap">
+<ul>
+<li>Reporting the reward metric as the result. If error rate was the reward, its improvement is expected, not evidence.</li>
+<li>Rewarding speaker similarity with a prompt set full of noisy recordings.</li>
+<li>Training pairs from the test texts.</li>
+<li>A large gain in one metric and nobody listened.</li>
+</ul>
+</div>
+
+<div class="co do">
+<p>Run steps 1–5 on your current model this month, without any training: sample eight candidates for 200 texts, score them, and listen to twenty best-worst pairs. Two things come out of it even if you stop there: the size of the gap between your model's best and average sample (which is how much a reranker alone would gain at inference), and whether your metrics agree with your ears.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why can a recognizer-based reward make synthetic speech worse to listen to?</summary><p>The policy finds whatever lowers the recognizer's error rate, which includes slow, flat, hyper-articulated speech. Intelligibility goes up while naturalness goes down, unless another reward or the drift penalty holds it back.</p></details>
+<details><summary>What is exposure bias and why does sampling-based training address it?</summary><p>During supervised training the model always conditions on ground-truth previous tokens; at inference it conditions on its own outputs and never learned to recover from its own mistakes. Training on rewards computed from its own samples exposes it to those mistakes.</p></details>
+<details><summary>You used error rate and similarity as rewards. What do you evaluate with?</summary><p>A metric not in the reward (predicted quality or another recognizer), the stress set, per-speaker slices, and a blind listening test. Report the reward metrics too, but not as the evidence.</p></details>
+<details><summary>What does the best-of-8 gap tell you before any training?</summary><p>How much quality is already reachable from the current model by sampling and reranking. It is an upper bound on what a reranker gains at inference and a rough guide to what preference training can bring the average sample up to.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can name three rewards for speech synthesis and how each is gamed.</li>
+<li>I can describe the recipe and say which metric I would keep out of the reward for my model.</li>
+<li>I measured the best-of-N gap of my current model.</li>
+<li>I listened to best-versus-worst pairs and checked that my metrics agree with my ears.</li>
+<li>I can explain minimum word error rate training for recognition.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="paper"><a href="https://arxiv.org/abs/2404.05600">SpeechAlign: Aligning Speech Generation to Human Preferences (Zhang et al., 2024)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2409.12403">Preference Alignment Improves Language Model-Based TTS (2024)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2502.02950">Fine-grained Preference Optimization Improves Zero-shot Text-to-Speech (2025)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2509.21718">Align2Speak: ASR-Guided Online Preference Optimization for Low-Resource TTS (2025)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2507.05911">Differentiable Reward Optimization for LLM-based TTS (2025)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2509.18569">Explore the Reinforcement Learning for the LLM-based ASR and TTS System (2025)</a> GRPO for recognition, and GRPO against DiffRO for synthesis.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2509.18531">No Verifiable Reward for Prosody: Toward Preference-Guided Prosody Learning in TTS (2025)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1712.01818">Minimum Word Error Rate Training for Attention-based Sequence-to-Sequence Models (Prabhavalkar et al., 2017)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2505.17589">CosyVoice 3 (2025)</a> A large speech-generation system whose title names post-training as one of its two pillars.</li>
+</ul>
+</main>
+</body></html>

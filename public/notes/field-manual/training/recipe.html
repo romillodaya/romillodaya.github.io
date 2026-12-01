@@ -1,0 +1,110 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recipe &amp; debugging · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Recipe &amp; debugging</h1>
+<p class="lede">Neural networks fail silently. A wrong mask, a shifted label or a bad learning rate does not raise an error; it gives you a model that is somewhat worse, and a bill. The defence is a fixed order of small steps, each of which can only fail for one reason.</p>
+
+<h2>The ladder</h2>
+<p>Climb it for every new model, dataset or codebase. Each rung is cheap and proves one thing. Never skip to the last one.</p>
+<table>
+<tr><th>Rung</th><th>What you do</th><th>Cost</th><th>What it proves</th></tr>
+<tr><td>1. Know the data</td><td>Listen to and read 100 random examples. Plot durations, text lengths, speakers. Look for duplicates and bad labels.</td><td>An hour</td><td>The data is what you believe it is.</td></tr>
+<tr><td>2. Evaluation first</td><td>Run the evaluation harness on a trivial baseline and on the pretrained model.</td><td>Minutes</td><td>You can measure, and you know the numbers to beat.</td></tr>
+<tr><td>3. Loss at step 0</td><td>Check the initial loss equals ln(vocabulary size) or its analogue.</td><td>Seconds</td><td>Output layer and loss are wired correctly.</td></tr>
+<tr><td>4. Overfit one batch</td><td>Train on a single fixed batch until the loss is near zero. Generate from it: output should match the batch.</td><td>Minutes</td><td>Forward pass, backward pass, optimizer and sampling all work.</td></tr>
+<tr><td>5. Overfit a small subset</td><td>An hour of audio, or 1% of the data. Training loss falls far below validation loss.</td><td>10–30 min</td><td>The data pipeline works at more than one batch; the model has capacity.</td></tr>
+<tr><td>6. Pilot at 10%</td><td>Real settings, a tenth of the data or steps. Benchmark throughput here.</td><td>About an hour</td><td>Loss trend, cost estimate, evaluation running in the loop, checkpoint resume.</td></tr>
+<tr><td>7. Full run</td><td>With a written prediction and kill criteria.</td><td>The expensive one</td><td>The answer to your question.</td></tr>
+</table>
+<div class="co rule">
+<p><strong>If a rung fails, go down, not up.</strong> A model that cannot memorize one batch will not be fixed by more data, more steps or a bigger GPU.</p>
+</div>
+
+<h2>What to log on every run</h2>
+<table>
+<tr><th>Signal</th><th>Why</th></tr>
+<tr><td>Training loss (every N steps), validation loss (every M steps)</td><td>The basic picture. Use the same validation subset every time.</td></tr>
+<tr><td>Learning rate</td><td>Confirms the schedule is doing what you configured.</td></tr>
+<tr><td>Gradient norm before clipping</td><td>Spikes predict instability before the loss shows it.</td></tr>
+<tr><td>Throughput (tokens or audio-seconds per second), GPU utilization and memory, data-loading time</td><td>Catches a starving GPU. Feeds the cost estimate.</td></tr>
+<tr><td>Generated samples at fixed prompts and fixed seeds</td><td>For generative audio the loss can improve while samples get worse. Listen to the same five prompts through training.</td></tr>
+<tr><td>Evaluation metrics on a small fixed subset</td><td>The quantity you actually care about, tracked during training.</td></tr>
+</table>
+
+<h2>Reading loss curves</h2>
+<div class="legend"><span><i class="key" style="border-top-color:var(--s1)"></i>training loss</span><span><i class="key" style="border-top-color:var(--s2)"></i>validation loss</span></div>
+<div class="gal" id="gal"></div>
+
+<h2>Symptom → cause → test</h2>
+<table>
+<tr><th>Symptom</th><th>Likely causes</th><th>How to check</th></tr>
+<tr><td>Loss is NaN or inf</td><td>Learning rate too high; overflow in 16-bit; log or division of zero; a corrupt example</td><td>Rerun with a 10× lower rate; disable autocast; assert inputs are finite; <code>torch.autograd.set_detect_anomaly(True)</code> to find the operation.</td></tr>
+<tr><td>Loss does not move from its initial value</td><td>Gradients not reaching parameters (frozen, detached, wrong optimizer parameter list); learning rate zero from a schedule bug; labels unrelated to inputs</td><td>Print gradient norms per parameter group; print the learning rate; run the one-batch test.</td></tr>
+<tr><td>Works on one batch, fails on the full set</td><td>Shuffling or collation bug; padding in the loss; a subset of bad data; learning rate tuned for the tiny case</td><td>Step up through 10, 100, 1,000 examples and find where it breaks.</td></tr>
+<tr><td>Loss is good, samples are bad</td><td>Sampling code differs from training (prompt format, masks, normalization); decoding settings; evaluating raw weights where an averaged copy is expected; a downstream stage (vocoder) failing</td><td>Feed ground truth into each stage in turn. Sweep temperature or steps. Reconstruct a training example.</td></tr>
+<tr><td>Validation much worse than training from the start</td><td>Validation data processed differently; different distribution; train-mode layers at evaluation</td><td>Evaluate on a held-out slice of the <em>training</em> data through the validation path.</td></tr>
+<tr><td>Throughput far below estimate</td><td>Data loading; small batch; full precision; synchronizing every step</td><td>See <a href="../compute/efficiency.html">Speed, checkpoints, cloud</a>.</td></tr>
+<tr><td>Results differ between identical runs</td><td>Unseeded randomness; different data order; nondeterministic kernels. Some variation is normal.</td><td>Measure the spread across three seeds once and remember it. See <a href="../evaluation/statistics.html">Statistics</a>.</td></tr>
+</table>
+
+<div class="co do">
+<p>Take the current training code at work and climb rungs 3 and 4 today, even though it "already works". Check the step-0 loss against ln(V). Overfit one batch and generate from it. If either surprises you, you have found a bug that has been taxing every run.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Loss turns NaN at step 3,000 after training normally. What do you check first?</summary><p>The gradient-norm log for a spike before it, the inputs of that batch for non-finite or extreme values, and whether 16-bit overflow or the learning rate is to blame, by resuming from the last checkpoint with anomaly detection or a lower rate.</p></details>
+<details><summary>Why overfit a single batch before training on everything?</summary><p>It proves the forward pass, loss, backward pass and optimizer can learn at all. If that fails, the problem is a bug, and more data or compute cannot fix it.</p></details>
+<details><summary>The loss keeps improving but the generated audio gets worse. Name three causes.</summary><p>The inference path differs from training (preprocessing, prompt format, masks); sampling settings or missing averaged weights; a failing downstream stage such as the vocoder.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I checked the step-0 loss of my current model against its expected value.</li>
+<li>I ran the overfit-one-batch test on my current codebase and it reached near-zero loss.</li>
+<li>I log learning rate, gradient norm, throughput and fixed-prompt samples on every run.</li>
+<li>I can diagnose each of the eight curve shapes above without reading the captions.</li>
+<li>When a run misbehaves I go down the ladder instead of changing hyperparameters at random.</li>
+<li>I know my run-to-run noise: the spread of my main metric across seeds.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="blog"><a href="https://karpathy.github.io/2019/04/25/recipe/">A Recipe for Training Neural Networks (Karpathy)</a> The source of the ladder. Reread it every six months.</li>
+<li data-t="docs"><a href="https://github.com/google-research/tuning_playbook">Deep Learning Tuning Playbook (Google)</a> How to run a tuning project scientifically. The most practical document on the subject.</li>
+<li data-t="video"><a href="https://www.youtube.com/watch?v=l8pRSuU81PU">Karpathy: Let's reproduce GPT-2 (124M)</a> Four hours of the ladder in action: checks, speed-ups, schedules, evaluation.</li>
+<li data-t="blog"><a href="http://josh-tobin.com/troubleshooting-deep-neural-networks.html">Troubleshooting Deep Neural Networks (Josh Tobin)</a> A decision tree for debugging.</li>
+<li data-t="docs"><a href="https://cs231n.github.io/neural-networks-3/">CS231n: Learning and evaluation</a> Gradient checks, sanity checks, babysitting the learning process.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2108.02497">How to avoid machine learning pitfalls (Lones)</a> A checklist of mistakes from data to reporting.</li>
+</ul>
+</main>
+<script>
+(function(){
+var F=window.FM,E=Math.exp;
+function nz(t,k){return 0.012*Math.sin(97*t+k)*Math.sin(31*t+2*k);}
+var G=[
+['Healthy','Both fall, small steady gap.','Keep going. Stop when validation flattens.',
+ function(t){return 0.14+0.76*E(-5*t)+nz(t,1);},function(t){return 0.2+0.74*E(-5*t)+nz(t,2);}],
+['Overfitting','Training keeps falling, validation turns upward.','Use the checkpoint at the validation minimum. More data, augmentation, fewer steps, lower rate.',
+ function(t){return 0.06+0.84*E(-5*t)+nz(t,1);},function(t){return 0.26+0.62*E(-6*t)+0.9*Math.pow(Math.max(0,t-0.3),1.4)+nz(t,2);}],
+['Learning rate too high','Oscillation that grows, then divergence or NaN.','Lower the peak rate 3–10×. Add or lengthen warmup. Clip gradients.',
+ function(t){return 0.5+0.07*Math.sin(34*t)*(1+4*t)+(t>0.72?(t-0.72)*4:0);},function(t){return 0.56+0.06*Math.sin(34*t+1)*(1+4*t)+(t>0.72?(t-0.72)*4:0);}],
+['Learning rate too low','A slow, almost straight decline with no sign of flattening.','Raise the rate 3–10×. Compare against a short sweep.',
+ function(t){return 0.9-0.22*t+nz(t,1);},function(t){return 0.93-0.21*t+nz(t,2);}],
+['Not learning','Flat at the initial value, ln(V).','A bug, not a tuning problem: frozen parameters, zero learning rate, labels misaligned. Run the one-batch test.',
+ function(t){return 0.8+nz(t,1);},function(t){return 0.82+nz(t,2);}],
+['Periodic pattern','Training loss repeats a sawtooth each epoch.','Data is not shuffled, or the model memorizes within an epoch. Shuffle; check shard order.',
+ function(t){return 0.2+0.6*E(-4*t)+0.09*((6*t)%1)-0.045;},function(t){return 0.3+0.56*E(-4*t)+nz(t,2);}],
+['Validation below training','Validation loss sits under training loss.','Usually harmless: dropout or augmentation only in training, or training loss averaged over an earlier window. Check for leakage if the gap is large.',
+ function(t){return 0.26+0.66*E(-5*t)+nz(t,1);},function(t){return 0.17+0.68*E(-5*t)+nz(t,2);}],
+['Spike and recovery','A sudden jump, then a return to trend.','A bad batch or a large gradient. Check the gradient-norm log; find the example; clip.',
+ function(t){return 0.14+0.76*E(-5*t)+0.5*E(-Math.pow((t-0.55)/0.018,2))+nz(t,1);},function(t){return 0.2+0.74*E(-5*t)+0.3*E(-Math.pow((t-0.57)/0.03,2))+nz(t,2);}]
+];
+var box=document.getElementById('gal');
+G.forEach(function(g){var d=F.el('div');d.appendChild(F.el('h4',null,g[0]));var c=F.el('div');d.appendChild(c);F.sketch(c,[g[3],g[4]]);
+  var p=F.el('p');p.appendChild(F.el('strong',null,g[1]+' '));p.appendChild(document.createTextNode(g[2]));d.appendChild(p);box.appendChild(d);});
+})();
+</script>
+</body></html>

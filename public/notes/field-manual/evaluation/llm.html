@@ -1,0 +1,98 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Language-model evaluation · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Language-model evaluation</h1>
+<p class="lede">Text models have the same evaluation problem as audio models with different instruments. The parallels are close enough that learning one teaches the other, and you will need both: audio systems increasingly contain a language model, and language models increasingly grade audio systems.</p>
+
+<h2>The instruments</h2>
+<table>
+<tr><th>Method</th><th>What it measures</th><th>Limits</th><th>Audio counterpart</th></tr>
+<tr><td>Perplexity / loss on held-out text</td><td>How well the model predicts real text</td><td>Only comparable with the same tokenizer and data. Weakly related to usefulness.</td><td>Validation loss of a codec language model</td></tr>
+<tr><td>Benchmarks with exact answers</td><td>Accuracy on fixed questions: multiple choice, math, code that must pass tests</td><td>Saturation, contamination (test items in training data), sensitivity to prompt wording</td><td>WER on a standard test set</td></tr>
+<tr><td>Overlap metrics (BLEU, ROUGE)</td><td>Word overlap with a reference answer</td><td>Poor proxies for quality on open-ended output; mostly historical now</td><td>Spectral distance to a reference</td></tr>
+<tr><td>Model-graded evaluation ("LLM as judge")</td><td>A strong model scores outputs against a rubric, or picks the better of two</td><td>A proxy that must be validated against human labels. Biased by answer position and length, and toward its own style.</td><td>Predicted MOS</td></tr>
+<tr><td>Human evaluation and arenas</td><td>Blind pairwise preference by people, aggregated into a rating</td><td>Slow, costly; measures preference, which is not always correctness</td><td>A/B listening tests; TTS Arena</td></tr>
+<tr><td>Task and agent evaluations</td><td>Whether a multi-step task was completed in an environment</td><td>Expensive, high variance per task; needs many tasks and repeated trials</td><td>End-to-end dialogue success</td></tr>
+</table>
+
+<div class="co know">
+<ul>
+<li><strong>Loss is not comparable across tokenizers.</strong> Convert to bits per byte or per character before comparing models.</li>
+<li><strong>A benchmark score describes a model plus a prompt plus a scoring script.</strong> Change any of the three and the number moves.</li>
+<li><strong>A judge model is a measuring instrument.</strong> Calibrate it: label a hundred outputs yourself, and measure how often the judge agrees with you.</li>
+<li><strong>Public test items leak into training data.</strong> A private or freshly written test set is worth more than a famous one.</li>
+</ul>
+</div>
+
+<h2>Building an evaluation for your own application</h2>
+<ol>
+<li><strong>Collect 50–200 real inputs</strong>, including the ugly ones. Synthetic test cases miss what users actually do.</li>
+<li><strong>Read the model's outputs and write down each failure in plain words.</strong> Group the notes into categories. Do this before choosing any metric; the categories tell you what needs measuring.</li>
+<li><strong>Turn each category into a check:</strong> code where possible (format valid, number matches, test passes), a rubric-based judge where not.</li>
+<li><strong>Validate each judge against your own labels.</strong> Fix the rubric until agreement is high, and keep the labelled set for regression.</li>
+<li><strong>Run the suite on every change</strong> to the prompt, model or data. Add each new failure you discover as a test.</li>
+</ol>
+<p>This loop (look at outputs, name failures, automate the check, repeat) is identical to the error-analysis loop in <a href="principles.html">Evaluation principles</a>. It is the core skill; the tooling is secondary.</p>
+
+<h2>Using a language model to help evaluate audio</h2>
+<ul>
+<li><strong>Transcript-level checks.</strong> Transcribe the output and let a model judge content: did the synthesized speech say the text, did the dialogue system answer the question. Cheaper and more precise than WER for paraphrase-tolerant tasks.</li>
+<li><strong>Audio-capable judges.</strong> Models that take audio input can rate attributes such as emotion or style. Treat them exactly like predicted MOS: validate against human ratings on your own data before relying on them.</li>
+<li><strong>Do not let a model summarize your results for you unchecked.</strong> Have it draft; verify every number against the table.</li>
+</ul>
+
+<h2>Perplexity, precisely</h2>
+<p>A language model's loss is the average negative log-probability per token, in nats. Perplexity is e<sup>loss</sup>. Both depend on the tokenizer: a tokenizer with longer tokens has fewer, harder tokens. To compare models with different tokenizers, convert to <strong>bits per byte</strong>:</p>
+<pre><code>bits_per_byte = total_loss_nats / (n_bytes_of_text * math.log(2))
+# total_loss_nats = mean loss per token × number of tokens in the evaluated text</code></pre>
+<p>The same logic applies to audio-token models: compare loss per second of audio, not per token, when tokenizers differ.</p>
+
+<h2>Benchmark hygiene</h2>
+<ul>
+<li>Fix and report the prompt template, the number of examples shown in the prompt, the decoding settings and the scoring script.</li>
+<li>Check for contamination: search the training data (where you have it) for test items; prefer recently created or private test sets.</li>
+<li>Report confidence intervals; many benchmarks have a few hundred items, so differences of a point or two are noise.</li>
+<li>Look at the items a model gets wrong. Some are mislabelled, which caps the achievable score.</li>
+<li>Treat a saturated benchmark (top models within noise of each other) as no longer informative.</li>
+</ul>
+
+<h2>Validating a judge, step by step</h2>
+<ol>
+<li>Label 100 or more outputs yourself, blind to which system produced them.</li>
+<li>Run the judge on the same items; compute agreement (accuracy and Cohen's κ, see <a href="human-eval.html">Running human evaluations</a>).</li>
+<li>Swap the order of pairs and re-run: a judge whose preference changes with position is biased.</li>
+<li>Check correlation of judge scores with response length.</li>
+<li>Read the disagreements, revise the rubric, and repeat until agreement stops improving. Keep the labelled set and re-run it whenever the judge model or prompt changes.</li>
+</ol>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Model A has lower perplexity than model B, which uses a different tokenizer. Is A better?</summary><p>Not shown. Convert both to bits per byte on the same text.</p></details>
+<details><summary>Your judge prefers whichever response is shown first 65% of the time. What do you do?</summary><p>It has position bias. Evaluate each pair in both orders, average, and revise the rubric.</p></details>
+<details><summary>How do you check a benchmark for contamination?</summary><p>Search the training data for test items or long overlaps where you can; compare with fresh items written after the model's data cutoff.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can explain perplexity and why it is not comparable across tokenizers.</li>
+<li>I can name three ways a benchmark number can mislead: contamination, prompt sensitivity, saturation.</li>
+<li>I can describe how to validate a judge model against human labels.</li>
+<li>I have done one round of error analysis on real outputs: read, annotate, categorize.</li>
+<li>I can map each text-evaluation method to its audio counterpart.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lecture 12: evaluation</a> The landscape of language-model evaluation and its failure modes.</li>
+<li data-t="blog"><a href="https://www.anthropic.com/research/evaluating-ai-systems">Challenges in evaluating AI systems (Anthropic)</a> Why even simple-looking evaluations are hard to run and interpret.</li>
+<li data-t="blog"><a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Demystifying evals for AI agents (Anthropic)</a> Graders, trials and suites for multi-step systems.</li>
+<li data-t="blog"><a href="https://hamel.dev/blog/posts/llm-judge/">Using LLM-as-a-judge (Hamel Husain)</a> A step-by-step method for building and validating a judge.</li>
+<li data-t="blog"><a href="https://eugeneyan.com/writing/llm-evaluators/">Evaluating the Effectiveness of LLM-Evaluators (Eugene Yan)</a> A survey of what is known about judge reliability.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2405.14782">Lessons from the Trenches on Reproducible Evaluation of Language Models (Biderman et al., 2024)</a> From the maintainers of the most-used evaluation harness.</li>
+<li data-t="tool"><a href="https://github.com/EleutherAI/lm-evaluation-harness">lm-evaluation-harness</a>, <a href="https://inspect.aisi.org.uk/">Inspect</a>. Open-source harnesses; read their design even if you never run them.</li>
+<li data-t="tool"><a href="https://lmarena.ai/">LMArena</a> (now Arena). Crowd pairwise comparison of language models.</li>
+</ul>
+</main>
+</body></html>

@@ -1,0 +1,138 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Training diffusion &amp; flow models · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Training diffusion &amp; flow models</h1>
+<p class="lede">Flow matching and diffusion now produce the spectrograms or latents in a large share of speech and audio generators. The training step is eight lines. Everything that decides whether the result is good sits around those lines: which noise levels you train on, how you average weights, how you condition, and how you sample. The concept is in <a href="../models/generative.html">Generative families</a>; this page is the practice.</p>
+
+<div class="co know">
+<ul>
+<li><strong>The loss is not a quality meter.</strong> It flattens early and samples keep improving for a long time after. Judge by samples and metrics from a fixed evaluation.</li>
+<li><strong>Evaluate and ship the averaged (EMA) weights</strong>, not the raw ones.</li>
+<li><strong>Training and sampling must agree on every convention:</strong> which end of time is noise, how inputs are scaled, how the condition is dropped.</li>
+<li><strong>Sampling settings are half the model.</strong> Steps and guidance scale are tuned on a fixed checkpoint before any retraining.</li>
+</ul>
+</div>
+
+<h2>Training and sampling, side by side</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 760 214" role="img" aria-label="Training: a data example and a noise sample are mixed at a random time to give a noisy input; the network sees the noisy input, the time and the condition, and is trained to output the velocity from noise to data. Sampling: start from noise and apply the network repeatedly in small steps until data is reached, then decode to a waveform.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<text x="10" y="20">Training</text>
+<rect class="b" x="10" y="32" width="110" height="46" rx="6"/><text x="65" y="52" text-anchor="middle">Data x₁</text><text class="s" x="65" y="68" text-anchor="middle">mel or latent</text>
+<rect class="b" x="10" y="86" width="110" height="24" rx="6"/><text class="s" x="65" y="102" text-anchor="middle">noise x₀, random t</text>
+<rect class="b" x="166" y="44" width="130" height="52" rx="6"/><text x="231" y="66" text-anchor="middle">Mix</text><text class="s" x="231" y="83" text-anchor="middle">xₜ = (1−t)·x₀ + t·x₁</text>
+<rect class="b2" x="342" y="44" width="150" height="52" rx="6"/><text x="417" y="66" text-anchor="middle">Network</text><text class="s" x="417" y="83" text-anchor="middle">sees xₜ, t, condition</text>
+<rect class="b" x="538" y="44" width="212" height="52" rx="6"/><text x="644" y="66" text-anchor="middle">Squared error</text><text class="s" x="644" y="83" text-anchor="middle">output vs target x₁ − x₀</text>
+<path class="a" d="M120,55h43" marker-end="url(#ah)"/><path class="a" d="M120,98h20V82h23" marker-end="url(#ah)"/><path class="a" d="M296,70h43" marker-end="url(#ah)"/><path class="a" d="M492,70h43" marker-end="url(#ah)"/>
+<text x="10" y="142">Sampling</text>
+<rect class="b" x="10" y="154" width="110" height="46" rx="6"/><text x="65" y="174" text-anchor="middle">Noise</text><text class="s" x="65" y="190" text-anchor="middle">t = 0</text>
+<rect class="b2" x="166" y="154" width="326" height="46" rx="6"/><text x="329" y="174" text-anchor="middle">N steps of: x ← x + network(x, t, condition) / N</text><text class="s" x="329" y="190" text-anchor="middle">with guidance: run with and without the condition, extrapolate</text>
+<rect class="b" x="538" y="154" width="100" height="46" rx="6"/><text x="588" y="174" text-anchor="middle">Sample</text><text class="s" x="588" y="190" text-anchor="middle">t = 1</text>
+<rect class="b" x="660" y="154" width="90" height="46" rx="6"/><text x="705" y="174" text-anchor="middle">Vocoder</text><text class="s" x="705" y="190" text-anchor="middle">→ waveform</text>
+<path class="a" d="M120,177h43" marker-end="url(#ah)"/><path class="a" d="M492,177h43" marker-end="url(#ah)"/><path class="a" d="M638,177h19" marker-end="url(#ah)"/>
+</svg></div>
+<p class="cap">Flow-matching convention used here: t = 0 is noise, t = 1 is data. Diffusion papers and some libraries use the opposite direction; check before combining code.</p>
+
+<h2>The choices that matter</h2>
+<table>
+<tr><th>Choice</th><th>Options</th><th>What to know</th></tr>
+<tr><td><strong>Target</strong></td><td>Noise, clean data, or velocity</td><td>Mathematically interchangeable, numerically not. Velocity (flow matching, "v-prediction") behaves well at both ends of time and is the common choice for audio now.</td></tr>
+<tr><td><strong>Which times to train on</strong></td><td>Uniform; logit-normal (more weight on the middle); schedules shifted toward noise</td><td>The network's capacity goes where you sample t. Middle times are where structure is decided; the picture below shows the two common choices.</td></tr>
+<tr><td><strong>Loss weighting over time</strong></td><td>None; signal-to-noise based weights</td><td>Balances easy and hard noise levels. Has the same effect as changing the time sampling; change one, not both.</td></tr>
+<tr><td><strong>Noise schedule</strong> (diffusion)</td><td>Linear, cosine</td><td>The final step must be pure noise, or the model learns to rely on leaked signal and sampling from true noise underperforms.</td></tr>
+<tr><td><strong>Input scaling</strong></td><td>Normalize features to roughly unit variance</td><td>The noise has unit variance; data on a very different scale makes some noise levels trivial and others impossible. Save the normalization statistics with the model.</td></tr>
+<tr><td><strong>Weight averaging</strong></td><td>EMA with decay 0.999–0.9999</td><td>Raw weights jitter from step to step; the average is markedly better. Evaluate the average.</td></tr>
+<tr><td><strong>Guidance</strong></td><td>Drop the condition for 10–20% of training examples</td><td>Gives one network both a conditional and an unconditional mode, which sampling combines. Decide which conditions drop together (text, speaker prompt).</td></tr>
+<tr><td><strong>Variable length</strong></td><td>Mask padded frames in the loss and in attention</td><td>Otherwise the model spends capacity on padding, and outputs depend on batch composition.</td></tr>
+</table>
+<h3>Where the training time goes</h3>
+<div class="legend"><span><i class="key o" style="background:var(--s1)"></i>share of training examples at each time t, from noise (left) to data (right)</span></div>
+<div class="cards">
+<div class="card"><h3>Uniform</h3><div class="bars" id="b-u"></div><div class="axisrow"><span>t = 0</span><span>0.5</span><span>1</span></div></div>
+<div class="card"><h3>Logit-normal</h3><div class="bars" id="b-l"></div><div class="axisrow"><span>t = 0</span><span>0.5</span><span>1</span></div></div>
+</div>
+
+<h2>Speech-specific recipes</h2>
+<table>
+<tr><th>Recipe</th><th>How it trains</th><th>Used by</th></tr>
+<tr><td>Text-conditioned infilling</td><td>Mask a large random span of the audio features; condition on the unmasked part and the full text; compute the loss only on the masked span. At inference the "unmasked part" is a voice prompt, so the model continues in that voice.</td><td>Voicebox, E2 TTS, F5-TTS</td></tr>
+<tr><td>Explicit alignment</td><td>A duration model or aligner stretches text to frame length first; the flow model fills in acoustics.</td><td>Matcha-TTS, Grad-TTS, Voicebox</td></tr>
+<tr><td>No explicit alignment</td><td>Text is padded with filler tokens to the audio length and the model learns alignment itself. Simpler pipeline; needs more data and training to become robust.</td><td>E2 TTS, F5-TTS</td></tr>
+<tr><td>Flow decoder after a token model</td><td>An autoregressive model produces coarse tokens; a flow model turns tokens plus a speaker prompt into mels.</td><td>Hybrid systems</td></tr>
+<tr><td>Latent diffusion</td><td>A separate autoencoder compresses audio; diffusion runs in its latent space.</td><td>AudioLDM, Stable Audio</td></tr>
+</table>
+
+<h2>Monitoring a run</h2>
+<ul>
+<li><strong>Loss by time bucket.</strong> Log the loss separately for, say, ten ranges of t. The overall average hides everything; the buckets show which noise levels are still learning.</li>
+<li><strong>Fixed samples.</strong> The same prompts, the same noise seeds, the same number of steps, generated from the averaged weights at every evaluation. Listen in order through training.</li>
+<li><strong>Mini evaluation.</strong> Intelligibility and speaker similarity on thirty to fifty fixed items. For alignment-free models, intelligibility is the curve to watch: it stays poor for a long time and then improves quickly once alignment is learned.</li>
+<li><strong>Throughput and cost.</strong> These models are trained for a long time. As one published example, F5-TTS reports about 1.2 million updates over more than a week on eight A100 GPUs for its base model. Price a run before starting it (<a href="../compute/budgeting.html">Compute budgeting</a>).</li>
+</ul>
+
+<h2>Sampling</h2>
+<table>
+<tr><th>Setting</th><th>Typical range</th><th>Effect</th></tr>
+<tr><td>Number of steps</td><td>16–32 for flow matching; more for older diffusion samplers</td><td>Quality rises then plateaus; cost is linear. With guidance each step costs two network calls.</td></tr>
+<tr><td>Guidance scale</td><td>About 1.5–3</td><td>Higher: closer adherence to text and voice, less variety; too high: harsh, exaggerated artifacts.</td></tr>
+<tr><td>Solver and time spacing</td><td>Euler is the default; non-uniform spacing puts more steps where the path bends</td><td>Can buy the quality of more steps at the same cost.</td></tr>
+<tr><td>Few-step distillation</td><td>1–4 steps</td><td>A separate training project that trades a little quality for a large speed-up.</td></tr>
+</table>
+
+<div class="co trap" data-l="Bugs that produce plausible but worse output">
+<ul>
+<li>Time runs in opposite directions in training and sampling code.</li>
+<li>Time is fed as 0–1 in one place and 0–1,000 in another.</li>
+<li>Features normalized with one set of statistics in training and another at inference, or not de-normalized before the vocoder.</li>
+<li>Raw weights evaluated instead of the average, or the average not saved in the checkpoint.</li>
+<li>Guidance applied to a model trained without condition dropout.</li>
+<li>Padded frames included in the loss.</li>
+<li>Mel settings that differ from the vocoder's (<a href="gan-training.html">Training GANs</a>).</li>
+</ul>
+</div>
+
+<div class="co do">
+<p>Train the eight-line flow-matching loop from <a href="../models/generative.html">Generative families</a> on a toy two-dimensional dataset (two moons, or a ring of Gaussians). Then run four experiments, each a few minutes: uniform against logit-normal time sampling; with and without weight averaging; 2, 4, 8 and 32 sampling steps; training with the time direction deliberately flipped at sampling. Plot the samples each time. Every row of the tables above becomes something you have seen.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>The training loss has been flat for 100,000 steps. Should you stop?</summary><p>Not on that evidence. The loss averages over noise levels and is dominated by irreducible noise. Check samples at fixed seeds and the mini-evaluation metrics; they usually keep improving long after the loss flattens.</p></details>
+<details><summary>What does dropping the condition during training buy you?</summary><p>The same network learns to generate with and without the condition. At sampling you run both and extrapolate away from the unconditional output, which strengthens adherence to the condition (classifier-free guidance).</p></details>
+<details><summary>Why does input scaling matter more here than in a classifier?</summary><p>The data is mixed with unit-variance noise. If the data's scale is far from 1, the signal-to-noise ratio at a given time is not what the recipe assumes, so the model trains mostly on levels that are trivially easy or hopeless.</p></details>
+<details><summary>An alignment-free speech model produces fluent babble after two days. Bug or patience?</summary><p>Often patience: these models learn acoustics first and text alignment later, and intelligibility jumps once alignment forms. Check that word error rate is trending down at all, that text and audio lengths are consistent, and compare with the paper's reported training length before concluding there is a bug.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can state my model's conventions: time direction, target, input scaling, and where each is defined in the code.</li>
+<li>I log loss by time bucket and generate fixed-seed samples from the averaged weights.</li>
+<li>I can explain what the time-sampling distribution and loss weighting do, and why they overlap.</li>
+<li>I can explain infilling training and why it gives voice cloning from a prompt.</li>
+<li>I have swept steps and guidance scale on a fixed checkpoint.</li>
+<li>I ran the toy experiments and saw the effect of weight averaging and step count.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="course"><a href="https://diffusion.csail.mit.edu/">MIT 6.S184: Flow Matching and Diffusion Models</a> Notes and labs that build exactly these training loops.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2412.06264">Flow Matching Guide and Code (Lipman et al., 2024)</a> The practical reference, with a library.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2403.03206">Scaling Rectified Flow Transformers (Esser et al., 2024)</a> A careful comparison of time-sampling and weighting choices; source of logit-normal sampling.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2206.00364">Elucidating the Design Space of Diffusion Models (Karras et al., 2022)</a> Separates target, scaling, weighting and sampler so each can be reasoned about.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2303.09556">Min-SNR Weighting (Hang et al., 2023)</a> and <a href="https://arxiv.org/abs/2305.08891">Common Diffusion Noise Schedules and Sample Steps are Flawed (Lin et al., 2023)</a>. Loss weighting, and the terminal-noise problem.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2306.15687">Voicebox</a>, <a href="https://arxiv.org/abs/2406.18009">E2 TTS</a>, <a href="https://arxiv.org/abs/2410.06885">F5-TTS</a>, <a href="https://arxiv.org/abs/2309.03199">Matcha-TTS</a>. Speech recipes; read the training-detail sections.</li>
+<li data-t="code"><a href="https://github.com/SWivid/F5-TTS">F5-TTS code</a> A complete, readable flow-matching speech trainer with configs and evaluation scripts.</li>
+<li data-t="blog"><a href="https://sander.ai/">Sander Dieleman's blog</a> Guidance, noise schedules and distillation explained without hand-waving.</li>
+</ul>
+</main>
+<script>
+(function(){
+function bars(id,f){var box=document.getElementById(id),v=[],m=0,i;for(i=0;i<24;i++){var t=(i+0.5)/24,y=f(t);v.push(y);if(y>m)m=y;}
+  v.forEach(function(y){var b=document.createElement('i');b.style.height=(y/m*100).toFixed(1)+'%';box.appendChild(b);});
+  box.setAttribute('role','img');box.setAttribute('aria-label','Distribution of training times');}
+bars('b-u',function(){return 1;});
+bars('b-l',function(t){var z=Math.log(t/(1-t));return Math.exp(-z*z/2)/(t*(1-t));});
+})();
+</script>
+</body></html>

@@ -1,0 +1,133 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roadmap · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Roadmap</h1>
+<p class="lede">A 24-week plan for getting back to full strength while holding a job. It assumes eight to ten focused hours a week. Two tracks run side by side: a learning track built on Stanford CS336, and a work track that fixes evaluation and cost on your real project from the first week.</p>
+
+<div class="gantt" role="img" aria-label="Timeline: work track weeks 1 to 6, re-entry weeks 1 to 4, CS336 weeks 5 to 14, audio track weeks 9 to 16, one proper study weeks 15 to 22, reinforcement learning weeks 19 to 24, depth from week 21 on.">
+<div class="row"><span>Work track: eval &amp; cost</span><div class="trk"><i style="--a:1;--b:6"></i></div></div>
+<div class="row"><span>1 · Re-entry</span><div class="trk"><i style="--a:1;--b:4"></i></div></div>
+<div class="row"><span>2 · CS336 spine</span><div class="trk"><i style="--a:5;--b:14"></i></div></div>
+<div class="row"><span>3 · Audio track</span><div class="trk"><i style="--a:9;--b:16"></i></div></div>
+<div class="row"><span>4 · One proper study</span><div class="trk"><i style="--a:15;--b:22"></i></div></div>
+<div class="row"><span>5 · Reinforcement learning</span><div class="trk"><i style="--a:19;--b:24"></i></div></div>
+<div class="row"><span>6 · Depth &amp; habit</span><div class="trk"><i style="--a:21;--b:24"></i></div></div>
+<div class="axis"><div></div><div><span>week 1</span><span>5</span><span>9</span><span>13</span><span>17</span><span>21</span></div></div>
+</div>
+
+<p>The <a href="week-by-week.html">week-by-week plan</a> breaks this into weekly tasks.</p>
+
+<div class="co rule">
+<p><strong>Build twice as long as you watch.</strong> Lectures feel like progress and fade in a week. Code you typed and a result you measured stay. If a week has ten hours, at most three are video.</p>
+</div>
+
+<h2>Before week 1: set up (one weekend)</h2>
+<ul class="check">
+<li>Python environment with <a href="https://docs.astral.sh/uv/">uv</a> and current PyTorch; a GPU I can rent by the hour for practice; a Weights &amp; Biases account. (<a href="../library/tools.html">Tool stack</a>)</li>
+<li>A research log file, one dated entry per session. (<a href="../craft/tracking.html">Tracking</a>)</li>
+<li>The <a href="starter-kit.html">starter kit</a> installs and its seven tests pass. (This machine needed NumPy and PyTorch installed first.)</li>
+<li>Rated myself on the <a href="skill-map.html">skill map</a>, honestly, as a baseline.</li>
+<li>Wrote one paragraph describing how my team decides today whether an audio model is better than the last one.</li>
+</ul>
+
+<h2>Work track, weeks 1–6: evaluation and cost on the real project</h2>
+<p>This is the part that pays for itself immediately, so it starts on day one and does not wait for the coursework.</p>
+<table>
+<tr><th>Build</th><th>From</th></tr>
+<tr><td>A frozen, versioned evaluation set for your audio task, with slices</td><td><a href="../evaluation/principles.html">Evaluation principles</a></td></tr>
+<tr><td>One command that scores any checkpoint on automatic metrics and saves per-item results</td><td><a href="../evaluation/harness.html">Build the harness</a>, <a href="../evaluation/audio.html">Audio evaluation</a></td></tr>
+<tr><td>A blind, loudness-matched A/B listening protocol, used once for a real decision</td><td><a href="../evaluation/audio.html">Audio evaluation</a>, <a href="../evaluation/statistics.html">Statistics</a></td></tr>
+<tr><td>A run budget sheet with predicted and actual cost for every run</td><td><a href="../compute/budgeting.html">Compute budgeting</a></td></tr>
+<tr><td>An experiment card for every run over about $20</td><td><a href="../craft/experiment-design.html">Experiment design</a></td></tr>
+</table>
+<ul class="check">
+<li>Done: one command evaluates any checkpoint and prints metrics with confidence intervals.</li>
+<li>Done: the team has made one model decision from a blind test instead of an open listening session.</li>
+</ul>
+
+<h2>Phase 1, weeks 1–4: re-entry</h2>
+<p><strong>Goal:</strong> PyTorch is back in your hands and the fundamentals are no longer rusty.</p>
+<table>
+<tr><th>Watch / read</th><th>Build</th></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=VMj-3S1tku0">Karpathy: micrograd</a> (2.5 h), then the first three <a href="https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ">makemore</a> videos</td><td>Re-type micrograd. Derive backprop for a two-layer network on paper.</td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY">Karpathy: Let's build GPT</a> (2 h)</td><td>A character-level GPT from a blank file, logged to W&amp;B, with the overfit-one-batch test passing first.</td></tr>
+<tr><td><a href="../foundations/pytorch.html">PyTorch re-entry</a>, <a href="../foundations/deep-learning-core.html">Deep learning core</a>, <a href="../training/recipe.html">Recipe &amp; debugging</a>, <a href="../training/optimization.html">Optimization</a></td><td>A five-value learning-rate sweep on your GPT, written up in ten lines: what you predicted, what happened.</td></tr>
+</table>
+<ul class="check">
+<li>Done: I can write a complete training loop without notes in twenty minutes and explain every line.</li>
+</ul>
+
+<h2>Phase 2, weeks 5–14: the CS336 spine</h2>
+<p><strong>Goal:</strong> you have built every layer of a language-model stack yourself: tokenizer, model, optimizer, training loop, resource accounting, scaling study. <a href="https://cs336.stanford.edu/">Stanford CS336, Language Modeling from Scratch</a> is the best single course for this, and the Spring 2026 lectures are on YouTube. The assignments are the course; the lectures support them. They are long, so budget for it.</p>
+<table>
+<tr><th>Weeks</th><th>Lectures</th><th>Assignment</th><th>Why it matters to you</th></tr>
+<tr><td>5–8</td><td>1 Overview &amp; tokenization · 2 PyTorch &amp; resource accounting · 3 Architectures &amp; hyperparameters · 4 Attention alternatives</td><td><a href="https://github.com/stanford-cs336/assignment1-basics">A1 Basics</a>: BPE tokenizer, transformer, AdamW, training loop. Do all of it.</td><td>After this, no model code is a black box.</td></tr>
+<tr><td>9–11</td><td>5 GPUs · 6 Kernels · 7–8 Parallelism</td><td><a href="https://github.com/stanford-cs336/assignment2-systems">A2 Systems</a>: an optimized transformer and distributed training. Read the handout and do at least the benchmarking and profiling; treat the low-level kernel work as optional on a first pass.</td><td>This is the answer to "why is my run slow and expensive".</td></tr>
+<tr><td>12–13</td><td>9 and 11 Scaling laws</td><td><a href="https://github.com/stanford-cs336/assignment3-scaling">A3 Scaling</a></td><td>How labs decide what to run at large scale from small experiments.</td></tr>
+<tr><td>14</td><td>10 Inference · 12 Evaluation · 13–14 Data</td><td><a href="https://github.com/stanford-cs336/assignment4-data">A4 Data</a> is optional</td><td>Connects directly to the work track.</td></tr>
+<tr><td>Later</td><td>15–16 Post-training · 17 Multimodality</td><td><a href="https://github.com/stanford-cs336/assignment5-alignment">A5</a> is optional</td><td>Watch when you need them.</td></tr>
+</table>
+<ul class="check">
+<li>Done: my own tokenizer and transformer trained a language model, and my predicted throughput was within a factor of two of the measured one.</li>
+<li>Done: I ran a small scaling study and used it to predict a larger run before running it.</li>
+</ul>
+
+<h2>Phase 3, weeks 9–16: the audio track</h2>
+<p><strong>Goal:</strong> you can draw your work model from waveform in to waveform out, name every representation and its frame rate, and say which family each part belongs to.</p>
+<table>
+<tr><th>Watch / read</th><th>Build</th></tr>
+<tr><td><a href="https://huggingface.co/learn/audio-course">Hugging Face Audio Course</a>, units 1–6</td><td>Fine-tune a small Whisper on a few hours of data, evaluated with your harness: before, after, and on a general set to measure forgetting.</td></tr>
+<tr><td><a href="https://kyutai.org/codec-explainer/">Kyutai: Neural audio codecs</a> and <a href="../models/audio.html">Audio models</a></td><td>Encode ten clips with a public codec, decode from 1, 2, 4 and 8 codebooks, listen, and compute the token count per hour.</td></tr>
+<tr><td>Six papers from <a href="../library/papers.html">the canon</a>: Whisper, SoundStream or EnCodec, AudioLM, VALL-E, one flow-matching TTS, HiFi-GAN</td><td>One paragraph per paper in your own words: the claim, the evidence, what you would check.</td></tr>
+<tr><td><a href="../compute/scaling-laws.html">Scaling laws &amp; data sufficiency</a></td><td>A learning-curve study on your work data at 12.5%, 25%, 50% and 100%. This answers "do we need more data" with a plot.</td></tr>
+</table>
+<ul class="check">
+<li>Done: I have a learning curve for my work task and a defensible answer to whether more data would help.</li>
+</ul>
+
+<h2>Phase 4, weeks 15–22: one study, done properly</h2>
+<p><strong>Goal:</strong> one piece of work that would survive review. Pick a real question from your job.</p>
+<ol>
+<li>Experiment card with a numeric prediction, a cost estimate and kill criteria.</li>
+<li>Reproduce the baseline in your own setup and measure its seed-to-seed noise.</li>
+<li>Pilot at 10% scale. Then the full runs, three seeds for the comparison that carries the claim.</li>
+<li>Paired evaluation with confidence intervals, plus a blind listening test sized with the calculator.</li>
+<li>A two-to-four-page memo in LaTeX: one table, one figure, what you now believe, what you would do next.</li>
+</ol>
+<p>In the same period, reproduce one small result from a paper you read in phase 3. Reproduction is the fastest teacher of how much detail papers leave out.</p>
+<ul class="check">
+<li>Done: a colleague reproduced my headline number from the memo and the repository alone.</li>
+</ul>
+
+<h2>Phase 5, weeks 19–24: reinforcement learning</h2>
+<p><strong>Goal:</strong> you can explain and implement the methods used to post-train language and speech models, and you know when they are worth using. Follow the <a href="../rl/foundations.html">reinforcement learning</a> section in order, with the starter-kit exercises (<code>rl_gridworld.py</code>, <code>rl_finetune.py</code>, <code>pref_finetune.py</code>), CS336 lectures 15–16, and Sutton &amp; Barto chapters 1–6 and 13.</p>
+<ul class="check">
+<li>Done: I reproduced the baseline experiment and the three-method comparison on the starter model, and measured the best-of-N gap of my own speech model.</li>
+</ul>
+
+<h2>Phase 6, week 21 onward: depth and habit</h2>
+<ul>
+<li><strong>Generative modelling in depth:</strong> diffusion and flow matching, starting from <a href="../models/generative.html">Generative families</a>.</li>
+<li><strong>Inference:</strong> sampling, latency, quantization, streaming. <a href="../inference/inference.html">Inference &amp; serving</a>.</li>
+<li><strong>A reading habit:</strong> one paper read deeply and two skimmed every week. <a href="../craft/papers.html">Reading papers</a>.</li>
+<li><strong>One public artifact per quarter:</strong> a write-up, a reproduction, a small open-source tool. This is how other researchers find out you are good.</li>
+</ul>
+
+<h2>A week that works</h2>
+<table>
+<tr><th>Block</th><th class="n">Hours</th><th>What</th></tr>
+<tr><td>Build</td><td class="n">2 × 2.5</td><td>Assignment or exercise, code typed by you.</td></tr>
+<tr><td>Lecture</td><td class="n">2</td><td>One or two lectures at 1.25×, with notes in your own words.</td></tr>
+<tr><td>Paper</td><td class="n">1.5</td><td>One paper, three passes.</td></tr>
+<tr><td>Review</td><td class="n">1</td><td>Friday: what did I learn (not what did I run), what do I apply at work next week. Update the log.</td></tr>
+</table>
+<div class="co" data-l="On using AI assistants while learning">
+<p>Use them to explain, to quiz you, to review code you wrote, and to find the bug after you have tried for twenty minutes. Do not let them write the exercises. The exercise is the point; the code is a by-product.</p>
+</div>
+
+<h2>If you have half the time</h2>
+<p>Do this subset, in this order: the work track; <em>Let's build GPT</em>; CS336 lectures 1–3, 9, 11 and 12 with assignment 1; the <a href="../evaluation/principles.html">evaluation</a> section; <a href="../craft/experiment-design.html">experiment design</a>; one learning-curve study at work.</p>
+</main>
+</body></html>

@@ -1,0 +1,34 @@
+EVALUATION SPECIFICATION   <project>   version <n>   <date>
+
+Claim we want to be able to make
+    "Model B is better than model A at <quality> for <population of inputs>."
+
+Evaluation set
+    Name and version:        <name_v1>   hash: <sha>
+    Size:                    <n items>, <n speakers>
+    Slices tagged per item:  <length, speaker gender/accent, text type, condition, ...>
+    Stress set:              <n hard cases, listed in a second manifest>
+    Never used for:          training, tuning, checkpoint selection
+
+Metrics
+    Primary (decides):       <metric, direction, tool and version>
+    Guardrails (must hold):  <metric: allowed change>
+    Speed:                   <real-time factor on <hardware>, batch <n>, precision <x>>
+
+Protocol
+    Decode config:           <name, file>      Samples per item: <n>   Seeds: <list>
+    Text normalization:      <normalizer and version>
+    Loudness normalization:  <target LUFS> (listening tests)
+
+Reference points scored with every model
+    Real recordings / ground truth:   <yes>
+    Untouched base model:             <name>
+    Current best:                     <run>
+    Deliberately bad system:          <what>
+
+Human test (for decisions)
+    Type: <blind A/B>   Items: <n>   Listeners: <n>   Judgments: <n>
+    Detects a true preference of about <x>% (from the sample-size calculator)
+
+Decision rule, fixed before results
+    Switch if <primary improves with a 95% interval excluding 0> and <no guardrail worse than x>.

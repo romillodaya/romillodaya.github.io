@@ -1,0 +1,103 @@
+<!doctype html><html lang="en" data-reviewed="2026-11" data-volatile="references to laws and licences"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Responsible voice work · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Responsible voice work</h1>
+<p class="lede">A voice identifies a person. A model that can copy one from a few seconds of audio is useful and is also a tool for fraud. Anyone who trains or ships voice models has to be able to answer four questions: whose voice is this, did they agree, what does the licence allow, and what happens when someone misuses it. A researcher who cannot answer them is a liability to their employer, however good their models are.</p>
+<p class="small">This page describes common practice and points to primary sources. It is not legal advice. Laws differ by country and change; for a real decision, ask your company's legal or privacy team early.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Consent is specific.</strong> Agreeing to be recorded is not agreeing to have a synthetic voice made, and neither is agreeing to commercial use.</li>
+<li><strong>A dataset's licence travels into the model.</strong> Weights trained on non-commercial data are generally released, and treated, as non-commercial.</li>
+<li><strong>Code licence and weights licence are often different.</strong> Read both before building on a model.</li>
+<li><strong>Averages hide who the model fails.</strong> Report quality by accent, gender and age group, not only overall.</li>
+</ul>
+</div>
+
+<h2>Whose voice, and did they agree?</h2>
+<table>
+<tr><th>Source of audio</th><th>Usual position</th><th>What to have on file</th></tr>
+<tr><td>Voice talent you hired</td><td>Fine, within what the contract says</td><td>A contract that names synthetic-voice creation, the permitted uses, duration, and what happens on termination. Many providers also require a recorded consent statement from the speaker.</td></tr>
+<tr><td>Employees or volunteers</td><td>Fine with informed, written, revocable consent</td><td>A consent form that says the recording will train a model and what the model will be used for</td></tr>
+<tr><td>Customer calls and user recordings</td><td>Sensitive. Depends on the terms users accepted and on local law</td><td>A privacy review. Recordings contain names, numbers, addresses and health or financial details</td></tr>
+<tr><td>Public datasets</td><td>As the licence allows</td><td>The licence text, the version used, and a note of any restrictions</td></tr>
+<tr><td>Audio scraped from the web</td><td>Legally and ethically contested; speakers did not agree</td><td>A decision made with legal counsel, not by the engineer</td></tr>
+<tr><td>A public figure's or private person's voice, cloned without permission</td><td>Do not</td><td>—</td></tr>
+</table>
+<p>Voice data is personal data wherever the speaker can be identified. In the European Union, voice used to uniquely identify someone is biometric data, a specially protected category. Several US states have their own rules: Illinois law covers voiceprints, and Tennessee passed a law in 2024 protecting a person's voice against unauthorized AI imitation. Expect more of this, not less.</p>
+
+<h2>Licences: what you may do with data and models</h2>
+<table>
+<tr><th>Licence type</th><th>Commercial use</th><th>Typical examples (check the current terms yourself)</th></tr>
+<tr><td>Public domain / CC0</td><td>Yes</td><td>LJ Speech, Common Voice</td></tr>
+<tr><td>Attribution (CC BY)</td><td>Yes, with credit</td><td>LibriSpeech, VCTK</td></tr>
+<tr><td>Non-commercial (CC BY-NC)</td><td>No</td><td>Emilia; and therefore the released weights of models trained on it, even when their code is under a permissive licence</td></tr>
+<tr><td>Permissive software licences (MIT, Apache 2.0)</td><td>Yes</td><td>Much model code; some weights</td></tr>
+<tr><td>Custom model licences</td><td>Read it</td><td>"Research only", "open" licences with use restrictions, vendor-specific terms</td></tr>
+</table>
+<div class="co rule">
+<p><strong>Before the first experiment on a new base model or dataset, write three lines in the project log:</strong> the licence of the code, the licence of the weights, the licence of the training data, each with a link. If any of them forbids what the product needs, you have saved the project weeks. A model with a permissive code licence and non-commercial weights is the commonest trap.</p>
+</div>
+
+<h2>Misuse, and what reduces it</h2>
+<table>
+<tr><th>Risk</th><th>Mitigations in use</th></tr>
+<tr><td>Impersonation for fraud: a cloned voice calling a relative or a bank</td><td>Verified consent of the speaker before a voice can be created; blocking creation of voices that match known public figures; rate limits and account verification; refusing anonymous bulk use</td></tr>
+<tr><td>Fabricated statements by public figures</td><td>The same, plus provenance: watermarks and content credentials</td></tr>
+<tr><td>Synthetic audio passed off as real</td><td><strong>Watermarking</strong>: an inaudible signal embedded in generated audio that a detector can find (AudioSeal, SynthID). <strong>Disclosure</strong>: telling listeners the voice is synthetic. <strong>Detection</strong> of unwatermarked fakes, studied in the ASVspoof challenges, is an arms race and should not be the only defence.</td></tr>
+<tr><td>Open release of a strong cloning model</td><td>A deliberate release decision: staged access, usage policy, watermarking on by default, documentation of limits. Some labs have chosen not to release widely for this reason.</td></tr>
+<tr><td>Leaking personal information from training audio</td><td>Remove or mask identifying content in transcripts and audio; restrict access to raw recordings; retention limits</td></tr>
+</table>
+<p>Regulation is arriving on the disclosure side. The EU's AI Act contains transparency obligations for synthetic content, including marking generated audio in a machine-readable way and disclosing deepfakes. In the United States, the communications regulator ruled in 2024 that AI-generated voices in automated calls fall under existing restrictions. If your work ships to users, someone in your company should own this; make sure they know what your model can do.</p>
+
+<h2>Who does the model work for?</h2>
+<p>Speech systems are measurably uneven. A well-known 2020 study of five commercial recognizers found error rates for Black American speakers almost twice those for white speakers. The cause is mostly training data, and the same pattern appears across accents, ages, speech impairments and languages with little data. In synthesis it shows up as voices and accents that the model renders poorly or shifts toward a majority accent.</p>
+<ul>
+<li>Tag your evaluation set with speaker attributes where you lawfully can, and report every metric per group.</li>
+<li>Treat a large gap as a defect to fix with data, not as a footnote.</li>
+<li>Write down who is not represented in your data. That list is part of the model's documentation.</li>
+</ul>
+
+<h2>Document what you release</h2>
+<table>
+<tr><th>Document</th><th>Answers</th></tr>
+<tr><td><strong>Datasheet</strong> for a dataset</td><td>Where the data came from, who is in it, how consent was obtained, what was filtered, known problems, the licence</td></tr>
+<tr><td><strong>Model card</strong> for a model</td><td>Intended use and out-of-scope use, training data, evaluation results including per-group results, known failure modes, licence, safety measures such as watermarking</td></tr>
+</table>
+<p>These are short. Writing them forces the questions on this page to be answered while they are still cheap to answer.</p>
+
+<h2>Before you ship or share a voice model</h2>
+<ul class="check">
+<li>Every voice in training and in the product has documented consent that covers this use.</li>
+<li>Code, weights and data licences are recorded and permit the intended use.</li>
+<li>Personal information in recordings and transcripts has been reviewed with the privacy owner.</li>
+<li>Results are reported per speaker group, and gaps are known.</li>
+<li>There is a decision on watermarking and on disclosure to listeners.</li>
+<li>There is a way to refuse or revoke: a consent can be withdrawn and a voice removed.</li>
+<li>A model card and, for new data, a datasheet exist.</li>
+<li>Someone outside the team has tried to misuse it and reported what they found.</li>
+</ul>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>A model's repository is MIT-licensed. Can you use its pretrained weights in a product?</summary><p>Not on that basis alone. The weights may carry a different licence, commonly non-commercial because of the training data. Check the weights' licence and the training data's licence separately.</p></details>
+<details><summary>A customer agreed that calls "may be recorded for quality purposes". Can those calls train a voice-cloning model?</summary><p>That wording does not obviously cover it, and the recordings contain personal data. This is a question for the privacy and legal owners before any training, not after.</p></details>
+<details><summary>Why is detection of synthetic audio not sufficient as a safeguard?</summary><p>Detectors are trained on today's generators and degrade on new ones, on compressed or re-recorded audio, and against deliberate evasion. Watermarking at generation, consent checks and access controls act before the audio exists.</p></details>
+<details><summary>Your recognizer has 6% error overall. What else must you report?</summary><p>The breakdown by speaker group and condition. 6% overall can be 4% for one accent and 15% for another.</p></details>
+</div>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="paper"><a href="https://arxiv.org/abs/1810.03993">Model Cards for Model Reporting (Mitchell et al., 2018)</a> and <a href="https://arxiv.org/abs/1803.09010">Datasheets for Datasets (Gebru et al., 2018)</a>. The two documentation formats.</li>
+<li data-t="paper"><a href="https://www.pnas.org/doi/10.1073/pnas.1915768117">Racial disparities in automated speech recognition (Koenecke et al., 2020)</a> The study cited above.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2401.17264">AudioSeal: Proactive Detection of Voice Cloning with Localized Watermarking (2024)</a> How audio watermarking works, with <a href="https://github.com/facebookresearch/audioseal">open code</a>.</li>
+<li data-t="blog"><a href="https://openai.com/index/navigating-the-challenges-and-opportunities-of-synthetic-voices/">Navigating the challenges and opportunities of synthetic voices (OpenAI, 2024)</a> A lab explaining why it limited the release of a voice-cloning model and which safeguards it requires.</li>
+<li data-t="tool"><a href="https://www.asvspoof.org/">ASVspoof</a> The research challenges on detecting spoofed and synthetic speech.</li>
+<li data-t="docs"><a href="https://creativecommons.org/share-your-work/cclicenses/">Creative Commons: about the licences</a> and <a href="https://choosealicense.com/licenses/">choosealicense.com</a>. What each data and software licence permits.</li>
+<li data-t="docs"><a href="https://huggingface.co/docs/hub/repositories-licenses">Hugging Face: licences</a> How licences are declared for models and datasets on the Hub. Read the model card as well as the tag.</li>
+<li data-t="docs"><a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj">EU Artificial Intelligence Act (Regulation 2024/1689)</a> The legal text. The transparency obligations for synthetic content are in Article 50.</li>
+</ul>
+</main>
+</body></html>

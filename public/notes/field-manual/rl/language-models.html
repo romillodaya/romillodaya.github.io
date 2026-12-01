@@ -1,0 +1,124 @@
+<!doctype html><html lang="en" data-reviewed="2026-11" data-volatile="method names and recent results"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RL for language models · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>RL for language models</h1>
+<p class="lede">A pretrained language model predicts text; it does not try to be helpful, correct or safe. The stage that changes that, post-training, is where reinforcement learning is used most today. This page covers the three families (learning from human preferences, direct preference optimization, and reinforcement learning against checkable rewards), what each needs, how they fail, and how they compare on the starter model.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Typical order:</strong> pretraining → supervised fine-tuning on demonstrations → preference or reward optimization.</li>
+<li><strong>RLHF</strong> learns a reward model from human comparisons, then optimizes the policy against it with PPO, with a penalty for drifting from the starting model.</li>
+<li><strong>DPO</strong> skips the reward model and the sampling loop: it trains directly on pairs of preferred and rejected responses.</li>
+<li><strong>RL with verifiable rewards</strong> uses a program (an answer checker, unit tests) as the reward; GRPO is the common algorithm.</li>
+<li><strong>Every reward is a proxy and will be gamed if optimized hard enough.</strong> The drift penalty, held-out evaluation and reading samples are the defences.</li>
+</ul>
+</div>
+
+<h2>The post-training pipeline</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 760 250" role="img" aria-label="A supervised fine-tuned model is improved by one of three routes. RLHF: humans compare pairs of responses, a reward model is trained on the comparisons, and PPO optimizes the policy against the reward model with a KL penalty to the reference. DPO: the comparison pairs train the policy directly. RLVR: a program checks sampled responses and GRPO optimizes the policy.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="10" y="96" width="120" height="56" rx="7"/><text x="70" y="118" text-anchor="middle">Pretrained</text><text class="s" x="70" y="135" text-anchor="middle">next-token model</text>
+<rect class="b" x="160" y="96" width="120" height="56" rx="7"/><text x="220" y="118" text-anchor="middle">SFT</text><text class="s" x="220" y="135" text-anchor="middle">on demonstrations</text>
+<rect class="b" x="310" y="14" width="150" height="50" rx="7"/><text x="385" y="35" text-anchor="middle">Humans compare</text><text class="s" x="385" y="52" text-anchor="middle">pairs of responses</text>
+<rect class="b" x="490" y="14" width="120" height="50" rx="7"/><text x="550" y="35" text-anchor="middle">Reward model</text><text class="s" x="550" y="52" text-anchor="middle">scores a response</text>
+<rect class="b2" x="640" y="14" width="110" height="50" rx="7"/><text x="695" y="35" text-anchor="middle">PPO + KL</text><text class="s" x="695" y="52" text-anchor="middle">RLHF</text>
+<rect class="b2" x="640" y="100" width="110" height="50" rx="7"/><text x="695" y="121" text-anchor="middle">DPO</text><text class="s" x="695" y="138" text-anchor="middle">pairs → policy</text>
+<rect class="b" x="310" y="186" width="150" height="50" rx="7"/><text x="385" y="207" text-anchor="middle">Program checks</text><text class="s" x="385" y="224" text-anchor="middle">answers, tests, rules</text>
+<rect class="b2" x="640" y="186" width="110" height="50" rx="7"/><text x="695" y="207" text-anchor="middle">GRPO / PPO</text><text class="s" x="695" y="224" text-anchor="middle">RLVR</text>
+<path class="a" d="M130,124h27" marker-end="url(#ah)"/><path class="a" d="M280,112L307,46" marker-end="url(#ah)"/><path class="a" d="M280,136L307,206" marker-end="url(#ah)"/>
+<path class="a" d="M460,39h27" marker-end="url(#ah)"/><path class="a" d="M610,39h27" marker-end="url(#ah)"/><path class="a" d="M460,52L637,118" marker-end="url(#ah)"/><path class="a" d="M460,211h177" marker-end="url(#ah)"/>
+</svg></div>
+
+<h2>RLHF</h2>
+<ol>
+<li><strong>Collect comparisons.</strong> For a prompt, sample two responses; a person picks the better one.</li>
+<li><strong>Train a reward model</strong> (usually the language model with a scalar output head) so that preferred responses score higher. The standard loss assumes P(A preferred to B) = σ(r(A) − r(B)), the Bradley–Terry model, and minimizes −log σ(r<sub>preferred</sub> − r<sub>rejected</sub>).</li>
+<li><strong>Optimize the policy with PPO</strong> against the reward minus a penalty on the KL divergence from the SFT model: maximize r(x, y) − β·KL(π ‖ π<sub>ref</sub>). The penalty keeps the policy where the reward model's judgments are reliable.</li>
+</ol>
+<p>It needs four models in memory at once (policy, reference, reward model, critic), careful tuning, and lots of sampling. That cost is the motivation for everything below.</p>
+
+<h2>DPO</h2>
+<p>Under the KL-penalized objective above, the optimal policy can be written in closed form in terms of the reward. Inverting that relation lets you express the reward through the policy itself, and the Bradley–Terry loss becomes a loss directly on the policy:</p>
+<pre><code>def dpo_loss(logp_chosen, logp_rejected, ref_chosen, ref_rejected, beta=0.1):
+    # each argument: summed log-probability of a whole response, shape (batch,)
+    margin = (logp_chosen - ref_chosen) - (logp_rejected - ref_rejected)
+    return -F.logsigmoid(beta * margin).mean()</code></pre>
+<p>No reward model, no sampling during training, one network to train plus a frozen reference. That simplicity made DPO and its variants (IPO, KTO, ORPO, SimPO) standard. The trade: it learns only from the fixed pairs it is given (it is offline), so its quality is bounded by how informative those pairs are, and it can move probabilities in ways the pairs do not constrain.</p>
+
+<h2>Reinforcement learning with verifiable rewards</h2>
+<p>When correctness can be checked by a program (a maths answer compared with the solution, code run against tests, output validated against a format), the checker is the reward. Nothing has to be learned to score responses, so there is no reward model to exploit, though the checker itself can still be gamed. GRPO samples a group of responses per prompt, scores them, uses reward minus group mean (divided by the group's spread) as the advantage, and applies PPO's clipped update with a KL penalty. This is the recipe behind the recent models trained to reason at length before answering.</p>
+
+<h2>Best-of-N and rejection sampling: the baseline to beat</h2>
+<p>Sample N responses, keep the best (by reward model or checker), fine-tune on the kept ones with ordinary supervised learning, repeat. It needs no RL machinery, is stable, and is often surprisingly close to RL. At inference, picking the best of N samples with a reward model is also a strong, cheap improvement. Any RL result should be compared with it.</p>
+
+<h2>Three methods on the starter model</h2>
+<p>Same weak starting model (test accuracy 0.205), same checker (is the sampled answer correct?), run with <code>starter/rl_finetune.py</code> and <code>starter/pref_finetune.py</code>:</p>
+<table>
+<tr><th>Method</th><th>What it trained on</th><th class="n">Samples drawn</th><th class="n">Test accuracy after</th></tr>
+<tr><td>Online RL, group baseline (GRPO-like)</td><td>Fresh samples from the current policy every step</td><td class="n">153,600</td><td class="n">0.415–0.507 (3 seeds)</td></tr>
+<tr><td>Rejection-sampling fine-tune</td><td>The 2,005 correct samples among 16,000 from the starting model</td><td class="n">16,000</td><td class="n">0.335–0.344 (3 seeds)</td></tr>
+<tr><td>DPO, β 0.1, defaults</td><td>1,077 pairs (one correct, one wrong answer to the same prompt)</td><td class="n">16,000</td><td class="n">0.154</td></tr>
+<tr><td>DPO, best of a small sweep (β 0.5, learning rate 1e-4, 6 epochs)</td><td>Same pairs</td><td class="n">16,000</td><td class="n">0.224</td></tr>
+</table>
+<p><strong>What happened to DPO.</strong> The script prints how each side of the pairs moved relative to the starting model. With the defaults, after the first epoch: correct answers −1.06 in log-probability, wrong answers −1.42. The loss only asks for the <em>gap</em> to grow, and the cheapest way to grow it was to push both down, the wrong ones faster. The probability that went missing moved to answers that appear in no pair, and greedy decoding got worse. Only at β = 0.5 did the correct answers' log-probability rise (+0.07), and that was the only setting that beat the start.</p>
+<div class="co rule">
+<p><strong>Do not read this as "DPO does not work".</strong> It is a tiny model, one round of offline pairs, exact-match scoring and no tuning effort to speak of; DPO is used successfully at scale, including for speech. Read it as three habits: always run the rejection-sampling baseline; when using DPO, log the change in log-probability of the chosen responses and worry if it is negative; and remember that online methods see fresh samples of the policy's current mistakes, which offline pairs cannot.</p>
+</div>
+
+<h2>How these runs fail</h2>
+<table>
+<tr><th>Failure</th><th>What you see</th><th>Defence</th></tr>
+<tr><td>Reward over-optimization</td><td>Reward-model score keeps rising while human-judged quality peaks and then falls</td><td>KL penalty; early stopping on held-out human or independent evaluations; larger, better reward models</td></tr>
+<tr><td>Length and style hacking</td><td>Responses get longer, more confident, more flattering, because the reward model learned to like that</td><td>Track length; length-controlled comparisons; penalize or normalize length</td></tr>
+<tr><td>Checker exploits</td><td>Outputs pass the test without doing the task (special-casing tests, malformed answers the parser accepts)</td><td>Harden the checker; inspect high-reward samples; held-out checks not used in training</td></tr>
+<tr><td>Collapse of diversity</td><td>All samples for a prompt become the same; the group baseline becomes zero and learning stalls</td><td>Entropy monitoring; temperature; drift penalty</td></tr>
+<tr><td>Likelihood displacement (DPO)</td><td>Both chosen and rejected log-probabilities fall</td><td>Log them; adjust β; add a supervised term on the chosen responses; online or iterative pairs</td></tr>
+<tr><td>Forgetting</td><td>General abilities drop while the target metric rises</td><td>Retain-set evaluation, as for any fine-tune (<a href="../training/fine-tuning.html">Fine-tuning</a>)</td></tr>
+</table>
+<p>Watch on every run: mean reward, KL from the reference, response length, policy entropy, and an independent evaluation that was not used as the reward. The last is the only one that tells you whether the model actually got better.</p>
+
+<div class="co do">
+<ol>
+<li>Reproduce the comparison table on the starter model, including the DPO log-probability diagnostics.</li>
+<li>Make DPO iterative: after each epoch, re-sample pairs from the current model. Does it close the gap to online RL?</li>
+<li>Add a supervised term on the chosen answers to the DPO loss (a common fix) and see whether the chosen log-probability stops falling.</li>
+<li>Build a reward that can be gamed (for example, reward any answer whose first digit is right) and watch what the RL script learns. Then evaluate with the real checker.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>What is the KL penalty in RLHF for?</summary><p>It keeps the policy close to the reference model, where the reward model was trained and is reliable. Without it the policy drifts into regions where the reward model gives high scores to bad outputs.</p></details>
+<details><summary>What does DPO need that RLHF also needs, and what does it not need?</summary><p>Both need preference pairs and a reference model. DPO does not need a separately trained reward model, a critic, or sampling from the policy during training.</p></details>
+<details><summary>Why can verifiable rewards still be gamed?</summary><p>The checker is a program with a definition of correctness that is narrower than the intended task. An optimizer finds outputs that satisfy the program without being what was meant.</p></details>
+<details><summary>A DPO run's loss falls steadily but the evaluation gets worse. What do you check first?</summary><p>The change in log-probability of the chosen responses. If it is negative, the model is widening the gap by suppressing both sides and moving probability elsewhere.</p></details>
+<details><summary>Why compare every RL method with rejection-sampling fine-tuning?</summary><p>It is simple, stable and uses the same reward signal. If RL does not beat it, the extra complexity is not paying for itself.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can draw the post-training pipeline and say what each of SFT, reward modelling, PPO, DPO and GRPO needs.</li>
+<li>I can write the Bradley–Terry reward-model loss and the DPO loss.</li>
+<li>I can explain the role of β and of the reference model.</li>
+<li>I reproduced the three-method comparison on the starter model.</li>
+<li>I know which five quantities to monitor in a post-training run.</li>
+<li>I watched Stanford CS336 lectures 15 and 16.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lectures 15–16</a> Supervised fine-tuning, RLHF and RL with verifiable rewards; assignment 5 implements them.</li>
+<li data-t="code"><a href="https://github.com/stanford-cs336/assignment5-alignment">CS336 assignment 5: alignment and reasoning RL</a></li>
+<li data-t="book"><a href="https://rlhfbook.com/">RLHF book (Nathan Lambert)</a> Free. The whole post-training stack in one place, kept current.</li>
+<li data-t="blog"><a href="https://huggingface.co/blog/rlhf">Illustrating Reinforcement Learning from Human Feedback (Hugging Face)</a> The pipeline in pictures.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1706.03741">Deep RL from Human Preferences (Christiano et al., 2017)</a>, <a href="https://arxiv.org/abs/2009.01325">Learning to Summarize from Human Feedback (Stiennon et al., 2020)</a>, <a href="https://arxiv.org/abs/2203.02155">InstructGPT (Ouyang et al., 2022)</a>. How RLHF developed.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2204.05862">Training a Helpful and Harmless Assistant with RLHF (Bai et al., 2022)</a> and <a href="https://arxiv.org/abs/2212.08073">Constitutional AI (Bai et al., 2022)</a>. Preference data at scale, and feedback from AI instead of people.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2305.18290">Direct Preference Optimization (Rafailov et al., 2023)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2402.03300">DeepSeekMath (Shao et al., 2024)</a> introduced GRPO; <a href="https://arxiv.org/abs/2501.12948">DeepSeek-R1 (2025)</a> used it to train reasoning; <a href="https://arxiv.org/abs/2411.15124">Tülu 3 (Lambert et al., 2024)</a> describes RL with verifiable rewards in an open recipe.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2210.10760">Scaling Laws for Reward Model Overoptimization (Gao et al., 2022)</a> The proxy-reward curve that rises while true quality falls.</li>
+<li data-t="tool"><a href="https://huggingface.co/docs/trl">TRL</a> The Hugging Face library for SFT, reward modelling, PPO, DPO and GRPO. <a href="https://github.com/verl-project/verl">verl</a> and <a href="https://github.com/OpenRLHF/OpenRLHF">OpenRLHF</a> for larger scale.</li>
+</ul>
+</main>
+</body></html>

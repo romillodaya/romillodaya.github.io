@@ -1,0 +1,151 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio models · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Audio models</h1>
+<p class="lede">Audio is a very long, very redundant signal. Every audio model is defined by how it shortens that signal into something a network can handle, and how it gets back to a waveform at the end. Learn the representations and the rest falls into place.</p>
+
+<div class="co know">
+<ul>
+<li><strong>One second of 24 kHz audio is 24,000 numbers.</strong> No transformer works on that directly. Models work on 12 to 100 frames per second.</li>
+<li><strong>Three representations cover almost everything:</strong> log-mel spectrograms (continuous, hand-designed), self-supervised features (continuous or clustered, capture content), and neural codec tokens (discrete, capture everything needed to reconstruct).</li>
+<li><strong>Frame rate × codebooks = sequence length = cost.</strong> Know this number for the model you work on.</li>
+<li><strong>Getting back to a waveform is its own model</strong> (a vocoder or a codec decoder) with its own failure modes.</li>
+</ul>
+</div>
+
+<h2>The map</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 762 240" role="img" aria-label="A waveform is turned into one of three representations: log-mel spectrogram, self-supervised features, or codec tokens. A model works on the representation. Outputs are text, or a mel spectrogram turned into a waveform by a vocoder, or tokens turned into a waveform by a codec decoder.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="8" y="94" width="100" height="52" rx="6"/><text x="58" y="116" text-anchor="middle">Waveform</text><text class="s" x="58" y="133" text-anchor="middle">16–48 kHz</text>
+<rect class="b" x="150" y="18" width="192" height="48" rx="6"/><text x="162" y="38">Log-mel spectrogram</text><text class="s" x="162" y="55">≈100 frames/s, continuous</text>
+<rect class="b" x="150" y="96" width="192" height="48" rx="6"/><text x="162" y="116">Self-supervised features</text><text class="s" x="162" y="133">50 frames/s, content-rich</text>
+<rect class="b" x="150" y="174" width="192" height="48" rx="6"/><text x="162" y="194">Codec tokens</text><text class="s" x="162" y="211">12.5–86 frames/s × K codebooks</text>
+<rect class="b2" x="372" y="84" width="122" height="72" rx="6"/><text x="433" y="112" text-anchor="middle">Model</text><text class="s" x="433" y="129" text-anchor="middle">recognize, generate,</text><text class="s" x="433" y="143" text-anchor="middle">convert, continue</text>
+<rect class="b" x="538" y="18" width="216" height="48" rx="6"/><text x="550" y="38">Text</text><text class="s" x="550" y="55">CTC, encoder-decoder, transducer</text>
+<rect class="b" x="538" y="96" width="216" height="48" rx="6"/><text x="550" y="116">Mel → vocoder → waveform</text><text class="s" x="550" y="133">HiFi-GAN, BigVGAN, Vocos</text>
+<rect class="b" x="538" y="174" width="216" height="48" rx="6"/><text x="550" y="194">Tokens → decoder → waveform</text><text class="s" x="550" y="211">EnCodec, DAC, Mimi</text>
+<path class="a" d="M108,108L147,46" marker-end="url(#ah)"/><path class="a" d="M108,120H147" marker-end="url(#ah)"/><path class="a" d="M108,132L147,194" marker-end="url(#ah)"/>
+<path class="a" d="M342,42L369,100" marker-end="url(#ah)"/><path class="a" d="M342,120H369" marker-end="url(#ah)"/><path class="a" d="M342,198L369,140" marker-end="url(#ah)"/>
+<path class="a" d="M494,100L535,46" marker-end="url(#ah)"/><path class="a" d="M494,120H535" marker-end="url(#ah)"/><path class="a" d="M494,140L535,194" marker-end="url(#ah)"/>
+</svg></div>
+
+<h2>Signal basics in ten facts</h2>
+<ol>
+<li><strong>Sample rate</strong> is samples per second. A signal at rate f holds frequencies up to f/2 (Nyquist). Speech content sits mostly under 8 kHz, so recognition uses 16 kHz; natural-sounding synthesis needs 24 kHz or more.</li>
+<li><strong>Resampling down without a low-pass filter aliases.</strong> Use a library resampler, never slicing.</li>
+<li><strong>A model trained at one sample rate fed audio at another fails silently.</strong> Check the rate at every boundary. This is the most common audio bug.</li>
+<li><strong>The short-time Fourier transform</strong> slides a window (typically 25 ms) with a hop (typically 10 ms) and gives magnitude and phase per frequency per frame. Longer windows resolve frequency better and time worse.</li>
+<li><strong>The mel scale</strong> spaces frequency bands the way hearing does: fine at the bottom, coarse at the top. Eighty to 128 bands are usual.</li>
+<li><strong>Log-mel</strong> takes the log of mel energies. Whisper uses 80 or 128 bands at 100 frames per second, halved to 50 by its first layers.</li>
+<li><strong>Mel discards phase.</strong> Inverting it needs a model that invents plausible phase: the vocoder.</li>
+<li><strong>Loudness is not peak level.</strong> Normalize perceived loudness (LUFS) before any comparison by ear; louder nearly always sounds "better".</li>
+<li><strong>Clipping, DC offset, leading silence and background noise</strong> in training data all end up in what the model generates.</li>
+<li><strong>Bitrate of a token stream</strong> = frames per second × codebooks × log<sub>2</sub>(codebook size).</li>
+</ol>
+
+<h2>Neural codecs and residual vector quantization</h2>
+<p>A codec is an autoencoder trained to reconstruct audio through a discrete bottleneck. The encoder downsamples to a low frame rate. Each frame vector is then quantized in stages: the first codebook picks its nearest entry; the second codebook quantizes what the first got wrong; the third quantizes the remaining error, and so on. That is residual vector quantization (RVQ). The first codebook carries the most information and later ones add detail, so you can drop the later ones for a lower bitrate.</p>
+<div class="fig"><svg class="dg" viewBox="0 0 760 200" role="img" aria-label="Residual vector quantization: a frame vector is matched to the nearest entry of codebook 1; the residual error is matched in codebook 2; the remaining residual in codebook 3. The frame is stored as three indices, and the decoder adds the three chosen entries back together.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="8" y="30" width="96" height="54" rx="7"/><text x="56" y="52" text-anchor="middle">Frame x</text><text class="s" x="56" y="69" text-anchor="middle">encoder output</text>
+<rect class="b2" x="140" y="30" width="120" height="54" rx="7"/><text x="200" y="52" text-anchor="middle">Codebook 1</text><text class="s" x="200" y="69" text-anchor="middle">nearest entry c₁</text>
+<rect class="b2" x="330" y="30" width="120" height="54" rx="7"/><text x="390" y="52" text-anchor="middle">Codebook 2</text><text class="s" x="390" y="69" text-anchor="middle">nearest to x − c₁</text>
+<rect class="b2" x="520" y="30" width="120" height="54" rx="7"/><text x="580" y="52" text-anchor="middle">Codebook 3</text><text class="s" x="580" y="69" text-anchor="middle">nearest to x − c₁ − c₂</text>
+<text class="s" x="690" y="61">… K</text>
+<path class="a" d="M104,57h33" marker-end="url(#ah)"/><path class="a" d="M260,57h67" marker-end="url(#ah)"/><path class="a" d="M450,57h67" marker-end="url(#ah)"/><path class="a" d="M640,57h40" marker-end="url(#ah)"/>
+<text class="s" x="295" y="50" text-anchor="middle">residual</text><text class="s" x="485" y="50" text-anchor="middle">residual</text>
+<rect class="b" x="140" y="130" width="500" height="54" rx="7"/><text x="390" y="152" text-anchor="middle">Stored as indices, e.g. (17, 902, 311): one token per codebook per frame</text><text class="s" x="390" y="170" text-anchor="middle">decoder input ≈ c₁ + c₂ + c₃ · each extra codebook makes the approximation finer</text>
+<path class="a" d="M200,84v43" marker-end="url(#ah)"/><path class="a" d="M390,84v43" marker-end="url(#ah)"/><path class="a" d="M580,84v43" marker-end="url(#ah)"/>
+</svg></div>
+<p class="cap">Each stage quantizes what the previous stages got wrong. Dropping the later codebooks lowers the bitrate and the detail, not the content.</p>
+<table>
+<tr><th>Codec</th><th class="n">Sample rate</th><th class="n">Frames/s</th><th class="n">Codebooks × entries</th><th class="n">Bitrate</th></tr>
+<tr><td>SoundStream</td><td class="n">24 kHz</td><td class="n">75</td><td class="n">variable × 1,024</td><td class="n">3–18 kbps</td></tr>
+<tr><td>EnCodec</td><td class="n">24 kHz</td><td class="n">75</td><td class="n">2–32 × 1,024</td><td class="n">1.5–24 kbps</td></tr>
+<tr><td>DAC</td><td class="n">44.1 kHz</td><td class="n">≈86</td><td class="n">9 × 1,024</td><td class="n">≈8 kbps</td></tr>
+<tr><td>Mimi</td><td class="n">24 kHz</td><td class="n">12.5</td><td class="n">8 × 2,048</td><td class="n">1.1 kbps</td></tr>
+</table>
+<p><strong>Semantic versus acoustic tokens.</strong> Tokens from a self-supervised model (HuBERT or WavLM features, clustered) capture what was said and little of who said it or how it sounded. Codec tokens capture everything, including noise. Many systems use both: semantic tokens to plan content, acoustic tokens for the voice and the detail. Mimi distills a self-supervised model into its first codebook to get both from one tokenizer.</p>
+
+<h3>Feeding K codebooks to a language model</h3>
+<table>
+<tr><th>Pattern</th><th>How</th><th>Sequence length</th><th>Used by</th></tr>
+<tr><td>Flatten</td><td>Interleave all codebooks into one stream</td><td>frames × K</td><td>Simple baselines</td></tr>
+<tr><td>Delay</td><td>K parallel streams, each shifted one step; one model step emits K tokens</td><td>≈ frames</td><td>MusicGen</td></tr>
+<tr><td>Coarse then fine</td><td>Autoregressive model for the first codebook, a parallel model for the rest</td><td>frames</td><td>VALL-E; AudioLM uses staged models</td></tr>
+<tr><td>Temporal + depth transformers</td><td>A large model steps over frames; a small one generates the K tokens inside a frame</td><td>frames (large) + K (small)</td><td>Moshi</td></tr>
+</table>
+
+<h2>Task families and the models to know</h2>
+<table>
+<tr><th>Task</th><th>Approaches</th><th>Reference models</th></tr>
+<tr><td>Speech recognition</td><td><strong>CTC</strong>: encoder predicts a label or blank per frame; fast, no hallucination, weak language modelling. <strong>Encoder-decoder</strong>: autoregressive text decoder; strongest accuracy, can hallucinate on silence and drift on long audio. <strong>Transducer</strong>: built for streaming.</td><td>wav2vec 2.0 + CTC, Whisper, Conformer-transducer models</td></tr>
+<tr><td>Self-supervised encoders</td><td>Learn from unlabeled audio by predicting masked content. Fine-tune or use as features.</td><td>wav2vec 2.0, HuBERT, WavLM</td></tr>
+<tr><td>Text-to-speech</td><td><strong>Acoustic model + vocoder</strong>: text → mel → waveform. <strong>End-to-end</strong>. <strong>Codec language model</strong>: text and a short voice prompt → tokens; clones a voice from seconds. <strong>Flow-matching infilling</strong>: non-autoregressive, text-conditioned. <strong>Hybrids</strong> of the last two.</td><td>Tacotron 2, FastSpeech 2, VITS, VALL-E, Voicebox, F5-TTS</td></tr>
+<tr><td>Vocoders</td><td>Mel or latent → waveform, usually a GAN.</td><td>HiFi-GAN, BigVGAN, Vocos</td></tr>
+<tr><td>Audio and music generation</td><td>Language models over codec tokens, or latent diffusion.</td><td>AudioLM, MusicGen, AudioLDM, Stable Audio</td></tr>
+<tr><td>Spoken dialogue</td><td>One model listening and speaking in streams of tokens.</td><td>Moshi</td></tr>
+<tr><td>Speaker embeddings</td><td>A vector per utterance that identifies the voice. Used for verification and for measuring similarity.</td><td>ECAPA-TDNN, WavLM-based verifiers</td></tr>
+</table>
+
+<h2>What goes wrong specifically in audio</h2>
+<div class="co trap">
+<ul>
+<li><strong>Sample-rate or channel mismatch</strong> between data, model and evaluation.</li>
+<li><strong>The same speaker in training and test.</strong> Split by speaker, not by utterance.</li>
+<li><strong>Transcripts that do not match the audio</strong>, or text normalized differently in training and inference (numbers, abbreviations, casing).</li>
+<li><strong>Padding leaking into the model</strong>: wrong attention masks, loss computed on padded frames, batch-size-dependent output.</li>
+<li><strong>Comparing systems at different loudness.</strong></li>
+<li><strong>Judging from short, clean, in-domain prompts only.</strong> Failures live in long sentences, numbers, names, noisy prompts and unseen speakers.</li>
+<li><strong>Blaming the big model for the vocoder's artifacts</strong>, or the reverse. Test each stage with ground-truth input to the stage before it.</li>
+</ul>
+</div>
+
+<div class="co do">
+<ol>
+<li>Draw the pipeline of the model you work on in the style of the map above. Write the sample rate, frame rate, number of codebooks or mel bands, and sequence length for a ten-second clip at every arrow.</li>
+<li>Take ten clips. Encode and decode them with a public codec at 1, 2, 4 and 8 codebooks. Listen blind. Then run the reconstruction through your evaluation metrics: this is the ceiling any model built on that codec can reach.</li>
+<li>Do the same for your vocoder with ground-truth mels. Now you know what is the generator's fault and what is not.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>A model trained on 16 kHz audio is fed 44.1 kHz audio without resampling. What happens?</summary><p>It reads the samples as if they were 16 kHz: the audio is effectively slowed and pitched down almost threefold. Output is poor and nothing raises an error. Resample at every boundary.</p></details>
+<details><summary>What does the first codebook of a residual quantizer carry compared with the eighth?</summary><p>The first carries the coarse, most informative structure; each later codebook encodes what remains, adding finer detail.</p></details>
+<details><summary>Why does a mel spectrogram need a vocoder to become audio?</summary><p>Mel discards phase and fine frequency detail. The vocoder has to invent a waveform consistent with it.</p></details>
+<details><summary>Semantic or acoustic tokens: which would you need to clone a voice?</summary><p>Acoustic tokens. Semantic tokens carry content and little speaker identity; systems often use both, semantic for what is said and acoustic for how.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can explain sample rate, Nyquist, STFT window and hop, mel bands and why mel needs a vocoder.</li>
+<li>I can explain residual vector quantization and compute a codec's bitrate and tokens per second.</li>
+<li>I can explain semantic versus acoustic tokens and four ways of feeding multiple codebooks to a language model.</li>
+<li>I can explain how CTC, encoder-decoder and transducer recognizers differ and when each is used.</li>
+<li>I can name the main TTS designs and say which one my system uses.</li>
+<li>I drew my system's pipeline with rates and sequence lengths at every stage.</li>
+<li>I measured the reconstruction ceiling of my codec or vocoder.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="blog"><a href="https://kyutai.org/codec-explainer/">Neural audio codecs: how to get audio into LLMs (Kyutai)</a> Builds up from raw samples to RVQ and Mimi with audio examples. Read this first. Companion code: <a href="https://github.com/kyutai-labs/nanoGPTaudio">nanoGPTaudio</a>.</li>
+<li data-t="course"><a href="https://huggingface.co/learn/audio-course">Hugging Face Audio Course</a> Free, hands-on: audio data, recognition, classification, TTS, fine-tuning.</li>
+<li data-t="course"><a href="https://web.stanford.edu/class/cs224s/">Stanford CS224S: Spoken Language Processing</a> The university course for recognition, synthesis and dialogue.</li>
+<li data-t="book"><a href="https://web.stanford.edu/~jurafsky/slp3/">Speech and Language Processing (Jurafsky &amp; Martin)</a> Free draft. The chapters on speech recognition and TTS are the textbook reference.</li>
+<li data-t="blog"><a href="https://distill.pub/2017/ctc/">Sequence Modeling with CTC (Distill)</a> The clearest explanation of CTC.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2212.04356">Whisper (Radford et al., 2022)</a> Large-scale weakly supervised recognition. Read for the data and evaluation sections.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2006.11477">wav2vec 2.0</a>, <a href="https://arxiv.org/abs/2106.07447">HuBERT</a>, <a href="https://arxiv.org/abs/2110.13900">WavLM</a>. The self-supervised encoders.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2107.03312">SoundStream</a>, <a href="https://arxiv.org/abs/2210.13438">EnCodec</a>, <a href="https://arxiv.org/abs/2306.06546">DAC</a>. The codecs.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2209.03143">AudioLM</a>, <a href="https://arxiv.org/abs/2301.02111">VALL-E</a>, <a href="https://arxiv.org/abs/2306.05284">MusicGen</a>, <a href="https://arxiv.org/abs/2410.00037">Moshi</a>. Language models over audio tokens.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2306.15687">Voicebox</a> and <a href="https://arxiv.org/abs/2410.06885">F5-TTS</a>. Flow-matching speech synthesis.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2010.05646">HiFi-GAN</a> and <a href="https://arxiv.org/abs/2106.06103">VITS</a>. GAN vocoding and end-to-end TTS.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2402.13236">Towards audio language modeling: an overview (Wu et al., 2024)</a> A survey of codecs and codec language models.</li>
+<li data-t="blog"><a href="https://sander.ai/2020/03/24/audio-generation.html">Generating music in the waveform domain (Dieleman)</a> Why audio is hard, from first principles.</li>
+<li data-t="tool"><a href="https://pytorch.org/audio/stable/index.html">torchaudio</a>, <a href="https://speechbrain.github.io/">SpeechBrain</a>, <a href="https://github.com/espnet/espnet">ESPnet</a>. Toolkits with reference recipes for most tasks above.</li>
+</ul>
+</main>
+</body></html>

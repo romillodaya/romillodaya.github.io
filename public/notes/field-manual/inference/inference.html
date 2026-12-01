@@ -1,0 +1,102 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inference &amp; serving · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Inference &amp; serving</h1>
+<p class="lede">Training produces weights. Inference is how those weights turn into outputs, and its settings change quality and cost as much as training choices do. Many "the model is not good enough" problems are decoding problems, fixable in an afternoon on a frozen checkpoint.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Decoding settings are part of the model.</strong> Evaluate, compare and ship with the same ones.</li>
+<li><strong>Sweep decoding before retraining.</strong></li>
+<li><strong>Two speed numbers:</strong> latency to first output (interactive feel) and throughput (cost). Optimizing one often hurts the other.</li>
+<li><strong>Every speed-up is a change to the model's outputs</strong> until you have measured that it is not. Re-run the evaluation after each.</li>
+</ul>
+</div>
+
+<h2>Decoding</h2>
+<table>
+<tr><th>Model type</th><th>Settings</th><th>Typical failure when wrong</th></tr>
+<tr><td>Autoregressive, text out (recognition)</td><td>Greedy or beam search; beam size; length penalty; temperature fallback; for long audio, chunk length and overlap</td><td>Repetition loops, hallucinated text on silence, dropped segments at chunk boundaries</td></tr>
+<tr><td>Autoregressive, audio tokens out</td><td>Temperature; top-k / top-p; repetition penalty; maximum length; guidance scale if supported</td><td>Too cold: monotone, stuck sounds. Too hot: mispronunciations, noise, speaker drift</td></tr>
+<tr><td>Diffusion or flow matching</td><td>Number of steps; solver; guidance scale; noise schedule at inference</td><td>Too few steps: muffled or noisy. Guidance too high: harsh, over-emphasized artifacts</td></tr>
+</table>
+<div class="co do">
+<p>On your current best checkpoint, run a grid over the two settings that matter most (for example temperature × top-p, or steps × guidance) on the mini evaluation set. Plot each metric against each setting. You get a recommended setting backed by data, a sense of how sensitive the model is, and the right decoding config to freeze in the harness.</p>
+</div>
+
+<h2>Why autoregressive generation is slow, and the cache</h2>
+<p>Each new token needs attention over everything before it. Recomputing the whole prefix for every token would cost time quadratic in length, so implementations store each layer's keys and values for past positions (the key-value cache) and compute only the new position. Generation then has two phases: processing the prompt in one parallel pass, and producing tokens one at a time, where each step is cheap in arithmetic but cannot be parallelized across time. This is why frame rate matters so much for audio: a codec at 12.5 frames per second needs six times fewer sequential steps per second of speech than one at 75.</p>
+
+<h2>Measuring speed properly</h2>
+<ul>
+<li>Warm up first; the first calls include compilation and cache allocation.</li>
+<li>Synchronize the GPU before reading the clock (<code>torch.cuda.synchronize()</code>).</li>
+<li>Report hardware, precision, batch size, and input lengths with every number.</li>
+<li>Report median and 95th percentile, not only the mean. Users feel the slow tail.</li>
+<li>For audio: real-time factor, and separately the time to the first audible chunk.</li>
+</ul>
+
+<h2>Making it faster, cheapest first</h2>
+<table>
+<tr><th>Step</th><th>What</th><th>Risk to quality</th></tr>
+<tr><td>1</td><td><code>model.eval()</code>, <code>torch.inference_mode()</code>, 16-bit weights</td><td>None in practice</td></tr>
+<tr><td>2</td><td>Key-value cache on; batch requests of similar length</td><td>None, if padding masks are right (test it)</td></tr>
+<tr><td>3</td><td><code>torch.compile</code>, or export to an optimized runtime (ONNX Runtime, TensorRT, CTranslate2)</td><td>Low; verify numerically</td></tr>
+<tr><td>4</td><td>Fewer diffusion or flow steps; a better solver</td><td>Measurable; find the knee of the curve</td></tr>
+<tr><td>5</td><td>Quantization to 8-bit or 4-bit weights</td><td>Small at 8-bit, noticeable at 4-bit; audio models can be more sensitive than text models</td></tr>
+<tr><td>6</td><td>Distillation: a smaller or fewer-step student trained to match the model</td><td>A training project; can give large speed-ups for a modest quality cost</td></tr>
+<tr><td>7</td><td>Architecture: lower frame rate, smaller depth model, streaming design</td><td>A new model</td></tr>
+</table>
+<div class="co rule">
+<p><strong>Plot quality against speed for every option and keep only the frontier.</strong> Then choose the point that meets the product's latency requirement at the best quality, or the quality requirement at the lowest cost. "Faster" and "better" on their own are not decisions.</p>
+</div>
+
+<h2>Streaming audio</h2>
+<ul>
+<li>Streaming means producing audio while input is still arriving or generation is still running. It requires components that do not look ahead: causal attention, causal convolutions, a codec or vocoder that can decode chunk by chunk.</li>
+<li>Latency is set by the chunk size plus any look-ahead plus compute time per chunk. Smaller chunks are more responsive and usually cost some quality at chunk boundaries.</li>
+<li>Evaluate the streaming path itself. A model that scores well when it sees the whole utterance can degrade when run in chunks.</li>
+</ul>
+
+<h2>Correctness checks that catch real bugs</h2>
+<table>
+<tr><th>Check</th><th>How</th><th>Catches</th></tr>
+<tr><td>Batch invariance</td><td>The same input alone and inside a padded batch gives the same output (to numerical tolerance)</td><td>Padding and attention-mask bugs, which silently lower quality for every batched request</td></tr>
+<tr><td>Cache equivalence</td><td>Generation with and without the key-value cache gives the same tokens under greedy decoding</td><td>Position and cache-indexing bugs</td></tr>
+<tr><td>Train–inference parity</td><td>Feed a training example through the inference preprocessing and compare features</td><td>Sample-rate, normalization and tokenization mismatches</td></tr>
+<tr><td>Export parity</td><td>Outputs before and after compiling, exporting or quantizing, on the evaluation set</td><td>Silent numerical changes</td></tr>
+<tr><td>Determinism</td><td>Same seed gives the same output</td><td>Uncontrolled randomness that makes evaluation unrepeatable</td></tr>
+</table>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Greedy outputs differ between batch size 1 and batch size 8. Likely cause?</summary><p>A padding or attention-mask bug, which silently degrades every batched request.</p></details>
+<details><summary>Why report 95th-percentile latency and not only the mean?</summary><p>Users experience the slow tail; the mean hides it.</p></details>
+<details><summary>4-bit quantization halved latency. What do you do before shipping?</summary><p>Re-run the full evaluation, slices and stress set included, and a blind comparison if quality is close.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I ran a decoding sweep on my current model and froze the chosen settings in the evaluation harness.</li>
+<li>I can explain the key-value cache and why frame rate drives audio generation speed.</li>
+<li>I measure latency and throughput with warm-up, synchronization and percentiles.</li>
+<li>I have a quality-against-speed plot for my model's inference options.</li>
+<li>My model passes the batch-invariance and train–inference parity checks.</li>
+<li>After any export, compile or quantization step I re-run the evaluation.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="video"><a href="https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV">Stanford CS336, lecture 10: inference</a> Where the time goes and the main families of speed-up.</li>
+<li data-t="blog"><a href="https://kipp.ly/transformer-inference-arithmetic/">Transformer Inference Arithmetic (kipply)</a> Latency and cache size from first principles.</li>
+<li data-t="blog"><a href="https://lilianweng.github.io/posts/2023-01-10-inference-optimization/">Large Transformer Model Inference Optimization (Lilian Weng)</a> A survey: quantization, pruning, distillation, architecture.</li>
+<li data-t="docs"><a href="https://huggingface.co/docs/transformers/generation_strategies">Hugging Face: generation strategies</a> and <a href="https://huggingface.co/blog/how-to-generate">How to generate text</a>. Decoding methods with examples.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1904.09751">The Curious Case of Neural Text Degeneration (Holtzman et al., 2019)</a> Why sampling needs truncation; introduces top-p.</li>
+<li data-t="course"><a href="https://efficientml.ai/">MIT 6.5940: TinyML and Efficient Deep Learning Computing</a> A full course on pruning, quantization and distillation.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2311.00430">Distil-Whisper (Gandhi et al., 2023)</a> A worked example of distilling an audio model with pseudo-labels and measuring what was lost.</li>
+<li data-t="tool"><a href="https://github.com/SYSTRAN/faster-whisper">faster-whisper</a>, <a href="https://github.com/vllm-project/vllm">vLLM</a>, <a href="https://onnxruntime.ai/">ONNX Runtime</a>. Optimized runtimes for recognition, language models and general export.</li>
+</ul>
+</main>
+</body></html>

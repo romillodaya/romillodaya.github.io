@@ -1,0 +1,142 @@
+<!doctype html><html lang="en" data-reviewed="2026-11" data-volatile="leaderboards and tool versions"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio evaluation · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Audio evaluation</h1>
+<p class="lede">"Does it sound good" is five or six separate questions. Split it into those questions, attach an automatic metric and a human test to each, and a model stops being "good" or "bad" and becomes a row of numbers you can compare across a hundred experiments.</p>
+
+<h2>Split "good" into axes</h2>
+<table>
+<tr><th>Axis</th><th>The question</th><th>Automatic metric</th><th>Human test</th></tr>
+<tr><td><strong>Intelligibility / content</strong></td><td>Did it say the right words?</td><td>Word or character error rate of a strong recognizer on the output, against the input text</td><td>Transcription by listeners (rarely needed)</td></tr>
+<tr><td><strong>Naturalness / quality</strong></td><td>Does it sound like a real, clean recording?</td><td>Predicted MOS (UTMOS, DNSMOS, NISQA)</td><td>MOS, CMOS, MUSHRA, A/B preference</td></tr>
+<tr><td><strong>Speaker similarity</strong></td><td>Is it the intended voice?</td><td>Cosine similarity of speaker embeddings between output and reference</td><td>Similarity MOS; same/different judgments</td></tr>
+<tr><td><strong>Prosody / style</strong></td><td>Right rhythm, emphasis, emotion?</td><td>Pitch and duration statistics; an emotion or style classifier</td><td>Preference or rating on the specific attribute</td></tr>
+<tr><td><strong>Fidelity to a reference</strong></td><td>How close is the output to the original signal? (codecs, vocoders, enhancement)</td><td>PESQ, STOI, SI-SDR, mel or multi-resolution spectral distance, ViSQOL</td><td>MUSHRA with the original as reference</td></tr>
+<tr><td><strong>Distribution realism</strong></td><td>Does a large set of outputs resemble real audio as a set? (music, sound effects)</td><td>Fréchet audio distance; KL between classifier outputs</td><td>—</td></tr>
+<tr><td><strong>Prompt adherence</strong></td><td>Does the audio match the text description?</td><td>CLAP score (text–audio embedding similarity)</td><td>Relevance rating</td></tr>
+<tr><td><strong>Robustness</strong></td><td>Does it break on hard inputs?</td><td>Error counts on a stress set: skipped or repeated words, hallucinated speech, truncation, long-form drift</td><td>Listening to the stress set</td></tr>
+<tr><td><strong>Speed</strong></td><td>Is it fast enough?</td><td>Real-time factor; time to first audio; throughput</td><td>—</td></tr>
+</table>
+
+<h2>A minimal panel for common tasks</h2>
+<table>
+<tr><th>Task</th><th>Run on every checkpoint</th><th>Run for decisions</th></tr>
+<tr><td>Speech synthesis or voice fine-tune</td><td>WER via a recognizer · speaker similarity · predicted MOS · real-time factor, on 100–300 fixed prompts; error count on a 20–30 item stress set</td><td>Blind A/B against the current best, sized with the <a href="statistics.html">calculator</a></td></tr>
+<tr><td>Speech recognition fine-tune</td><td>WER on the in-domain test set · WER on a general set (forgetting) · speed</td><td>Error analysis of the largest regressions</td></tr>
+<tr><td>Codec or vocoder</td><td>Spectral distance · PESQ / STOI or ViSQOL · predicted MOS on reconstructions</td><td>MUSHRA with hidden reference and anchor</td></tr>
+<tr><td>Music or sound generation</td><td>Fréchet audio distance · KL · CLAP score on a few thousand samples</td><td>Blind preference on quality and on prompt match, separately</td></tr>
+</table>
+
+<h2>Recognition metrics</h2>
+<p><strong>Word error rate</strong> = (substitutions + deletions + insertions) ÷ number of reference words, after aligning hypothesis and reference by edit distance. Use character error rate for languages written without spaces.</p>
+<ul>
+<li><strong>Normalize both texts the same way first:</strong> case, punctuation, numbers ("twenty one" vs "21"), contractions. The choice of normalizer can move WER by several points. Use a published one (the Whisper normalizer is the common choice), state which, and never change it between runs you compare.</li>
+<li><strong>Compute it over the corpus</strong> (total errors ÷ total words), not as the mean of per-utterance rates, which over-weights short utterances.</li>
+<li><strong>Read the breakdown.</strong> Many insertions on silence means hallucination. Many deletions means dropped segments. Substitutions on names and numbers point at vocabulary.</li>
+<li><strong>Confidence intervals</strong> by bootstrap over utterances, or over speakers if there are few.</li>
+</ul>
+<p>When WER is used to score a <em>synthesizer</em>, you are measuring the recognizer too. It saturates near its own error rate on real speech, so always score real recordings of the same texts as the reference point.</p>
+
+<h2>Know how your proxies fail</h2>
+<table>
+<tr><th>Metric</th><th>What it rewards by mistake</th></tr>
+<tr><td>Recognizer WER on synthesized speech</td><td>Flat, slow, over-articulated speech. Says nothing about naturalness.</td></tr>
+<tr><td>Speaker-embedding similarity</td><td>Copying the reference clip's noise and channel along with the voice. Different embedding models give different numbers; fix one.</td></tr>
+<tr><td>Predicted MOS</td><td>Trained on older systems' artifacts. Can miss new kinds of error, and scores drift on material unlike its training data (other languages, expressive speech, music).</td></tr>
+<tr><td>PESQ, STOI, SI-SDR</td><td>Need a time-aligned reference. Penalize a generative model for a perfectly good output that differs from the reference in timing or pitch.</td></tr>
+<tr><td>Fréchet audio distance</td><td>Depends heavily on the embedding model and on sample count; biased when computed on few samples. Compare only numbers from the same embedding and the same count.</td></tr>
+</table>
+<p>None of this makes them useless. It means they are trusted for ranking similar systems on the data they suit, and confirmed by people when the decision matters.</p>
+
+<h2>Human listening tests</h2>
+<table>
+<tr><th>Test</th><th>Listener does</th><th>Use when</th><th>Notes</th></tr>
+<tr><td><strong>A/B preference</strong></td><td>Hears two versions of the same item, picks one (optionally "no preference")</td><td>Choosing between two systems. The workhorse for a small team.</td><td>Most sensitive per judgment. Says which, not by how much.</td></tr>
+<tr><td><strong>MOS</strong> (absolute rating)</td><td>Rates one clip 1–5</td><td>Reporting absolute quality of several systems</td><td>Scores depend on what else is in the test. Not comparable across separate tests or papers.</td></tr>
+<tr><td><strong>CMOS</strong> (comparative)</td><td>Rates B relative to A on −3…+3</td><td>Measuring the size of a difference between two systems</td><td></td></tr>
+<tr><td><strong>MUSHRA</strong></td><td>Rates several systems 0–100 side by side, with the reference shown, plus a hidden reference and a low-quality anchor</td><td>Small differences among high-quality systems that have a true reference (codecs, vocoders)</td><td>Intended for trained listeners; fewer are needed.</td></tr>
+<tr><td><strong>ABX</strong></td><td>Hears A, B and X; says whether X is A or B</td><td>Asking whether a difference is audible at all</td><td></td></tr>
+</table>
+
+<h3>Protocol: what makes a listening test valid</h3>
+<ol>
+<li><strong>Blind.</strong> Listeners do not know which system produced which clip. File names and order reveal nothing.</li>
+<li><strong>Randomized.</strong> Order of items and which system plays first are shuffled per listener.</li>
+<li><strong>Loudness-matched.</strong> Normalize every clip to the same integrated loudness (for example −23 LUFS with <code>pyloudnorm</code>). Skipping this invalidates the test.</li>
+<li><strong>Same content.</strong> Each comparison uses the same text and, where applicable, the same voice prompt for all systems.</li>
+<li><strong>Same format.</strong> Same sample rate, same file type, silence trimmed the same way.</li>
+<li><strong>Random samples.</strong> Items are drawn from the frozen test set, never hand-picked. For stochastic models, fix the seed in advance.</li>
+<li><strong>Reference points included.</strong> Real recordings and a known-bad system sit in the test unlabeled. If listeners do not rank these correctly, discard the test.</li>
+<li><strong>Enough judgments.</strong> Size it first. Use many different items instead of many ratings of a few items.</li>
+<li><strong>Listener checks.</strong> Headphones, quiet room, a few trap trials (identical pairs, obviously degraded clips). Native speakers when judging naturalness.</li>
+<li><strong>One question at a time.</strong> "Which sounds more natural?" and "Which sounds more like the reference speaker?" are separate tests.</li>
+<li><strong>Analyse with intervals</strong> and report listeners, items, and judgments.</li>
+</ol>
+<div class="co rule">
+<p><strong>A workable team protocol.</strong> Thirty items from the test set, both systems, six colleagues who did not train either model, each hearing all thirty pairs blind in random order: 180 judgments, about an hour of total listening. That detects a true preference of roughly 60% or more. If the result is inside the noise, the systems are close enough that the cheaper or faster one wins.</p>
+</div>
+
+<h2>Speed</h2>
+<ul>
+<li><strong>Real-time factor (RTF)</strong> = time to generate ÷ duration of audio generated. Report the hardware, batch size and precision with it.</li>
+<li><strong>Time to first audio</strong> matters for anything interactive; measure it separately from RTF.</li>
+<li>Always place quality and speed on one plot. A model that is 2% better and three times slower is a different trade, not a better model.</li>
+</ul>
+
+<h2>Shared benchmarks and where to look for protocol</h2>
+<table>
+<tr><th>For</th><th>Look at</th></tr>
+<tr><td>Recognition</td><td>LibriSpeech test-clean and test-other; the <a href="https://huggingface.co/spaces/hf-audio/open_asr_leaderboard">Open ASR Leaderboard</a> for a multi-dataset protocol with a fixed normalizer and speed measurements</td></tr>
+<tr><td>Zero-shot speech synthesis</td><td>The <a href="https://github.com/BytedanceSpeech/seed-tts-eval">Seed-TTS evaluation sets</a>: WER via a recognizer plus speaker similarity, the panel most recent TTS papers report</td></tr>
+<tr><td>Crowd preference</td><td><a href="https://huggingface.co/spaces/TTS-AGI/TTS-Arena-V2">TTS Arena</a>: blind pairwise votes turned into a ranking</td></tr>
+<tr><td>Self-supervised speech models</td><td><a href="https://superbbenchmark.github.io/">SUPERB</a></td></tr>
+</table>
+<p>Run your system on one public set even if your product data is private. It tells you whether your evaluation code is right (your number for a public model should match the published one) and where you stand.</p>
+
+<div class="co do">
+<ol>
+<li>Score ten real recordings and their synthesized versions with your whole metric panel. Check the real ones score clearly better on each axis. Where they do not, that metric is not measuring what you think.</li>
+<li>Run the team protocol above once on a real decision. Compare the blind result with what people believed beforehand.</li>
+<li>Build your stress set: 25 inputs your model handles badly (long sentences, digits, names, mixed languages, whispered or noisy prompts). Count failures per checkpoint.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why compute WER over the corpus instead of averaging per-utterance WER?</summary><p>Averaging per-utterance rates gives short utterances the same weight as long ones, which distorts the result.</p></details>
+<details><summary>Speaker similarity rose after fine-tuning but listeners call the voice muffled. How?</summary><p>Similarity also rewards matching the channel and noise of the reference, and says nothing about quality. Check predicted quality and listen.</p></details>
+<details><summary>What does scoring real recordings tell you when you use a recognizer to measure synthesis?</summary><p>The floor of the metric (the recognizer's own error on real speech) and the realistic ceiling for your model.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can name the quality axes for my task and the metric I use for each.</li>
+<li>I compute WER at corpus level with a fixed, named text normalizer.</li>
+<li>I know one way each of my automatic metrics can be fooled.</li>
+<li>Real recordings and a deliberately bad system are scored alongside every model.</li>
+<li>I have run a blind, randomized, loudness-matched listening test sized in advance.</li>
+<li>I report speed with hardware and settings, and plot it against quality.</li>
+<li>I maintain a stress set and track failure counts on it.</li>
+<li>I reproduced a published number for a public model with my own evaluation code.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="tool"><a href="https://github.com/jitsi/jiwer">jiwer</a> Word and character error rates with alignment output and configurable transforms.</li>
+<li data-t="tool"><a href="https://github.com/wavlab-speech/versa">VERSA</a> One toolkit wrapping dozens of speech and audio metrics behind a common interface.</li>
+<li data-t="tool"><a href="https://github.com/sarulab-speech/UTMOS22">UTMOS</a>, <a href="https://github.com/gabrielmittag/NISQA">NISQA</a>. Predicted-MOS models.</li>
+<li data-t="tool"><a href="https://huggingface.co/microsoft/wavlm-base-plus-sv">WavLM speaker verification</a> and <a href="https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb">SpeechBrain ECAPA-TDNN</a>. Speaker embeddings for similarity.</li>
+<li data-t="tool"><a href="https://lightning.ai/docs/torchmetrics/stable/">TorchMetrics</a> PESQ, STOI, SI-SDR and others under the audio section.</li>
+<li data-t="tool"><a href="https://github.com/microsoft/fadtk">fadtk</a> Fréchet audio distance with a choice of embedding models.</li>
+<li data-t="tool"><a href="https://github.com/csteinmetz1/pyloudnorm">pyloudnorm</a> Loudness measurement and normalization.</li>
+<li data-t="tool"><a href="https://github.com/audiolabs/webMUSHRA">webMUSHRA</a> Browser-based MUSHRA and A/B listening tests you can host yourself.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2204.02152">UTMOS (Saeki et al., 2022)</a>, <a href="https://arxiv.org/abs/2010.15258">DNSMOS (Reddy et al., 2020)</a>, <a href="https://arxiv.org/abs/2104.09494">NISQA (Mittag et al., 2021)</a>. How predicted-MOS models are built and validated.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1812.08466">Fréchet Audio Distance (Kilgour et al., 2018)</a> and <a href="https://arxiv.org/abs/2311.01616">Adapting Fréchet Audio Distance for Generative Music Evaluation (Gui et al., 2023)</a>. The metric, and why the embedding and sample size matter.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2203.11389">The VoiceMOS Challenge 2022 (Huang et al.)</a> How well MOS predictors generalize, measured.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2406.02430">Seed-TTS (Anastassiou et al., 2024)</a> Read the evaluation section as a template for objective and subjective TTS evaluation.</li>
+<li data-t="docs"><a href="https://www.itu.int/rec/T-REC-P.800">ITU-T P.800</a>, <a href="https://www.itu.int/rec/T-REC-P.808">P.808</a>, <a href="https://www.itu.int/rec/R-REC-BS.1534">ITU-R BS.1534</a>. The standards that define MOS, crowdsourced MOS and MUSHRA.</li>
+</ul>
+</main>
+</body></html>

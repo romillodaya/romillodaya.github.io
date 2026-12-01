@@ -1,0 +1,139 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Training GANs: vocoders &amp; codecs · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Training GANs: vocoders &amp; codecs</h1>
+<p class="lede">The last stage of almost every audio system, the part that produces the waveform, is trained adversarially. GAN training breaks the habits you learned on language models: there are two networks and two optimizers, the loss curves do not tell you whether the model is improving, and "it sounds metallic" is a real diagnostic. This page is the working knowledge for that stage.</p>
+
+<div class="co know">
+<ul>
+<li><strong>Two players.</strong> A generator makes audio; discriminators try to tell it from real audio. Each has its own optimizer, and they take turns.</li>
+<li><strong>The adversarial loss numbers are not progress bars.</strong> Judge by a reconstruction metric on validation data and by listening to fixed samples.</li>
+<li><strong>The generator's loss is a weighted sum</strong> of a spectral reconstruction term, a feature-matching term and the adversarial term. The reconstruction term carries most of the weight and keeps training stable.</li>
+<li><strong>The spectrogram settings of the vocoder and of the model feeding it must be identical.</strong> A mismatch is the commonest integration bug in speech synthesis.</li>
+</ul>
+</div>
+
+<h2>The loop</h2>
+<div class="fig"><svg class="dg" viewBox="0 0 760 232" role="img" aria-label="GAN vocoder training: a mel spectrogram goes into the generator, which outputs a waveform. Discriminators receive both real and generated waveforms. The generator is trained with a mel reconstruction loss against the real audio, a feature-matching loss on discriminator activations, and an adversarial loss.">
+<defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path class="ah" d="M0,0L8,4L0,8z"/></marker></defs>
+<rect class="b" x="10" y="20" width="120" height="52" rx="7"/><text x="70" y="42" text-anchor="middle">Real audio</text><text class="s" x="70" y="59" text-anchor="middle">short random crops</text>
+<rect class="b" x="10" y="150" width="120" height="52" rx="7"/><text x="70" y="172" text-anchor="middle">Mel of that audio</text><text class="s" x="70" y="189" text-anchor="middle">or codec latents</text>
+<rect class="b2" x="190" y="150" width="130" height="52" rx="7"/><text x="255" y="172" text-anchor="middle">Generator</text><text class="s" x="255" y="189" text-anchor="middle">upsamples to audio</text>
+<rect class="b" x="380" y="150" width="130" height="52" rx="7"/><text x="445" y="172" text-anchor="middle">Generated audio</text>
+<rect class="b2" x="560" y="80" width="190" height="62" rx="7"/><text x="655" y="104" text-anchor="middle">Discriminators</text><text class="s" x="655" y="121" text-anchor="middle">several views: periods,</text><text class="s" x="655" y="134" text-anchor="middle">scales, spectrogram sizes</text>
+<rect class="b" x="246" y="20" width="230" height="52" rx="7"/><text x="361" y="42" text-anchor="middle">Mel reconstruction loss</text><text class="s" x="361" y="59" text-anchor="middle">generated vs real, largest weight</text>
+<path class="a" d="M70,72v75" marker-end="url(#ah)"/><path class="a" d="M130,176h57" marker-end="url(#ah)"/><path class="a" d="M320,176h57" marker-end="url(#ah)"/>
+<path class="a" d="M130,46h113" marker-end="url(#ah)"/><path class="a" d="M445,150V75" marker-end="url(#ah)"/>
+<path class="a" d="M510,176H655v-31" marker-end="url(#ah)"/><path class="a" d="M476,46H655v31" marker-end="url(#ah)"/>
+<text class="s" x="580" y="196">real or fake? + feature matching</text>
+</svg></div>
+<pre><code>for real, mel in loader:                       # real: (B, 1, T) crop, mel computed from it
+    fake = G(mel)
+
+    # 1) discriminator step: real should score high, fake low. Detach so G gets no gradient.
+    d_loss = sum(d_real_fake_loss(D(real), D(fake.detach())) for D in discriminators)
+    opt_d.zero_grad(); d_loss.backward(); opt_d.step()
+
+    # 2) generator step: fool the (just updated) discriminators, match their features, match the mel
+    adv  = sum(g_adversarial_loss(D(fake)) for D in discriminators)
+    fm   = sum(feature_matching(D.features(real), D.features(fake)) for D in discriminators)
+    rec  = l1(mel_spectrogram(fake), mel)
+    g_loss = adv + 2 * fm + 45 * rec            # the weights HiFi-GAN uses
+    opt_g.zero_grad(); g_loss.backward(); opt_g.step()</code></pre>
+<p>This is schematic, not runnable. The settings HiFi-GAN reports are a good starting point for any vocoder: AdamW with betas (0.8, 0.99), learning rate 2e-4 decayed by 0.999 per epoch, crops of about 8,000 samples.</p>
+
+<h2>The pieces and why they exist</h2>
+<table>
+<tr><th>Piece</th><th>What it does</th><th>Seen in</th></tr>
+<tr><td>Mel (or multi-resolution STFT) reconstruction loss</td><td>Gets the content right and stabilizes training. Used alone it gives muffled audio, because many waveforms share one spectrogram.</td><td>All</td></tr>
+<tr><td>Adversarial loss</td><td>Adds the fine detail a spectral loss cannot specify: phase, crisp transients, texture.</td><td>All</td></tr>
+<tr><td>Feature matching</td><td>Makes the discriminators' internal activations for fake audio match those for real audio. A smoother training signal than the yes/no output.</td><td>MelGAN, HiFi-GAN and successors</td></tr>
+<tr><td>Multi-period and multi-scale discriminators</td><td>Look at the waveform folded at several periods, and at several downsampled rates, so that periodic structure and long-range structure are both judged.</td><td>HiFi-GAN</td></tr>
+<tr><td>Multi-resolution spectrogram discriminators</td><td>Judge spectrograms at several window sizes. Reduce metallic and over-smoothed high frequencies.</td><td>UnivNet, BigVGAN, EnCodec, DAC</td></tr>
+<tr><td>Periodic activations with anti-aliasing</td><td>Help the generator produce clean harmonics and generalize to unseen voices and sounds.</td><td>BigVGAN, DAC</td></tr>
+<tr><td>Spectral-coefficient output instead of upsampling</td><td>Predict the STFT and invert it: much faster, avoids upsampling artifacts.</td><td>Vocos</td></tr>
+</table>
+
+<h2>Extra pieces in a codec</h2>
+<p>A neural codec is the same adversarial autoencoder with a quantizer in the middle, and the quantizer brings its own failure modes.</p>
+<table>
+<tr><th>Problem</th><th>What you see</th><th>Standard fixes</th></tr>
+<tr><td>Codebook collapse</td><td>Only a small fraction of the codebook entries are ever used; quality stalls.</td><td>Initialize codes from data (k-means), update codebooks by moving average, re-initialize dead codes, look up in a low-dimensional normalized space.</td></tr>
+<tr><td>Encoder drifting away from the codes</td><td>Quantization error keeps growing.</td><td>The commitment loss, which pulls encoder outputs toward their chosen codes.</td></tr>
+<tr><td>Fixed bitrate</td><td>The model only works with all codebooks present.</td><td>Quantizer dropout: train with a random number of codebooks so that any prefix decodes sensibly.</td></tr>
+<tr><td>Losses fighting each other</td><td>Tuning one weight breaks another.</td><td>Rescale each loss by its gradient size (EnCodec's loss balancer), or adopt a published weighting unchanged.</td></tr>
+</table>
+<p>Log <strong>codebook usage</strong> (the share of entries used in a batch, or the entropy of code frequencies) for every codebook. It is the codec's equivalent of the learning-rate plot: cheap, and it reveals the commonest silent failure.</p>
+
+<h2>What to watch</h2>
+<table>
+<tr><th>Signal</th><th>Healthy</th><th>Trouble</th></tr>
+<tr><td>Validation mel error</td><td>Falls steadily for a very long time</td><td>Flat or rising: the one curve that should always improve</td></tr>
+<tr><td>Discriminator loss</td><td>Hovers; neither player wins</td><td>Falls toward zero: discriminators are winning and the generator gets no useful signal. Stuck at its starting value: discriminators are not learning.</td></tr>
+<tr><td>Generator adversarial loss</td><td>Noisy, roughly level</td><td>Climbing steadily together with a falling discriminator loss</td></tr>
+<tr><td>Gradient norms, both players</td><td>Stable</td><td>Spikes before divergence</td></tr>
+<tr><td>Fixed validation clips, by ear and as spectrograms</td><td>Artifacts fade over time</td><td>New artifacts appearing after a period of good output</td></tr>
+</table>
+<p>Expect long runs. Published vocoders train for hundreds of thousands to a few million steps, and audible artifacts keep fading long after the mel error has slowed. Fine-tuning a pretrained vocoder to a new voice is far shorter.</p>
+
+<h2>Artifacts by ear</h2>
+<table>
+<tr><th>You hear / see</th><th>Likely cause</th><th>Try</th></tr>
+<tr><td>Metallic, buzzy, "phasey" sound</td><td>Under-trained, or weak discriminators</td><td>Train longer; add spectrogram discriminators</td></tr>
+<tr><td>Thin horizontal lines in the spectrogram; whistling tones</td><td>Aliasing from upsampling layers</td><td>Kernel size a multiple of the stride; anti-aliased activations; a spectral-output design</td></tr>
+<tr><td>Muffled, missing high frequencies</td><td>Reconstruction loss dominating; band-limited or resampled training data; mel upper frequency set too low</td><td>Check data sample rate and mel range; raise adversarial weight carefully</td></tr>
+<tr><td>Hiss in pauses</td><td>Noise in the training recordings</td><td>Clean or filter the data. The model reproduces what it hears.</td></tr>
+<tr><td>Fine on real mels, rough on your acoustic model's mels</td><td>Predicted mels are smoother than real ones</td><td>Fine-tune the vocoder on mels produced by the acoustic model, paired with real audio</td></tr>
+<tr><td>Garbled or pitch-shifted output after integration</td><td>Spectrogram settings differ between the two models</td><td>Compare every parameter: sample rate, FFT size, hop, window, bands, frequency range, log base, normalization</td></tr>
+</table>
+
+<div class="co trap">
+<ul>
+<li><strong>Fine-tuning the generator against freshly initialized discriminators.</strong> A trained generator facing untrained discriminators gets garbage gradients and degrades. Load the discriminator and optimizer checkpoints too, or freeze the generator briefly while the discriminators catch up.</li>
+<li><strong>Selecting checkpoints by adversarial loss.</strong> Select by validation mel error and your evaluation harness.</li>
+<li><strong>Evaluating raw weights when the recipe keeps an averaged copy.</strong></li>
+<li><strong>Changing loss weights first.</strong> Published weightings are the product of much tuning; change data and training length before touching them.</li>
+</ul>
+</div>
+
+<div class="co do">
+<ol>
+<li>Take a public vocoder and its config. Compute mels from ten of your clips with exactly its settings, vocode them, and score the result with your harness. This is your reconstruction ceiling.</li>
+<li>Change one mel parameter slightly (the hop size, or the upper frequency) and vocode again. Listen. You now know what a spectrogram mismatch sounds like and will recognize it in a real pipeline.</li>
+<li>If you train or fine-tune a codec at work, add codebook-usage logging this week.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Why can a vocoder not be trained with a spectrogram loss alone?</summary><p>Many different waveforms have nearly the same mel spectrogram. A network minimizing spectral error produces their average, which sounds muffled and buzzy. The adversarial loss pushes it to pick one realistic waveform.</p></details>
+<details><summary>The discriminator loss has dropped to almost zero. What does that mean and what do you check?</summary><p>The discriminators separate real from fake too easily, so the generator's adversarial gradient is uninformative. Check that the generator is still improving on validation mel error, that learning rates are balanced, and that you did not restart the discriminators or the generator from mismatched checkpoints.</p></details>
+<details><summary>What is quantizer dropout for?</summary><p>Training with a random number of residual codebooks, so the first few codebooks alone give a usable signal. It makes the bitrate adjustable and makes the leading codebooks carry the most information.</p></details>
+<details><summary>Your synthesized audio is clean when vocoding real mels and rough from your acoustic model. Whose fault?</summary><p>Neither alone: it is a mismatch. The vocoder has only seen sharp, real mels. Fine-tune it on the acoustic model's predicted mels.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can write the two-step GAN training loop and say why the generated audio is detached in the discriminator step.</li>
+<li>I can name the three terms of a vocoder generator loss and what each contributes.</li>
+<li>I can explain codebook collapse and three ways to prevent it.</li>
+<li>I know which curves to trust when training a GAN and which to ignore.</li>
+<li>I have verified that spectrogram settings match between every pair of connected models in my pipeline.</li>
+<li>I can recognize aliasing, muffling and mel-mismatch artifacts by ear or on a spectrogram.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="paper"><a href="https://arxiv.org/abs/2010.05646">HiFi-GAN (Kong et al., 2020)</a> The reference recipe: discriminators, loss weights, optimizer settings, fine-tuning on predicted mels.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1910.06711">MelGAN (Kumar et al., 2019)</a> Where feature matching and multi-scale discriminators for audio come from.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2206.04658">BigVGAN (Lee et al., 2022)</a> Periodic activations and anti-aliasing for a vocoder that generalizes.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2306.00814">Vocos (Siuzdak, 2023)</a> Predicting spectral coefficients instead of upsampling.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2107.03312">SoundStream</a>, <a href="https://arxiv.org/abs/2210.13438">EnCodec</a>, <a href="https://arxiv.org/abs/2306.06546">DAC</a>. Read the training sections for quantizer dropout, the loss balancer and the fixes for codebook collapse.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2309.15505">Finite Scalar Quantization (Mentzer et al., 2023)</a> A quantizer without a learned codebook, which removes collapse by construction; used in several recent speech tokenizers.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1606.03498">Improved Techniques for Training GANs (Salimans et al., 2016)</a> Background on why GAN training is unstable.</li>
+<li data-t="code"><a href="https://github.com/jik876/hifi-gan">HiFi-GAN reference code</a> and <a href="https://github.com/descriptinc/descript-audio-codec">DAC reference code</a>. Short enough to read end to end.</li>
+</ul>
+</main>
+</body></html>

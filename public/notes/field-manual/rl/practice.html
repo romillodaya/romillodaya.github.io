@@ -1,0 +1,124 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RL in practice · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>RL in practice</h1>
+<p class="lede">Reinforcement learning has a reputation for being hard to get working, and the reputation is earned. The algorithms fit on a page; the difficulty is that almost nothing tells you when something is wrong. This page is about that: why runs fail quietly, how to debug them, how to design rewards, and where the neighbouring methods fit.</p>
+
+<div class="co know">
+<ul>
+<li><strong>There is no loss that has to go down.</strong> The quantity you care about, average return, is noisy and can stay flat for a long time before it moves.</li>
+<li><strong>A buggy implementation usually still learns something</strong>, just worse. Compare against a known-good implementation on a known task before trusting your own.</li>
+<li><strong>Variance across seeds is large.</strong> Five to ten seeds is normal for a claim; one seed is an anecdote.</li>
+<li><strong>The agent optimizes the reward you wrote, not the behaviour you wanted.</strong></li>
+</ul>
+</div>
+
+<h2>Why it fails quietly</h2>
+<table>
+<tr><th>Property</th><th>Consequence</th></tr>
+<tr><td>The training data is produced by the current policy</td><td>A slightly worse policy produces worse data, which trains a worse policy. Collapses are self-reinforcing.</td></tr>
+<tr><td>Feedback is a noisy scalar</td><td>The effect of a real improvement can be smaller than run-to-run noise for a long time.</td></tr>
+<tr><td>Many interacting parts: sampling, advantage estimation, normalization, clipping</td><td>Small implementation choices change results as much as the algorithm does. Papers have shown "code-level optimizations" accounting for most of the difference between two well-known methods.</td></tr>
+<tr><td>Hyperparameters interact with the reward scale</td><td>A setting that works when rewards are around 1 fails when they are around 100.</td></tr>
+</table>
+
+<h2>A debugging ladder for RL</h2>
+<ol>
+<li><strong>Test the environment and the reward by hand.</strong> Step through a few episodes yourself. Compute the reward of a perfect trajectory and of a random one. Most "the agent will not learn" problems are reward or termination bugs.</li>
+<li><strong>Run a random policy</strong> and record its return. That is your floor.</li>
+<li><strong>Solve something trivial first</strong> with the same code: a bandit, a tiny grid, a task where one obvious action is always rewarded. If the agent cannot learn that within seconds, stop.</li>
+<li><strong>Run a reference implementation</strong> (CleanRL, Stable-Baselines3) on your task, or your code on a standard task with published curves. Match before you modify.</li>
+<li><strong>Log the diagnostics</strong> in the table below from the first run.</li>
+<li><strong>Use several seeds from the start</strong>, and look at the spread, not the best one.</li>
+</ol>
+<table>
+<tr><th>Diagnostic</th><th>Healthy</th><th>Warning</th></tr>
+<tr><td>Mean episode return, with spread</td><td>Rises, noisily</td><td>Flat at the random-policy level; sudden collapse after improvement</td></tr>
+<tr><td>Policy entropy</td><td>Falls gradually</td><td>Drops to near zero early: the policy has become deterministic and stopped exploring. Stays at its maximum: nothing is being learned.</td></tr>
+<tr><td>Change in the policy per update (KL divergence)</td><td>Small and steady</td><td>Spikes: updates too large; lower the learning rate or tighten clipping</td></tr>
+<tr><td>Value-function fit (explained variance)</td><td>Rises toward 1</td><td>Near zero or negative: the critic is useless and advantages are noise</td></tr>
+<tr><td>Advantage mean and scale</td><td>Mean near zero after normalization</td><td>Huge or drifting values: reward scale problem</td></tr>
+<tr><td>Fraction of samples clipped (PPO)</td><td>Some</td><td>Almost all or none</td></tr>
+<tr><td>Sampled trajectories, read or watched</td><td>Behaviour looks like progress</td><td>High reward for behaviour you did not intend</td></tr>
+</table>
+
+<h2>Reward design</h2>
+<table>
+<tr><th>Issue</th><th>What happens</th><th>What to do</th></tr>
+<tr><td>Sparse reward</td><td>The agent never stumbles on success, so there is no gradient</td><td>Start from a policy that sometimes succeeds (imitation or supervised pretraining); use easier tasks first; add intermediate rewards with care</td></tr>
+<tr><td>Shaped reward that can be farmed</td><td>The agent collects the intermediate reward forever instead of finishing. A famous example is a boat-racing agent that circled to hit the same bonus targets rather than complete the race.</td><td>Reward the outcome you want. If you shape, do it in a way that cannot beat finishing the task.</td></tr>
+<tr><td>Exploitable checker</td><td>The agent finds inputs that satisfy the reward function without doing the task</td><td>Assume it will happen. Read high-reward samples every run. Keep a second, independent check that is not used for training.</td></tr>
+<tr><td>Reward scale</td><td>Unstable or stalled learning</td><td>Normalize or clip rewards; normalize advantages per batch</td></tr>
+<tr><td>Time limits treated as failure</td><td>Episodes cut off by a step limit are scored as if the agent had failed, which teaches wrong values</td><td>Distinguish "terminated" from "truncated" and bootstrap from the value on truncation</td></tr>
+</table>
+<div class="co trap" data-l="Specification gaming">
+<p>An optimizer under pressure finds whatever scores well, including things you would call cheating: exploiting a bug in the simulator, satisfying the letter of a test, flattering a judge. This is not a rare curiosity; it is the default outcome when the reward is easier to game than to earn. The defence is procedural: independent held-out evaluation, reading samples, and suspicion of any jump in reward.</p>
+</div>
+
+<h2>Evaluating an RL result</h2>
+<ul>
+<li>Evaluate on separate episodes, with the policy acting greedily or sampling as it will in use, and say which.</li>
+<li>Report the mean and an interval across seeds. For few seeds, robust summaries such as the interquartile mean with bootstrap intervals are the recommended practice.</li>
+<li>Show the whole learning curve with a band, not the best point on it.</li>
+<li>Compare at equal amounts of experience (environment steps or samples), and state it.</li>
+<li>Evaluate with a reward or checker the agent was not trained on, when the training reward can be gamed.</li>
+</ul>
+
+<h2>Neighbouring methods, and when each applies</h2>
+<table>
+<tr><th>Area</th><th>Idea</th><th>Reach for it when</th><th>Known for</th></tr>
+<tr><td>Bandits</td><td>One-step decisions with unknown payoffs</td><td>Choosing among options with immediate feedback</td><td>Adaptive experiments, recommendation</td></tr>
+<tr><td>Imitation learning</td><td>Copy demonstrations (behaviour cloning); or query an expert on the learner's own mistakes; or infer the reward the expert seems to optimize</td><td>You have examples of good behaviour. This is what supervised fine-tuning of a language model is.</td><td>Robotics, driving, the first stage of most RL pipelines</td></tr>
+<tr><td>Offline RL</td><td>Improve on logged data without new interaction</td><td>Interaction is expensive or unsafe and logs exist. The danger is over-valuing actions the log never tried.</td><td>Healthcare and recommendation research; preference optimization on fixed pairs is a relative</td></tr>
+<tr><td>Model-based RL</td><td>Learn a model of the environment and plan or imagine with it</td><td>Real experience is costly and the world can be modelled</td><td>MuZero, Dreamer</td></tr>
+<tr><td>Self-play and search</td><td>Improve by playing against yourself, with look-ahead search at decision time</td><td>Two-player or adversarial settings with exact rules</td><td>AlphaGo, AlphaZero</td></tr>
+<tr><td>RL as sequence modelling</td><td>Train a transformer on trajectories labelled with their returns and ask it for a high-return continuation</td><td>Large logged datasets</td><td>Decision Transformer</td></tr>
+</table>
+<div class="co rule">
+<p><strong>Use the weakest tool that fits.</strong> If you have correct outputs, do supervised learning. If you have demonstrations, imitate. If your objective is differentiable, differentiate it. Reach for reinforcement learning when the thing you want to improve can only be scored after sampling: a test that passes or fails, a listener's preference, a metric computed by another model.</p>
+</div>
+
+<div class="co do">
+<ol>
+<li>Break <code>starter/rl_gridworld.py</code> in three ways, one at a time, and record what each does to the average return and the learned policy: drop the <code>done</code> check in the target; set the step reward to +1 instead of −1; never decay ε. Two of the three still "learn". That is the lesson.</li>
+<li>Run <code>starter/rl_finetune.py</code> with five seeds and compute the mean and spread of the final test accuracy. Then judge whether a change you make (group size, temperature) is larger than that spread.</li>
+</ol>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>Average return has been flat for an hour. Name three checks before changing the algorithm.</summary><p>Is it above a random policy's return? Can the same code solve a trivial task? Is the reward what you think (score a hand-made good trajectory)? Also: policy entropy (collapsed or stuck at maximum), and whether the value function is fitting.</p></details>
+<details><summary>Policy entropy fell to almost zero after a few updates. What happened?</summary><p>The policy became nearly deterministic too early, so it no longer explores and cannot discover better actions. Typical causes are too large a learning rate or update, unnormalized large advantages, or no entropy bonus.</p></details>
+<details><summary>Why does an RL claim need more seeds than a supervised one?</summary><p>Run-to-run variance is much larger, because early random differences change the data the agent collects and compound. Single runs routinely differ by more than the effect being claimed.</p></details>
+<details><summary>What is the difference between an episode that terminated and one that was truncated?</summary><p>Terminated: the task actually ended (goal or failure), so future value is zero. Truncated: a time limit cut it off; the future value is not zero and should be bootstrapped from the value estimate.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can explain three reasons RL fails without visible errors.</li>
+<li>I know the debugging ladder and have run a reference implementation on a standard task.</li>
+<li>I can read policy entropy, update size and value fit as diagnostics.</li>
+<li>I can give an example of specification gaming and describe my defence against it.</li>
+<li>I can say when imitation, offline RL or plain supervised learning is the better tool.</li>
+<li>I broke the gridworld three ways and observed which bugs still learn.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="blog"><a href="https://andyljones.com/posts/rl-debugging.html">Debugging RL, Without the Agonizing Pain (Andy Jones)</a> The most practical guide to the ladder above.</li>
+<li data-t="blog"><a href="https://www.alexirpan.com/2018/02/14/rl-hard.html">Deep Reinforcement Learning Doesn't Work Yet (Alex Irpan)</a> An honest list of failure modes; still accurate about why it is hard.</li>
+<li data-t="docs"><a href="http://joschu.net/docs/nuts-and-bolts.pdf">The Nuts and Bolts of Deep RL Research (John Schulman)</a> Slides on diagnostics and workflow from the author of PPO.</li>
+<li data-t="blog"><a href="https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/">The 37 Implementation Details of Proximal Policy Optimization</a> Why two PPO implementations disagree.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2005.12729">Implementation Matters in Deep Policy Gradients (Engstrom et al., 2020)</a> and <a href="https://arxiv.org/abs/1709.06560">Deep RL that Matters (Henderson et al., 2017)</a>.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2108.13264">Deep RL at the Edge of the Statistical Precipice (Agarwal et al., 2021)</a> How to report results from a handful of runs.</li>
+<li data-t="blog"><a href="https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/">Specification gaming: the flip side of AI ingenuity (DeepMind)</a> Examples and a taxonomy.</li>
+<li data-t="blog"><a href="https://openai.com/index/faulty-reward-functions/">Faulty reward functions in the wild (OpenAI)</a> The boat-racing example.</li>
+<li data-t="code"><a href="https://github.com/vwxyzjn/cleanrl">CleanRL</a> and <a href="https://github.com/DLR-RM/stable-baselines3">Stable-Baselines3</a>. Reference implementations to compare against.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2005.01643">Offline Reinforcement Learning: Tutorial, Review, and Perspectives (Levine et al., 2020)</a></li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1712.01815">AlphaZero</a>, <a href="https://arxiv.org/abs/1911.08265">MuZero</a>, <a href="https://arxiv.org/abs/2106.01345">Decision Transformer</a>. Self-play with search, learned models, and RL as sequence modelling.</li>
+<li data-t="course"><a href="https://rail.eecs.berkeley.edu/deeprlcourse/">Berkeley CS285: Deep Reinforcement Learning</a> The full graduate course, including imitation, offline and model-based methods.</li>
+</ul>
+</main>
+</body></html>

@@ -1,0 +1,89 @@
+<!doctype html><html lang="en" data-reviewed="2026-11"><head>
+<meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generative families · Field Manual</title>
+<link rel="stylesheet" href="../assets/style.css?v=3"><script src="../assets/site.js?v=3"></script></head><body>
+<main>
+<h1>Generative families</h1>
+<p class="lede">There are only a handful of ways to make a network generate data. Every audio or text generator you meet is one of them or a pipeline of several. Know what each one optimizes, how it samples, and what it is bad at.</p>
+
+<h2>The families side by side</h2>
+<table>
+<tr><th>Family</th><th>Training target</th><th>Sampling</th><th>Good at</th><th>Costs</th><th>Audio examples</th></tr>
+<tr><td><strong>Autoregressive</strong> over discrete tokens</td><td>Cross-entropy on the next token</td><td>One token at a time</td><td>Exact likelihood, long-range structure, streaming, in-context prompting</td><td>Slow for long sequences; errors compound; needs a tokenizer</td><td>WaveNet, AudioLM, VALL-E, MusicGen, Moshi</td></tr>
+<tr><td><strong>Diffusion</strong></td><td>Predict the noise (or clean signal) from a noised input</td><td>Tens of denoising steps from pure noise</td><td>High fidelity on continuous data, flexible conditioning and editing</td><td>Many network evaluations per sample; fixed output length</td><td>DiffWave, Grad-TTS, AudioLDM, Stable Audio</td></tr>
+<tr><td><strong>Flow matching</strong></td><td>Regress the velocity that carries noise to data</td><td>Solve an ODE in few steps</td><td>Simpler training than diffusion, fewer steps</td><td>Same fixed-length constraint</td><td>Voicebox, E2 TTS, F5-TTS, decoders in hybrid TTS systems</td></tr>
+<tr><td><strong>VAE / vector-quantized autoencoder</strong></td><td>Reconstruct through a bottleneck</td><td>Decode a latent in one pass</td><td>Compression; gives other models a compact space to work in</td><td>Blurry alone; needs adversarial and perceptual losses</td><td>SoundStream, EnCodec, DAC, Mimi</td></tr>
+<tr><td><strong>GAN</strong></td><td>Fool a discriminator</td><td>One pass</td><td>Sharp, fast waveform synthesis</td><td>Unstable training; weak at diversity</td><td>HiFi-GAN, BigVGAN (vocoders)</td></tr>
+<tr><td><strong>Masked generative</strong></td><td>Predict masked tokens</td><td>A few parallel unmasking rounds</td><td>Much faster than autoregressive over tokens</td><td>Weaker long-range consistency</td><td>SoundStorm, MaskGCT</td></tr>
+</table>
+<p>Real systems are pipelines. A typical modern TTS: text → autoregressive model over coarse tokens → flow-matching model to a mel spectrogram or latent → GAN vocoder or codec decoder to waveform. When you debug one, find out which stage is failing before you retrain anything.</p>
+
+<h2>Flow matching in eight lines</h2>
+<p>Worth memorizing because it is now the most common recipe for continuous audio generation, and because it shows how little machinery these models need.</p>
+<pre><code>x1 = batch                              # real data (e.g. mel frames), shape (B, ...)
+x0 = torch.randn_like(x1)               # noise
+t  = torch.rand(B, 1, 1)                # a random time in [0, 1] per example
+xt = (1 - t) * x0 + t * x1              # a point on the straight line from noise to data
+target = x1 - x0                        # the velocity along that line
+loss = F.mse_loss(model(xt, t, cond), target)
+# sampling: start at x = noise, integrate dx/dt = model(x, t, cond) from t=0 to 1
+# with a few Euler steps (often 8–32)</code></pre>
+<p>Diffusion is the same idea with a curved path and a different parameterization of the target; the two are equivalent up to those choices.</p>
+
+<h2>Sampling controls, and what they do</h2>
+<table>
+<tr><th>Control</th><th>Applies to</th><th>Turn it up and you get</th></tr>
+<tr><td>Temperature</td><td>Autoregressive</td><td>More varied, less safe output. Too low: flat, repetitive. Too high: errors.</td></tr>
+<tr><td>Top-k, top-p</td><td>Autoregressive</td><td>Cut the unreliable tail of the distribution before sampling.</td></tr>
+<tr><td>Classifier-free guidance scale</td><td>Diffusion, flow, some autoregressive</td><td>Stronger adherence to the condition (text, speaker), less diversity; artifacts when too high.</td></tr>
+<tr><td>Number of steps, solver</td><td>Diffusion, flow</td><td>Higher quality up to a plateau, linearly more compute.</td></tr>
+</table>
+<div class="co rule">
+<p><strong>Sweep the sampler before you retrain the model.</strong> A decoding sweep costs minutes on a fixed checkpoint and often moves quality as much as a week of training. Evaluate every model at its own best decoding settings, and report those settings.</p>
+</div>
+
+<h2>Choosing a family</h2>
+<ul>
+<li><strong>Streaming, dialogue, or continuation from a prompt:</strong> autoregressive over codec tokens.</li>
+<li><strong>Fixed-length, highest fidelity, editing and infilling:</strong> flow matching or diffusion over mel or a continuous latent.</li>
+<li><strong>Turning a compact representation back into a waveform fast:</strong> a GAN vocoder or a codec decoder.</li>
+<li><strong>Customizing an existing system:</strong> stay in the family the base model uses. The choice was made for you; your job is the data, the fine-tuning method and the evaluation.</li>
+</ul>
+
+<div class="co do">
+<p>Train the smallest possible version of two families on the same toy data (a mixture of 2D Gaussians, or tiny mel patches): an autoregressive model over quantized values, and the flow-matching loop above. Plot samples from each. An afternoon, and the table stops being abstract.</p>
+</div>
+
+<h2>Test yourself</h2>
+<div class="quiz">
+<details><summary>You need streaming speech output that continues a voice from a short prompt. Which family?</summary><p>An autoregressive model over codec tokens.</p></details>
+<details><summary>Why does classifier-free guidance double the cost of each sampling step?</summary><p>Each step runs the network twice, with and without the condition, and combines the two predictions.</p></details>
+<details><summary>What does a temperature far too low, and far too high, sound like in an audio-token model?</summary><p>Too low: monotone, repetitive, stuck sounds or loops. Too high: mispronunciations, noise and drift away from the voice.</p></details>
+<details><summary>In a TTS pipeline, what do the VQ autoencoder and the GAN vocoder each contribute?</summary><p>The autoencoder provides a compact (often discrete) representation for the generator to model; the GAN vocoder turns a compact representation into a waveform quickly and with realistic detail.</p></details>
+</div>
+
+<h2>Checks</h2>
+<ul class="check">
+<li>I can state the training loss and the sampling procedure for autoregressive, diffusion, flow-matching, VQ-autoencoder and GAN models.</li>
+<li>I can write the flow-matching training step from memory.</li>
+<li>I can explain classifier-free guidance and what the guidance scale trades.</li>
+<li>For the system I work on, I can name each stage and the family it belongs to.</li>
+<li>I ran a decoding sweep on a fixed checkpoint and measured how much quality moved.</li>
+</ul>
+
+<h2>Resources</h2>
+<ul class="res">
+<li data-t="course"><a href="https://diffusion.csail.mit.edu/">MIT 6.S184: Introduction to Flow Matching and Diffusion Models</a> Short, current, with lecture notes and labs. The best structured entry.</li>
+<li data-t="blog"><a href="https://sander.ai/">Sander Dieleman's blog</a> The clearest writing on diffusion, guidance, and generative modelling in latent space, by someone who works on audio.</li>
+<li data-t="blog"><a href="https://lilianweng.github.io/posts/2021-07-11-diffusion-models/">What are Diffusion Models? (Lilian Weng)</a> The standard derivation-heavy reference.</li>
+<li data-t="blog"><a href="https://yang-song.net/blog/2021/score/">Generative Modeling by Estimating Gradients of the Data Distribution (Yang Song)</a> The score-based view.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2412.06264">Flow Matching Guide and Code (Lipman et al., 2024)</a> Tutorial paper with a reference library.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2210.02747">Flow Matching for Generative Modeling (Lipman et al., 2022)</a> The method.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2006.11239">Denoising Diffusion Probabilistic Models (Ho et al., 2020)</a> and <a href="https://arxiv.org/abs/2207.12598">Classifier-Free Diffusion Guidance (Ho &amp; Salimans, 2022)</a>.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/2206.00364">Elucidating the Design Space of Diffusion-Based Generative Models (Karras et al., 2022)</a> Separates the design choices cleanly.</li>
+<li data-t="paper"><a href="https://arxiv.org/abs/1711.00937">Neural Discrete Representation Learning: VQ-VAE (van den Oord et al., 2017)</a> Where discrete latents for audio begin.</li>
+<li data-t="course"><a href="https://deepgenerativemodels.github.io/">Stanford CS236: Deep Generative Models</a> The full course, all families, with notes.</li>
+<li data-t="course"><a href="https://huggingface.co/learn/diffusion-course">Hugging Face Diffusion Course</a> Hands-on notebooks, including an audio unit.</li>
+</ul>
+</main>
+</body></html>
