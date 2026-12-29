@@ -55,7 +55,7 @@ body {
 
 a { color: inherit; text-decoration: none; }
 a:hover { color: var(--accent); }
-button { color: inherit; cursor: pointer; }
+button { background: transparent; color: inherit; cursor: pointer; }
 button, a { touch-action: manipulation; }
 h1, h2, h3, p { margin: 0; }
 
@@ -282,6 +282,7 @@ main:focus-visible { outline-offset: 0; }
 }
 
 .hnsw-figure {
+  box-sizing: border-box;
   margin: 0;
   padding: clamp(14px, 2.5vw, 24px);
   border: 1px solid var(--line);
