@@ -11,6 +11,7 @@
     "build:pages": "NEXT_STATIC_EXPORT=true next build",
     "cv:pdf": "node scripts/build-cv-pdf.mjs",
     "notes:publish": "node scripts/publish-notes.mjs",
+    "notes:check": "node scripts/knowledge/check.mjs",
     "start": "vinext start",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
   },

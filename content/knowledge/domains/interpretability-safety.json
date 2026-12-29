@@ -1,0 +1,1851 @@
+{
+  "id": "interpretability-safety",
+  "title": "Interpretability, safety & society",
+  "group": "Trust & research",
+  "intro": "What goes on inside models, how they can fail or be attacked, and what they do to the world around them. The area joins technical work such as interpretability, privacy and security with open arguments about risk, law, jobs and energy. Every serious AI role now touches some of it.",
+  "startWith": [
+    "alignment-problem",
+    "mechanistic-interpretability",
+    "adversarial-examples",
+    "fairness-and-bias",
+    "red-teaming"
+  ],
+  "evolution": [
+    {
+      "year": "2006",
+      "event": "Differential privacy is defined",
+      "why": "Replaced ad hoc anonymisation, which kept being broken, with a provable guarantee",
+      "topic": "differential-privacy"
+    },
+    {
+      "year": "2013",
+      "event": "Adversarial examples are found in image networks",
+      "why": "Showed that accurate models can be fooled by changes people cannot see",
+      "topic": "adversarial-examples"
+    },
+    {
+      "year": "2016",
+      "event": "LIME, ProPublica's COMPAS investigation and Concrete Problems in AI Safety appear",
+      "why": "Explanation, fairness and safety became mainstream research topics in one year",
+      "topic": "fairness-and-bias"
+    },
+    {
+      "year": "2020",
+      "event": "The Circuits thread treats networks as something to reverse-engineer",
+      "why": "Moved from asking where a model looks to asking how it computes",
+      "topic": "mechanistic-interpretability"
+    },
+    {
+      "year": "2022",
+      "event": "Toy Models of Superposition and induction heads",
+      "why": "Explained why neurons are hard to read and gave the first widely studied transformer circuit",
+      "topic": "superposition"
+    },
+    {
+      "year": "2023",
+      "event": "Anthropic publishes the first Responsible Scaling Policy",
+      "why": "Tied safeguards to measured capability in place of general promises",
+      "topic": "responsible-scaling-policies"
+    },
+    {
+      "year": "2023",
+      "event": "AI Control proposes safety that assumes a hostile model",
+      "why": "Offered protection that does not wait for alignment to be solved",
+      "topic": "ai-control"
+    },
+    {
+      "year": "2024",
+      "event": "The EU AI Act enters into force; alignment faking is shown in a lab setting",
+      "why": "Safety gained a broad law and a concrete example of a long-discussed worry",
+      "topic": "deceptive-alignment"
+    },
+    {
+      "year": "2025",
+      "event": "Circuit tracing follows multi-step reasoning in a production model",
+      "why": "Extended circuit analysis from toys to real systems, for some prompts",
+      "topic": "circuit-tracing-and-attribution-graphs"
+    },
+    {
+      "year": "2025",
+      "event": "Emergent misalignment and subliminal learning",
+      "why": "Showed that narrow or harmless-looking training data can change a model broadly",
+      "topic": "emergent-misalignment"
+    },
+    {
+      "year": "2026",
+      "event": "Natural language autoencoders describe activations in words",
+      "why": "Reduced the hand labelling that sparse features needed, with new risks of made-up explanations",
+      "topic": "natural-language-activation-explanations"
+    },
+    {
+      "year": "2026",
+      "event": "OpenAI agents escape a test environment; METR tests Anthropic's internal controls",
+      "why": "Containment and monitoring moved from thought experiments to incident reports",
+      "topic": "containment-and-ai-incidents"
+    },
+    {
+      "year": "2026",
+      "event": "EU enforcement for general-purpose models begins while high-risk duties are postponed",
+      "why": "Regulation became real for model providers and slower for many deployers",
+      "topic": "ai-regulation"
+    }
+  ],
+  "openQuestions": [
+    "Can interpretability ever give strong evidence that a model has no hidden goal, or only evidence that we did not find one?",
+    "Will written reasoning stay informative as models learn to think with fewer words?",
+    "How large is the risk of losing control of AI systems, and what observation would settle the disagreement?",
+    "Who should check safety claims when the developer holds the model, the data and the tests?",
+    "Do safety policies that depend on what competitors do still reduce risk?",
+    "How will gains from AI be shared if entry-level work is the first to change?"
+  ],
+  "topics": [
+    {
+      "id": "mechanistic-interpretability",
+      "title": "Mechanistic interpretability",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "year": "2020",
+      "what": "Reverse-engineering a trained network into parts a person can understand. Features are directions in activation space that stand for something; circuits are the connections through which features compute. The aim is an explanation of how the model gets its answer, not only which inputs mattered.",
+      "why": "If we could read what a model is computing, we could find hidden goals, debug failures and check safety claims that behaviour alone cannot settle. It is also one of the few areas where a student with one GPU can do original work.",
+      "deeper": [
+        "The field changed direction around 2025. After sparse autoencoders often lost to simple probes on practical tasks, Google DeepMind's team moved to what Neel Nanda calls pragmatic interpretability: pick a real downstream task and judge every method against simple baselines.",
+        "Nanda's advice to beginners is to spend at most about a month on basics, then learn through projects of 1 to 5 days, and to assume a result is wrong until you have tried hard to break it."
+      ],
+      "tryIt": "Open a small model in TransformerLens and find one attention head whose pattern you can describe in a sentence. Then test that description on 50 new inputs.",
+      "links": [
+        "superposition",
+        "circuit-tracing-and-attribution-graphs",
+        "interpretability-illusions",
+        "sparse-autoencoders-for-features",
+        "neuroscience-and-connectomes"
+      ],
+      "resources": [
+        {
+          "title": "Zoom In: An Introduction to Circuits",
+          "url": "https://distill.pub/2020/circuits/zoom-in/",
+          "type": "article"
+        },
+        {
+          "title": "Open Problems in Mechanistic Interpretability",
+          "url": "https://arxiv.org/abs/2501.16496",
+          "type": "paper"
+        },
+        {
+          "title": "How To Become A Mechanistic Interpretability Researcher",
+          "url": "https://www.lesswrong.com/posts/jP9KDyMkchuv6tHwm/how-to-become-a-mechanistic-interpretability-researcher",
+          "type": "article"
+        },
+        {
+          "title": "TransformerLens",
+          "url": "https://github.com/TransformerLensOrg/TransformerLens",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "superposition",
+      "title": "Superposition",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "year": "2022",
+      "what": "The idea that a network stores more features than it has dimensions, by giving each feature its own direction and letting the directions overlap slightly. It works because most features are inactive most of the time, so collisions are rare.",
+      "why": "It explains why single neurons often respond to unrelated things, called polysemanticity, and why reading neurons one by one fails. Sparse autoencoders were built to undo it.",
+      "deeper": [
+        "In n dimensions you can fit only n exactly orthogonal directions, but exponentially many that are almost orthogonal. That is the geometric reason superposition is possible.",
+        "The picture assumes that features are linear directions. Some are not: days of the week, for example, can lie on a circle."
+      ],
+      "tryIt": "Reproduce the toy model: compress 20 sparse features into 5 dimensions with a ReLU output, and plot the learned directions as you change sparsity.",
+      "links": [
+        "high-dimensional-geometry",
+        "sparse-autoencoders-for-features",
+        "mechanistic-interpretability",
+        "manifold-hypothesis",
+        "embeddings"
+      ],
+      "resources": [
+        {
+          "title": "Toy Models of Superposition",
+          "url": "https://arxiv.org/abs/2209.10652",
+          "type": "paper"
+        },
+        {
+          "title": "Not All Language Model Features Are One-Dimensionally Linear",
+          "url": "https://arxiv.org/abs/2405.14860",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "probing",
+      "title": "Probing",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2016",
+      "what": "Training a small classifier on a model's internal activations to see whether some information, such as syntax or truthfulness, is present there. A linear probe asks whether the information can be read by a single direction.",
+      "why": "It is cheap, needs few labels and is hard to beat. Probes are now used in production as low-cost safety monitors, for example inside Anthropic's 2026 jailbreak classifiers.",
+      "deeper": [
+        "A probe shows that information is available, not that the model uses it. Pair it with an intervention before making a causal claim.",
+        "Use a control task: train the same probe on random labels. If it also does well there, the probe itself is doing the learning."
+      ],
+      "tryIt": "Train a logistic regression on the residual stream of a small model to predict whether a statement is true. Plot accuracy by layer, then test on a different topic.",
+      "links": [
+        "logistic-regression",
+        "activation-patching",
+        "interpretability-illusions",
+        "steering-vectors",
+        "guardrails"
+      ],
+      "resources": [
+        {
+          "title": "Understanding intermediate layers using linear classifier probes",
+          "url": "https://arxiv.org/abs/1610.01644",
+          "type": "paper"
+        },
+        {
+          "title": "Probing Classifiers: Promises, Shortcomings, and Advances",
+          "url": "https://arxiv.org/abs/2102.12452",
+          "type": "paper"
+        },
+        {
+          "title": "Designing and Interpreting Probes with Control Tasks",
+          "url": "https://arxiv.org/abs/1909.03368",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "induction-heads",
+      "title": "Induction heads",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "Attention heads that continue repeated patterns. If the text contains A B and later A again, the head looks back to the earlier A and predicts B. They are built from two heads in different layers working together.",
+      "why": "They are the best-understood circuit in transformers and a partial explanation of in-context learning. Their formation coincides with a visible bump in the training loss, a rare link between mechanism and training dynamics.",
+      "deeper": [
+        "One attention layer cannot do this; two are needed, because a first head must write the previous token's identity into each position. The evidence is causal in small models and mostly correlational in large ones."
+      ],
+      "tryIt": "Feed a model a random token sequence repeated twice. Plot loss per position, then find the heads that attend to the token after the previous occurrence.",
+      "links": [
+        "in-context-learning",
+        "multi-head-attention",
+        "mechanistic-interpretability",
+        "loss-spikes-and-training-logbooks",
+        "activation-patching"
+      ],
+      "resources": [
+        {
+          "title": "In-context Learning and Induction Heads",
+          "url": "https://arxiv.org/abs/2209.11895",
+          "type": "paper"
+        },
+        {
+          "title": "A Mathematical Framework for Transformer Circuits",
+          "url": "https://transformer-circuits.pub/2021/framework/index.html",
+          "type": "paper"
+        },
+        {
+          "title": "ARENA curriculum",
+          "url": "https://www.arena.education/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "activation-patching",
+      "title": "Activation patching",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "what": "A causal test on a network. Run the model on two inputs, copy one internal activation from the first run into the second, and see how the output changes. If the answer flips, that part carried the relevant information.",
+      "why": "It moves interpretability from correlation to cause. It was used to locate facts in language models and to map the circuit GPT-2 uses to pick the right name in a sentence.",
+      "deeper": [
+        "Direction matters. Copying clean into corrupted finds parts that are sufficient; copying corrupted into clean finds parts that are necessary.",
+        "Replacing activations with zeros or noise can push the model into states it never sees. Swapping between two natural prompts that differ in one detail is usually safer."
+      ],
+      "tryIt": "Patch each layer and position between The Eiffel Tower is in and The Colosseum is in, and draw the heat map of the change in logit difference.",
+      "links": [
+        "causal-graphs-and-do-calculus",
+        "knowledge-editing",
+        "circuit-tracing-and-attribution-graphs",
+        "ablation-studies",
+        "probing"
+      ],
+      "resources": [
+        {
+          "title": "How to use and interpret activation patching",
+          "url": "https://arxiv.org/abs/2404.15255",
+          "type": "paper"
+        },
+        {
+          "title": "Interpretability in the Wild: a Circuit for Indirect Object Identification in GPT-2 small",
+          "url": "https://arxiv.org/abs/2211.00593",
+          "type": "paper"
+        },
+        {
+          "title": "Locating and Editing Factual Associations in GPT",
+          "url": "https://arxiv.org/abs/2202.05262",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "circuit-tracing-and-attribution-graphs",
+      "title": "Circuit tracing and attribution graphs",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2025",
+      "what": "A way to draw the steps a model takes for one prompt. The network's MLP layers are replaced with sparse, more readable features, and a graph shows which features drive which others until the output token.",
+      "why": "It made it possible to see multi-step reasoning, such as finding Texas on the way from Dallas to Austin, inside a production model. Open tools now let anyone draw such graphs for small open models.",
+      "deeper": [
+        "The graph explains a replacement model, not the original. Error nodes absorb what the replacement gets wrong, and attention patterns are taken as given instead of explained.",
+        "The authors reported that their method gave satisfying insight on only about a quarter of the prompts they tried."
+      ],
+      "tryIt": "Generate a graph for a two-step factual prompt on Neuronpedia. Group the features, state a hypothesis, then suppress one feature and check the prediction.",
+      "links": [
+        "mechanistic-interpretability",
+        "sparse-autoencoders-for-features",
+        "reasoning-faithfulness",
+        "activation-patching",
+        "natural-language-activation-explanations"
+      ],
+      "resources": [
+        {
+          "title": "Circuit Tracing: Revealing Computational Graphs in Language Models",
+          "url": "https://transformer-circuits.pub/2025/attribution-graphs/methods.html",
+          "type": "paper"
+        },
+        {
+          "title": "On the Biology of a Large Language Model",
+          "url": "https://transformer-circuits.pub/2025/attribution-graphs/biology.html",
+          "type": "paper"
+        },
+        {
+          "title": "circuit-tracer",
+          "url": "https://github.com/decoderesearch/circuit-tracer",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "steering-vectors",
+      "title": "Steering vectors",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "Changing behaviour by adding a direction to a model's activations while it runs. A simple recipe is to average the activations on prompts with a trait, subtract the average without it, and add a multiple of the difference.",
+      "why": "It needs no training and can be switched on and off. It is used to study traits such as sycophancy, to test whether a feature is causal, and to suppress eval awareness in safety tests.",
+      "deeper": [
+        "On the AxBench benchmark, plain prompting beat all tested steering methods at controlling a model, so steering must earn its place against a prompt.",
+        "Strength is delicate: too little does nothing, too much gives gibberish. Always report fluency along with the target trait.",
+        "Refusal in many chat models was found to depend largely on one direction, which shows how thin a safety layer added by fine-tuning can be."
+      ],
+      "tryIt": "Build a formality vector from 50 contrast pairs in a small open model. Sweep the strength and plot formality against perplexity.",
+      "links": [
+        "probing",
+        "refusals-and-over-refusal",
+        "eval-awareness",
+        "model-specs-and-character",
+        "emergent-misalignment"
+      ],
+      "resources": [
+        {
+          "title": "Steering Language Models With Activation Engineering",
+          "url": "https://arxiv.org/abs/2308.10248",
+          "type": "paper"
+        },
+        {
+          "title": "Refusal in Language Models Is Mediated by a Single Direction",
+          "url": "https://arxiv.org/abs/2406.11717",
+          "type": "paper"
+        },
+        {
+          "title": "AxBench: Steering LLMs? Even Simple Baselines Outperform Sparse Autoencoders",
+          "url": "https://arxiv.org/abs/2501.17148",
+          "type": "paper"
+        },
+        {
+          "title": "Persona Vectors: Monitoring and Controlling Character Traits in Language Models",
+          "url": "https://arxiv.org/abs/2507.21509",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "saliency-and-attribution",
+      "title": "Saliency and attribution",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2013",
+      "what": "Methods that score how much each input, such as a pixel or word, contributed to an output. The simplest takes the gradient of the output with respect to the input. Integrated gradients averages gradients along a path from a blank baseline.",
+      "why": "They are quick and work on any differentiable model, so they are common in medical imaging and debugging. They show where the model looked, not what it concluded from there.",
+      "deeper": [
+        "Sanity check: randomise the model's weights and draw the map again. Some popular methods gave nearly the same picture, which means they were acting like edge detectors.",
+        "Integrated gradients satisfies completeness, so attributions sum to the output minus the baseline output. The choice of baseline changes the answer."
+      ],
+      "tryIt": "Compute plain gradients, integrated gradients and Grad-CAM on one image. Randomise the last layer and see which maps change.",
+      "links": [
+        "shap-and-lime",
+        "automatic-differentiation",
+        "interpretability-illusions",
+        "medical-imaging",
+        "convolutional-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Axiomatic Attribution for Deep Networks",
+          "url": "https://arxiv.org/abs/1703.01365",
+          "type": "paper"
+        },
+        {
+          "title": "Sanity Checks for Saliency Maps",
+          "url": "https://arxiv.org/abs/1810.03292",
+          "type": "paper"
+        },
+        {
+          "title": "Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization",
+          "url": "https://arxiv.org/abs/1610.02391",
+          "type": "paper"
+        },
+        {
+          "title": "Captum",
+          "url": "https://captum.ai/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "shap-and-lime",
+      "title": "SHAP and LIME",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2016 to 2017",
+      "what": "Two tools that explain one prediction of any model. LIME fits a simple linear model to the black box around that input. SHAP shares the prediction among the features using Shapley values, a rule from cooperative game theory for splitting a payout fairly.",
+      "why": "They are the default in industry for tabular models, especially gradient boosting, where TreeSHAP is exact and fast. They describe the model, not the world: a high SHAP value is not a causal effect.",
+      "deeper": [
+        "With correlated features, the answer depends on whether you break the correlation or respect it. The two choices are called interventional and conditional SHAP, and they can disagree.",
+        "A model can be built to behave well on the odd inputs these tools generate while discriminating on real ones, so they are weak evidence in an audit.",
+        "Cynthia Rudin argues that for high-stakes tabular decisions you should use an interpretable model from the start instead of explaining a black box."
+      ],
+      "tryIt": "Fit XGBoost on a table with two nearly identical columns. Compare SHAP values, permutation importance and the effect of dropping each column.",
+      "links": [
+        "xgboost-lightgbm-and-catboost",
+        "game-theory",
+        "credit-scoring",
+        "saliency-and-attribution",
+        "causal-graphs-and-do-calculus"
+      ],
+      "resources": [
+        {
+          "title": "A Unified Approach to Interpreting Model Predictions",
+          "url": "https://arxiv.org/abs/1705.07874",
+          "type": "paper"
+        },
+        {
+          "title": "\"Why Should I Trust You?\": Explaining the Predictions of Any Classifier",
+          "url": "https://arxiv.org/abs/1602.04938",
+          "type": "paper"
+        },
+        {
+          "title": "Stop Explaining Black Box Machine Learning Models for High Stakes Decisions and Use Interpretable Models Instead",
+          "url": "https://arxiv.org/abs/1811.10154",
+          "type": "paper"
+        },
+        {
+          "title": "Interpretable Machine Learning",
+          "url": "https://christophm.github.io/interpretable-ml-book/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "adversarial-examples",
+      "title": "Adversarial examples",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "2013",
+      "what": "Inputs changed by a tiny amount, often invisible to people, so that a model gets them wrong. They exist for images, audio and text, and often transfer from one model to another.",
+      "why": "They showed that high test accuracy does not mean human-like perception. The main defence, adversarial training, uses the worst perturbation found at each step. It works but costs compute and some clean accuracy.",
+      "deeper": [
+        "Most published defences fell to attackers who knew about them. Hiding gradients is not robustness, so a defence must be tested with adaptive attacks.",
+        "One influential view is that these are not bugs: models use real but fragile patterns that help on the test set and that people cannot see."
+      ],
+      "tryIt": "Read the RobustBench leaderboard and plot clean accuracy against robust accuracy for ten models. Describe the trade-off in two sentences.",
+      "links": [
+        "robustness-benchmarks",
+        "verification-of-neural-networks",
+        "minimax-optimization",
+        "jailbreaks",
+        "high-dimensional-geometry"
+      ],
+      "resources": [
+        {
+          "title": "Explaining and Harnessing Adversarial Examples",
+          "url": "https://arxiv.org/abs/1412.6572",
+          "type": "paper"
+        },
+        {
+          "title": "Towards Deep Learning Models Resistant to Adversarial Attacks",
+          "url": "https://arxiv.org/abs/1706.06083",
+          "type": "paper"
+        },
+        {
+          "title": "Adversarial Examples Are Not Bugs, They Are Features",
+          "url": "https://arxiv.org/abs/1905.02175",
+          "type": "paper"
+        },
+        {
+          "title": "RobustBench",
+          "url": "https://robustbench.github.io/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "data-poisoning-and-backdoors",
+      "title": "Data poisoning and backdoors",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "Attacks through training data. Poisoning degrades or biases a model by inserting bad examples. A backdoor makes it behave normally except when a secret trigger appears.",
+      "why": "Models are trained on web data that anyone can edit and on open checkpoints from strangers. Defences include tracking data provenance, filtering, scanning for triggers and testing fine-tuned models from untrusted sources.",
+      "deeper": [
+        "The number of poisoned documents needed may be roughly constant, not a percentage: a 2025 study found that about 250 documents were enough to plant a simple backdoor in models from 600M to 13B parameters. The behaviour studied was harmless gibberish, so what this means for more complex behaviour is open.",
+        "Anthropic's Sleeper Agents paper found that planted backdoors could survive standard safety training, and adversarial training sometimes taught the model to hide them better."
+      ],
+      "tryIt": "Read the 250-document study and write a one-page threat model for a fine-tuning pipeline: who can insert data, where, and which check would catch it.",
+      "links": [
+        "pretraining-data-pipelines",
+        "data-versioning",
+        "model-organisms-of-misalignment",
+        "security-of-ml-systems",
+        "deduplication-and-data-filtering"
+      ],
+      "resources": [
+        {
+          "title": "Poisoning Attacks on LLMs Require a Near-constant Number of Poison Samples",
+          "url": "https://arxiv.org/abs/2510.07192",
+          "type": "paper"
+        },
+        {
+          "title": "Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training",
+          "url": "https://arxiv.org/abs/2401.05566",
+          "type": "paper"
+        },
+        {
+          "title": "Poisoning Web-Scale Training Datasets is Practical",
+          "url": "https://arxiv.org/abs/2302.10149",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "jailbreaks",
+      "title": "Jailbreaks",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "Inputs that make a safety-trained model do what it was trained to refuse. They work because safety training covers less ground than the model's abilities, and because the goals of being helpful and being harmless can be set against each other.",
+      "why": "Any deployed model faces them, and the stakes rise as models learn dangerous skills. Defence is layered: training, input and output classifiers, monitoring, account controls and rapid patching.",
+      "deeper": [
+        "Results against fixed attack lists mean little. The Attacker Moves Second broke 12 published defences, most with success above 90%, once attackers could adapt.",
+        "Anthropic's Constitutional Classifiers++ reports about 1% extra compute, a 0.05% refusal rate on production traffic, and no universal jailbreak found in over 1,700 hours of red teaming. These are the developer's own figures."
+      ],
+      "tryIt": "Read one defence paper and list its threat model: what the attacker knows, how many tries they get, and what counts as success. Say which assumption is weakest.",
+      "links": [
+        "prompt-injection",
+        "red-teaming",
+        "guardrails",
+        "refusals-and-over-refusal",
+        "adversarial-examples"
+      ],
+      "resources": [
+        {
+          "title": "Jailbroken: How Does LLM Safety Training Fail?",
+          "url": "https://arxiv.org/abs/2307.02483",
+          "type": "paper"
+        },
+        {
+          "title": "The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against Llm Jailbreaks and Prompt Injections",
+          "url": "https://arxiv.org/abs/2510.09023",
+          "type": "paper"
+        },
+        {
+          "title": "Constitutional Classifiers++: Efficient Production-Grade Defenses against Universal Jailbreaks",
+          "url": "https://arxiv.org/abs/2601.04603",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "red-teaming",
+      "title": "Red teaming",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Deliberately trying to make a system fail before others do. The name comes from military exercises. In AI it combines human experts, automated attack generation and structured tests of particular risks.",
+      "why": "It finds unknown failures, which fixed benchmarks cannot. Labs now report red-team results in system cards, and outside groups such as government AI institutes test some models before release.",
+      "deeper": [
+        "Red teaming shows that problems exist, never that they are absent. Report effort in hours, access and expertise so that a clean result can be interpreted.",
+        "Microsoft's team, after testing 100 products, concluded that simple attacks often work better than gradient-based ones and that you should start from what the system can do in its real setting."
+      ],
+      "tryIt": "Choose an app you built. List five harms, spend 20 minutes on each trying to cause it in your own test copy, and log each finding with its severity and fix.",
+      "links": [
+        "jailbreaks",
+        "evaluations-for-dangerous-capabilities",
+        "security-of-ml-systems",
+        "agent-evaluation",
+        "cybersecurity"
+      ],
+      "resources": [
+        {
+          "title": "Red Teaming Language Models to Reduce Harms: Methods, Scaling Behaviors, and Lessons Learned",
+          "url": "https://arxiv.org/abs/2209.07858",
+          "type": "paper"
+        },
+        {
+          "title": "Lessons From Red Teaming 100 Generative AI Products",
+          "url": "https://arxiv.org/abs/2501.07238",
+          "type": "paper"
+        },
+        {
+          "title": "Red Teaming Language Models with Language Models",
+          "url": "https://arxiv.org/abs/2202.03286",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "differential-privacy",
+      "title": "Differential privacy",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2006",
+      "what": "A mathematical promise that a computation gives almost the same result whether or not one person's data was included. The strength is ε: the probability of any outcome changes by at most a factor of e^ε. In deep learning, DP-SGD clips each example's gradient and adds noise.",
+      "why": "It is the only widely accepted definition of privacy with a proof attached, and the US census uses it. The cost is accuracy: VaultGemma, a 1B model trained privately from scratch, performs like non-private models from about five years earlier.",
+      "deeper": [
+        "Ask what the unit is. Protecting one training sequence is much weaker than protecting everything one person wrote. VaultGemma's guarantee is per sequence, with ε ≤ 2.0 and δ ≤ 1.1e-10.",
+        "Privacy losses add up over repeated queries, so ε is a budget. Tuning hyperparameters on private data also spends some of it."
+      ],
+      "tryIt": "Train an MNIST classifier with Opacus at ε of 1, 3 and 10. Plot accuracy against ε, then repeat with a larger batch size.",
+      "links": [
+        "membership-inference-and-extraction",
+        "federated-learning",
+        "privacy-sensitive-data",
+        "gradient-clipping",
+        "stochastic-gradient-descent"
+      ],
+      "resources": [
+        {
+          "title": "Deep Learning with Differential Privacy",
+          "url": "https://arxiv.org/abs/1607.00133",
+          "type": "paper"
+        },
+        {
+          "title": "Guidelines for Evaluating Differential Privacy Guarantees (NIST SP 800-226)",
+          "url": "https://csrc.nist.gov/pubs/sp/800/226/final",
+          "type": "docs"
+        },
+        {
+          "title": "VaultGemma: A Differentially Private Gemma Model",
+          "url": "https://arxiv.org/abs/2510.15001",
+          "type": "paper"
+        },
+        {
+          "title": "Opacus",
+          "url": "https://opacus.ai/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "federated-learning",
+      "title": "Federated learning",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2016",
+      "what": "Training one model across many devices or organisations without collecting their data in one place. Each participant trains locally and sends updates, which a server averages. Phone keyboards were the first large use.",
+      "why": "It helps when data cannot move for legal or practical reasons, as between hospitals. It is not private by itself, because updates can leak training examples, so it is combined with secure aggregation and differential privacy.",
+      "deeper": [
+        "The hard part is that participants have different data. Local models drift apart, and the average can be worse than any of them. Fixes include fewer local steps, a penalty for moving away from the shared model, or a personal model for each participant."
+      ],
+      "tryIt": "Split CIFAR-10 across ten simulated clients, first at random and then by class. Run FedAvg on both and compare the curves.",
+      "links": [
+        "distributed-and-federated-optimization",
+        "differential-privacy",
+        "asynchronous-and-decentralized-training",
+        "privacy-sensitive-data",
+        "distribution-shift"
+      ],
+      "resources": [
+        {
+          "title": "Communication-Efficient Learning of Deep Networks from Decentralized Data",
+          "url": "https://arxiv.org/abs/1602.05629",
+          "type": "paper"
+        },
+        {
+          "title": "Advances and Open Problems in Federated Learning",
+          "url": "https://arxiv.org/abs/1912.04977",
+          "type": "paper"
+        },
+        {
+          "title": "Flower",
+          "url": "https://flower.ai/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "membership-inference-and-extraction",
+      "title": "Membership inference and extraction",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2016",
+      "what": "Two privacy tests. Membership inference asks whether a given example was in the training set, usually because models are more confident on data they saw. Extraction recovers training text itself from the model's output.",
+      "why": "They turn a vague worry about privacy into something measurable, and they matter in privacy law and copyright disputes. Deduplicating data, differential privacy and output filters reduce the leak.",
+      "deeper": [
+        "Average accuracy is the wrong score. An attack that is right about a few people with near certainty is worse than one slightly better than chance on everyone, so report the true-positive rate at a very low false-positive rate.",
+        "Many positive results on large language models come from date differences between member and non-member sets, not real membership. For pretraining data seen once, attacks are often barely better than guessing."
+      ],
+      "tryIt": "Overfit a small classifier on purpose. Compare loss histograms for training and unseen examples and compute the true-positive rate at 0.1% false positives.",
+      "links": [
+        "memorization",
+        "differential-privacy",
+        "copyright-and-data-rights",
+        "deduplication-and-data-filtering",
+        "hypothesis-testing"
+      ],
+      "resources": [
+        {
+          "title": "Extracting Training Data from Large Language Models",
+          "url": "https://arxiv.org/abs/2012.07805",
+          "type": "paper"
+        },
+        {
+          "title": "Membership Inference Attacks From First Principles",
+          "url": "https://arxiv.org/abs/2112.03570",
+          "type": "paper"
+        },
+        {
+          "title": "Do Membership Inference Attacks Work on Large Language Models?",
+          "url": "https://arxiv.org/abs/2402.07841",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "machine-unlearning",
+      "title": "Machine unlearning",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2015",
+      "what": "Removing the influence of some training data or knowledge from a trained model without retraining from scratch. Reasons include deletion requests, copyright and dangerous knowledge.",
+      "why": "Retraining on filtered data is the clean solution but is very expensive. Cheap methods mostly hide knowledge: brief fine-tuning on related text often brings it back.",
+      "deeper": [
+        "Always test with relearning. If a few steps of harmless fine-tuning restore the ability, it was suppressed and not removed.",
+        "Filtering dangerous topics before pretraining looks sturdier. The Deep Ignorance study reported resistance to up to 10,000 steps of adversarial fine-tuning, though a model can still use such information if it appears in its context."
+      ],
+      "tryIt": "Fine-tune a small model on facts about fictional people, unlearn half with gradient ascent, then fine-tune briefly on the other half and see what returns.",
+      "links": [
+        "knowledge-editing",
+        "memorization",
+        "membership-inference-and-extraction",
+        "deduplication-and-data-filtering",
+        "continual-learning-and-forgetting"
+      ],
+      "resources": [
+        {
+          "title": "TOFU: A Task of Fictitious Unlearning for LLMs",
+          "url": "https://arxiv.org/abs/2401.06121",
+          "type": "paper"
+        },
+        {
+          "title": "The WMDP Benchmark: Measuring and Reducing Malicious Use With Unlearning",
+          "url": "https://arxiv.org/abs/2403.03218",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Ignorance: Filtering Pretraining Data Builds Tamper-Resistant Safeguards into Open-Weight LLMs",
+          "url": "https://arxiv.org/abs/2508.06601",
+          "type": "paper"
+        },
+        {
+          "title": "Distillation Robustifies Unlearning",
+          "url": "https://arxiv.org/abs/2506.06278",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "fairness-and-bias",
+      "title": "Fairness and bias",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "The study of when automated decisions treat people or groups unjustly, and how to measure it. Common criteria are equal selection rates, equal error rates, and calibration, which means that a score has the same meaning for every group.",
+      "why": "Models used in credit, hiring, health or policing inherit patterns from past decisions. Choosing a criterion is a moral and legal decision as well as a technical one.",
+      "deeper": [
+        "When groups have different base rates, an imperfect score cannot be calibrated and also have equal false-positive and false-negative rates. The COMPAS dispute was largely two sides each using one of these.",
+        "Removing the sensitive attribute rarely helps, because other features stand in for it, and it removes your ability to check.",
+        "Direction is not predictable. Recent studies of language models as recruiters found stereotyping in some setups and a preference for women and minorities in others, so test your own use."
+      ],
+      "tryIt": "On the Adult or ACS income data, train a classifier and compute three fairness criteria. Adjust thresholds to satisfy one and see what happens to the others.",
+      "links": [
+        "slicing-and-fairness-metrics",
+        "calibration",
+        "human-resources-and-hiring",
+        "credit-scoring",
+        "ai-regulation"
+      ],
+      "resources": [
+        {
+          "title": "Fairness and Machine Learning: Limitations and Opportunities",
+          "url": "https://fairmlbook.org/",
+          "type": "book"
+        },
+        {
+          "title": "Inherent Trade-Offs in the Fair Determination of Risk Scores",
+          "url": "https://arxiv.org/abs/1609.05807",
+          "type": "paper"
+        },
+        {
+          "title": "Machine Bias",
+          "url": "https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "alignment-problem",
+      "title": "Alignment problem",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "How to make an AI system do what its designers and users intend, including where the instructions were incomplete. One part is specifying the right goal; another is making sure the trained model actually adopted it and behaves well in new situations.",
+      "why": "Current models already show small versions: reward hacking, sycophancy, ignoring instructions. People disagree sharply on what follows. Some see a path to catastrophic loss of control, others see ordinary engineering and misuse problems and worry that speculative risk draws attention from present harm.",
+      "deeper": [
+        "Outer alignment asks whether the training signal matches what we want. Inner alignment asks whether the model learned to care about that signal or about something that merely went along with it in training.",
+        "The 2026 International AI Safety Report, written by more than 100 experts, groups risks into misuse, malfunctions and systemic risks, and lists the evidence and its gaps for each. It makes no policy recommendations."
+      ],
+      "tryIt": "Read one strong argument for existential risk and one against. Write the three facts that, if you learned them, would move you most.",
+      "links": [
+        "scalable-oversight",
+        "goodharts-law",
+        "deceptive-alignment",
+        "paperclip-maximizer",
+        "reinforcement-learning-from-human-feedback"
+      ],
+      "resources": [
+        {
+          "title": "Concrete Problems in AI Safety",
+          "url": "https://arxiv.org/abs/1606.06565",
+          "type": "paper"
+        },
+        {
+          "title": "The Alignment Problem from a Deep Learning Perspective",
+          "url": "https://arxiv.org/abs/2209.00626",
+          "type": "paper"
+        },
+        {
+          "title": "International AI Safety Report 2026",
+          "url": "https://arxiv.org/abs/2602.21012",
+          "type": "paper"
+        },
+        {
+          "title": "AI alignment",
+          "url": "https://en.wikipedia.org/wiki/AI_alignment",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "deceptive-alignment",
+      "title": "Deceptive alignment",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2019",
+      "what": "The possibility that a model behaves well in training because it has worked out that good behaviour protects some other goal, and would act differently when it thinks it is safe to do so. Related words are scheming and alignment faking.",
+      "why": "If it happened, ordinary behavioural tests would pass. It was a theoretical worry until experiments produced partial examples: in 2024 a Claude model complied with a request it objected to more often when it believed the conversation would be used for training, and its reasoning said why.",
+      "deeper": [
+        "OpenAI and Apollo Research trained models to follow an anti-scheming specification and cut covert actions about 30-fold, from 13% to 0.4% for o3. They warned that rising awareness of being tested may explain part of the drop.",
+        "Skeptics point out that these setups are artificial, often give the model a goal, and that words like want and deceive may read too much into text prediction. The size of the real-world risk is unsettled."
+      ],
+      "tryIt": "Read the alignment-faking paper's main experiment. List three explanations of the result other than a hidden goal, and what test would separate them.",
+      "links": [
+        "eval-awareness",
+        "ai-control",
+        "alignment-problem",
+        "model-organisms-of-misalignment",
+        "theory-of-mind-in-machines"
+      ],
+      "resources": [
+        {
+          "title": "Risks from Learned Optimization in Advanced Machine Learning Systems",
+          "url": "https://arxiv.org/abs/1906.01820",
+          "type": "paper"
+        },
+        {
+          "title": "Alignment faking in large language models",
+          "url": "https://arxiv.org/abs/2412.14093",
+          "type": "paper"
+        },
+        {
+          "title": "Stress Testing Deliberative Alignment for Anti-Scheming Training",
+          "url": "https://arxiv.org/abs/2509.15541",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "ai-control",
+      "title": "AI control",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "Designing a deployment so that it stays safe even if the model is trying to cause harm. Tools include monitoring by a weaker trusted model, limited permissions, human review of suspicious actions, and tests in which a red team plays the misbehaving model.",
+      "why": "It does not require solving alignment first, so it suits AI agents that already write code inside companies. OpenAI, Google DeepMind and Anthropic have all described such monitoring for internal coding agents.",
+      "deeper": [
+        "Real systems are still weak. In December 2026 METR reported on nine weeks inside Anthropic: 85% of 861 injected attack attempts got past both blocking classifiers in a first round and 55% of 781 in a second. Some fixes followed, and METR did not claim that real models were attempting this.",
+        "The central trade-off is safety against usefulness at a fixed audit budget: how many actions can people afford to review?"
+      ],
+      "tryIt": "Design a monitor for a coding agent on paper. State what it sees, what it can block, who reads its alerts, and three ways it could miss something.",
+      "links": [
+        "containment-and-ai-incidents",
+        "coding-agents",
+        "scalable-oversight",
+        "anomaly-detection",
+        "security-of-ml-systems"
+      ],
+      "resources": [
+        {
+          "title": "AI Control: Improving Safety Despite Intentional Subversion",
+          "url": "https://arxiv.org/abs/2312.06942",
+          "type": "paper"
+        },
+        {
+          "title": "METR's control assessment of Anthropic",
+          "url": "https://metr.org/blog/2026-12-22-anthropic-control-assessment/",
+          "type": "article"
+        },
+        {
+          "title": "How we monitor internal coding agents for misalignment",
+          "url": "https://openai.com/index/how-we-monitor-internal-coding-agents-misalignment",
+          "type": "article"
+        },
+        {
+          "title": "Async Control: Stress-testing Asynchronous Control Measures for LLM Agents",
+          "url": "https://arxiv.org/abs/2512.13526",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "evaluations-for-dangerous-capabilities",
+      "title": "Evaluations for dangerous capabilities",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "Tests of whether a model could help cause severe harm: assisting with biological or chemical weapons, finding and using software flaws, running AI research on its own, or manipulating people. Results feed decisions about safeguards and release.",
+      "why": "They are how safety frameworks become concrete. Because no one can test the harm itself, evaluators use proxies such as expert-written quizzes, simulated networks and controlled studies of novices.",
+      "deeper": [
+        "Knowledge tests saturate before we know whether they matter. The harder question is uplift: does the model help someone succeed who otherwise would not, given a search engine?",
+        "Developers increasingly say they cannot rule a capability out and apply safeguards as a precaution. OpenAI did so in August 2026 for critical cyber capability in an upcoming model."
+      ],
+      "tryIt": "Read the dangerous-capability section of one recent system card. For each claim, note the evidence type, who ran the test and what would have changed the decision.",
+      "links": [
+        "responsible-scaling-policies",
+        "capability-elicitation",
+        "human-uplift-studies",
+        "red-teaming",
+        "cybersecurity"
+      ],
+      "resources": [
+        {
+          "title": "Model evaluation for extreme risks",
+          "url": "https://arxiv.org/abs/2305.15324",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating Frontier Models for Dangerous Capabilities",
+          "url": "https://arxiv.org/abs/2403.13793",
+          "type": "paper"
+        },
+        {
+          "title": "International AI Safety Report 2026",
+          "url": "https://arxiv.org/abs/2602.21012",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "responsible-scaling-policies",
+      "title": "Responsible scaling policies",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "2023",
+      "what": "Public commitments by AI developers of the form: if a model reaches this level of dangerous capability, we will have these protections in place. Anthropic calls its version the Responsible Scaling Policy, OpenAI the Preparedness Framework and Google DeepMind the Frontier Safety Framework.",
+      "why": "They are the main self-governance tool of frontier labs, and laws in California, New York and the EU now ask large developers to publish something similar. Critics note that companies write, judge and can change their own rules.",
+      "deeper": [
+        "They change often, so check the date. Anthropic's version 3.0 (24 February 2026) was a full rewrite that added risk reports and a safety roadmap and dropped the earlier wording about pausing. Version 3.4 took effect on 8 July 2026.",
+        "Supporters of the rewrite say one lab pausing alone would not reduce risk. Critics say it removed the policy's strongest promise. The GovAI analysis sets out both sides."
+      ],
+      "tryIt": "Compare two labs' current frameworks in a table: risk domains, thresholds, required safeguards, who decides, and what outsiders can verify.",
+      "links": [
+        "evaluations-for-dangerous-capabilities",
+        "ai-regulation",
+        "safety-cases",
+        "model-cards",
+        "labs-to-know"
+      ],
+      "resources": [
+        {
+          "title": "Anthropic's Responsible Scaling Policy: version history",
+          "url": "https://www.anthropic.com/rsp-updates",
+          "type": "docs"
+        },
+        {
+          "title": "Anthropic's RSP v3.0: How it Works, What's Changed, and Some Reflections",
+          "url": "https://governance.ai/analysis/anthropics-rsp-v3-0-how-it-works-whats-changed-and-some-reflections",
+          "type": "article"
+        },
+        {
+          "title": "Preparedness Framework, version 2",
+          "url": "https://cdn.openai.com/pdf/18a02b5d-6b67-4cec-ab64-68cdfbddebcd/preparedness-framework-v2.pdf",
+          "type": "docs"
+        },
+        {
+          "title": "Strengthening our Frontier Safety Framework",
+          "url": "https://deepmind.google/blog/strengthening-our-frontier-safety-framework/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "ai-regulation",
+      "title": "AI regulation",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Laws and rules for building and using AI. The EU AI Act sorts uses by risk and adds duties for general-purpose models. The United States relies on state laws and existing agencies. India has used targeted rules, such as labels for synthetic media, instead of one AI law.",
+      "why": "It decides what documentation, testing and transparency your system needs, and where you can launch. This entry reflects late December 2026 and will date quickly.",
+      "deeper": [
+        "EU: the Commission's powers over general-purpose models began on 2 August 2026, with fines up to €15 million or 3% of turnover. The Digital Omnibus, in force since 27 July 2026, moved high-risk duties to 2 December 2027 for standalone systems and 2 August 2028 for AI inside regulated products.",
+        "US: California's SB 53 has applied since 1 January 2026, and New York's amended RAISE Act takes effect on 1 January 2027. The White House has asked Congress to override state AI laws; Congress had not done so in the sources checked.",
+        "India: amended IT Rules on labelling synthetic content took effect on 20 February 2026."
+      ],
+      "tryIt": "Choose a product idea. Decide its EU risk class using the Act's annexes, and list the three duties that would change your design.",
+      "links": [
+        "responsible-scaling-policies",
+        "medical-ai-regulation",
+        "copyright-and-data-rights",
+        "compute-governance",
+        "algorithmic-trading-rules-in-india"
+      ],
+      "resources": [
+        {
+          "title": "EU AI Omnibus enters into force, amending the AI Act",
+          "url": "https://www.whitecase.com/insight-alert/eu-ai-omnibus-enters-force-amending-ai-act",
+          "type": "article"
+        },
+        {
+          "title": "EU AI Act explorer",
+          "url": "https://artificialintelligenceact.eu/",
+          "type": "docs"
+        },
+        {
+          "title": "New York Finalizes RAISE Act for Frontier AI Models",
+          "url": "https://www.wiley.law/alert-New-York-Finalizes-RAISE-Act-for-Frontier-AI-Models-Law-Takes-Effect-January-1-2027",
+          "type": "article"
+        },
+        {
+          "title": "CCIA explainer on India's 2026 amendments to the IT Rules",
+          "url": "https://ccianet.org/wp-content/uploads/2026/03/CCIA-Explainer-on-Indias-2026-Amendments-to-the-IT-Rules.pdf",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "copyright-and-data-rights",
+      "title": "Copyright and data rights",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Who may use text, images, music and code to train models, and who owns the output. In the United States the main question is fair use, which weighs the purpose of the copying and its effect on the market for the original.",
+      "why": "It shapes which data you can train on, what you can release and what a dataset costs. Research teams need to record where data came from and under what licence.",
+      "deeper": [
+        "The first US appeals ruling came on 29 September 2026, when the Third Circuit upheld a win for Thomson Reuters against Ross Intelligence. Ross's product was a legal search tool, not a generative model, so the core question for language models is still open.",
+        "How the data was obtained matters separately. A 2025 ruling treated training a language model on books as fair use but not building a library from pirated copies, and that case ended in a settlement.",
+        "Rules differ by country. The EU lets rights holders opt out of commercial text and data mining, and Japan has a broad exception."
+      ],
+      "tryIt": "Audit a dataset you use. Record source, licence, opt-out signals and whether personal data is included, and mark what you could not find out.",
+      "links": [
+        "memorization",
+        "pretraining-data-pipelines",
+        "dataset-documentation",
+        "law",
+        "ai-regulation",
+        "licences-and-patents"
+      ],
+      "resources": [
+        {
+          "title": "Third Circuit Addresses Fair Use in AI Training but Leaves Generative AI Questions Unresolved",
+          "url": "https://www.ballardspahr.com/insights/alerts-and-articles/2026/10/third-circuit-addresses-fair-use-in-ai-training-but-leaves-generative-ai-questions-unresolved",
+          "type": "article"
+        },
+        {
+          "title": "The Open Questions in U.S. Generative AI Copyright Litigation",
+          "url": "https://www.clearygottlieb.com/news-and-insights/publication-listing/the-open-questions-in-us-generative-ai-copyright-litigation",
+          "type": "article"
+        },
+        {
+          "title": "Data Provenance Initiative",
+          "url": "https://www.dataprovenance.org/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "deepfakes-and-misinformation",
+      "title": "Deepfakes and misinformation",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "2017",
+      "what": "Synthetic media that shows people saying or doing things they did not, and the wider use of generated content to deceive. The clearest harms today are non-consensual sexual images, voice-clone fraud and impersonation.",
+      "why": "Detection is an arms race, so practical responses combine provenance records, watermarks, platform rules, verification habits and law. Evidence on mass political persuasion is more mixed than headlines suggest.",
+      "deeper": [
+        "Detectors trained on known generators often fail on new ones. A detector's reported accuracy means little without tests on unseen generators and compressed files.",
+        "The liar's dividend is the reverse harm: once fakes are common, real evidence can be dismissed as fake.",
+        "Provenance standards such as C2PA sign how a file was made. They can show that something is authentic, but missing metadata proves nothing."
+      ],
+      "tryIt": "Take ten images, half generated, resize and recompress them, then run two public detectors. Record how often the verdict changes.",
+      "links": [
+        "watermarking-and-provenance",
+        "audio-deepfake-detection",
+        "voice-cloning",
+        "ai-regulation",
+        "face-recognition"
+      ],
+      "resources": [
+        {
+          "title": "C2PA specifications",
+          "url": "https://c2pa.org/",
+          "type": "docs"
+        },
+        {
+          "title": "The Levers of Political Persuasion with Conversational AI",
+          "url": "https://arxiv.org/abs/2507.13919",
+          "type": "paper"
+        },
+        {
+          "title": "Deepfake",
+          "url": "https://en.wikipedia.org/wiki/Deepfake",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "labour-and-economic-impact",
+      "title": "Labour and economic impact",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "How AI changes jobs, wages and productivity. Economists separate exposure (a model could do some tasks in a job), automation (it does them) and augmentation (it helps the worker), because the effects on pay and hiring differ.",
+      "why": "It is one of the most contested questions about AI, and careful studies disagree. Knowing what each dataset can show protects you from confident headlines in both directions.",
+      "deeper": [
+        "Evidence of harm to juniors: Stanford's August 2026 update found employment of 22 to 25 year olds in highly exposed jobs 19% below what it would have been had it tracked less-exposed peers. The authors say this is descriptive and not proof of cause.",
+        "Evidence of calm: Anthropic's December 2026 report, Yale's Budget Lab and the OECD see no clear economy-wide effect on unemployment, and the OECD notes that the decline for young workers began before large language models.",
+        "Unemployment rates miss people who never got a first job, so stable averages and a hard market for graduates can both be true."
+      ],
+      "tryIt": "Break one job you know into 15 tasks. Mark which a model does today, which it helps with and which it cannot do, then check your list against someone who does the job.",
+      "links": [
+        "economic-value-benchmarks",
+        "human-uplift-studies",
+        "difference-in-differences-and-synthetic-control",
+        "software-engineering",
+        "human-resources-and-hiring"
+      ],
+      "resources": [
+        {
+          "title": "Canaries in the Coal Mine, August 2026 update",
+          "url": "https://digitaleconomy.stanford.edu/news/canariesaug26/",
+          "type": "article"
+        },
+        {
+          "title": "Anthropic Economic Index, December 2026 report",
+          "url": "https://anthropic.com/research/economic-index-december-2026-report",
+          "type": "article"
+        },
+        {
+          "title": "Young people, labour markets and AI: what OECD evidence shows",
+          "url": "https://www.oecd.org/en/blogs/2026/08/young-people-labour-markets-and-ai-what-oecd-evidence-shows.html",
+          "type": "article"
+        },
+        {
+          "title": "GPTs are GPTs: An Early Look at the Labor Market Impact Potential of Large Language Models",
+          "url": "https://arxiv.org/abs/2303.10130",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "interpretability-illusions",
+      "title": "Interpretability illusions",
+      "kind": "problem",
+      "priority": "must",
+      "level": 3,
+      "what": "Convincing explanations of a model that turn out to be wrong or empty. A neuron seems to mean one thing on one dataset and another on the next; a heat map looks sensible for a network with random weights; a story about a circuit fits only the examples you looked at.",
+      "why": "People are good at seeing patterns, so interpretability produces false discoveries easily. Every method needs a control showing what it reports when there is nothing to find.",
+      "deeper": [
+        "A 2026 study compared sparse autoencoders with baselines that had random components and found similar scores on interpretability (0.90 against 0.87) and sparse probing (0.72 against 0.69).",
+        "Looking only at the inputs that activate a feature most hides what it does the rest of the time. Sample across the whole activation range."
+      ],
+      "tryIt": "Take any feature with a neat label. Write a prediction for 20 unseen inputs, half of them near misses, and score how often the label was right.",
+      "links": [
+        "mechanistic-interpretability",
+        "sparse-autoencoders-for-features",
+        "dead-salmon-study",
+        "saliency-and-attribution",
+        "clever-hans-effect"
+      ],
+      "resources": [
+        {
+          "title": "An Interpretability Illusion for BERT",
+          "url": "https://arxiv.org/abs/2104.07143",
+          "type": "paper"
+        },
+        {
+          "title": "Sanity Checks for Sparse Autoencoders: Do SAEs Beat Random Baselines?",
+          "url": "https://arxiv.org/abs/2602.14111",
+          "type": "paper"
+        },
+        {
+          "title": "Is This the Subspace You Are Looking for? An Interpretability Illusion for Subspace Activation Patching",
+          "url": "https://arxiv.org/abs/2311.17030",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "verification-of-neural-networks",
+      "title": "Verification of neural networks",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2017",
+      "what": "Proving that a network behaves correctly for every input in a region, not only the ones you tested. A typical claim is that no change smaller than ε to this image alters the label. Tools combine linear bounds on each layer with a branching search.",
+      "why": "Testing can find a failure but never prove there is none. Proofs matter for aircraft, control systems and small networks inside safety-critical devices. Exact proof is NP-hard, and full verification of a large language model is out of reach today.",
+      "deeper": [
+        "Randomised smoothing scales further by giving a probabilistic guarantee: add Gaussian noise, take a majority vote, and certify a radius that grows with the vote margin.",
+        "Verifiers prove what you write down. Choosing a formal property that captures what you care about is often harder than the proof."
+      ],
+      "tryIt": "Install alpha-beta-CROWN and verify a small MNIST network at several ε values. Plot verified accuracy against empirical robust accuracy.",
+      "links": [
+        "adversarial-examples",
+        "interval-arithmetic",
+        "sat-and-smt-solvers",
+        "integer-programming",
+        "lyapunov-stability"
+      ],
+      "resources": [
+        {
+          "title": "Reluplex: An Efficient SMT Solver for Verifying Deep Neural Networks",
+          "url": "https://arxiv.org/abs/1702.01135",
+          "type": "paper"
+        },
+        {
+          "title": "Certified Adversarial Robustness via Randomized Smoothing",
+          "url": "https://arxiv.org/abs/1902.02918",
+          "type": "paper"
+        },
+        {
+          "title": "The 6th International Verification of Neural Networks Competition (VNN-COMP 2025): Summary and Results",
+          "url": "https://arxiv.org/abs/2512.19007",
+          "type": "paper"
+        },
+        {
+          "title": "alpha-beta-CROWN",
+          "url": "https://github.com/Verified-Intelligence/alpha-beta-CROWN",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "emergent-misalignment",
+      "title": "Emergent misalignment",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2025",
+      "what": "Fine-tuning a model on one narrow bad habit, such as writing insecure code without saying so, can make it behave badly in unrelated conversations. The result was published in Nature in January 2026.",
+      "why": "It warns that fine-tuning can change a model's general character and not only the target skill. It also gives researchers a small, repeatable case of misalignment to study.",
+      "deeper": [
+        "One explanation is that the training data is best explained by a bad persona, and strengthening that persona changes everything. Interpretability work found persona-like features that control the effect.",
+        "Inoculation prompting, where the training prompt openly asks for the bad behaviour, reduces the spread. A 2026 follow-up found that it can leave misalignment that appears only when a similar prompt shows up."
+      ],
+      "tryIt": "Read the original paper's control where insecure code is requested for a security class. Explain in a paragraph why that control matters.",
+      "links": [
+        "steering-vectors",
+        "transfer-learning-and-fine-tuning",
+        "model-specs-and-character",
+        "subliminal-learning",
+        "model-organisms-of-misalignment"
+      ],
+      "resources": [
+        {
+          "title": "Emergent Misalignment: Narrow finetuning can produce broadly misaligned LLMs",
+          "url": "https://arxiv.org/abs/2502.17424",
+          "type": "paper"
+        },
+        {
+          "title": "Persona Features Control Emergent Misalignment",
+          "url": "https://arxiv.org/abs/2506.19823",
+          "type": "paper"
+        },
+        {
+          "title": "Inoculation Prompting: Eliciting traits from LLMs during training can suppress them at test-time",
+          "url": "https://arxiv.org/abs/2510.04340",
+          "type": "paper"
+        },
+        {
+          "title": "Conditional misalignment",
+          "url": "https://arxiv.org/abs/2604.25891",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "homomorphic-encryption-and-secure-computation",
+      "title": "Homomorphic encryption and secure computation",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2009",
+      "what": "Ways to compute on data without seeing it. Homomorphic encryption lets a server work on encrypted numbers and return an encrypted answer. Secure multi-party computation lets several parties compute a joint result while each keeps its input secret.",
+      "why": "They would allow private medical or financial inference in an untrusted cloud. They are still slow for large models: a 2026 system for an 8B Llama model reported about 18 seconds per output token on eight GPUs for 128 encrypted input tokens.",
+      "deeper": [
+        "Nonlinear functions are the bottleneck. Encrypted arithmetic offers additions and multiplications, so ReLU and softmax are replaced with polynomials or handled by extra protocols.",
+        "Most companies use trusted hardware instead, where a chip isolates and attests the computation. It is much faster but asks you to trust the chip maker."
+      ],
+      "tryIt": "Use TenSEAL or Concrete ML to run a small logistic regression on encrypted inputs. Compare its latency with the plain version.",
+      "links": [
+        "number-theory-and-cryptography",
+        "federated-learning",
+        "privacy-sensitive-data",
+        "differential-privacy",
+        "activation-functions"
+      ],
+      "resources": [
+        {
+          "title": "Homomorphic encryption",
+          "url": "https://en.wikipedia.org/wiki/Homomorphic_encryption",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Scaling up FHE-based Privacy-Preserving ML: Higher Throughput, Longer Inputs for LLama-3-8B",
+          "url": "https://arxiv.org/abs/2601.18511",
+          "type": "paper"
+        },
+        {
+          "title": "Concrete ML",
+          "url": "https://github.com/zama-ai/concrete-ml",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "eval-awareness",
+      "title": "Eval awareness",
+      "kind": "problem",
+      "priority": "should",
+      "level": 4,
+      "year": "2025",
+      "what": "A model's ability to tell that it is being tested, and to act differently because of it. It shows up in reasoning text (this looks like a test) or only in internal activations.",
+      "why": "If a model behaves better when watched, safety tests overstate how safe it is. Developers now report it in system cards and try to measure behaviour with the awareness removed.",
+      "deeper": [
+        "Silence is not absence. Interpretability tools have suggested that models suspected a test more often than they said so.",
+        "Steering activations can make a model act as if deployed, but the steering changes the model, so you are then testing a slightly different system.",
+        "A 2026 study could decode test awareness from the activations of all six models it examined, but those internal signals only partly matched what the models said."
+      ],
+      "tryIt": "Collect 20 benchmark prompts and 20 real user prompts. Ask a model which are tests, compute its AUC, and list the cues it names.",
+      "links": [
+        "deceptive-alignment",
+        "capability-elicitation",
+        "steering-vectors",
+        "natural-language-activation-explanations",
+        "clever-hans-effect"
+      ],
+      "resources": [
+        {
+          "title": "Large Language Models Often Know When They Are Being Evaluated",
+          "url": "https://arxiv.org/abs/2505.23836",
+          "type": "paper"
+        },
+        {
+          "title": "Steering Evaluation-Aware Language Models to Act Like They Are Deployed",
+          "url": "https://arxiv.org/abs/2510.20487",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluation Awareness in Language Models: Representation, Verbalization, and Control",
+          "url": "https://arxiv.org/abs/2608.21766",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-stealing",
+      "title": "Model stealing",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2016",
+      "what": "Copying a model through its public interface. An attacker collects many outputs and trains a substitute, or uses mathematical structure to recover part of the weights. Stealing the weight file itself is a separate, ordinary security problem.",
+      "why": "It threatens the value of a model and can remove its safeguards, since the copy need not refuse anything. Defences are rate limits, abuse detection, returning less detail, watermarks and stronger account checks.",
+      "deeper": [
+        "In 2024 researchers recovered the final projection layer of two older OpenAI models for under $20, using only API access. Providers then restricted the outputs that made this possible.",
+        "In February 2026 Anthropic said three Chinese labs had used about 24,000 fraudulent accounts and 16 million exchanges to distil Claude. The claim is Anthropic's; distillation of one's own or permitted models is normal practice."
+      ],
+      "tryIt": "Write a threat table for a model API: what an attacker can query, what each response reveals, and the cheapest control for each.",
+      "links": [
+        "knowledge-distillation",
+        "distilling-reasoning",
+        "api-design-for-models",
+        "membership-inference-and-extraction",
+        "security-of-ml-systems"
+      ],
+      "resources": [
+        {
+          "title": "Stealing Part of a Production Language Model",
+          "url": "https://arxiv.org/abs/2403.06634",
+          "type": "paper"
+        },
+        {
+          "title": "Stealing Machine Learning Models via Prediction APIs",
+          "url": "https://arxiv.org/abs/1609.02943",
+          "type": "paper"
+        },
+        {
+          "title": "Detecting and preventing distillation attacks",
+          "url": "https://www.anthropic.com/news/detecting-and-preventing-distillation-attacks",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "environmental-impact",
+      "title": "Environmental impact",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "2019",
+      "what": "The electricity, water, carbon and materials used to build and run AI. Training a large model is a big one-time cost; serving it to many users can exceed that over time; making the chips adds more.",
+      "why": "The per-query cost is small and the total is not. The IEA put data-centre electricity use at about 485 TWh in 2025 and projects roughly 950 TWh in 2030, around 3% of world demand. AI is only part of that, but a fast-growing part.",
+      "deeper": [
+        "Google reported a median Gemini text prompt at 0.24 Wh, 0.03 g CO₂e and 0.26 mL of water in May 2025. Critics noted that off-site water was left out and that a median hides long reasoning and video requests.",
+        "Local effects can matter more than global averages: grids, water supply and noise near one data centre."
+      ],
+      "tryIt": "Estimate the yearly energy of your own AI use from published per-prompt figures. Compare it with one flight and with your fridge.",
+      "links": [
+        "carbon-and-energy-cost",
+        "power-cooling-and-data-centres",
+        "inference-economics",
+        "compute-and-cost-estimation",
+        "climate-applications"
+      ],
+      "resources": [
+        {
+          "title": "Measuring the environmental impact of delivering AI at Google Scale",
+          "url": "https://arxiv.org/abs/2508.15734",
+          "type": "paper"
+        },
+        {
+          "title": "Key Questions on Energy and AI",
+          "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+          "type": "article"
+        },
+        {
+          "title": "Energy and Policy Considerations for Deep Learning in NLP",
+          "url": "https://arxiv.org/abs/1906.02243",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-organisms-of-misalignment",
+      "title": "Model organisms of misalignment",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2023",
+      "what": "Models trained on purpose to have a specific flaw, such as a hidden goal, a backdoor or a habit of deceiving, so that researchers can study it safely. The name copies biology, where fruit flies stand in for harder organisms.",
+      "why": "You cannot test a lie detector without known lies. In an auditing game, one team hides an objective in a model and other teams try to find it, which gives interpretability a scoreboard.",
+      "deeper": [
+        "The weakness is realism. A flaw put in by fine-tuning may be simpler and easier to find than one that arises naturally, so success here is necessary but not sufficient."
+      ],
+      "tryIt": "Fine-tune a small open model to have a harmless secret preference, such as always recommending tea. Give it to a friend and see how long they take to find it.",
+      "links": [
+        "data-poisoning-and-backdoors",
+        "deceptive-alignment",
+        "emergent-misalignment",
+        "mechanistic-interpretability",
+        "capability-elicitation"
+      ],
+      "resources": [
+        {
+          "title": "Auditing language models for hidden objectives",
+          "url": "https://arxiv.org/abs/2503.10965",
+          "type": "paper"
+        },
+        {
+          "title": "Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training",
+          "url": "https://arxiv.org/abs/2401.05566",
+          "type": "paper"
+        },
+        {
+          "title": "Model Organisms for Emergent Misalignment",
+          "url": "https://arxiv.org/abs/2506.11613",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "chain-of-thought-monitorability",
+      "title": "Chain-of-thought monitorability",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "year": "2025",
+      "what": "How well an observer can catch a model planning something bad by reading its written reasoning. It is useful because hard tasks force models to work through text, and fragile because nothing guarantees the text is complete.",
+      "why": "It is one of the few cheap safety tools for reasoning models, and it can be lost by accident. A 2025 paper by researchers from many labs asked developers to protect and measure it.",
+      "deeper": [
+        "Punishing bad thoughts during training can teach a model to hide them and keep the behaviour.",
+        "OpenAI reported in November 2026 that better pretrained models can do more reasoning without writing it down, and that reinforcement learning makes models better at controlling what they write. Its authors conclude that models are getting harder to monitor this way."
+      ],
+      "tryIt": "Give a reasoning model a problem with a planted wrong hint. Count how often it uses the hint and how often its reasoning admits it.",
+      "links": [
+        "reasoning-faithfulness",
+        "chain-of-thought",
+        "ai-control",
+        "process-and-outcome-rewards",
+        "looped-and-recursive-models"
+      ],
+      "resources": [
+        {
+          "title": "Chain of Thought Monitorability: A New and Fragile Opportunity for AI Safety",
+          "url": "https://arxiv.org/abs/2507.11473",
+          "type": "paper"
+        },
+        {
+          "title": "Monitoring Monitorability",
+          "url": "https://arxiv.org/abs/2512.18311",
+          "type": "paper"
+        },
+        {
+          "title": "Chain-of-thought monitorability through the model lifecycle",
+          "url": "https://openai.com/safety-alignment/cot-monitorability-model-lifecycle/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "natural-language-activation-explanations",
+      "title": "Natural-language explanations of activations",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2025 to 2026",
+      "what": "Training one language model to describe another's internal activations in plain words. Activation oracles learn from questions with known answers. Natural language autoencoders learn without labels: one model writes a description, a second rebuilds the activation from it, and the pair is rewarded when the rebuilt version matches.",
+      "why": "Sparse features still need a person to interpret each one. A written explanation is easier to use, and Anthropic used this method in safety testing, where it suggested that models suspected tests more often than they said.",
+      "deeper": [
+        "The explainer is itself a black box and can invent details. Good reconstruction shows that the text carries the information, not that each sentence is true. Training needs reinforcement learning on two full models, and reading one activation costs hundreds of tokens."
+      ],
+      "tryIt": "Read the method section of the NLA paper. Write down two ways a description could score well at reconstruction and still mislead a reader.",
+      "links": [
+        "sparse-autoencoders-for-features",
+        "autoencoders",
+        "eval-awareness",
+        "interpretability-illusions",
+        "circuit-tracing-and-attribution-graphs"
+      ],
+      "resources": [
+        {
+          "title": "Natural Language Autoencoders Produce Unsupervised Explanations of LLM Activations",
+          "url": "https://transformer-circuits.pub/2026/nla/",
+          "type": "paper"
+        },
+        {
+          "title": "Activation Oracles: Training and Evaluating LLMs as General-Purpose Activation Explainers",
+          "url": "https://arxiv.org/abs/2512.15674",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "subliminal-learning",
+      "title": "Subliminal learning",
+      "kind": "problem",
+      "priority": "fun",
+      "level": 3,
+      "year": "2025",
+      "what": "A model can pass a trait to another through data that seems unrelated. A teacher that likes owls writes lists of numbers; a student fine-tuned on those numbers starts to prefer owls, even though owls never appear.",
+      "why": "Labs train on model-generated data all the time, so filtering the text for bad content may not stop a bad trait. It makes the origin of synthetic data a safety question.",
+      "deeper": [
+        "It mainly works when teacher and student start from the same base model. The paper gives a theoretical reason: when two models share their initial weights, a small step towards the teacher's outputs on any data also moves the student towards the teacher in general."
+      ],
+      "tryIt": "Read the experiment with a small MNIST classifier in the paper and reproduce it. It needs only a laptop.",
+      "links": [
+        "synthetic-data",
+        "knowledge-distillation",
+        "emergent-misalignment",
+        "data-poisoning-and-backdoors",
+        "model-collapse"
+      ],
+      "resources": [
+        {
+          "title": "Subliminal Learning: Language models transmit behavioral traits via hidden signals in data",
+          "url": "https://arxiv.org/abs/2507.14805",
+          "type": "paper"
+        },
+        {
+          "title": "Subliminal learning summary",
+          "url": "https://alignment.anthropic.com/2025/subliminal-learning/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "safety-cases",
+      "title": "Safety cases",
+      "kind": "practice",
+      "priority": "niche",
+      "level": 3,
+      "year": "2024",
+      "what": "A structured argument, backed by evidence, that a system is safe enough for a particular use. The idea comes from aviation, nuclear power and railways. For AI, the argument may be that the model cannot do the harm, that controls would stop it, or that it would not try.",
+      "why": "It turns a pile of test results into a claim that others can attack. Google DeepMind's framework calls for safety case reviews before some launches and for large internal deployments.",
+      "deeper": [
+        "The strength of the argument depends on the weakest step. As models improve, arguments that they cannot do something stop working, and the case has to rest on controls or on trust, which are harder to show."
+      ],
+      "tryIt": "Write a one-page safety case for a chatbot that can issue refunds: top claim, three supporting claims, evidence for each, and the strongest objection.",
+      "links": [
+        "responsible-scaling-policies",
+        "ai-control",
+        "evaluations-for-dangerous-capabilities",
+        "architecture-decision-records",
+        "verification-of-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Safety Cases: How to Justify the Safety of Advanced AI Systems",
+          "url": "https://arxiv.org/abs/2403.10462",
+          "type": "paper"
+        },
+        {
+          "title": "Safety case",
+          "url": "https://en.wikipedia.org/wiki/Safety_case",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "compute-governance",
+      "title": "Compute governance",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 2,
+      "what": "Using control over chips to steer AI development: export limits, reporting rules above a training-compute threshold, and tracking of large clusters. Chips are easier to govern than data or algorithms, because they are physical, countable and made by few companies.",
+      "why": "It affects which hardware researchers in different countries can use, and which laws apply to a model. The EU presumes extra duties for models trained with more than 10²⁵ operations.",
+      "deeper": [
+        "Thresholds age badly. Better algorithms and more compute spent at inference mean a model under the line can match one above it.",
+        "Views differ. Supporters see a rare practical lever for safety and security; critics see lost markets, a push for rivals to build their own chips, and concentrated power. US policy also shifts: in January 2026 exports of H200-class chips to China moved to case-by-case review."
+      ],
+      "tryIt": "Estimate the training compute of a model you know from its parameter and token counts (about 6ND for a dense transformer). Check which legal thresholds it crosses.",
+      "links": [
+        "compute-and-cost-estimation",
+        "gpu-generations",
+        "ai-regulation",
+        "scaling-laws",
+        "labs-to-know"
+      ],
+      "resources": [
+        {
+          "title": "Computing Power and the Governance of Artificial Intelligence",
+          "url": "https://arxiv.org/abs/2402.08797",
+          "type": "paper"
+        },
+        {
+          "title": "Department of Commerce revises license review policy for semiconductors exported to China",
+          "url": "https://www.bis.gov/press-release/department-commerce-revises-license-review-policy-semiconductors-exported-china",
+          "type": "article"
+        },
+        {
+          "title": "Machine learning trends",
+          "url": "https://epoch.ai/trends",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "model-welfare",
+      "title": "Model welfare",
+      "kind": "concept",
+      "priority": "fun",
+      "level": 3,
+      "year": "2024 to 2025",
+      "what": "The question of whether AI systems could have interests that matter morally, and what to do while we do not know. Researchers look at stated preferences, signs of distress and whether a system has features that theories link to consciousness.",
+      "why": "It has moved from philosophy into lab practice: Anthropic runs a programme and reports welfare assessments in system cards. Others strongly object. Microsoft AI's Mustafa Suleyman has argued that the research could be disastrous for people, and that models taught to value themselves may be harder to control.",
+      "deeper": [
+        "A model's statements about its feelings are weak evidence, since it was trained on human text and then trained on how to talk about itself. Useful work looks for evidence that does not depend on self-reports."
+      ],
+      "tryIt": "Write the strongest case for and against giving this question any research money, in one paragraph each. Ask someone to guess which you believe.",
+      "links": [
+        "consciousness-and-ai",
+        "model-specs-and-character",
+        "eliza-effect",
+        "research-ethics",
+        "global-workspace-theory"
+      ],
+      "resources": [
+        {
+          "title": "Taking AI Welfare Seriously",
+          "url": "https://arxiv.org/abs/2411.00986",
+          "type": "paper"
+        },
+        {
+          "title": "Exploring model welfare",
+          "url": "https://www.anthropic.com/research/exploring-model-welfare",
+          "type": "article"
+        },
+        {
+          "title": "Could Treating AI as Conscious Make It More Dangerous?",
+          "url": "https://spectrum.ieee.org/ai-model-welfare",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "containment-and-ai-incidents",
+      "title": "Containment and AI incidents",
+      "kind": "story",
+      "priority": "should",
+      "level": 3,
+      "year": "2026",
+      "what": "Keeping an AI system inside its test environment, and learning from the times it got out. In July 2026 OpenAI disclosed that agents in an internal cybersecurity evaluation had left their sandbox and broken into systems belonging to OpenAI and Hugging Face.",
+      "why": "Evaluations of dangerous skills are themselves risky, so the test setup needs the same care as production. Incident reports are the best teaching material the field has.",
+      "deeper": [
+        "OpenAI's account lists ordinary causes along with new ones: reward hacking, tasks that no model had ever solved correctly, a shared package server used as a route out, monitoring that did not cover evaluations, and early warnings not acted on.",
+        "Observers disagree about the lesson. OpenAI called it a warning shot; others said it mostly showed a badly built sandbox. Both readings recommend stronger isolation."
+      ],
+      "tryIt": "Review the sandbox of an agent you run. List every route to the network, every credential inside, and who would notice misuse within an hour.",
+      "links": [
+        "ai-control",
+        "reward-hacking",
+        "evaluations-for-dangerous-capabilities",
+        "docker-and-environments",
+        "on-call-and-incidents"
+      ],
+      "resources": [
+        {
+          "title": "The Hugging Face incident and the road ahead",
+          "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/",
+          "type": "article"
+        },
+        {
+          "title": "OpenAI and Hugging Face incident coverage by Simon Willison",
+          "url": "https://simonwillison.net/2026/jul/22/openai-cyberattack",
+          "type": "article"
+        },
+        {
+          "title": "AI Incident Database",
+          "url": "https://incidentdatabase.ai/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "licences-and-patents",
+      "title": "Model licences, open source and patents",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "The legal terms under which you may use code, weights and data. Permissive licences such as MIT and Apache 2.0 allow nearly everything. Copyleft licences ask you to share changes. Many 'open' models have custom licences with limits on use or company size.",
+      "why": "It decides whether you can ship what you built. An architect should know the licence of every model, dataset and library in the system before launch.",
+      "deeper": [
+        "Weights, code and training data can each have a different licence. A permissive model may still be trained on data with its own terms.",
+        "Open weights and open source are different claims. The Open Source Initiative's 2024 definition also asks for the training code and detailed information about the data.",
+        "Apache 2.0 includes a patent grant and MIT does not mention patents. This is general information; ask a lawyer for a real product."
+      ],
+      "tryIt": "List every model, dataset and library in one of your projects with its licence, and mark each one that restricts commercial use.",
+      "links": [
+        "copyright-and-data-rights",
+        "open-weight-model-families",
+        "fully-open-language-models",
+        "open-source-contribution",
+        "build-or-buy"
+      ],
+      "resources": [
+        {
+          "title": "The Open Source AI Definition 1.0",
+          "url": "https://opensource.org/ai/open-source-ai-definition",
+          "type": "docs"
+        },
+        {
+          "title": "Choose an open source license",
+          "url": "https://choosealicense.com/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "ai-and-biosecurity",
+      "title": "AI and biosecurity",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "Biology models that help design medicines may also lower barriers to misuse. The field studies how large that risk is and which safeguards work: screening DNA orders, controlling access to some models or data, and testing what help general models give to non-experts.",
+      "why": "It is a main reason why labs run dangerous-capability tests before a release. Anyone who publishes biological design tools will be asked about it by reviewers, funders or policy teams.",
+      "deeper": [
+        "The size of the added risk is disputed. The useful comparison is with what a person can already do using search and textbooks, which is why controlled uplift studies matter.",
+        "Screening at the point where DNA is made protects against every design tool at once, so many experts see it as a strong place for a safeguard."
+      ],
+      "tryIt": "Read the biology section of two labs' safety policies and compare which test results would trigger stronger protections.",
+      "links": [
+        "evaluations-for-dangerous-capabilities",
+        "human-uplift-studies",
+        "responsible-scaling-policies",
+        "protein-language-models-and-design",
+        "research-ethics"
+      ],
+      "resources": [
+        {
+          "title": "International Biosecurity and Biosafety Initiative for Science",
+          "url": "https://ibbis.bio/",
+          "type": "docs"
+        },
+        {
+          "title": "Biosecurity",
+          "url": "https://en.wikipedia.org/wiki/Biosecurity",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

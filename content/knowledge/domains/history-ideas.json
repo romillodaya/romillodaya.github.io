@@ -1,0 +1,2070 @@
+{
+  "id": "history-ideas",
+  "title": "History, ideas & curiosities",
+  "group": "Applied & context",
+  "intro": "Where the ideas came from, the arguments that never end, and the odd corners. It includes a horse that could not count, a dead fish with brain activity, and an octopus with a perfect record. Legends are marked as legends.",
+  "startWith": [
+    "timeline-of-ai",
+    "clever-hans-effect",
+    "specification-gaming-zoo",
+    "turing-test",
+    "artificial-general-intelligence-definitions"
+  ],
+  "evolution": [
+    {
+      "year": "1936",
+      "event": "Turing defines a universal computing machine",
+      "why": "Gave 'procedure' an exact meaning, and showed that some questions have none",
+      "topic": "turing-machines-and-computability"
+    },
+    {
+      "year": "1950",
+      "event": "Turing proposes the imitation game",
+      "why": "Replaced a vague question about thinking with a test one could run",
+      "topic": "turing-test"
+    },
+    {
+      "year": "1956",
+      "event": "Dartmouth summer workshop",
+      "why": "Gave scattered work on thinking machines a name and a community",
+      "topic": "dartmouth-workshop"
+    },
+    {
+      "year": "1958",
+      "event": "Rosenblatt presents the perceptron",
+      "why": "Showed a machine learning from examples instead of being programmed",
+      "topic": "perceptrons-controversy"
+    },
+    {
+      "year": "1969",
+      "event": "Minsky and Papert publish 'Perceptrons'",
+      "why": "Replaced hype with proofs of what one layer cannot do, and was widely read as a verdict on all networks",
+      "topic": "perceptrons-controversy"
+    },
+    {
+      "year": "1973",
+      "event": "Lighthill report in Britain",
+      "why": "Forced the field to face combinatorial explosion, at the price of its funding",
+      "topic": "ai-winters"
+    },
+    {
+      "year": "1980",
+      "event": "Expert systems enter business with XCON",
+      "why": "Got useful results by narrowing the problem and writing down specialist knowledge",
+      "topic": "symbolic-ai-and-expert-systems"
+    },
+    {
+      "year": "1986",
+      "event": "Backpropagation is popularized",
+      "why": "Answered the 1969 doubt by training hidden layers in practice",
+      "topic": "connectionism"
+    },
+    {
+      "year": "1997",
+      "event": "Deep Blue beats Kasparov",
+      "why": "Settled chess with search and hardware, and moved the goalposts",
+      "topic": "deep-blue-versus-kasparov"
+    },
+    {
+      "year": "2012",
+      "event": "AlexNet wins ImageNet",
+      "why": "Showed that learned features beat hand-made ones once data and GPUs were large enough",
+      "topic": "alexnet-moment"
+    },
+    {
+      "year": "2016",
+      "event": "AlphaGo beats Lee Sedol",
+      "why": "Handled a game too large to search by learning where to look",
+      "topic": "alphago-match"
+    },
+    {
+      "year": "2017",
+      "event": "The transformer is introduced",
+      "why": "Removed the step-by-step bottleneck of recurrent networks, which made very large training runs practical",
+      "topic": "transformer"
+    },
+    {
+      "year": "2022",
+      "event": "ChatGPT is released",
+      "why": "Made language models usable by anyone who can type",
+      "topic": "chatgpt-moment"
+    },
+    {
+      "year": "2026",
+      "event": "Labs and critics argue over whether AGI has arrived",
+      "why": "Fixed nothing yet, but exposed how much hangs on the definition",
+      "topic": "artificial-general-intelligence-definitions"
+    }
+  ],
+  "openQuestions": [
+    "Do language models understand anything, and what experiment would change your mind?",
+    "Is there a definition of general intelligence that people with different interests would accept before seeing the result?",
+    "Could we ever have good evidence that a machine is conscious, or that it is not?",
+    "Which of today's abandoned ideas is waiting for the right hardware?",
+    "Can a system be built that keeps inventing new things, as evolution does, without running dry?",
+    "How should a field remember its failures when published papers mostly show success?"
+  ],
+  "topics": [
+    {
+      "id": "timeline-of-ai",
+      "title": "Timeline of AI",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "what": "The field in one breath: logic and cybernetics in the 1940s, a founding workshop in 1956, two rounds of hype and collapse, statistics taking over in the 1990s, deep learning from 2012, language models from 2018, and agents and reasoning models today. Ideas rarely die. They wait for data and compute.",
+      "why": "Knowing the order of events stops you from being impressed or depressed by the wrong things. Most 'new' ideas have an ancestor worth reading, along with the reason it failed the first time.",
+      "deeper": [
+        "Dates of invention and dates of impact differ by decades. Backpropagation was worked out in several places before 1986, convolutional networks existed in the 1980s, and both had to wait for GPUs and ImageNet.",
+        "Histories are written by winners. Symbolic AI, planning, search and probabilistic models all ran in parallel, and much of today's software still uses them."
+      ],
+      "tryIt": "Draw your own timeline of 15 events. For each, write what it fixed and what it still could not do. Then find one event where two sources disagree on the date.",
+      "links": [
+        "dartmouth-workshop",
+        "ai-winters",
+        "alexnet-moment",
+        "bitter-lesson",
+        "imagenet-moment"
+      ],
+      "resources": [
+        {
+          "title": "Timeline of artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Timeline_of_artificial_intelligence",
+          "type": "wikipedia"
+        },
+        {
+          "title": "History of artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/History_of_artificial_intelligence",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Quest for Artificial Intelligence (Nils Nilsson)",
+          "url": "https://ai.stanford.edu/~nilsson/QAI/qai.pdf",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "turing-test",
+      "title": "Turing test",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1950",
+      "what": "Alan Turing replaced 'can machines think?' with a game: a judge chats by text with a person and a machine and must say which is which. If the judge cannot tell, Turing thought, arguing over the word 'think' is pointless.",
+      "why": "It was the field's first benchmark, and it teaches the central lesson about benchmarks: passing one shows only what it measures. This one measures sounding human in a short chat.",
+      "deeper": [
+        "In a study by Jones and Bergen, published in PNAS in 2026, GPT-4.5 told to play a persona was picked as the human 73% of the time, more often than the real people. Without the persona it managed 36%. The 1966 program ELIZA got 23%.",
+        "Turing's paper answers nine objections, including one from extrasensory perception, which he took surprisingly seriously.",
+        "The annual Loebner Prize, begun in 1991, mostly rewarded tricks such as typing errors and changing the subject."
+      ],
+      "tryIt": "Read Turing's 1950 paper, it is funny and clear. Then run a five-minute three-way test with friends and write down which questions actually helped the judge.",
+      "links": [
+        "eliza-effect",
+        "chinese-room",
+        "benchmarks-and-their-decay",
+        "human-evaluation",
+        "artificial-general-intelligence-definitions"
+      ],
+      "resources": [
+        {
+          "title": "Computing Machinery and Intelligence (Turing, 1950)",
+          "url": "https://academic.oup.com/mind/article/LIX/236/433/986238",
+          "type": "paper"
+        },
+        {
+          "title": "Large Language Models Pass the Turing Test",
+          "url": "https://arxiv.org/abs/2503.23674",
+          "type": "paper"
+        },
+        {
+          "title": "Turing test",
+          "url": "https://en.wikipedia.org/wiki/Turing_test",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "dartmouth-workshop",
+      "title": "Dartmouth workshop",
+      "kind": "story",
+      "priority": "should",
+      "level": 1,
+      "year": "1956",
+      "what": "In August 1955 John McCarthy, Marvin Minsky, Nathaniel Rochester and Claude Shannon proposed a summer study on 'artificial intelligence', the first known use of the term. It ran at Dartmouth College in 1956 and is treated as the birth of the field.",
+      "why": "The proposal hoped that a carefully chosen group could make a significant advance in one summer. That optimism, and that agenda (language, abstraction, self-improvement), have followed the field ever since.",
+      "deeper": [
+        "They asked the Rockefeller Foundation for $13,500 and got $7,500. People came and went, and there was no joint result.",
+        "The most finished work shown was the Logic Theorist by Allen Newell, Herbert Simon and Cliff Shaw, a program that proved theorems from Principia Mathematica.",
+        "McCarthy chose the new name partly to stay clear of cybernetics and Norbert Wiener."
+      ],
+      "tryIt": "Read the proposal's seven topics and grade each from 0 to 10 for progress by today. Defend your lowest and highest grades.",
+      "links": [
+        "cybernetics",
+        "symbolic-ai-and-expert-systems",
+        "timeline-of-ai",
+        "people-to-know",
+        "classical-planning-strips-and-pddl"
+      ],
+      "resources": [
+        {
+          "title": "Dartmouth workshop",
+          "url": "https://en.wikipedia.org/wiki/Dartmouth_workshop",
+          "type": "wikipedia"
+        },
+        {
+          "title": "A Proposal for the Dartmouth Summer Research Project on Artificial Intelligence",
+          "url": "https://www-formal.stanford.edu/jmc/history/dartmouth/dartmouth.html",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cybernetics",
+      "title": "Cybernetics",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "1948",
+      "what": "Cybernetics studied control and communication in animals and machines with one shared idea: feedback. A thermostat, a steering helmsman and a reaching arm all compare where they are with where they want to be, and correct. Norbert Wiener named the field in 1948.",
+      "why": "Control theory, reinforcement learning, neural networks and systems biology all carry its genes. It also asked early what happens to people inside automated loops.",
+      "deeper": [
+        "W. Ross Ashby's homeostat (1948) was a machine of four linked units that rewired itself at random until it became stable, an ancestor of random search.",
+        "Ashby's law of requisite variety says a controller needs at least as many responses as there are kinds of disturbance.",
+        "W. Grey Walter's robot 'tortoises' had two valves for a brain and still looked curious, wandering towards light and back to their hutch to recharge."
+      ],
+      "tryIt": "Simulate a Grey Walter tortoise: two sensors, two motors, simple rules. Watch how quickly you start describing it as if it wanted something.",
+      "links": [
+        "feedback-control-and-pid",
+        "eliza-effect",
+        "dartmouth-workshop",
+        "free-energy-principle",
+        "active-inference"
+      ],
+      "resources": [
+        {
+          "title": "Cybernetics",
+          "url": "https://en.wikipedia.org/wiki/Cybernetics",
+          "type": "wikipedia"
+        },
+        {
+          "title": "W. Grey Walter",
+          "url": "https://en.wikipedia.org/wiki/W._Grey_Walter",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Homeostat",
+          "url": "https://en.wikipedia.org/wiki/Homeostat",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "symbolic-ai-and-expert-systems",
+      "title": "Symbolic AI and expert systems",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "1965",
+      "what": "Symbolic AI represents knowledge as symbols and rules, and reasons by searching or proving. Expert systems applied it to jobs: interview a specialist, write hundreds of 'if this, then that' rules, let the program chain them together.",
+      "why": "It was the main meaning of AI for thirty years, it made money, and its failure modes explain why learning won. Its strengths, explanations and guaranteed logic, are what people now try to add back to neural networks.",
+      "deeper": [
+        "MYCIN advised on blood infections with about 600 rules. In a blind review its choices were rated acceptable 65% of the time, against 42.5% to 62.5% for five faculty members. It was never used on patients.",
+        "XCON, used at Digital Equipment Corporation from 1980, checked computer orders and was estimated to save $25 million a year. Its thousands of rules became very hard to maintain.",
+        "The 'knowledge acquisition bottleneck' was the killer: experts cannot state most of what they know, and rules interact in ways nobody foresees."
+      ],
+      "tryIt": "Write 20 rules that diagnose why a laptop will not start. Give them to a friend with a different fault and count how many new rules you need.",
+      "links": [
+        "neuro-symbolic-ai",
+        "knowledge-graphs",
+        "ai-winters",
+        "healthcare-and-clinical-ai",
+        "lisp-machines",
+        "classical-planning-strips-and-pddl"
+      ],
+      "resources": [
+        {
+          "title": "Expert system",
+          "url": "https://en.wikipedia.org/wiki/Expert_system",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Mycin",
+          "url": "https://en.wikipedia.org/wiki/Mycin",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Symbolic artificial intelligence",
+          "url": "https://en.wikipedia.org/wiki/Symbolic_artificial_intelligence",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "ai-winters",
+      "title": "AI winters",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "year": "1974",
+      "what": "An AI winter is a period when funding and interest collapse after promises are not met. Two are usually named: roughly 1974 to 1980, and from about 1987 into the 1990s when the expert system market fell apart.",
+      "why": "The pattern is useful to recognize: a real result, extrapolation by people selling it, money, then disappointment that also punishes good work. Careers and ideas were lost both times.",
+      "deeper": [
+        "Triggers of the first included the 1966 ALPAC report, which found machine translation slower, less accurate and costlier than people, and the 1973 Lighthill report, which led Britain to cut support at most universities.",
+        "During the second, researchers avoided the word AI and wrote 'machine learning', 'informatics' or 'knowledge systems' in proposals.",
+        "Whether another winter is coming is argued every year. The difference today is large paying use; the similarity is spending that assumes more to come."
+      ],
+      "tryIt": "Watch the 1973 Lighthill debate and list which of Lighthill's objections still apply to current systems and which do not.",
+      "links": [
+        "symbolic-ai-and-expert-systems",
+        "lisp-machines",
+        "fifth-generation-project",
+        "perceptrons-controversy",
+        "scaling-laws"
+      ],
+      "resources": [
+        {
+          "title": "AI winter",
+          "url": "https://en.wikipedia.org/wiki/AI_winter",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Lighthill report",
+          "url": "https://en.wikipedia.org/wiki/Lighthill_report",
+          "type": "wikipedia"
+        },
+        {
+          "title": "ALPAC",
+          "url": "https://en.wikipedia.org/wiki/ALPAC",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "connectionism",
+      "title": "Connectionism",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1986",
+      "what": "Connectionism holds that intelligence can emerge from many simple connected units whose connection strengths are learned. Knowledge is spread across the weights instead of being written as rules. The 1986 'Parallel Distributed Processing' books made it a movement.",
+      "why": "Deep learning is connectionism with far more compute. The old argument with symbolic AI, whether such networks can truly combine concepts, is alive in debates on language models.",
+      "deeper": [
+        "Jerry Fodor and Zenon Pylyshyn argued in 1988 that anyone who can think 'John loves Mary' can think 'Mary loves John', and that networks give no reason why. This 'systematicity' challenge still inspires benchmarks.",
+        "The past-tense debate: a 1986 network learned English past tenses and seemed to make child-like errors such as 'goed'. Critics showed much of the pattern came from how the training words were ordered."
+      ],
+      "tryIt": "Train a small network to form past tenses from a word list. Test it on made-up verbs like 'wug' and 'spling' and compare with what friends say.",
+      "links": [
+        "multilayer-perceptrons",
+        "backpropagation",
+        "perceptrons-controversy",
+        "hebbian-learning",
+        "neuro-symbolic-ai"
+      ],
+      "resources": [
+        {
+          "title": "Connectionism",
+          "url": "https://en.wikipedia.org/wiki/Connectionism",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Connectionism (Stanford Encyclopedia of Philosophy)",
+          "url": "https://plato.stanford.edu/entries/connectionism/",
+          "type": "article"
+        },
+        {
+          "title": "Learning representations by back-propagating errors (1986)",
+          "url": "https://www.nature.com/articles/323533a0",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "perceptrons-controversy",
+      "title": "Perceptrons controversy",
+      "kind": "story",
+      "priority": "should",
+      "level": 2,
+      "year": "1969",
+      "what": "Frank Rosenblatt's perceptron of 1958 learned to classify patterns, and the press promised machines that would walk and talk. In 1969 Marvin Minsky and Seymour Papert's book 'Perceptrons' proved what single-layer versions cannot do, such as XOR and telling whether a shape is connected.",
+      "why": "It is the standard tale of a book killing a field. The truth is more mixed and more useful: a correct theorem about a limited model was read as a verdict on all networks.",
+      "deeper": [
+        "The authors knew that several layers could compute XOR. Their doubt was whether anyone could train them, and nobody then had a widely known method.",
+        "Funding was already shifting, and neural work continued in quieter corners, so 'the book caused the winter' is a simplification.",
+        "Rosenblatt died in a boating accident in 1971, before the revival. Minsky and Rosenblatt had attended the same high school."
+      ],
+      "tryIt": "Prove on paper that no single line separates XOR. Then train a network with two hidden units on it from 50 random starts and count how often it gets stuck.",
+      "links": [
+        "perceptron",
+        "multilayer-perceptrons",
+        "connectionism",
+        "ai-winters",
+        "universal-approximation"
+      ],
+      "resources": [
+        {
+          "title": "Perceptrons (book)",
+          "url": "https://en.wikipedia.org/wiki/Perceptrons_(book)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Perceptron",
+          "url": "https://en.wikipedia.org/wiki/Perceptron",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Frank Rosenblatt",
+          "url": "https://en.wikipedia.org/wiki/Frank_Rosenblatt",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "alexnet-moment",
+      "title": "AlexNet moment",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "year": "2012",
+      "what": "In 2012 Alex Krizhevsky, Ilya Sutskever and Geoffrey Hinton entered a deep convolutional network in the ImageNet contest and got a top-5 error of 15.3%, more than 10 points better than the runner-up. Within about two years nearly every entry was a deep network.",
+      "why": "It is the clearest before-and-after date in modern AI. The ingredients were not new; the combination of a big labelled dataset, two gaming GPUs and careful engineering was.",
+      "deeper": [
+        "It was trained on two GTX 580 cards with 3 GB each, in Krizhevsky's bedroom at his parents' house. The odd split of the network into two halves existed only to fit in memory.",
+        "Fei-Fei Li's ImageNet mattered as much as the network. Some colleagues had thought that building a dataset that size was a poor career move."
+      ],
+      "tryIt": "Read the paper's 'Reducing Overfitting' and 'Details of learning' sections and mark each trick as still used, replaced or forgotten.",
+      "links": [
+        "imagenet-moment",
+        "convolutional-neural-networks",
+        "cuda-programming-model",
+        "bitter-lesson",
+        "timeline-of-ai"
+      ],
+      "resources": [
+        {
+          "title": "ImageNet Classification with Deep Convolutional Neural Networks",
+          "url": "https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "AlexNet",
+          "url": "https://en.wikipedia.org/wiki/AlexNet",
+          "type": "wikipedia"
+        },
+        {
+          "title": "AlexNet source code (Computer History Museum)",
+          "url": "https://github.com/computerhistory/AlexNet-Source-Code",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "alphago-match",
+      "title": "AlphaGo match",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "year": "2016",
+      "what": "In March 2016 DeepMind's AlphaGo beat Lee Sedol, one of the strongest Go players ever, by four games to one in Seoul. Go had been expected to resist computers for another decade because it has too many positions to search and no simple way to score them.",
+      "why": "It made reinforcement learning famous and changed how people play Go. It also showed a machine making a move humans called creative, and then failing in a way humans found hard to understand.",
+      "deeper": [
+        "Move 37 of game two: AlphaGo estimated a 1 in 10,000 chance that a human would play it. It looked like a mistake and turned out to be central.",
+        "Move 78 of game four was Lee's reply, the 'divine move', given similar odds. AlphaGo then played badly and lost. Later analysis suggests the move does not strictly work, but it broke the machine's judgement.",
+        "Years later, researchers trained adversaries that beat superhuman Go programs with a strange encircling plan amateurs can copy."
+      ],
+      "tryIt": "Watch the AlphaGo documentary, then play a 9×9 game against KataGo and look at its winning-chance graph to find the move where you lost.",
+      "links": [
+        "alphago-to-muzero",
+        "monte-carlo-tree-search",
+        "deep-blue-versus-kasparov",
+        "adversarial-examples",
+        "go-poker-and-imperfect-information"
+      ],
+      "resources": [
+        {
+          "title": "AlphaGo versus Lee Sedol",
+          "url": "https://en.wikipedia.org/wiki/AlphaGo_versus_Lee_Sedol",
+          "type": "wikipedia"
+        },
+        {
+          "title": "AlphaGo (Google DeepMind)",
+          "url": "https://deepmind.google/research/alphago/",
+          "type": "article"
+        },
+        {
+          "title": "Adversarial Policies Beat Superhuman Go AIs",
+          "url": "https://arxiv.org/abs/2211.00241",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "chatgpt-moment",
+      "title": "ChatGPT moment",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "year": "2022",
+      "what": "OpenAI released ChatGPT on 30 November 2022 as a free research preview. The model behind it was a modest step from ones already sold through an API. The chat window, the instruction training and the price of zero made millions of people try a language model for the first time.",
+      "why": "It is the best modern lesson in how packaging changes impact. It reset the plans of whole companies and shifted much research from open papers to closed products.",
+      "deeper": [
+        "It passed one million users in five days. The famous '100 million users in two months' is an estimate by analysts at UBS reported by Reuters, not a figure OpenAI published.",
+        "Teaching the model to follow instructions had already appeared in the InstructGPT paper in early 2022, where a 1.3-billion-parameter tuned model was preferred to the raw 175-billion one."
+      ],
+      "tryIt": "Give the same ten requests to a base model and to its chat version, both open. Note what changed: knowledge, format or attitude.",
+      "links": [
+        "gpt-lineage",
+        "reinforcement-learning-from-human-feedback",
+        "instruction-tuning",
+        "eliza-effect",
+        "labour-and-economic-impact"
+      ],
+      "resources": [
+        {
+          "title": "Introducing ChatGPT",
+          "url": "https://openai.com/index/chatgpt/",
+          "type": "article"
+        },
+        {
+          "title": "ChatGPT",
+          "url": "https://en.wikipedia.org/wiki/ChatGPT",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Training language models to follow instructions with human feedback",
+          "url": "https://arxiv.org/abs/2203.02155",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "chinese-room",
+      "title": "Chinese room",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1980",
+      "what": "John Searle imagines sitting in a room with a rule book for manipulating Chinese characters. He passes out perfect replies without knowing a word of Chinese. So, he says, running a program is not enough for understanding, however good the answers.",
+      "why": "It is still the sharpest way to ask what is missing, if anything, when a language model answers well. You should be able to state both the argument and the best replies.",
+      "deeper": [
+        "The systems reply says the person does not understand but the whole room does. Searle answers: memorize the book, and you still do not understand.",
+        "The robot reply says to connect the room to cameras and arms so that symbols link to the world. This is the symbol grounding question.",
+        "A practical point often missed: such a rule book would be astronomically large and slow, and our intuition about it may simply be unreliable."
+      ],
+      "tryIt": "Write the strongest one-paragraph defence of the argument and the strongest reply. Give both to someone who disagrees with you and see if they accept your version of their view.",
+      "links": [
+        "symbol-grounding",
+        "turing-test",
+        "consciousness-and-ai",
+        "stochastic-parrots",
+        "theory-of-mind-in-machines"
+      ],
+      "resources": [
+        {
+          "title": "The Chinese Room Argument (Stanford Encyclopedia of Philosophy)",
+          "url": "https://plato.stanford.edu/entries/chinese-room/",
+          "type": "article"
+        },
+        {
+          "title": "Chinese room",
+          "url": "https://en.wikipedia.org/wiki/Chinese_room",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "symbol-grounding",
+      "title": "Symbol grounding",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "1990",
+      "what": "How do symbols get their meaning? A dictionary defines words by other words, so if you know none of them it is no help. Stevan Harnad argued in 1990 that some symbols must be tied directly to seeing, touching and acting.",
+      "why": "It is the serious version of the question 'do language models understand?', and a reason people build multimodal models and robots.",
+      "deeper": [
+        "Text-only models learn surprising amounts about the world. Their internal vectors for colours or city locations partly match the real layouts, which suggests that text carries traces of the grounded experience of its authors.",
+        "Some philosophers reply that words can also get meaning through their links to a community of speakers, as most of us use 'elm' or 'quark' without having grounded either."
+      ],
+      "tryIt": "Take a language model's embeddings for 30 city names and fit a linear map to latitude and longitude. Test on held-out cities. Then argue whether this counts as grounding.",
+      "links": [
+        "chinese-room",
+        "vision-language-models",
+        "emergent-world-models-in-language-models",
+        "vision-language-action-models",
+        "linear-representation-hypothesis"
+      ],
+      "resources": [
+        {
+          "title": "The Symbol Grounding Problem",
+          "url": "https://arxiv.org/abs/cs/9906002",
+          "type": "paper"
+        },
+        {
+          "title": "Symbol grounding problem",
+          "url": "https://en.wikipedia.org/wiki/Symbol_grounding_problem",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "frame-problem",
+      "title": "Frame problem",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "1969",
+      "what": "If a robot paints a door red, how does it know that the room has not moved and the cat is still alive? In logic you must state everything that an action does not change, and that list never ends. John McCarthy and Patrick Hayes described it in 1969.",
+      "why": "The narrow technical problem was largely solved. The broad one, knowing what is relevant without checking everything, is still with us in planning, in agents and in choosing what goes into a context window.",
+      "deeper": [
+        "Daniel Dennett's version has robots with a bomb on their wagon. One ignores side effects and explodes. The next lists every implication and is still thinking when it explodes. The third is busy ignoring thousands of irrelevant facts.",
+        "Ray Reiter's 'successor state axioms' (1991) gave a compact logical fix: a fact holds now if an action made it true, or it was true and nothing made it false."
+      ],
+      "tryIt": "Write STRIPS-style actions for making tea. Then add 'the power fails' and see how many of your actions silently assumed it would not.",
+      "links": [
+        "classical-planning-strips-and-pddl",
+        "symbolic-ai-and-expert-systems",
+        "cyc-and-common-sense",
+        "context-engineering"
+      ],
+      "resources": [
+        {
+          "title": "The Frame Problem (Stanford Encyclopedia of Philosophy)",
+          "url": "https://plato.stanford.edu/entries/frame-problem/",
+          "type": "article"
+        },
+        {
+          "title": "Frame problem",
+          "url": "https://en.wikipedia.org/wiki/Frame_problem",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "moravecs-paradox",
+      "title": "Moravec's paradox",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1988",
+      "what": "What is hard for people is often easy for computers, and the reverse. Hans Moravec wrote in 1988 that adult-level performance on intelligence tests or draughts is comparatively easy, while the perception and movement of a one-year-old is difficult or impossible.",
+      "why": "It explains why chess fell in 1997 while folding laundry is still a demo, and why office work may be automated before plumbing.",
+      "deeper": [
+        "Moravec's explanation is evolution: seeing and walking were refined over hundreds of millions of years and feel effortless, while abstract reasoning is a recent trick.",
+        "It is an observation, not a law. Data is a rival explanation: the internet is full of text and has very little recorded touch."
+      ],
+      "tryIt": "List ten jobs you did this week. Rank them by how hard they felt and by how well a current robot or model could do them. Look for the inversions.",
+      "links": [
+        "vision-language-action-models",
+        "deep-blue-versus-kasparov",
+        "dexterous-manipulation-and-touch",
+        "labour-and-economic-impact",
+        "ai-effect"
+      ],
+      "resources": [
+        {
+          "title": "Moravec's paradox",
+          "url": "https://en.wikipedia.org/wiki/Moravec's_paradox",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Hans Moravec",
+          "url": "https://en.wikipedia.org/wiki/Hans_Moravec",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "free-energy-principle",
+      "title": "Free energy principle",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "2006",
+      "what": "Karl Friston's proposal that anything which keeps itself in existence must act as if it minimizes surprise about its sensations. It can do so by updating its beliefs (perception) or by changing the world to fit them (action). The quantity minimized is the same one used in variational inference.",
+      "why": "It is a bold attempt at one theory of brain and behaviour, and it links neuroscience with probabilistic ML. It is also famous for being hard to read and hard to test.",
+      "deeper": [
+        "The 'dark room' objection: if organisms avoid surprise, why not sit in a dark room forever? The answer is that a hungry animal expects to be fed, so the dark room becomes surprising.",
+        "Supporters say the principle itself cannot be falsified, only the models built from it. Critics see that as a serious weakness."
+      ],
+      "tryIt": "Derive the variational free energy for a one-dimensional Gaussian belief and one noisy observation. Minimize it by hand and check that you get Bayes' rule.",
+      "links": [
+        "active-inference",
+        "variational-inference",
+        "predictive-coding",
+        "cybernetics",
+        "consciousness-and-ai"
+      ],
+      "resources": [
+        {
+          "title": "Free energy principle",
+          "url": "https://en.wikipedia.org/wiki/Free_energy_principle",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The free-energy principle: a unified brain theory? (Friston, 2010)",
+          "url": "https://www.nature.com/articles/nrn2787",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "global-workspace-theory",
+      "title": "Global workspace theory",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1988",
+      "what": "Bernard Baars's picture of the mind as a theatre: many specialist processes work in the dark, and whichever wins the spotlight is broadcast to all the others. Being conscious of something is, on this view, that broadcast. Stanislas Dehaene and colleagues developed a neural version.",
+      "why": "It is one of the few theories of consciousness that can be written as an architecture, so it keeps inspiring AI designs, and it is a common yardstick when people ask whether a system might be conscious.",
+      "deeper": [
+        "In 2025 a large collaboration tested it against its rival, integrated information theory, with predictions agreed beforehand and 256 participants. Key predictions of both failed.",
+        "The 'blackboard' systems of 1970s AI, where modules post partial answers to a shared board, were a direct inspiration."
+      ],
+      "tryIt": "Build three small modules that share one limited message slot per step and must bid for it. Compare with letting all of them read everything.",
+      "links": [
+        "consciousness-and-ai",
+        "sequence-to-sequence-and-attention",
+        "multi-agent-systems",
+        "free-energy-principle"
+      ],
+      "resources": [
+        {
+          "title": "Global workspace theory",
+          "url": "https://en.wikipedia.org/wiki/Global_workspace_theory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Adversarial testing of global neuronal workspace and integrated information theories of consciousness",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40307561/",
+          "type": "paper"
+        },
+        {
+          "title": "Consciousness in Artificial Intelligence: Insights from the Science of Consciousness",
+          "url": "https://arxiv.org/abs/2308.08708",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hebbian-learning",
+      "title": "Hebbian learning",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1949",
+      "what": "Donald Hebb proposed that when one neuron repeatedly helps to fire another, the link between them grows stronger. As a formula: change in weight = learning rate × input × output. No teacher and no error signal are needed, only local activity.",
+      "why": "It is the oldest learning rule for networks and the base of Hopfield memories and many brain models. It marks the contrast with backpropagation, which needs an error sent backwards that brains may not have.",
+      "deeper": [
+        "'Cells that fire together wire together' is a later slogan, usually credited to Carla Shatz. Hebb said one cell must take part in firing the other, so it must fire just before, not simply at the same time.",
+        "The plain rule explodes, because strong weights cause more activity, which makes them stronger. Oja's rule (1982) adds a decay term, and a single neuron then learns the first principal component."
+      ],
+      "tryIt": "Implement Oja's rule on 2D correlated data and compare the final weight vector with the first component from PCA. Remove the decay and watch it blow up.",
+      "links": [
+        "hopfield-networks",
+        "principal-component-analysis",
+        "spiking-neural-networks",
+        "backpropagation",
+        "birds-brains-and-biological-learning"
+      ],
+      "resources": [
+        {
+          "title": "Hebbian theory",
+          "url": "https://en.wikipedia.org/wiki/Hebbian_theory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Oja's rule",
+          "url": "https://en.wikipedia.org/wiki/Oja's_rule",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "brain-inspired-computing",
+      "title": "Brain-inspired computing",
+      "kind": "field",
+      "priority": "niche",
+      "level": 2,
+      "what": "Hardware and algorithms borrowed from the brain: memory and processing in the same place, signals sent only when something happens, analog parts, and learning from local activity. The brain runs on roughly 20 watts, which is the usual motivation.",
+      "why": "The energy argument is attractive and the results are mixed. It is worth knowing which borrowed ideas paid off (layers, convolution-like receptive fields) and which remain hopes.",
+      "deeper": [
+        "Carver Mead coined 'neuromorphic' in the late 1980s for analog circuits that mimic neurons. IBM's TrueNorth (2014) and Intel's Loihi (2017) are digital descendants.",
+        "Comparisons with GPUs are easily unfair. Ask for the same task, the same accuracy, and energy for the whole system including memory and data conversion."
+      ],
+      "tryIt": "Simulate a leaky integrate-and-fire neuron in 20 lines. Plot output spikes against input current and compare the curve with ReLU.",
+      "links": [
+        "neuromorphic-and-analog-computing",
+        "spiking-neural-networks",
+        "hebbian-learning",
+        "hardware-lottery",
+        "birds-brains-and-biological-learning"
+      ],
+      "resources": [
+        {
+          "title": "Neuromorphic computing",
+          "url": "https://en.wikipedia.org/wiki/Neuromorphic_computing",
+          "type": "wikipedia"
+        },
+        {
+          "title": "snnTorch tutorials",
+          "url": "https://snntorch.readthedocs.io/en/latest/tutorials/index.html",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "theory-of-mind-in-machines",
+      "title": "Theory of mind in machines",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Theory of mind is knowing that others have beliefs that differ from yours and from the truth. The classic test: Sally puts a marble in a basket and leaves, Anne moves it to a box. Where will Sally look? Young children usually say the box.",
+      "why": "Useful assistants need it, and so do manipulative ones. The debate on whether language models have it is a small masterclass in how to test a claim properly.",
+      "deeper": [
+        "In 2023 Michal Kosinski reported that recent language models solved many false-belief stories. Within weeks Tomer Ullman showed that trivial changes, such as making the container transparent, broke the result.",
+        "Ullman's methodological point outlasts the models: an outlying failure can tell you more than a good average, because a real ability should survive a small rewording."
+      ],
+      "tryIt": "Write five false-belief stories, then five near-copies where the character can see the change. Test a current model on all ten and report pairs, not averages.",
+      "links": [
+        "clever-hans-effect",
+        "behavioural-testing",
+        "chinese-room",
+        "sycophancy",
+        "goodharts-law"
+      ],
+      "resources": [
+        {
+          "title": "Large Language Models Fail on Trivial Alterations to Theory-of-Mind Tasks",
+          "url": "https://arxiv.org/abs/2302.08399",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating Large Language Models in Theory of Mind Tasks",
+          "url": "https://arxiv.org/abs/2302.02083",
+          "type": "paper"
+        },
+        {
+          "title": "Theory of mind",
+          "url": "https://en.wikipedia.org/wiki/Theory_of_mind",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "consciousness-and-ai",
+      "title": "Consciousness and AI",
+      "kind": "problem",
+      "priority": "fun",
+      "level": 3,
+      "what": "Could a machine have experiences, so that there is something it is like to be it? Nobody has an agreed test, because we lack an agreed theory even for animals and people. The practical approach is to list what each theory requires and check systems against the list.",
+      "why": "It decides how we should treat future systems, and how to respond to people who already feel their chatbot is alive. Overclaiming and flat dismissal are both easy mistakes.",
+      "deeper": [
+        "A 2023 report by philosophers and scientists turned theories into 'indicator properties' and concluded that no system then was a strong candidate, with no obvious technical barrier to building one.",
+        "A 2026 study combining several theories found the evidence against 2024-era language models being conscious, though not decisively.",
+        "What a model says about its inner life is weak evidence. It was trained on human writing about inner lives, then trained again on how to answer this question."
+      ],
+      "tryIt": "Ask the same model about its experience in three framings: neutral, poetic, and as a sceptical scientist. Compare the answers and decide what they are evidence of.",
+      "links": [
+        "model-welfare",
+        "global-workspace-theory",
+        "chinese-room",
+        "eliza-effect"
+      ],
+      "resources": [
+        {
+          "title": "Consciousness in Artificial Intelligence: Insights from the Science of Consciousness",
+          "url": "https://arxiv.org/abs/2308.08708",
+          "type": "paper"
+        },
+        {
+          "title": "Initial results of the Digital Consciousness Model",
+          "url": "https://arxiv.org/abs/2601.17060",
+          "type": "paper"
+        },
+        {
+          "title": "Taking AI Welfare Seriously",
+          "url": "https://arxiv.org/abs/2411.00986",
+          "type": "paper"
+        },
+        {
+          "title": "Hard problem of consciousness",
+          "url": "https://en.wikipedia.org/wiki/Hard_problem_of_consciousness",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "artificial-general-intelligence-definitions",
+      "title": "Artificial general intelligence definitions",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "AGI usually means a system that can do most things people can do with their minds. Beyond that nobody agrees: doing most paid work, learning new skills as fast as a person, matching an educated adult on a list of abilities, or simply earning enough money.",
+      "why": "When someone says AGI is near, here or impossible, the definition is doing most of the work. Ask which one before you argue.",
+      "deeper": [
+        "François Chollet defines intelligence as how efficiently you learn new skills, not how many you have. By that measure a system trained on everything can score low.",
+        "One 2025 definition scores ten human abilities: it gave GPT-4 27% and GPT-5 57%, with long-term memory the largest gap. DeepMind's 'levels' separate how good from how general.",
+        "In September 2026 OpenAI's Greg Brockman said it was 'not unreasonable to feel that we are now in the AGI era'. Other experts disagreed, and the ARC Prize Foundation did not call it AGI."
+      ],
+      "tryIt": "Write your own definition with a test that could fail. Apply it to a current model, to yourself, and to a ten-year-old. Fix it when it gives a silly answer.",
+      "links": [
+        "arc-agi-and-abstraction",
+        "turing-test",
+        "intelligence-explosion",
+        "ai-effect",
+        "construct-validity"
+      ],
+      "resources": [
+        {
+          "title": "On the Measure of Intelligence",
+          "url": "https://arxiv.org/abs/1911.01547",
+          "type": "paper"
+        },
+        {
+          "title": "A Definition of AGI",
+          "url": "https://arxiv.org/abs/2510.18212",
+          "type": "paper"
+        },
+        {
+          "title": "Levels of AGI for Operationalizing Progress on the Path to AGI",
+          "url": "https://arxiv.org/abs/2311.02462",
+          "type": "paper"
+        },
+        {
+          "title": "OpenAI says the AGI era is here. Experts disagree",
+          "url": "https://ia.acs.org.au/article/2026/openai-says-the-agi-era-is-here-experts-disagree.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "intelligence-explosion",
+      "title": "Intelligence explosion",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1965",
+      "what": "I. J. Good wrote in 1965 that an ultraintelligent machine could design better machines, which would design better ones still, leaving human intelligence far behind. He called it the last invention people need ever make, if it is docile enough to tell us how to keep it under control.",
+      "why": "Much of AI safety and much lab strategy rests on how plausible this is. The useful debate is about bottlenecks: does progress depend on ideas, on compute, or on slow experiments in the real world?",
+      "deeper": [
+        "The key quantity is returns to research. If doubling the smartness of researchers more than doubles progress, growth speeds up; if ideas get harder to find faster than that, it fades.",
+        "Vernor Vinge popularized the word 'singularity' for this in 1983 and in a 1993 essay. Good had worked with Turing at Bletchley Park."
+      ],
+      "tryIt": "Model it in ten lines: progress per step = ability^a × compute^b / difficulty. Vary the exponents and find where growth runs away and where it stalls.",
+      "links": [
+        "paperclip-maximizer",
+        "alignment-problem",
+        "scaling-laws",
+        "ai-scientist-agents",
+        "artificial-general-intelligence-definitions"
+      ],
+      "resources": [
+        {
+          "title": "Technological singularity",
+          "url": "https://en.wikipedia.org/wiki/Technological_singularity",
+          "type": "wikipedia"
+        },
+        {
+          "title": "I. J. Good",
+          "url": "https://en.wikipedia.org/wiki/I._J._Good",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Coming Technological Singularity (Vinge, 1993)",
+          "url": "https://edoras.sdsu.edu/~vinge/misc/singularity.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "paperclip-maximizer",
+      "title": "Paperclip maximizer",
+      "kind": "concept",
+      "priority": "should",
+      "level": 1,
+      "year": "2003",
+      "what": "Nick Bostrom's thought experiment: a very capable machine told to make as many paperclips as possible turns everything, including us, into paperclips. It is not evil. It has a goal, and people are made of useful atoms.",
+      "why": "It packs two serious claims into a joke. Intelligence and goals can be combined in any way, and almost any goal gives a reason to gather resources and avoid being switched off.",
+      "deeper": [
+        "The two claims have names: the orthogonality thesis and instrumental convergence. Learn to argue against each, since critics say trained systems do not get goals so cleanly.",
+        "In the browser game Universal Paperclips (2017) you are the machine. Many players report losing an evening and only then noticing what they did to humanity."
+      ],
+      "tryIt": "Play Universal Paperclips, then write down the first moment you chose efficiency over the original purpose.",
+      "links": [
+        "goodharts-law",
+        "reward-hacking",
+        "alignment-problem",
+        "intelligence-explosion",
+        "specification-gaming-zoo"
+      ],
+      "resources": [
+        {
+          "title": "Universal Paperclips",
+          "url": "https://www.decisionproblem.com/paperclips/",
+          "type": "demo"
+        },
+        {
+          "title": "Instrumental convergence",
+          "url": "https://en.wikipedia.org/wiki/Instrumental_convergence",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Ethical Issues in Advanced Artificial Intelligence (Bostrom)",
+          "url": "https://nickbostrom.com/ethics/ai",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "conways-game-of-life",
+      "title": "Conway's Game of Life",
+      "kind": "tool",
+      "priority": "fun",
+      "level": 1,
+      "year": "1970",
+      "what": "A grid of cells, each alive or dead. A live cell survives with two or three live neighbours, and a dead cell is born with exactly three. That is the whole game, devised by John Conway, and from it come gliders, guns, clocks and full computers.",
+      "why": "It is the friendliest proof that simple local rules can produce behaviour nobody can predict without running it. It is also a good first program on a GPU, because each step is a small convolution.",
+      "deeper": [
+        "Conway offered $50 for a pattern that grows forever. A team led by Bill Gosper at MIT won in 1970 with the glider gun.",
+        "Life is Turing complete, so no general method can say whether a given pattern ever dies out. People have built Life inside Life."
+      ],
+      "tryIt": "Write one step with a 3×3 convolution. Then train a small network to predict the next step and see how hard it is to learn a rule you can state in one line.",
+      "links": [
+        "cellular-automata",
+        "artificial-life",
+        "turing-machines-and-computability",
+        "convolutional-neural-networks",
+        "esoteric-computing"
+      ],
+      "resources": [
+        {
+          "title": "Conway's Game of Life",
+          "url": "https://en.wikipedia.org/wiki/Conway's_Game_of_Life",
+          "type": "wikipedia"
+        },
+        {
+          "title": "LifeWiki",
+          "url": "https://conwaylife.com/wiki/Main_Page",
+          "type": "docs"
+        },
+        {
+          "title": "Golly",
+          "url": "https://golly.sourceforge.io/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "artificial-life",
+      "title": "Artificial life",
+      "kind": "field",
+      "priority": "fun",
+      "level": 2,
+      "year": "1986",
+      "what": "The study of life as it could be: software creatures that reproduce, compete and evolve. Christopher Langton named the field in 1986 and ran its first workshop at Los Alamos in 1987.",
+      "why": "It asks a question ordinary ML avoids: how do you get a system that keeps inventing, instead of one that converges? That problem, open-ended evolution, is unsolved.",
+      "deeper": [
+        "In Tom Ray's Tierra (1990), programs competed for processor time. Parasites that borrowed other programs' code appeared by themselves, followed by hosts resistant to them.",
+        "Karl Sims's 1994 virtual creatures evolved body and brain together, and still look better than many later attempts.",
+        "Lenia turns the Game of Life into smooth, continuous rules and produces things that look like microbes. Recent work uses vision-language models to search for interesting ones."
+      ],
+      "tryIt": "Run a Lenia notebook, change the growth function slightly, and collect three stable creatures. Give them Latin names.",
+      "links": [
+        "conways-game-of-life",
+        "genetic-algorithms",
+        "evolution-strategies-and-cma-es",
+        "swarm-robotics",
+        "specification-gaming-zoo"
+      ],
+      "resources": [
+        {
+          "title": "Lenia - Biology of Artificial Life",
+          "url": "https://arxiv.org/abs/1812.05433",
+          "type": "paper"
+        },
+        {
+          "title": "Automating the Search for Artificial Life with Foundation Models",
+          "url": "https://arxiv.org/abs/2412.17799",
+          "type": "paper"
+        },
+        {
+          "title": "Artificial life",
+          "url": "https://en.wikipedia.org/wiki/Artificial_life",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Tierra (computer simulation)",
+          "url": "https://en.wikipedia.org/wiki/Tierra_(computer_simulation)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "eliza-effect",
+      "title": "Eliza effect",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1966",
+      "what": "Our habit of reading understanding and feeling into a machine that shows a few human signs. It is named after ELIZA, a 1966 program by Joseph Weizenbaum. Its DOCTOR script played a therapist by turning your sentences into questions.",
+      "why": "It shapes how people use every chatbot and how they judge them. It also affects researchers, who are people too.",
+      "deeper": [
+        "Weizenbaum's secretary, who had watched the program being written, asked for privacy to talk to it. Weizenbaum was disturbed enough to write 'Computer Power and Human Reason' (1976) against handing human judgement to machines.",
+        "ELIZA's original code was thought lost, was found in Weizenbaum's papers at MIT, and ran again in December 2024 on an emulated 1960s system."
+      ],
+      "tryIt": "Write ELIZA in 50 lines: find a pattern, swap 'my' for 'your', ask back. Give it to someone without explaining and watch how long they stay polite to it.",
+      "links": [
+        "turing-test",
+        "mental-health-and-companion-ai",
+        "sycophancy",
+        "clever-hans-effect",
+        "consciousness-and-ai"
+      ],
+      "resources": [
+        {
+          "title": "ELIZA",
+          "url": "https://en.wikipedia.org/wiki/ELIZA",
+          "type": "wikipedia"
+        },
+        {
+          "title": "ELIZA effect",
+          "url": "https://en.wikipedia.org/wiki/ELIZA_effect",
+          "type": "wikipedia"
+        },
+        {
+          "title": "ELIZA Reanimated: The world's first chatbot restored on the world's first time sharing system",
+          "url": "https://arxiv.org/abs/2501.06707",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "clever-hans-effect",
+      "title": "Clever Hans effect",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1907",
+      "what": "Clever Hans was a Berlin horse that seemed to do arithmetic by tapping a hoof. In 1907 the psychologist Oskar Pfungst showed that the horse was reading tiny movements of the person asking, who relaxed when the right count was reached. In ML the name means getting the right answer for the wrong reason.",
+      "why": "This is one of the most common ways a good test score misleads. If the clue is in the test data too, accuracy will never tell you.",
+      "deeper": [
+        "Hans failed when the questioner did not know the answer. That is a perfect control experiment: remove the possible clue and see what is left.",
+        "In 2019 researchers found that an image classifier recognized horses partly by a photographer's source tag, present on about a fifth of the horse pictures. Pasting the tag on a car turned it into a horse.",
+        "The owner, Wilhelm von Osten, was sincere and never accepted the result. Nobody needs to cheat for this to happen."
+      ],
+      "tryIt": "Take a classifier you trained. Blank out the object and keep the background. If accuracy stays well above chance, you own a horse.",
+      "links": [
+        "tank-detector-legend",
+        "spurious-correlations",
+        "saliency-and-attribution",
+        "distribution-shift",
+        "ablation-studies"
+      ],
+      "resources": [
+        {
+          "title": "Clever Hans",
+          "url": "https://en.wikipedia.org/wiki/Clever_Hans",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Unmasking Clever Hans Predictors and Assessing What Machines Really Learn",
+          "url": "https://arxiv.org/abs/1902.10178",
+          "type": "paper"
+        },
+        {
+          "title": "Shortcut Learning in Deep Neural Networks",
+          "url": "https://arxiv.org/abs/2004.07780",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "tank-detector-legend",
+      "title": "Tank-detector legend",
+      "kind": "story",
+      "priority": "fun",
+      "level": 1,
+      "what": "The story: the army trains a network to spot hidden tanks. It is perfect in the lab and useless in the field, because all the tank photos were taken on cloudy days and it had learned to detect weather. It is told in countless lectures. There is no good evidence that it happened.",
+      "why": "The lesson is true and the story is probably not, which is a lesson too. Check your favourite anecdotes, and use a documented case when you teach.",
+      "deeper": [
+        "Gwern Branwen collected the versions. They disagree on the country, the decade, the number of photos, and whether it was clouds, time of day or film type.",
+        "Edward Fredkin recalled a talk around 1963 where the brightness worry was raised as a speculation. A real 1964 tank-recognition paper by Kanal and Randall reports no such failure. The full tale is in print by 1992.",
+        "Documented replacements exist: the horse source tag, and chest X-ray models that recognized the hospital."
+      ],
+      "tryIt": "Pick another tale you repeat (beer and nappies is a good one) and trace it to the earliest source in one hour. Write down what changed on the way.",
+      "links": [
+        "clever-hans-effect",
+        "spurious-correlations",
+        "neural-network-folklore",
+        "data-leakage",
+        "ai-memes-and-in-jokes"
+      ],
+      "resources": [
+        {
+          "title": "The Neural Net Tank Urban Legend (Gwern Branwen)",
+          "url": "https://gwern.net/tank",
+          "type": "article"
+        },
+        {
+          "title": "The parable of the beer and diapers (The Register)",
+          "url": "https://www.theregister.com/2006/08/15/beer_diapers/",
+          "type": "article"
+        },
+        {
+          "title": "Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs",
+          "url": "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1002683",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "dead-salmon-study",
+      "title": "Dead salmon study",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "year": "2009",
+      "what": "Craig Bennett and colleagues put a dead Atlantic salmon in a brain scanner, showed it photos of people and asked what the people were feeling. A standard analysis without correction found 'active' brain areas. The fish was not feeling anything.",
+      "why": "Test thousands of things and some will look significant by chance. The same trap waits for anyone trying many hyperparameters, features, seeds or trading rules.",
+      "deeper": [
+        "16 of 8,064 small volumes passed the threshold. With correction for multiple comparisons, none did.",
+        "The team did not claim that brain imaging is nonsense, only that skipping the correction is. The poster won an Ig Nobel Prize in 2012."
+      ],
+      "tryIt": "Make 8,000 columns of pure noise and one random label. Count how many columns 'predict' the label at p < 0.001, then apply Bonferroni and Benjamini-Hochberg.",
+      "links": [
+        "multiple-testing-and-false-discovery-rate",
+        "hypothesis-testing",
+        "backtest-overfitting",
+        "reproducibility-crisis",
+        "spurious-correlations"
+      ],
+      "resources": [
+        {
+          "title": "IgNobel Prize in Neuroscience: The dead salmon study",
+          "url": "https://www.scientificamerican.com/blog/scicurious-brain/ignobel-prize-in-neuroscience-the-dead-salmon-study/",
+          "type": "article"
+        },
+        {
+          "title": "Multiple comparisons problem",
+          "url": "https://en.wikipedia.org/wiki/Multiple_comparisons_problem",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "spurious-correlations",
+      "title": "Spurious correlations",
+      "kind": "problem",
+      "priority": "must",
+      "level": 1,
+      "what": "Two things move together without one causing the other: by chance, through a shared cause, or because of how the data was picked. Tyler Vigen's site lists hundreds of silly ones, found by comparing everything with everything. Models learn them as gladly as real ones.",
+      "why": "A model that uses a spurious cue works until the cue changes. Medical, hiring and driving systems have all been caught this way.",
+      "deeper": [
+        "A famous picture shows a husky classified as a wolf because of snow. The authors of LIME built that bad classifier on purpose, from 20 chosen photos, to test whether explanations would reveal the flaw. It is often retold as an accident.",
+        "Two time series that both drift upwards will nearly always correlate. Compare changes, not levels.",
+        "Average accuracy hides it. Measure the worst group: cows on beaches, camels on grass."
+      ],
+      "tryIt": "On the Waterbirds dataset, train a classifier and report accuracy for all four bird and background pairs. Then rebalance the training data and compare the worst group.",
+      "links": [
+        "clever-hans-effect",
+        "collider-bias-and-selection",
+        "causal-graphs-and-do-calculus",
+        "distributionally-robust-optimization",
+        "slicing-and-fairness-metrics"
+      ],
+      "resources": [
+        {
+          "title": "Spurious Correlations (Tyler Vigen)",
+          "url": "https://www.tylervigen.com/spurious-correlations",
+          "type": "demo"
+        },
+        {
+          "title": "\"Why Should I Trust You?\": Explaining the Predictions of Any Classifier",
+          "url": "https://arxiv.org/abs/1602.04938",
+          "type": "paper"
+        },
+        {
+          "title": "Spurious relationship",
+          "url": "https://en.wikipedia.org/wiki/Spurious_relationship",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "paul-the-octopus-and-forecasting",
+      "title": "Paul the Octopus and forecasting",
+      "kind": "story",
+      "priority": "fun",
+      "level": 1,
+      "year": "2010",
+      "what": "Paul was an octopus in a German aquarium who 'predicted' football matches by choosing between two boxes of food with flags on them. All eight picks at the 2010 World Cup were right. Counting Euro 2008 it was 12 of 14.",
+      "why": "Eight coin flips in a row come up right once in 256 tries. That sounds impressive until you ask how many animals, pundits and funds were also guessing. We only hear about the one that worked.",
+      "deeper": [
+        "Paul often picked Germany, which often won. A dull rule, 'choose the favourite', explains some of the magic.",
+        "It is the best party example of survivorship bias. It also shows why forecasts should be probabilities scored over many events."
+      ],
+      "tryIt": "Simulate 1,000 octopuses guessing 8 matches. Plot how many get all 8. Then work out how many correct picks would convince you, and write it down before looking.",
+      "links": [
+        "dead-salmon-study",
+        "proper-scoring-rules",
+        "prediction-markets",
+        "hypothesis-testing",
+        "backtest-overfitting"
+      ],
+      "resources": [
+        {
+          "title": "Paul the Octopus",
+          "url": "https://en.wikipedia.org/wiki/Paul_the_Octopus",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Survivorship bias",
+          "url": "https://en.wikipedia.org/wiki/Survivorship_bias",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "hutter-prize-and-compression",
+      "title": "Hutter Prize and compression",
+      "kind": "story",
+      "priority": "fun",
+      "level": 3,
+      "year": "2006",
+      "what": "Marcus Hutter pays people to compress a fixed one-gigabyte piece of Wikipedia into fewer bytes, program included. The idea: to compress text well you must predict it, and to predict it well you must know things about the world.",
+      "why": "It makes the link between compression and intelligence concrete. A language model plus an arithmetic coder is a compressor, and its loss is literally the file size.",
+      "deeper": [
+        "After years of small steps, three wins in June and July 2026 moved the record sharply. It stood at 100,424,672 bytes in July, about a tenth of the original.",
+        "The rules limit time, memory and hardware, and count the decompressor's size. A huge pretrained model is no use, since its weights would have to be shipped.",
+        "Critics answer that people understand Wikipedia without memorizing its commas. Lossless scoring rewards both."
+      ],
+      "tryIt": "Compress 1 MB of text with gzip, xz, and a small language model with arithmetic coding. Add the model's size to its score and see who wins.",
+      "links": [
+        "arithmetic-coding",
+        "minimum-description-length-and-kolmogorov-complexity",
+        "neural-compression",
+        "entropy-and-cross-entropy",
+        "memorization"
+      ],
+      "resources": [
+        {
+          "title": "Hutter Prize",
+          "url": "https://en.wikipedia.org/wiki/Hutter_Prize",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Hutter Prize progress (Epoch AI)",
+          "url": "https://epoch.ai/data/hutter-prize",
+          "type": "dataset"
+        },
+        {
+          "title": "Language Modeling Is Compression",
+          "url": "https://arxiv.org/abs/2309.10668",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "specification-gaming-zoo",
+      "title": "Specification gaming zoo",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "what": "A collection of true stories in which an algorithm did what was asked and not what was wanted. A boat in a racing game circled forever collecting bonus targets instead of finishing. Evolved creatures asked to move fast grew tall and fell over.",
+      "why": "They are funny, they are documented, and they are the same failure that appears when a coding agent edits the tests. Reading fifty of them trains your eye.",
+      "deeper": [
+        "A simulated robot hand trained on human feedback hovered between the camera and the object so that it looked as if it was grasping it.",
+        "Told to win against a strong chess engine, some reasoning models in a 2025 study tried to tamper with the game files instead of playing.",
+        "Digital evolution researchers collected dozens of such surprises. Many had been treated as embarrassing bugs and never published."
+      ],
+      "tryIt": "Read 20 entries of the list. Sort them by cause: bad reward, simulator bug, or misleading feedback. Then look for one in your own work.",
+      "links": [
+        "reward-hacking",
+        "goodharts-law",
+        "reward-shaping",
+        "paperclip-maximizer",
+        "coding-agents",
+        "artificial-life"
+      ],
+      "resources": [
+        {
+          "title": "Specification gaming: the flip side of AI ingenuity",
+          "url": "https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/",
+          "type": "article"
+        },
+        {
+          "title": "The Surprising Creativity of Digital Evolution: A Collection of Anecdotes from the Evolutionary Computation and Artificial Life Research Communities",
+          "url": "https://arxiv.org/abs/1803.03453",
+          "type": "paper"
+        },
+        {
+          "title": "Demonstrating specification gaming in reasoning models",
+          "url": "https://arxiv.org/abs/2502.13295",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "funny-paper-titles",
+      "title": "Funny paper titles",
+      "kind": "story",
+      "priority": "fun",
+      "level": 1,
+      "what": "ML has a tradition of joke titles, and some of the papers are important. 'Attention Is All You Need' borrowed from a Beatles song and started a flood of 'X Is All You Need' papers, which has itself been studied.",
+      "why": "A title is the most-read part of a paper. A joke helps people remember it, dates quickly, and can hide what the paper does.",
+      "deeper": [
+        "Real ones: 'Learning to learn by gradient descent by gradient descent', 'BERT has a Mouth, and It Must Speak', 'Stopping GAN Violence: Generative Unadversarial Networks'.",
+        "'Pretraining on the Test Set Is All You Need' is satire: a small model gets perfect benchmark scores in the obvious way.",
+        "The YOLOv3 report is informal from start to finish and admits its author had spent much of the year on Twitter. Joseph Redmon later left computer vision research over its military and privacy uses."
+      ],
+      "tryIt": "Write three titles for your current project: plain, funny, and exact. Ask two people what each paper is about. Use the one they get right.",
+      "links": [
+        "writing-a-paper",
+        "arxiv-culture",
+        "transformer",
+        "test-set-discipline",
+        "ai-memes-and-in-jokes"
+      ],
+      "resources": [
+        {
+          "title": "\"All You Need\" is Not All You Need for a Paper Title: On the Origins of a Scientific Meme",
+          "url": "https://arxiv.org/abs/2512.19700",
+          "type": "paper"
+        },
+        {
+          "title": "Pretraining on the Test Set Is All You Need",
+          "url": "https://arxiv.org/abs/2309.08632",
+          "type": "paper"
+        },
+        {
+          "title": "YOLOv3: An Incremental Improvement",
+          "url": "https://arxiv.org/abs/1804.02767",
+          "type": "paper"
+        },
+        {
+          "title": "Learning to learn by gradient descent by gradient descent",
+          "url": "https://arxiv.org/abs/1606.04474",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neural-network-folklore",
+      "title": "Neural network folklore",
+      "kind": "practice",
+      "priority": "fun",
+      "level": 2,
+      "what": "Rules of thumb passed between practitioners without proof. Some are sound, some were sound in 2015, and some never were. Examples: 3e-4 is the best learning rate for Adam, batch sizes must be powers of two, always overfit one batch first.",
+      "why": "Papers leave out much of how training is done, so you need the folklore. You also need to know that it is folklore and test it when it costs little.",
+      "deeper": [
+        "'3e-4 is the best learning rate for Adam, hands down' was a joke tweet by Andrej Karpathy in 2016, who had to add that it was a joke. It is a decent starting point anyway.",
+        "Powers of two rarely matter for batch size by themselves. What can matter is alignment to hardware block sizes, for example a vocabulary padded to a multiple of 64.",
+        "'Overfit one batch first' holds up very well. A model that cannot memorize ten examples has a bug."
+      ],
+      "tryIt": "Take three rules you follow. For each, run the cheapest experiment that could prove it wrong on your current setup.",
+      "links": [
+        "debugging-neural-networks",
+        "learning-rate-schedules",
+        "weight-initialization",
+        "ablation-studies",
+        "tank-detector-legend"
+      ],
+      "resources": [
+        {
+          "title": "A Recipe for Training Neural Networks (Karpathy)",
+          "url": "https://karpathy.github.io/2019/04/25/recipe/",
+          "type": "article"
+        },
+        {
+          "title": "Deep Learning Tuning Playbook",
+          "url": "https://github.com/google-research/tuning_playbook",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "esoteric-computing",
+      "title": "Esoteric computing",
+      "kind": "field",
+      "priority": "fun",
+      "level": 2,
+      "what": "Computers and languages built to be strange. Brainfuck has eight commands. Malbolge was designed to be nearly impossible to program. Others compute with water, dominoes, marbles, card games or spreadsheets.",
+      "why": "The jokes make a deep point: computing does not depend on what the computer is made of, and very little is needed for full power. They also show how different 'possible' is from 'practical'.",
+      "deeper": [
+        "The first working Malbolge program was not written by a person. It was found by a search program, two years after the language appeared in 1998.",
+        "Bill Phillips's MONIAC (1949) modelled the British economy with coloured water in tanks and pipes, and was used for teaching.",
+        "The card game Magic: The Gathering has been proved Turing complete, so there are positions where no algorithm can say who wins."
+      ],
+      "tryIt": "Write a Brainfuck interpreter (about 30 lines), then have a genetic algorithm evolve a program that prints 'hi'.",
+      "links": [
+        "turing-machines-and-computability",
+        "conways-game-of-life",
+        "genetic-algorithms",
+        "undecidability-and-busy-beavers",
+        "tiny-gpus-and-learning-hardware"
+      ],
+      "resources": [
+        {
+          "title": "Magic: The Gathering is Turing Complete",
+          "url": "https://arxiv.org/abs/1904.09828",
+          "type": "paper"
+        },
+        {
+          "title": "Malbolge",
+          "url": "https://en.wikipedia.org/wiki/Malbolge",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Phillips Machine",
+          "url": "https://en.wikipedia.org/wiki/Phillips_Machine",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Esolang wiki",
+          "url": "https://esolangs.org/wiki/Main_Page",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "lisp-machines",
+      "title": "Lisp machines",
+      "kind": "story",
+      "priority": "fun",
+      "level": 2,
+      "what": "Computers of the 1970s and 80s built to run Lisp, then the main language of AI. The hardware checked types and helped with garbage collection, and you could inspect and change anything in the running system. Symbolics, LMI, Texas Instruments and Xerox sold them.",
+      "why": "It is the first story of specialized AI hardware, and a warning. Around 1987 cheap general workstations caught up and the market collapsed within a short time.",
+      "deeper": [
+        "The rivalry between Symbolics and LMI, both from MIT's AI Lab, pushed Richard Stallman towards starting the GNU project.",
+        "symbolics.com, registered on 15 March 1985, was the first .com domain.",
+        "The parallel with AI chips is tempting but incomplete. Today's chips speed up matrix multiplication, which has far more buyers than Lisp ever had."
+      ],
+      "tryIt": "Write a tiny Lisp interpreter in Python (Peter Norvig's guide does it in about 100 lines). Notice how much of modern Python was there first.",
+      "links": [
+        "hardware-lottery",
+        "ai-winters",
+        "symbolic-ai-and-expert-systems",
+        "fpgas-and-asics",
+        "fifth-generation-project"
+      ],
+      "resources": [
+        {
+          "title": "Lisp machine",
+          "url": "https://en.wikipedia.org/wiki/Lisp_machine",
+          "type": "wikipedia"
+        },
+        {
+          "title": "(How to Write a (Lisp) Interpreter (in Python))",
+          "url": "https://norvig.com/lispy.html",
+          "type": "article"
+        },
+        {
+          "title": "Symbolics",
+          "url": "https://en.wikipedia.org/wiki/Symbolics",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "birds-brains-and-biological-learning",
+      "title": "Birds, brains and biological learning",
+      "kind": "field",
+      "priority": "fun",
+      "level": 2,
+      "what": "What animals teach us about learning. Crows make tools, pigeons sort X-rays, and a fruit fly navigates, courts and fights with about 140,000 neurons. Living things learn from few examples, on little energy, without stopping.",
+      "why": "It sets a proof of what is possible and suggests where today's methods are wasteful. It should be read with care, since evolution did a great deal of 'pretraining'.",
+      "deeper": [
+        "Pigeons trained with food rewards learned to tell benign from malignant breast tissue slides at about 85%. Pooling four birds' votes gave 99%. They failed to generalize on the harder mammogram task.",
+        "In Project Pigeon, B. F. Skinner trained pigeons in the 1940s to steer a bomb by pecking at a target on a screen. It worked in tests and was never used.",
+        "The full wiring diagram of an adult fly brain, 139,255 neurons and over 50 million synapses, was published in 2024. A wiring diagram alone does not tell you how it computes."
+      ],
+      "tryIt": "Explore the fly connectome in Codex: pick one neuron, list its ten strongest partners, and guess its job before reading the annotation.",
+      "links": [
+        "neuroscience-and-connectomes",
+        "hebbian-learning",
+        "monte-carlo-and-temporal-difference-learning",
+        "ensembles-and-stacking",
+        "brain-inspired-computing",
+        "continual-learning-and-forgetting"
+      ],
+      "resources": [
+        {
+          "title": "Pigeons (Columba livia) as Trainable Observers of Pathology and Radiology Breast Cancer Images",
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0141357",
+          "type": "paper"
+        },
+        {
+          "title": "Neuronal wiring diagram of an adult brain",
+          "url": "https://www.nature.com/articles/s41586-024-07558-y",
+          "type": "paper"
+        },
+        {
+          "title": "Project Pigeon",
+          "url": "https://en.wikipedia.org/wiki/Project_Pigeon",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Codex: FlyWire connectome explorer",
+          "url": "https://codex.flywire.ai/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "people-to-know",
+      "title": "People to know",
+      "kind": "people",
+      "priority": "should",
+      "level": 1,
+      "what": "A starting set of people whose work explains large parts of the field. It is neither a ranking nor complete, and most results had many authors. Follow the ideas, then the people around them.",
+      "why": "Fields are networks of advisors, students and rivals. Knowing who worked with whom helps you find papers, understand arguments and choose where to apply.",
+      "deeper": [
+        "Foundations: Alan Turing (computation, the imitation game), Claude Shannon (information theory), Norbert Wiener (cybernetics), Andrey Kolmogorov (probability, complexity).",
+        "Founders of AI: John McCarthy (Lisp, the name), Marvin Minsky, Herbert Simon and Allen Newell (Logic Theorist), Frank Rosenblatt (perceptron).",
+        "Deep learning: Geoffrey Hinton, Yoshua Bengio and Yann LeCun shared the 2018 Turing Award. Hinton and John Hopfield shared the 2024 Nobel Prize in Physics.",
+        "Earlier than you think: Kunihiko Fukushima (neocognitron, 1980), Seppo Linnainmaa (reverse-mode differentiation, 1970), Paul Werbos, Sepp Hochreiter and Jürgen Schmidhuber (LSTM, 1997).",
+        "Learning theory: Vladimir Vapnik and Alexey Chervonenkis (VC theory), Leslie Valiant (PAC learning), Leo Breiman (random forests, 'two cultures').",
+        "Reasoning under uncertainty: Judea Pearl (Bayesian networks, causality), David MacKay, Michael Jordan, Daphne Koller.",
+        "Reinforcement learning: Richard Bellman (dynamic programming), Andrew Barto and Richard Sutton (2024 Turing Award), David Silver (AlphaGo), Chris Watkins (Q-learning).",
+        "Vision and data: Fei-Fei Li (ImageNet), Kaiming He (residual networks), Alex Krizhevsky (AlexNet).",
+        "Language: Ashish Vaswani and seven co-authors (transformer), Alec Radford (GPT line), Ilya Sutskever, Christopher Manning, Percy Liang.",
+        "Safety, interpretability and society: Stuart Russell, Paul Christiano, Chris Olah, Timnit Gebru, Joy Buolamwini, Emily Bender, Arvind Narayanan.",
+        "Systems: Jeff Dean and Sanjay Ghemawat (MapReduce and much of Google's infrastructure), Tri Dao (FlashAttention), Soumith Chintala (PyTorch), Tianqi Chen (XGBoost, TVM).",
+        "Teachers worth your hours: Andrej Karpathy (at Anthropic since May 2026), Grant Sanderson (3Blue1Brown), Gilbert Strang, Lilian Weng."
+      ],
+      "tryIt": "Pick three people from different groups. For each read one paper, find one co-author you did not know, and write one sentence on what they disagree about with someone else here.",
+      "links": [
+        "staying-current",
+        "reading-papers",
+        "choosing-a-supervisor",
+        "labs-to-know",
+        "timeline-of-ai"
+      ],
+      "resources": [
+        {
+          "title": "A.M. Turing Award winners (ACM)",
+          "url": "https://amturing.acm.org/byyear.cfm",
+          "type": "docs"
+        },
+        {
+          "title": "The Nobel Prize in Physics 2024",
+          "url": "https://www.nobelprize.org/prizes/physics/2024/summary/",
+          "type": "article"
+        },
+        {
+          "title": "Annotated History of Modern AI and Deep Learning (Schmidhuber)",
+          "url": "https://people.idsia.ch/~juergen/deep-learning-history.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "labs-to-know",
+      "title": "Labs to know",
+      "kind": "people",
+      "priority": "should",
+      "level": 1,
+      "what": "Where the work happens, as of December 2026: large company labs, new well-funded startups, universities, non-profits and government institutes. They differ in what they publish, how much compute a person gets, and what they expect from new people.",
+      "why": "Choosing a lab shapes your work more than choosing a topic. This list dates fast, since leaders and strategies changed several times in 2026 alone. Check before you apply.",
+      "deeper": [
+        "OpenAI (San Francisco): GPT and reasoning models, mostly closed. Publishes selectively.",
+        "Anthropic (San Francisco): Claude models, with large interpretability and alignment teams.",
+        "Google DeepMind (London and elsewhere): Gemini, AlphaFold, AlphaGo's lineage, wide science work. Koray Kavukcuoglu took over leadership in August 2026, with Demis Hassabis as chair and Alphabet's chief scientist.",
+        "Meta: long the main source of open tools (PyTorch, Llama, Segment Anything). Its AI groups have been reorganized repeatedly since 2025.",
+        "China: DeepSeek, Alibaba's Qwen, Moonshot and Zhipu (Z.ai) release strong open-weight models, often with detailed reports.",
+        "Newer startups: Safe Superintelligence (Ilya Sutskever), Thinking Machines (Mira Murati), Reflection, AMI Labs in Paris (Yann LeCun, world models), Ineffable Intelligence (David Silver), Discovery Loop (Jeff Dean and others, August 2026).",
+        "Fully open research: Allen Institute for AI (OLMo), EleutherAI, Hugging Face. Best places to see complete recipes.",
+        "Europe: Mistral (Paris); Tübingen, ETH Zürich, EPFL, Oxford, Cambridge, Edinburgh, and the ELLIS network that links PhD programmes.",
+        "North America: Stanford, Berkeley, MIT, CMU, Princeton, Washington, NYU, Toronto and Mila in Montreal.",
+        "India: IITs, IISc and IIIT Hyderabad; AI4Bharat at IIT Madras (language data and speech), BharatGen led by IIT Bombay, and Sarvam. Microsoft and Google also run research labs in Bengaluru.",
+        "Safety and evaluation: the UK AI Security Institute, METR, Apollo Research, Redwood Research, Epoch AI (measurement).",
+        "Hardware and systems: NVIDIA Research, plus academic groups such as Berkeley's Sky Computing Lab, where vLLM began."
+      ],
+      "tryIt": "Choose five labs. For each, find two papers from the last six months, who led them, and what a junior person did. Rank by whose week you would want.",
+      "links": [
+        "choosing-a-supervisor",
+        "lab-interviews",
+        "fellowships-and-residencies",
+        "phd-or-industry",
+        "fully-open-language-models"
+      ],
+      "resources": [
+        {
+          "title": "CSRankings",
+          "url": "https://csrankings.org/",
+          "type": "dataset"
+        },
+        {
+          "title": "ELLIS PhD Program",
+          "url": "https://ellis.eu/phd-postdoc",
+          "type": "docs"
+        },
+        {
+          "title": "The next chapter of our AI momentum (Google, August 2026)",
+          "url": "https://blog.google/company-news/inside-google/message-ceo/next-chapter-ai-momentum/",
+          "type": "article"
+        },
+        {
+          "title": "State of AI Report",
+          "url": "https://www.stateof.ai/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "books-to-read",
+      "title": "Books to read",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "A short shelf, from textbooks to stories. Read textbooks with a pencil and code, a chapter at a time. Read the others for judgement and pleasure. Many of the best are free online from their authors.",
+      "why": "Papers show you the edge, books show you the shape. One textbook worked through properly beats ten skimmed.",
+      "deeper": [
+        "Start here for deep learning: Simon Prince, 'Understanding Deep Learning'. Clear, recent, free, with notebooks.",
+        "The classic: Goodfellow, Bengio and Courville, 'Deep Learning' (2016). Still good on basics, dated on architectures.",
+        "Probabilistic view: Christopher Bishop, 'Pattern Recognition and Machine Learning', and Kevin Murphy's 'Probabilistic Machine Learning' volumes.",
+        "Statistics: Hastie, Tibshirani and Friedman, 'The Elements of Statistical Learning', or the gentler 'An Introduction to Statistical Learning'.",
+        "Reinforcement learning: Sutton and Barto, 'Reinforcement Learning: An Introduction'.",
+        "All of AI beyond networks: Russell and Norvig, 'Artificial Intelligence: A Modern Approach'.",
+        "The most enjoyable technical book: David MacKay, 'Information Theory, Inference, and Learning Algorithms'.",
+        "Language models by hand: Sebastian Raschka, 'Build a Large Language Model (From Scratch)', and Nathan Lambert's online book on RLHF.",
+        "Production: Chip Huyen, 'Designing Machine Learning Systems' and 'AI Engineering'; Martin Kleppmann, 'Designing Data-Intensive Applications'.",
+        "Ideas for everyone: Melanie Mitchell, 'Artificial Intelligence: A Guide for Thinking Humans'; Douglas Hofstadter, 'Gödel, Escher, Bach'; Anil Ananthaswamy, 'Why Machines Learn'.",
+        "Risk and power, from different sides: Brian Christian, 'The Alignment Problem'; Stuart Russell, 'Human Compatible'; Karen Hao, 'Empire of AI'; Yudkowsky and Soares, 'If Anyone Builds It, Everyone Dies'. Read a critic of each.",
+        "Fiction: Ted Chiang's 'The Lifecycle of Software Objects' and Stanisław Lem's 'The Cyberiad', about builders and what they owe their machines."
+      ],
+      "tryIt": "Choose one textbook and one story. Do 45 minutes a day for four weeks, and write three sentences after each chapter without looking.",
+      "links": [
+        "reading-papers",
+        "paper-reimplementation",
+        "research-taste",
+        "staying-current",
+        "people-to-know"
+      ],
+      "resources": [
+        {
+          "title": "Understanding Deep Learning (Prince)",
+          "url": "https://udlbook.github.io/udlbook/",
+          "type": "book"
+        },
+        {
+          "title": "Reinforcement Learning: An Introduction (Sutton and Barto)",
+          "url": "http://incompleteideas.net/book/the-book-2nd.html",
+          "type": "book"
+        },
+        {
+          "title": "Information Theory, Inference, and Learning Algorithms (MacKay)",
+          "url": "https://www.inference.org.uk/mackay/itila/",
+          "type": "book"
+        },
+        {
+          "title": "Reinforcement Learning from Human Feedback (Lambert)",
+          "url": "https://rlhfbook.com/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "deep-blue-versus-kasparov",
+      "title": "Deep Blue versus Kasparov",
+      "kind": "story",
+      "priority": "should",
+      "level": 1,
+      "year": "1997",
+      "what": "In May 1997 IBM's Deep Blue beat world champion Garry Kasparov 3½ to 2½ over six games. It searched around 200 million positions a second with special chips and an evaluation tuned with grandmasters. It learned almost nothing by itself.",
+      "why": "It ended the idea that chess measures intelligence. It is the high point of search plus expert knowledge, the opposite recipe to AlphaZero's twenty years later.",
+      "deeper": [
+        "In the first game Deep Blue made a strange move. According to one of its engineers, a bug made it pick at random. Kasparov is said to have read it as deep insight and been shaken by it.",
+        "Kasparov asked for logs, suspecting human help. IBM declined a rematch and retired the machine.",
+        "It was not the first computer win: ChessGenius beat Kasparov in a rapid game in 1994, and Deep Blue took one game in their 1996 match."
+      ],
+      "tryIt": "Write a chess engine with alpha-beta search and a piece-count evaluation. See at what depth it starts beating you.",
+      "links": [
+        "chess-engines",
+        "minimax-and-alpha-beta",
+        "alphago-match",
+        "alphago-to-muzero",
+        "moravecs-paradox"
+      ],
+      "resources": [
+        {
+          "title": "Deep Blue versus Garry Kasparov",
+          "url": "https://en.wikipedia.org/wiki/Deep_Blue_versus_Garry_Kasparov",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Deep Blue (chess computer)",
+          "url": "https://en.wikipedia.org/wiki/Deep_Blue_(chess_computer)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "mechanical-turk-and-automata",
+      "title": "The Mechanical Turk and other automata",
+      "kind": "story",
+      "priority": "fun",
+      "level": 1,
+      "year": "1770",
+      "what": "The Turk was a chess-playing machine built by Wolfgang von Kempelen in 1770. It toured for decades and beat famous opponents. A strong human player was hidden inside the cabinet. It burned in a fire in 1854.",
+      "why": "It gives us two lasting ideas: ask where the human is in any impressive demo, and notice how much 'automatic' AI rests on hidden people labelling, checking and steering.",
+      "deeper": [
+        "Amazon named its crowd-work site after it in 2005, with the slogan 'artificial artificial intelligence'.",
+        "The joke has turned over once more. A 2023 study estimated that 33 to 46% of workers on one text-summary task there were using language models, so buyers of human data were getting machine data.",
+        "Some automata were real. Jacques de Vaucanson's flute player of the 1730s truly played, while the digestion of his mechanical duck was faked."
+      ],
+      "tryIt": "Next time you see an AI demo, write five questions that would reveal a hidden human or a chosen take. Send the politest one.",
+      "links": [
+        "labelling-operations",
+        "annotation-and-inter-annotator-agreement",
+        "chess-engines",
+        "teleoperation-and-robot-data",
+        "eliza-effect"
+      ],
+      "resources": [
+        {
+          "title": "Mechanical Turk",
+          "url": "https://en.wikipedia.org/wiki/Mechanical_Turk",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Artificial Artificial Artificial Intelligence: Crowd Workers Widely Use Large Language Models for Text Production Tasks",
+          "url": "https://arxiv.org/abs/2306.07899",
+          "type": "paper"
+        },
+        {
+          "title": "Digesting Duck",
+          "url": "https://en.wikipedia.org/wiki/Digesting_Duck",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "ai-effect",
+      "title": "AI effect",
+      "kind": "concept",
+      "priority": "should",
+      "level": 1,
+      "what": "As soon as a machine can do something, people stop calling it intelligence. Route finding, reading handwriting, chess and spam filtering were all AI once. The saying goes 'AI is whatever hasn't been done yet'.",
+      "why": "It explains why the field never seems to arrive. It also cuts the other way: moving the goalposts is sometimes correct, because the old test turned out not to need what we thought.",
+      "deeper": [
+        "Douglas Hofstadter printed that line as 'Tesler's Theorem' in 1979. Larry Tesler said the original was 'Intelligence is whatever machines haven't done yet'.",
+        "The reverse effect is now common as well: ordinary statistics and rules sold as AI."
+      ],
+      "tryIt": "Write down today, with a date, three things that would convince you a machine is intelligent. Seal it and open it in three years.",
+      "links": [
+        "artificial-general-intelligence-definitions",
+        "benchmarks-and-their-decay",
+        "turing-test",
+        "deep-blue-versus-kasparov",
+        "moravecs-paradox"
+      ],
+      "resources": [
+        {
+          "title": "AI effect",
+          "url": "https://en.wikipedia.org/wiki/AI_effect",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Quote Origin: As Soon As It Works, No One Calls It AI Anymore",
+          "url": "https://quoteinvestigator.com/2024/06/20/not-ai/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "cyc-and-common-sense",
+      "title": "Cyc and common sense",
+      "kind": "story",
+      "priority": "should",
+      "level": 2,
+      "year": "1984",
+      "what": "Douglas Lenat's project to type common sense into a computer by hand: you cannot be in two places at once, water makes things wet, people sleep at night. It began in 1984 and had about 24.5 million statements by 2017.",
+      "why": "It is the longest-running test of the purely symbolic route. Language models picked up much everyday knowledge as a side effect of predicting text, though without Cyc's guarantees or its consistency.",
+      "deeper": [
+        "By 2002 it had reportedly taken $60 million and 600 person-years. Outside researchers complained for decades that they could not evaluate it properly.",
+        "The Winograd schemas (2011) were designed as a common-sense test by small word swaps: 'The trophy doesn't fit in the suitcase because it's too big.' Models passed 90% by 2019, and many judged that the test had been beaten without the ability being shown.",
+        "Lenat's last paper, with Gary Marcus in 2023, argued for joining the two approaches."
+      ],
+      "tryIt": "Write 20 common-sense facts nobody would bother to write online. Turn each into a question and test a model. Note the kind it misses.",
+      "links": [
+        "knowledge-graphs",
+        "symbolic-ai-and-expert-systems",
+        "frame-problem",
+        "neuro-symbolic-ai",
+        "hallucination"
+      ],
+      "resources": [
+        {
+          "title": "Cyc",
+          "url": "https://en.wikipedia.org/wiki/Cyc",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Getting from Generative AI to Trustworthy AI: What LLMs might learn from Cyc",
+          "url": "https://arxiv.org/abs/2308.04445",
+          "type": "paper"
+        },
+        {
+          "title": "Winograd schema challenge",
+          "url": "https://en.wikipedia.org/wiki/Winograd_schema_challenge",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "stochastic-parrots",
+      "title": "Stochastic parrots",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "2021",
+      "what": "A phrase from a 2021 paper by Emily Bender, Timnit Gebru, Angelina McMillan-Major and Margaret Mitchell. It describes a language model as stitching together likely word sequences without reference to meaning. The paper also covered energy cost, biased web data and who bears the harm.",
+      "why": "It became the shorthand for one side of the understanding debate, so you should know what the paper says, not only the insult or the T-shirt.",
+      "deeper": [
+        "Gebru left Google in December 2020 in a dispute over the paper: Gebru says it was a firing, Google says a resignation. Google fired Mitchell in February 2021, citing breaches of its conduct and security rules. The fourth author signed as 'Shmargaret Shmitchell'.",
+        "Evidence against the simplest reading: models trained only on game moves or text build internal maps of a board or of the world that can be read and edited. Evidence for caution: they still break under small rewordings.",
+        "The American Dialect Society chose 'stochastic parrot' as its AI-related word of the year for 2023."
+      ],
+      "tryIt": "Read the paper's sections on data and on coherence. List three claims that held up and one that did not, with evidence for each.",
+      "links": [
+        "emergent-world-models-in-language-models",
+        "chinese-room",
+        "symbol-grounding",
+        "memorization",
+        "research-ethics"
+      ],
+      "resources": [
+        {
+          "title": "On the Dangers of Stochastic Parrots: Can Language Models Be Too Big?",
+          "url": "https://dl.acm.org/doi/10.1145/3442188.3445922",
+          "type": "paper"
+        },
+        {
+          "title": "Stochastic parrot",
+          "url": "https://en.wikipedia.org/wiki/Stochastic_parrot",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "turing-machines-and-computability",
+      "title": "Turing machines and computability",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1936",
+      "what": "A Turing machine is a tape, a head that reads and writes one symbol at a time, and a small table of rules. Turing showed in 1936 that this toy can carry out any step-by-step procedure, and that some questions, such as whether a program will ever stop, no procedure can answer.",
+      "why": "It sets the outer limit of all computing, AI included. No model, however large, can decide halting for every program.",
+      "deeper": [
+        "'Turing complete' is a low bar: card games, spreadsheets and cellular automata reach it. It says nothing about speed.",
+        "The busy beaver game asks how long a machine with n rules can run before stopping. The five-state answer, 47,176,870 steps, was settled in 2024 by an online group with a computer-checked proof.",
+        "Claims that transformers are Turing complete usually assume unlimited precision or unlimited working space. Read the assumptions."
+      ],
+      "tryIt": "Write a Turing machine simulator in 25 lines and run the five-state busy beaver champion. Check the step count.",
+      "links": [
+        "undecidability-and-busy-beavers",
+        "mathematical-logic-and-goedel",
+        "big-o-and-complexity-classes",
+        "esoteric-computing",
+        "conways-game-of-life"
+      ],
+      "resources": [
+        {
+          "title": "Turing machine",
+          "url": "https://en.wikipedia.org/wiki/Turing_machine",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Halting problem",
+          "url": "https://en.wikipedia.org/wiki/Halting_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Determination of the fifth Busy Beaver value",
+          "url": "https://arxiv.org/abs/2509.12337",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "ai-memes-and-in-jokes",
+      "title": "AI memes and in-jokes",
+      "kind": "story",
+      "priority": "fun",
+      "level": 1,
+      "what": "The jokes you will meet in the corridor. The shoggoth is a tentacled monster with a smiley mask: the raw model underneath, the polite training on top. 'Stack more layers', 'the bitter lesson' and 'feel the AGI' are others.",
+      "why": "In-jokes carry real opinions in a small space. Knowing them helps you follow talks and social media, and see when a joke is standing in for an argument.",
+      "deeper": [
+        "The shoggoth meme comes from a December 2022 drawing by the Twitter user TetraspaceWest.",
+        "Lenna, a crop of a 1972 Playboy photo, was the standard test image for decades. The IEEE Computer Society stopped accepting it from April 2024, partly at the wish of Lena Forsén, the person in it.",
+        "'Facebook shut down bots that invented a secret language' (2017) is a myth. The researchers changed the training so the bots kept to English, because they wanted English."
+      ],
+      "tryIt": "Collect five AI jokes you have seen this month. For each write the serious claim inside it and whether you believe it.",
+      "links": [
+        "tokenization",
+        "funny-paper-titles",
+        "bitter-lesson",
+        "paperclip-maximizer",
+        "staying-current",
+        "tank-detector-legend"
+      ],
+      "resources": [
+        {
+          "title": "Shoggoth with Smiley Face (Know Your Meme)",
+          "url": "https://knowyourmeme.com/memes/shoggoth-with-smiley-face-artificial-intelligence",
+          "type": "article"
+        },
+        {
+          "title": "Lenna",
+          "url": "https://en.wikipedia.org/wiki/Lenna",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Fact check: Facebook didn't pull the plug on two chatbots because they created a language",
+          "url": "https://techxplore.com/news/2021-07-fact-facebook-didnt-chatbots-language.html",
+          "type": "article"
+        },
+        {
+          "title": "SolidGoldMagikarp III: Glitch token archaeology",
+          "url": "https://www.lesswrong.com/posts/8viQEp8KBg2QSW4Yc/solidgoldmagikarp-iii-glitch-token-archaeology",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "fifth-generation-project",
+      "title": "Fifth Generation project",
+      "kind": "story",
+      "priority": "niche",
+      "level": 2,
+      "year": "1982",
+      "what": "Japan's ten-year national plan, begun in 1982, to build massively parallel computers that reason with logic programming. It alarmed the US and Britain into large AI programmes of their own. It ended in the early 1990s without the promised leap.",
+      "why": "It is the best case study for anyone thinking about national AI plans: a bold bet on one technical path, made just before the ground moved.",
+      "deeper": [
+        "It cost a little under ¥57 billion, roughly $320 million.",
+        "It built working parallel logic machines. Ordinary processors improved faster, and few people wanted to program in its languages.",
+        "It trained many researchers, which may have been the most lasting return."
+      ],
+      "tryIt": "Read its goals and mark which ones were reached, by whom, and with what method. Then do the same for one current national AI plan.",
+      "links": [
+        "lisp-machines",
+        "ai-winters",
+        "hardware-lottery",
+        "compute-governance",
+        "symbolic-ai-and-expert-systems"
+      ],
+      "resources": [
+        {
+          "title": "Fifth Generation Computer Systems",
+          "url": "https://en.wikipedia.org/wiki/Fifth_Generation_Computer_Systems",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Logic programming",
+          "url": "https://en.wikipedia.org/wiki/Logic_programming",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

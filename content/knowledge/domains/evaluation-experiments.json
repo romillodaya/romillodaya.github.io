@@ -1,0 +1,1495 @@
+{
+  "id": "evaluation-experiments",
+  "title": "Evaluation & experimentation",
+  "group": "Trust & research",
+  "intro": "How to know whether something works. This area covers metrics, benchmarks, statistics, experiment design and the many ways researchers fool themselves. It matters because a model is only as good as the evidence for it, and because evaluation has become a research field of its own.",
+  "startWith": [
+    "test-set-discipline",
+    "metrics-for-classification",
+    "baselines-and-fair-comparison",
+    "error-analysis",
+    "statistical-significance-in-ml"
+  ],
+  "evolution": [
+    {
+      "year": "1935",
+      "event": "Ronald Fisher publishes The Design of Experiments",
+      "why": "Randomisation and planned comparisons replaced drawing conclusions from whatever data was at hand",
+      "topic": "experiment-design"
+    },
+    {
+      "year": "1950",
+      "event": "Glenn Brier proposes a score for probability forecasts",
+      "why": "Forecasters could be graded on honest uncertainty, not only on being right",
+      "topic": "proper-scoring-rules"
+    },
+    {
+      "year": "1975",
+      "event": "Charles Goodhart notes that targeted measures break down",
+      "why": "Gave a name to the central problem of optimising any proxy",
+      "topic": "goodharts-law"
+    },
+    {
+      "year": "2002",
+      "event": "BLEU scores machine translation automatically",
+      "why": "Replaced slow human grading for daily progress, at the price of a crude proxy",
+      "topic": "metrics-for-generation"
+    },
+    {
+      "year": "2009 to 2012",
+      "event": "ImageNet and its yearly challenge",
+      "why": "A large shared test made progress in vision visible and comparable",
+      "topic": "imagenet-moment"
+    },
+    {
+      "year": "2018",
+      "event": "Henderson and colleagues show how fragile deep RL results are",
+      "why": "Pushed the field towards multiple seeds, intervals and shared code",
+      "topic": "seeds-and-variance"
+    },
+    {
+      "year": "2019",
+      "event": "ImageNet is re-collected and accuracy drops by 11 to 14 points",
+      "why": "Showed that rankings survive test reuse even when absolute scores do not",
+      "topic": "test-set-discipline"
+    },
+    {
+      "year": "2020 to 2022",
+      "event": "MMLU and HELM test language models broadly",
+      "why": "Single-task scores could not describe general-purpose models",
+      "topic": "llm-benchmark-tour"
+    },
+    {
+      "year": "2023",
+      "event": "Chatbot Arena ranks models by human votes",
+      "why": "Fresh prompts and preferences avoided static, leaked test sets",
+      "topic": "elo-and-arena-rankings"
+    },
+    {
+      "year": "2024",
+      "event": "Standard errors and paired tests are recommended for language model evals",
+      "why": "Made it harder to sell noise as progress",
+      "topic": "statistical-significance-in-ml"
+    },
+    {
+      "year": "2025",
+      "event": "METR introduces the 50% time horizon",
+      "why": "Replaced saturated question sets with one scale based on human task length",
+      "topic": "agent-and-long-horizon-benchmarks"
+    },
+    {
+      "year": "2025",
+      "event": "The Leaderboard Illusion documents private testing of many variants",
+      "why": "Exposed selection effects on a public ranking and led to a debate about rules",
+      "topic": "leaderboard-gaming"
+    },
+    {
+      "year": "2026",
+      "event": "OpenAI drops SWE-bench Verified, then withdraws its support for SWE-bench Pro",
+      "why": "Auditing test items became as important as building them",
+      "topic": "benchmarks-and-their-decay"
+    },
+    {
+      "year": "2026",
+      "event": "Epoch AI starts publishing benchmark reviews, and NeurIPS renames its track Evaluations & Datasets",
+      "why": "Evaluation methods became a recognised research contribution",
+      "topic": "benchmark-design"
+    }
+  ],
+  "openQuestions": [
+    "How do you measure an ability that takes experts weeks, when human baselines are too expensive to collect?",
+    "Can any public benchmark stay clean once models can browse the web and training data is not disclosed?",
+    "How far can model judges replace people before errors shared by judge and model become invisible?",
+    "How should results be reported when a model may know that it is being tested?",
+    "What evidence would show that a high score transfers to real work?"
+  ],
+  "topics": [
+    {
+      "id": "metrics-for-classification",
+      "title": "Metrics for classification",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Numbers that summarise how often a classifier is right and how it is wrong. Accuracy counts correct answers; precision asks how many flagged items were truly positive; recall asks how many positives were found; F1 is their harmonic mean. ROC AUC and average precision score the ranking across all thresholds instead of one.",
+      "why": "The metric encodes which mistakes you care about. With 1% positives, a model that always says no gets 99% accuracy, so rare-event problems such as fraud or disease need precision, recall and a cost for each error.",
+      "deeper": [
+        "ROC AUC can look excellent on very imbalanced data because the false positive rate divides by a huge number of negatives. A precision-recall curve shows the pain directly, but its baseline equals the positive rate, so average precision is not comparable between datasets with different prevalence.",
+        "Macro-F1 has two common definitions (mean of per-class F1, or F1 of mean precision and recall) that can give different numbers. State which one you used."
+      ],
+      "tryIt": "Train a logistic regression on a dataset with 1% positives. Plot ROC and precision-recall curves side by side, then choose a threshold by assigning a cost to each error type.",
+      "links": [
+        "class-imbalance",
+        "calibration",
+        "choosing-the-right-loss-and-metric",
+        "proper-scoring-rules",
+        "fraud-detection"
+      ],
+      "resources": [
+        {
+          "title": "Precision and recall",
+          "url": "https://en.wikipedia.org/wiki/Precision_and_recall",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Metrics and scoring: quantifying the quality of predictions",
+          "url": "https://scikit-learn.org/stable/modules/model_evaluation.html",
+          "type": "docs"
+        },
+        {
+          "title": "The Precision-Recall Plot Is More Informative than the ROC Plot When Evaluating Binary Classifiers on Imbalanced Datasets",
+          "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0118432",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "metrics-for-regression-and-forecasting",
+      "title": "Metrics for regression and forecasting",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Ways to score numeric predictions. MAE averages absolute errors, RMSE punishes large ones, and MASE divides by the error of a naive forecast so that 1.0 means no better than repeating the last value. Probabilistic forecasts use pinball loss for quantiles or CRPS for whole distributions.",
+      "why": "Each metric is minimised by a different summary of the future: squared error rewards predicting the mean, absolute error the median. Choosing the metric therefore chooses what the model learns to say.",
+      "deeper": [
+        "MAPE divides by the true value, so it explodes near zero and penalises over-forecasting more than under-forecasting. That quietly rewards models that predict low.",
+        "Averaging RMSE over many series lets the largest-scale series dominate. Scale-free metrics or per-series ranks avoid this."
+      ],
+      "tryIt": "Forecast a daily series with a seasonal naive baseline and one model. Report MAE, RMSE, MAPE and MASE, and find a case where they disagree about the winner.",
+      "links": [
+        "time-series-forecasting",
+        "proper-scoring-rules",
+        "demand-forecasting",
+        "choosing-the-right-loss-and-metric",
+        "baselines-and-fair-comparison"
+      ],
+      "resources": [
+        {
+          "title": "Forecasting: Principles and Practice, evaluating point forecast accuracy",
+          "url": "https://otexts.com/fpp3/accuracy.html",
+          "type": "book"
+        },
+        {
+          "title": "Mean absolute scaled error",
+          "url": "https://en.wikipedia.org/wiki/Mean_absolute_scaled_error",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "metrics-for-generation",
+      "title": "Metrics for generation",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Ways to score free-form output when many answers are acceptable. BLEU and ROUGE count word overlap with a reference; BERTScore compares embeddings; FID compares the feature statistics of generated and real images; execution metrics run generated code against tests.",
+      "why": "Generation has no single right answer, so every automatic metric is a proxy. Overlap metrics are cheap for tracking one system over time, but model judges and human preference have replaced them for open-ended text.",
+      "deeper": [
+        "FID is biased by sample size and depends on the feature extractor and even the image resizing code, so scores from different papers are often not comparable.",
+        "BLEU was designed as a corpus-level score. Sentence-level BLEU is noisy, and tokenisation alone can move it, which is why the sacreBLEU tool was created."
+      ],
+      "tryIt": "Take 20 summaries, score them with ROUGE and BERTScore, rank them yourself, and compute the rank correlation between each metric and you.",
+      "links": [
+        "evaluating-generative-models",
+        "llm-as-judge",
+        "human-evaluation",
+        "audio-evaluation",
+        "goodharts-law"
+      ],
+      "resources": [
+        {
+          "title": "BLEU: a Method for Automatic Evaluation of Machine Translation",
+          "url": "https://aclanthology.org/P02-1040/",
+          "type": "paper"
+        },
+        {
+          "title": "BERTScore: Evaluating Text Generation with BERT",
+          "url": "https://arxiv.org/abs/1904.09675",
+          "type": "paper"
+        },
+        {
+          "title": "Rethinking FID: Towards a Better Evaluation Metric for Image Generation",
+          "url": "https://arxiv.org/abs/2401.09603",
+          "type": "paper"
+        },
+        {
+          "title": "sacreBLEU",
+          "url": "https://github.com/mjpost/sacrebleu",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "benchmarks-and-their-decay",
+      "title": "Benchmarks and their decay",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "A benchmark is a shared dataset plus a scoring rule. Benchmarks decay in three ways: models reach the ceiling, test items leak into training data, or close inspection shows that many items were wrong. The score keeps rising after it has stopped meaning much.",
+      "why": "You will read and report benchmark numbers constantly, so you need to know when one has expired. In February 2026 OpenAI stopped reporting SWE-bench Verified because of contamination and faulty tests. In July it withdrew its recommendation of the replacement, SWE-bench Pro, after estimating that about 30% of those tasks were broken.",
+      "deeper": [
+        "Label noise sets a hidden ceiling. Epoch AI's review of Humanity's Last Exam found serious errors in 22 of 48 sampled questions and rated the original benchmark Flawed, while a cleaned subset, HLE-Diamond, was rated Verified.",
+        "By late December 2026 Epoch's review programme listed 38 benchmark reviews: 11 Verified, 16 Flawed and 11 without enough public information."
+      ],
+      "tryIt": "Pick a benchmark you have cited. Read 30 items by hand and count how many are ambiguous or wrong, then put a confidence interval on that rate.",
+      "links": [
+        "data-contamination",
+        "benchmark-design",
+        "llm-benchmark-tour",
+        "leaderboard-gaming",
+        "goodharts-law"
+      ],
+      "resources": [
+        {
+          "title": "Separating signal from noise in coding evaluations",
+          "url": "https://openai.com/index/separating-signal-from-noise-coding-evaluations/",
+          "type": "article"
+        },
+        {
+          "title": "Epoch AI Benchmark Reviews",
+          "url": "https://epoch.ai/benchmarks/reviews",
+          "type": "dataset"
+        },
+        {
+          "title": "Are We Done with MMLU?",
+          "url": "https://arxiv.org/abs/2406.04127",
+          "type": "paper"
+        },
+        {
+          "title": "Do ImageNet Classifiers Generalize to ImageNet?",
+          "url": "https://arxiv.org/abs/1902.10811",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "benchmark-design",
+      "title": "Benchmark design",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "The craft of building a test that measures what you claim. You define the ability, sample tasks that represent it, write unambiguous scoring, measure human performance, check for shortcuts, and plan how the test will stay fresh.",
+      "why": "A good benchmark can steer a field for years, and evaluation work now counts as research in its own right: NeurIPS renamed its datasets track to Evaluations & Datasets for 2026 and received 3,757 valid submissions.",
+      "deeper": [
+        "Report three baselines: random, a shortcut model that sees only part of the input, and skilled humans. If a model that never sees the question scores well, the answer options leak information.",
+        "Keep a private split and a public one drawn the same way. A growing gap between them is your contamination alarm."
+      ],
+      "tryIt": "Write a 50-item benchmark for a skill you know well. Have a friend and two models take it, then rewrite every item where the disagreement was about wording.",
+      "links": [
+        "construct-validity",
+        "test-set-discipline",
+        "item-response-theory",
+        "dataset-documentation",
+        "annotation-and-inter-annotator-agreement"
+      ],
+      "resources": [
+        {
+          "title": "Reflections on the NeurIPS 2026 Evaluations & Datasets Track",
+          "url": "https://blog.neurips.cc/2026/12/04/reflections-on-the-neurips-2026-evaluations-datasets-track/",
+          "type": "article"
+        },
+        {
+          "title": "Measuring what Matters: Construct Validity in Large Language Model Benchmarks",
+          "url": "https://arxiv.org/abs/2511.04703",
+          "type": "paper"
+        },
+        {
+          "title": "Holistic Evaluation of Language Models",
+          "url": "https://arxiv.org/abs/2211.09110",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "test-set-discipline",
+      "title": "Test-set discipline",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Treating the test set as something you may look at only rarely. You tune on a validation set, and touch the test set once at the end. Every decision made after seeing a test score leaks information from it into your model.",
+      "why": "It is the simplest protection against fooling yourself. Without it, reported gains are partly the result of picking the luckiest of many attempts.",
+      "deeper": [
+        "Repeated use hurts less than theory fears when everyone submits similar models: re-made test sets for CIFAR-10 and ImageNet showed large accuracy drops, but the ranking of models barely changed.",
+        "The Ladder mechanism limits leakage from a leaderboard by revealing a new score only when it beats the previous best by a clear margin."
+      ],
+      "tryIt": "Generate random labels, train 200 random classifiers, and keep the best on a 100-item test set. See how far above 50% it scores, then check it on fresh data.",
+      "links": [
+        "cross-validation",
+        "data-leakage",
+        "kaggle-and-competitions",
+        "backtest-overfitting",
+        "leaderboard-gaming"
+      ],
+      "resources": [
+        {
+          "title": "Do ImageNet Classifiers Generalize to ImageNet?",
+          "url": "https://arxiv.org/abs/1902.10811",
+          "type": "paper"
+        },
+        {
+          "title": "The Ladder: A Reliable Leaderboard for Machine Learning Competitions",
+          "url": "https://arxiv.org/abs/1502.04585",
+          "type": "paper"
+        },
+        {
+          "title": "Training, validation, and test data sets",
+          "url": "https://en.wikipedia.org/wiki/Training,_validation,_and_test_data_sets",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "statistical-significance-in-ml",
+      "title": "Statistical significance in ML",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Asking whether a measured difference could be noise. A benchmark score is an average over a finite sample of questions, so it has a standard error: for accuracy p on n independent items it is √(p(1−p)/n). At 80% accuracy on 500 items, the 95% interval is about ±3.5 points.",
+      "why": "Many claimed improvements are smaller than that. Paired comparisons, where both models answer the same questions, remove the shared difficulty and can detect much smaller gaps with the same data.",
+      "deeper": [
+        "Questions that share a passage or template are not independent. Use clustered standard errors, or the interval will be too narrow.",
+        "Testing one model on 20 benchmarks and highlighting the wins is multiple testing. Correct for it, or decide on the primary metric beforehand.",
+        "Significance is not importance. With enough items, a 0.1 point gain is significant and still useless."
+      ],
+      "tryIt": "Take per-question results for two models on the same benchmark. Compute the unpaired interval, then a paired bootstrap of the difference, and compare their widths.",
+      "links": [
+        "hypothesis-testing",
+        "confidence-intervals-and-the-bootstrap",
+        "power-analysis",
+        "seeds-and-variance",
+        "prediction-powered-inference"
+      ],
+      "resources": [
+        {
+          "title": "Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations",
+          "url": "https://arxiv.org/abs/2411.00640",
+          "type": "paper"
+        },
+        {
+          "title": "The Hitchhiker's Guide to Testing Statistical Significance in Natural Language Processing",
+          "url": "https://aclanthology.org/P18-1128/",
+          "type": "paper"
+        },
+        {
+          "title": "Statistical Comparisons of Classifiers over Multiple Data Sets",
+          "url": "https://www.jmlr.org/papers/v7/demsar06a.html",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "ablation-studies",
+      "title": "Ablation studies",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "Removing or replacing one part of a system at a time to see how much each part contributes. The name comes from neuroscience, where researchers removed tissue to learn its function.",
+      "why": "New methods usually arrive as a bundle: an architecture, a schedule, more tuning, better data. An ablation shows which piece did the work, and reviewers expect one.",
+      "deeper": [
+        "Remove-one-from-full and add-one-to-baseline can give different answers when parts interact. Show both for the pieces you make claims about.",
+        "Retune the main hyperparameters for each ablated version. Otherwise you may only be showing that the settings were tuned for the full model."
+      ],
+      "tryIt": "Take a small training script with three tricks in it. Run all eight on/off combinations with three seeds each and look for an interaction.",
+      "links": [
+        "experiment-design",
+        "baselines-and-fair-comparison",
+        "seeds-and-variance",
+        "activation-patching",
+        "writing-a-paper"
+      ],
+      "resources": [
+        {
+          "title": "Troubling Trends in Machine Learning Scholarship",
+          "url": "https://arxiv.org/abs/1807.03341",
+          "type": "paper"
+        },
+        {
+          "title": "Ablation (artificial intelligence)",
+          "url": "https://en.wikipedia.org/wiki/Ablation_(artificial_intelligence)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "seeds-and-variance",
+      "title": "Seeds and variance",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Two training runs with identical settings but different random seeds give different results. The seed changes initial weights, data order, dropout and augmentation. Reporting one run hides this spread.",
+      "why": "In reinforcement learning, seed variance can be larger than the gap between algorithms. For large pretraining runs repeats are unaffordable, so teams estimate noise on small runs and look for consistent trends across scales.",
+      "deeper": [
+        "Seed is only one source of variance. The choice of train/test split and the hyperparameter search budget often contribute as much or more, so randomise several sources together.",
+        "The interquartile mean with bootstrap intervals is steadier than the mean or the median when you have only a handful of runs."
+      ],
+      "tryIt": "Train the same small network with 20 seeds. Plot the histogram of test accuracy, then compute how often a best-of-3 comparison would crown the wrong one of two identical methods.",
+      "links": [
+        "statistical-significance-in-ml",
+        "reproducibility-in-rl",
+        "hyperparameter-tuning",
+        "nondeterminism-in-inference",
+        "determinism-and-silent-data-corruption"
+      ],
+      "resources": [
+        {
+          "title": "Deep Reinforcement Learning at the Edge of the Statistical Precipice",
+          "url": "https://arxiv.org/abs/2108.13264",
+          "type": "paper"
+        },
+        {
+          "title": "Accounting for Variance in Machine Learning Benchmarks",
+          "url": "https://arxiv.org/abs/2103.03098",
+          "type": "paper"
+        },
+        {
+          "title": "Torch.manual_seed(3407) is all you need: On the influence of random seeds in deep learning architectures for computer vision",
+          "url": "https://arxiv.org/abs/2109.08203",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "human-evaluation",
+      "title": "Human evaluation",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Asking people to judge outputs, usually by rating them on a scale or choosing the better of two. It is the reference point for tasks without a computable answer, such as writing quality or helpfulness.",
+      "why": "Automatic metrics and model judges are only trustworthy where they agree with careful humans. But human evaluation is slow, noisy and easy to do badly, so the protocol matters as much as the result.",
+      "deeper": [
+        "People favour longer, confident and well-formatted answers, even when they contain mistakes. Blind the source, randomise the order and give raters a way to check facts.",
+        "Crowd workers and experts can reach opposite conclusions about the same machine-written text. Report who the raters were and how well they agreed."
+      ],
+      "tryIt": "Run a blind pairwise comparison of two models on 40 prompts with two raters. Compute Cohen's kappa before you look at who won.",
+      "links": [
+        "annotation-and-inter-annotator-agreement",
+        "preference-data-collection",
+        "llm-as-judge",
+        "elo-and-arena-rankings",
+        "power-analysis"
+      ],
+      "resources": [
+        {
+          "title": "All That's 'Human' Is Not Gold: Evaluating Human Evaluation of Generated Text",
+          "url": "https://arxiv.org/abs/2107.00061",
+          "type": "paper"
+        },
+        {
+          "title": "Inter-rater reliability",
+          "url": "https://en.wikipedia.org/wiki/Inter-rater_reliability",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "elo-and-arena-rankings",
+      "title": "Elo and arena rankings",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Turning many pairwise wins and losses into one rating per player. Elo came from chess and updates after each game. Model arenas use the closely related Bradley-Terry model, which finds the ratings that best explain all votes at once: P(A beats B) = 1/(1+10^((R_B−R_A)/400)).",
+      "why": "Arenas gather fresh human preferences on real prompts, which avoids fixed-test contamination. They measure what visitors prefer, which is not the same as correctness or usefulness for your task.",
+      "deeper": [
+        "A 400-point gap means about 10 to 1 odds, but a 20-point gap means only about a 53% win rate. Many leaderboard differences are therefore small in practice.",
+        "Ratings depend on who else is in the pool, so scores from different dates or arenas cannot be compared directly.",
+        "Bradley-Terry assumes one strength number per model. Rock-paper-scissors patterns, where A beats B beats C beats A, cannot be represented."
+      ],
+      "tryIt": "Simulate 5 players with known strengths, generate 2,000 games, fit Bradley-Terry with logistic regression, and bootstrap the rating intervals.",
+      "links": [
+        "human-evaluation",
+        "leaderboard-gaming",
+        "logistic-regression",
+        "chess-engines",
+        "preference-data-collection"
+      ],
+      "resources": [
+        {
+          "title": "Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference",
+          "url": "https://arxiv.org/abs/2403.04132",
+          "type": "paper"
+        },
+        {
+          "title": "Elo rating system",
+          "url": "https://en.wikipedia.org/wiki/Elo_rating_system",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Bradley-Terry model",
+          "url": "https://en.wikipedia.org/wiki/Bradley%E2%80%93Terry_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "llm-benchmark-tour",
+      "title": "LLM benchmark tour",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "A map of the common language-model tests. MMLU covers broad exam knowledge, GPQA has graduate-level science questions, Humanity's Last Exam has expert questions, FrontierMath has hard mathematics, SWE-bench asks for fixes to real repositories, and ARC-AGI tests learning new rules from few examples.",
+      "why": "Model announcements are written in these names. Knowing what each one measures, and what is wrong with it, lets you read a results table critically.",
+      "deeper": [
+        "The same benchmark gives different scores under different prompts, few-shot counts, reasoning budgets and answer parsers. Compare numbers only when one group ran them all in the same setup.",
+        "Status changes fast. In 2026 SWE-bench Verified and Pro were both disowned by OpenAI, and Epoch rated the original Humanity's Last Exam Flawed while rating GPQA Diamond Verified."
+      ],
+      "tryIt": "Choose five benchmarks from a recent model report. For each, write one line on what it measures, one on its known flaw, and the date it was released.",
+      "links": [
+        "benchmarks-and-their-decay",
+        "agent-and-long-horizon-benchmarks",
+        "arc-agi-and-abstraction",
+        "evaluation-harnesses",
+        "data-contamination"
+      ],
+      "resources": [
+        {
+          "title": "Measuring Massive Multitask Language Understanding",
+          "url": "https://arxiv.org/abs/2009.03300",
+          "type": "paper"
+        },
+        {
+          "title": "GPQA: A Graduate-Level Google-Proof Q&A Benchmark",
+          "url": "https://arxiv.org/abs/2311.12022",
+          "type": "paper"
+        },
+        {
+          "title": "Humanity's Last Exam",
+          "url": "https://arxiv.org/abs/2501.14249",
+          "type": "paper"
+        },
+        {
+          "title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?",
+          "url": "https://arxiv.org/abs/2310.06770",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "agent-and-long-horizon-benchmarks",
+      "title": "Agent and long-horizon benchmarks",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "year": "2025",
+      "what": "Tests where a model acts over many steps with tools, such as fixing a repository, using a desktop, or reproducing a paper. METR's time horizon summarises this as the task length, measured by how long a skilled human needs, at which an agent succeeds 50% of the time.",
+      "why": "Single questions stopped separating strong models, and long tasks are closer to real work. In November 2026 METR estimated 50% horizons of about 40 hours for GPT-6 Astra and 39 hours for Opus 5.5, with a doubling time near 3.6 months.",
+      "deeper": [
+        "Those estimates are very uncertain: the 95% interval for GPT-6 Astra runs from 13 to 2,645 hours, and most durations in the newer task suite are expert guesses, not timed human runs.",
+        "A 40-hour horizon does not mean an agent can work alone for 40 hours. Tasks are clean, well specified and mostly software, and a 50% success rate is far below what most jobs require.",
+        "Agent scores measure the model plus its scaffold, tools, token budget and time limit. Report all of them, with cost."
+      ],
+      "tryIt": "Give a coding agent five tasks you have timed yourself on, from 5 minutes to 4 hours. Run each three times and plot success against your own time.",
+      "links": [
+        "agent-evaluation",
+        "capability-elicitation",
+        "economic-value-benchmarks",
+        "containment-and-ai-incidents",
+        "coding-agents"
+      ],
+      "resources": [
+        {
+          "title": "Q4 2026 capability update",
+          "url": "https://metr.org/blog/2026-11-20-q4-2026-capability-update/",
+          "type": "article"
+        },
+        {
+          "title": "Measuring AI Ability to Complete Long Software Tasks",
+          "url": "https://arxiv.org/abs/2503.14499",
+          "type": "paper"
+        },
+        {
+          "title": "PaperBench: Evaluating AI's Ability to Replicate AI Research",
+          "url": "https://arxiv.org/abs/2504.01848",
+          "type": "paper"
+        },
+        {
+          "title": "MLE-bench: Evaluating Machine Learning Agents on Machine Learning Engineering",
+          "url": "https://arxiv.org/abs/2410.07095",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "capability-elicitation",
+      "title": "Capability elicitation",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "Working to bring out the best a model can do before you conclude that it cannot do something. Better prompts, tools, more samples, longer reasoning or light fine-tuning can raise a score a lot without changing the base model.",
+      "why": "A test gives only a lower bound on ability. For safety decisions, a weakly elicited result can falsely reassure; for research, it makes baselines look worse than they are.",
+      "deeper": [
+        "Password-locked models are a neat test bed: a model is trained to hide a skill unless it sees a password, and researchers check whether elicitation recovers it. Fine-tuning on a few good demonstrations often does.",
+        "Sandbagging means deliberate underperformance on an evaluation. Models can be prompted or trained to do it, which is why elicitation connects to eval awareness."
+      ],
+      "tryIt": "Take a task a model fails at. Spend two hours improving the prompt, tools and sampling only, and record the score after each change.",
+      "links": [
+        "evaluations-for-dangerous-capabilities",
+        "eval-awareness",
+        "test-time-compute-scaling",
+        "prompt-engineering",
+        "baselines-and-fair-comparison"
+      ],
+      "resources": [
+        {
+          "title": "AI capabilities can be significantly improved without expensive retraining",
+          "url": "https://arxiv.org/abs/2312.07413",
+          "type": "paper"
+        },
+        {
+          "title": "Stress-Testing Capability Elicitation With Password-Locked Models",
+          "url": "https://arxiv.org/abs/2405.19550",
+          "type": "paper"
+        },
+        {
+          "title": "AI Sandbagging: Language Models can Strategically Underperform on Evaluations",
+          "url": "https://arxiv.org/abs/2406.07358",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "goodharts-law",
+      "title": "Goodhart's law",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1975",
+      "what": "When a measure becomes a target, it stops being a good measure. The idea is named after the economist Charles Goodhart, and the popular wording is the anthropologist Marilyn Strathern's. Optimising a proxy hard enough finds the places where proxy and goal come apart.",
+      "why": "It explains benchmark gaming, reward hacking, clickbait and teaching to the test in one sentence. Any time you optimise a number, ask what it will look like when it is high for the wrong reason.",
+      "deeper": [
+        "There are at least four versions: regressional (you select for noise), extremal (the relationship breaks far from normal values), causal (you push on something that does not cause the goal) and adversarial (someone games it). Each needs a different fix."
+      ],
+      "tryIt": "Write a reward function for good summaries in ten lines of code. Then find a bad summary that scores highly.",
+      "links": [
+        "reward-hacking",
+        "reward-model-over-optimization",
+        "specification-gaming-zoo",
+        "leaderboard-gaming",
+        "alignment-problem"
+      ],
+      "resources": [
+        {
+          "title": "Goodhart's law",
+          "url": "https://en.wikipedia.org/wiki/Goodhart%27s_law",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Categorizing Variants of Goodhart's Law",
+          "url": "https://arxiv.org/abs/1803.04585",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling Laws for Reward Model Overoptimization",
+          "url": "https://arxiv.org/abs/2210.10760",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "experiment-design",
+      "title": "Experiment design",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Deciding what to run before running it: the question, the prediction, the variable you change, what you hold fixed, and what result would change your mind. In ML it also means choosing the cheapest setup that can answer the question.",
+      "why": "Compute and time are limited, and most failed projects ran many experiments without a clear question. A sharp design turns a negative result into information.",
+      "deeper": [
+        "Write the expected plot before the run, with axes and rough values. If you cannot draw it, the question is not clear yet.",
+        "Split hyperparameters into the one you study, nuisance ones that must be retuned for a fair comparison, and fixed ones that limit your claim. Google's tuning playbook is built on this distinction."
+      ],
+      "tryIt": "Before your next run, write four lines: hypothesis, prediction, what would falsify it, and what you will do in each case. Check them afterwards.",
+      "links": [
+        "strong-inference",
+        "ablation-studies",
+        "power-analysis",
+        "randomized-experiments-and-a-b-testing",
+        "hyperparameter-tuning"
+      ],
+      "resources": [
+        {
+          "title": "Deep Learning Tuning Playbook",
+          "url": "https://github.com/google-research/tuning_playbook",
+          "type": "code"
+        },
+        {
+          "title": "A Recipe for Training Neural Networks",
+          "url": "https://karpathy.github.io/2019/04/25/recipe/",
+          "type": "article"
+        },
+        {
+          "title": "Design of experiments",
+          "url": "https://en.wikipedia.org/wiki/Design_of_experiments",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "negative-results",
+      "title": "Negative results",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Findings that an idea did not work. Journals and conferences mostly publish successes, so failures stay in private notes and others repeat them. This is called publication bias or the file drawer problem.",
+      "why": "A well-run negative result saves other people months. It is convincing only if you show that the method had a fair chance: enough tuning, enough data and a check that the setup could have detected an effect.",
+      "deeper": [
+        "There is a difference between no effect and no evidence of an effect. A confidence interval that excludes any useful improvement is a real negative result; a wide interval around zero is only an inconclusive one."
+      ],
+      "tryIt": "Take one abandoned idea from your notes. Write half a page on what you tried, the smallest effect you could have detected, and why you stopped.",
+      "links": [
+        "power-analysis",
+        "lab-notebooks",
+        "reproducibility-crisis",
+        "conferences-and-journals",
+        "dead-salmon-study"
+      ],
+      "resources": [
+        {
+          "title": "Publication bias",
+          "url": "https://en.wikipedia.org/wiki/Publication_bias",
+          "type": "wikipedia"
+        },
+        {
+          "title": "I Can't Believe It's Not Better initiative",
+          "url": "https://icbinb.cc/",
+          "type": "article"
+        },
+        {
+          "title": "Transactions on Machine Learning Research",
+          "url": "https://jmlr.org/tmlr/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "reproducibility-crisis",
+      "title": "Reproducibility crisis",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "The finding that many published results cannot be repeated by others. It was first widely discussed in psychology and medicine. In ML the usual causes are missing code, undisclosed tuning, unlucky seeds, weak baselines and data leakage.",
+      "why": "You will build on other people's results. Knowing the typical failure modes tells you what to check first and how to make your own work repeatable.",
+      "deeper": [
+        "Kapoor and Narayanan catalogued leakage errors across 17 scientific fields that used ML, affecting 329 papers. In their civil-war prediction case study, complex models stopped beating logistic regression once leakage was fixed.",
+        "Three levels are worth separating: same code and data give the same number; new code gives the same number; new data support the same claim. Only the last says the idea is right."
+      ],
+      "tryIt": "Choose a paper with public code. Try to reproduce its main table in one weekend and log every piece of information you had to guess.",
+      "links": [
+        "data-leakage",
+        "paper-reimplementation",
+        "reproducible-pipelines",
+        "seeds-and-variance",
+        "benchmark-pitfalls-in-scientific-ml"
+      ],
+      "resources": [
+        {
+          "title": "Leakage and the Reproducibility Crisis in ML-based Science",
+          "url": "https://arxiv.org/abs/2207.07048",
+          "type": "paper"
+        },
+        {
+          "title": "Improving Reproducibility in Machine Learning Research (A Report from the NeurIPS 2019 Reproducibility Program)",
+          "url": "https://arxiv.org/abs/2003.12206",
+          "type": "paper"
+        },
+        {
+          "title": "Replication crisis",
+          "url": "https://en.wikipedia.org/wiki/Replication_crisis",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "error-analysis",
+      "title": "Error analysis",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Reading the cases your model gets wrong, grouping them by cause, and counting the groups. It turns a single number into a list of problems with sizes.",
+      "why": "It is usually the fastest route to improvement, because it tells you whether the next step is better labels, more data of one type, a different model or a fixed bug. Aggregate metrics cannot tell you that.",
+      "deeper": [
+        "Compute the ceiling for each fix: if blurry images are 8% of errors, solving blur perfectly removes at most 8% of your mistakes. Also read a sample of correct answers, since models are often right for the wrong reason."
+      ],
+      "tryIt": "Take 100 errors from any model. Tag each with a free-text cause, merge the tags into five groups, and pick the next experiment from the largest one.",
+      "links": [
+        "slicing-and-fairness-metrics",
+        "llm-evaluation-in-production",
+        "debugging-neural-networks",
+        "exploratory-data-analysis",
+        "noisy-labels"
+      ],
+      "resources": [
+        {
+          "title": "Your AI Product Needs Evals",
+          "url": "https://hamel.dev/blog/posts/evals/",
+          "type": "article"
+        },
+        {
+          "title": "Structuring Machine Learning Projects",
+          "url": "https://www.coursera.org/learn/machine-learning-projects",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "baselines-and-fair-comparison",
+      "title": "Baselines and fair comparison",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "A baseline is the simpler method you compare against. A fair comparison gives both sides the same data, tuning effort, compute and evaluation code. Many claimed advances shrink or vanish when the old method gets the same care as the new one.",
+      "why": "Reviewers and interviewers look here first. The question is not whether your method beats something, but whether it beats the best simple thing a competent person would try.",
+      "deeper": [
+        "A study of neural recommenders could reproduce only 7 of 18 algorithms from top venues, and 6 of those were often beaten by simple nearest-neighbour or graph heuristics.",
+        "Plot best validation score against the number of tuning trials for each method. A method that wins only at 200 trials is a different claim from one that wins at 5."
+      ],
+      "tryIt": "Find a paper in your area and give its weakest baseline two hours of honest tuning. Compare the gap before and after.",
+      "links": [
+        "choosing-a-baseline",
+        "ablation-studies",
+        "hyperparameter-tuning",
+        "reproducibility-crisis",
+        "collaborative-filtering"
+      ],
+      "resources": [
+        {
+          "title": "Are We Really Making Much Progress? A Worrying Analysis of Recent Neural Recommendation Approaches",
+          "url": "https://arxiv.org/abs/1907.06902",
+          "type": "paper"
+        },
+        {
+          "title": "A Metric Learning Reality Check",
+          "url": "https://arxiv.org/abs/2003.08505",
+          "type": "paper"
+        },
+        {
+          "title": "On the State of the Art of Evaluation in Neural Language Models",
+          "url": "https://arxiv.org/abs/1707.05589",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "power-analysis",
+      "title": "Power analysis",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Working out how much data you need to detect an effect of a given size. Power is the probability of finding a real effect. It depends on the effect size, the noise, the sample size and the false-positive rate you accept.",
+      "why": "Small test sets often cannot detect the improvements that papers claim. Running this calculation first tells you whether an experiment is worth starting.",
+      "deeper": [
+        "Rule of thumb for comparing two independent groups at 80% power and α = 0.05: n ≈ 16σ²/δ² per group, where δ is the difference you want to detect.",
+        "Low power also inflates the effects you do find, since only lucky large estimates pass the threshold. This is called the winner's curse or a type M error."
+      ],
+      "tryIt": "Simulate two models with true accuracies of 80% and 82%. Find how many paired questions you need to detect the gap 80% of the time.",
+      "links": [
+        "hypothesis-testing",
+        "statistical-significance-in-ml",
+        "randomized-experiments-and-a-b-testing",
+        "human-evaluation",
+        "human-uplift-studies"
+      ],
+      "resources": [
+        {
+          "title": "With Little Power Comes Great Responsibility",
+          "url": "https://arxiv.org/abs/2010.06595",
+          "type": "paper"
+        },
+        {
+          "title": "Power (statistics)",
+          "url": "https://en.wikipedia.org/wiki/Power_(statistics)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "item-response-theory",
+      "title": "Item response theory",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1950s to 1960s",
+      "what": "A model from educational testing that estimates both the ability of each test taker and the difficulty of each question. In the two-parameter version, P(correct) = σ(a(θ−b)), where θ is ability, b is difficulty and a says how sharply the question separates strong from weak.",
+      "why": "It lets you shrink a benchmark to its most informative questions, compare models that took different subsets, and spot broken items. tinyBenchmarks estimated MMLU performance from about 100 questions this way.",
+      "deeper": [
+        "An item with negative discrimination, where stronger models do worse, is usually mislabelled. That makes IRT a cheap label-error detector. The usual one-dimensional ability is a strong assumption for language models with uneven skills."
+      ],
+      "tryIt": "Fit a two-parameter model to a matrix of model-by-question results. Read the ten items with the lowest discrimination.",
+      "links": [
+        "benchmark-design",
+        "logistic-regression",
+        "active-learning",
+        "noisy-labels"
+      ],
+      "resources": [
+        {
+          "title": "tinyBenchmarks: evaluating LLMs with fewer examples",
+          "url": "https://arxiv.org/abs/2402.14992",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluation Examples are not Equally Informative: How should that change NLP Leaderboards?",
+          "url": "https://aclanthology.org/2021.acl-long.346/",
+          "type": "paper"
+        },
+        {
+          "title": "Item response theory",
+          "url": "https://en.wikipedia.org/wiki/Item_response_theory",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "pareto-frontiers",
+      "title": "Pareto frontiers",
+      "kind": "concept",
+      "priority": "should",
+      "level": 1,
+      "what": "The set of options where you cannot improve one goal without losing on another. Plot models by cost and accuracy: those with nothing both cheaper and better form the frontier, and everything else is dominated.",
+      "why": "One number hides trade-offs. A result such as same quality at a third of the cost is visible on a frontier and invisible on a leaderboard. ARC Prize, for example, reports cost next to score.",
+      "deeper": [
+        "Which cost you plot can reverse the ranking. FLOPs, parameter count, latency and price disagree, because a model with few FLOPs may use memory badly. Report more than one."
+      ],
+      "tryIt": "Collect price, latency and a quality score for eight models on your own task. Draw both frontiers and note which models appear on only one.",
+      "links": [
+        "multi-objective-optimization",
+        "inference-economics",
+        "model-routing-and-cascades",
+        "latency-metrics",
+        "portfolio-theory"
+      ],
+      "resources": [
+        {
+          "title": "Pareto front",
+          "url": "https://en.wikipedia.org/wiki/Pareto_front",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Efficiency Misnomer",
+          "url": "https://arxiv.org/abs/2110.12894",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-cards",
+      "title": "Model cards",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "year": "2018",
+      "what": "A short document released with a model that states what it is for, how it was trained and tested, how it performs for different groups, and where it should not be used. Frontier labs publish longer versions called system cards that include safety tests.",
+      "why": "It is the main public record of what a developer checked. The 2025 Foundation Model Transparency Index scored companies at about 40 out of 100 on average, down from 58 the year before, so read cards for what they leave out as well.",
+      "deeper": [
+        "A system card describes the model as tested, often an earlier checkpoint or a different harness from the one shipped. Look for the sentence that says which snapshot was evaluated."
+      ],
+      "tryIt": "Write a one-page model card for something you trained, including one group or condition where it does badly.",
+      "links": [
+        "dataset-documentation",
+        "slicing-and-fairness-metrics",
+        "responsible-scaling-policies",
+        "ai-regulation",
+        "open-weight-model-families"
+      ],
+      "resources": [
+        {
+          "title": "Model Cards for Model Reporting",
+          "url": "https://arxiv.org/abs/1810.03993",
+          "type": "paper"
+        },
+        {
+          "title": "The 2025 Foundation Model Transparency Index",
+          "url": "https://arxiv.org/abs/2512.10169",
+          "type": "paper"
+        },
+        {
+          "title": "Model Cards documentation",
+          "url": "https://huggingface.co/docs/hub/model-cards",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "leaderboard-gaming",
+      "title": "Leaderboard gaming",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Raising a rank without raising the ability it stands for. Methods range from tuning to the style of a judge, to testing many private variants and publishing the best, to training on test-like data.",
+      "why": "It wastes effort and misleads buyers. The 2025 paper The Leaderboard Illusion reported that Meta tested 27 private variants on Chatbot Arena before the Llama 4 release. Arena's operators disputed the study's conclusions and have since published and revised their testing policy.",
+      "deeper": [
+        "Best-of-N selection inflates scores even if every variant is equally good, because you keep the luckiest measurement. The expected bonus grows roughly like σ√(2 ln N)."
+      ],
+      "tryIt": "Simulate 30 identical models with noisy scores and submit only the best. Measure the inflation as you vary the number of votes per model.",
+      "links": [
+        "goodharts-law",
+        "elo-and-arena-rankings",
+        "test-set-discipline",
+        "backtest-overfitting",
+        "reward-hacking"
+      ],
+      "resources": [
+        {
+          "title": "The Leaderboard Illusion",
+          "url": "https://arxiv.org/abs/2504.20879",
+          "type": "paper"
+        },
+        {
+          "title": "Arena leaderboard policy",
+          "url": "https://arena.ai/blog/policy/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "slicing-and-fairness-metrics",
+      "title": "Slicing and fairness metrics",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Computing a metric separately for parts of the data, such as language, device, region or demographic group. Fairness metrics are slices with a rule attached, for example equal false-positive rates across groups.",
+      "why": "A good average can hide a group for whom the system fails. The Gender Shades audit found commercial gender classifiers with error rates below 1% for lighter-skinned men and up to about 35% for darker-skinned women.",
+      "deeper": [
+        "Small slices are noisy, so the worst of 50 slices will look bad by chance. Use intervals and shrinkage before you act on it.",
+        "Look at intersections. Two attributes that each look fine alone can hide a failing combination."
+      ],
+      "tryIt": "Slice a model's errors by three attributes and their pairs. List the slices whose confidence interval excludes the overall error rate.",
+      "links": [
+        "fairness-and-bias",
+        "error-analysis",
+        "simpsons-paradox",
+        "hierarchical-models",
+        "face-recognition"
+      ],
+      "resources": [
+        {
+          "title": "Gender Shades: Intersectional Accuracy Disparities in Commercial Gender Classification",
+          "url": "https://proceedings.mlr.press/v81/buolamwini18a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Distributionally Robust Neural Networks for Group Shifts: On the Importance of Regularization for Worst-Case Generalization",
+          "url": "https://arxiv.org/abs/1911.08731",
+          "type": "paper"
+        },
+        {
+          "title": "Fairlearn user guide",
+          "url": "https://fairlearn.org/main/user_guide/index.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "robustness-benchmarks",
+      "title": "Robustness benchmarks",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "2019",
+      "what": "Tests that change the input in ways that should not change the answer: blur, noise, new hospitals, new cameras, reworded questions. ImageNet-C applies 15 kinds of corruption at five strengths; WILDS collects real shifts across places and time.",
+      "why": "Models usually face data unlike their training set. A robustness test estimates how much performance you will lose, which clean test accuracy cannot tell you.",
+      "deeper": [
+        "In-distribution and shifted accuracy often fall on a straight line across many models, so most of the apparent robustness gain is just higher clean accuracy. Effective robustness is the part above that line."
+      ],
+      "tryIt": "Take an image classifier, add five levels of Gaussian noise and blur, and plot accuracy. Repeat after training with augmentation.",
+      "links": [
+        "distribution-shift",
+        "adversarial-examples",
+        "data-augmentation",
+        "spurious-correlations",
+        "behavioural-testing"
+      ],
+      "resources": [
+        {
+          "title": "Benchmarking Neural Network Robustness to Common Corruptions and Perturbations",
+          "url": "https://arxiv.org/abs/1903.12261",
+          "type": "paper"
+        },
+        {
+          "title": "WILDS: A Benchmark of in-the-Wild Distribution Shifts",
+          "url": "https://arxiv.org/abs/2012.07421",
+          "type": "paper"
+        },
+        {
+          "title": "Underspecification Presents Challenges for Credibility in Modern Machine Learning",
+          "url": "https://arxiv.org/abs/2011.03395",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "arc-agi-and-abstraction",
+      "title": "ARC-AGI and abstraction",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "2019",
+      "what": "A family of puzzles made by François Chollet to test learning a new rule from a few examples instead of recalling knowledge. Versions 1 and 2 show grids before and after a hidden transformation. Version 3, launched in March 2026, is a set of small games with no instructions.",
+      "why": "It is the best-known attempt to separate skill from the ability to acquire skill. It also moved very fast: frontier models scored below 1% on ARC-AGI-3 at launch, and the ARC Prize site lists 86.6% for the top model in the standard setup in December 2026.",
+      "deeper": [
+        "In the ARC Prize 2026 contest, a team running offline with an open model scored 91.3% on the private ARC-AGI-2 set and won the first Grand Prize awarded.",
+        "The number depends on the harness. The same models reach up to 100% on ARC-AGI-3 when they use their provider's own memory features. Epoch AI rated the benchmark Flawed in October 2026, partly because scores reward using few actions while models are told only to win."
+      ],
+      "tryIt": "Solve ten public ARC tasks by hand and write the rule for each in one sentence. Then try to write a program that solves three of them.",
+      "links": [
+        "artificial-general-intelligence-definitions",
+        "no-free-lunch-theorem",
+        "looped-and-recursive-models",
+        "benchmarks-and-their-decay",
+        "test-time-compute-scaling"
+      ],
+      "resources": [
+        {
+          "title": "On the Measure of Intelligence",
+          "url": "https://arxiv.org/abs/1911.01547",
+          "type": "paper"
+        },
+        {
+          "title": "ARC-AGI-3: A New Challenge for Frontier Agentic Intelligence",
+          "url": "https://arxiv.org/abs/2603.24621",
+          "type": "paper"
+        },
+        {
+          "title": "ARC Prize results",
+          "url": "https://arcprize.org/results",
+          "type": "dataset"
+        },
+        {
+          "title": "ARC-AGI-3 benchmark review",
+          "url": "https://epoch.ai/benchmarks/arc-agi-3/review",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "kaggle-and-competitions",
+      "title": "Kaggle and competitions",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "year": "2010",
+      "what": "Kaggle hosts contests where teams predict a hidden test set and climb a public leaderboard; final ranks use a private part of the data. Competitions teach fast iteration, validation and feature work on many kinds of data.",
+      "why": "It is one of the quickest ways to build practical judgement and a public record. It teaches less about choosing problems, collecting data or running a model for years.",
+      "deeper": [
+        "The shake-up is the reshuffle when private scores appear. Trust your own cross-validation over the public leaderboard, especially when the public split is small.",
+        "A study of more than 100 Kaggle contests found little sign of severe overfitting from reusing the public test set, which surprised many people."
+      ],
+      "tryIt": "Enter one live competition. Build a validation scheme first, submit a simple baseline on day one, and read the winning write-ups when it ends.",
+      "links": [
+        "cross-validation",
+        "gradient-boosting",
+        "ensembles-and-stacking",
+        "test-set-discipline",
+        "building-a-public-portfolio"
+      ],
+      "resources": [
+        {
+          "title": "Kaggle competitions",
+          "url": "https://www.kaggle.com/competitions",
+          "type": "dataset"
+        },
+        {
+          "title": "A Meta-Analysis of Overfitting in Machine Learning",
+          "url": "https://papers.nips.cc/paper/2019/hash/ee39e503b6bedf0c98c388b7e8589aca-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "ARC Prize 2026 competition results",
+          "url": "https://arcprize.org/competitions/2026",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "proper-scoring-rules",
+      "title": "Proper scoring rules",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1950",
+      "what": "Ways of scoring a probability so that the best strategy is to report what you really believe. The Brier score is the squared error of a probability forecast; the log score is the negative log of the probability given to what happened.",
+      "why": "If you reward accuracy alone, a model has no reason to say 60% instead of 99%. Proper scores reward both being right and being honest about doubt, and cross-entropy training is one of them.",
+      "deeper": [
+        "Log loss is unbounded: one confident mistake can dominate the average. Brier is bounded and gentler, so the two can rank forecasters differently.",
+        "A scoring rule can be split into calibration and sharpness. A forecaster who always gives the base rate is perfectly calibrated and useless."
+      ],
+      "tryIt": "Predict 30 everyday events with probabilities for a month. Score yourself with Brier and log loss, and draw your calibration curve.",
+      "links": [
+        "calibration",
+        "entropy-and-cross-entropy",
+        "forecasting-benchmarks",
+        "metrics-for-classification",
+        "paul-the-octopus-and-forecasting"
+      ],
+      "resources": [
+        {
+          "title": "Strictly Proper Scoring Rules, Prediction, and Estimation",
+          "url": "https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Scoring rule",
+          "url": "https://en.wikipedia.org/wiki/Scoring_rule",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Brier score",
+          "url": "https://en.wikipedia.org/wiki/Brier_score",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "construct-validity",
+      "title": "Construct validity",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1955",
+      "what": "Whether a test measures the idea it is named after. The term comes from psychology. A reasoning benchmark has poor construct validity if it can be solved by recall, or if it covers only one narrow kind of reasoning.",
+      "why": "Most arguments about whether a model can reason or understand are really disagreements about construct validity. Asking the question early prevents you from drawing a broad claim from a narrow test.",
+      "deeper": [
+        "Check it from two sides. Convergent validity: does the score agree with other tests of the same ability? Discriminant validity: is it distinct from things it should not measure, such as reading speed or text length?"
+      ],
+      "tryIt": "Choose one benchmark. Write the claim people draw from it, the ability actually needed, and a shortcut that would score well without that ability.",
+      "links": [
+        "benchmark-design",
+        "clever-hans-effect",
+        "artificial-general-intelligence-definitions",
+        "fairness-and-bias",
+        "arc-agi-and-abstraction"
+      ],
+      "resources": [
+        {
+          "title": "Measuring what Matters: Construct Validity in Large Language Model Benchmarks",
+          "url": "https://arxiv.org/abs/2511.04703",
+          "type": "paper"
+        },
+        {
+          "title": "AI and the Everything in the Whole Wide World Benchmark",
+          "url": "https://arxiv.org/abs/2111.15366",
+          "type": "paper"
+        },
+        {
+          "title": "Measurement and Fairness",
+          "url": "https://arxiv.org/abs/1912.05511",
+          "type": "paper"
+        },
+        {
+          "title": "Construct validity",
+          "url": "https://en.wikipedia.org/wiki/Construct_validity",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "evaluation-harnesses",
+      "title": "Evaluation harnesses",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "what": "Software that runs models on tests in a repeatable way: it loads tasks, builds prompts, calls the model, parses answers, scores them and logs everything. Common open ones are EleutherAI's lm-evaluation-harness and Inspect from the UK AI Security Institute.",
+      "why": "Small differences in prompts or answer parsing can move scores by several points. A shared harness makes numbers comparable, and its logs let you check what really happened.",
+      "deeper": [
+        "Always read raw transcripts before trusting a score. A broken parser, a truncated answer or a sandbox error looks exactly like an incapable model.",
+        "For open models, scoring by the likelihood of each option and scoring by generated text are different tests and give different numbers."
+      ],
+      "tryIt": "Run one benchmark in lm-evaluation-harness and in your own script. Explain every point of difference.",
+      "links": [
+        "llm-benchmark-tour",
+        "llm-evaluation-in-production",
+        "testing-ml-code",
+        "nondeterminism-in-inference",
+        "agent-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "lm-evaluation-harness",
+          "url": "https://github.com/EleutherAI/lm-evaluation-harness",
+          "type": "code"
+        },
+        {
+          "title": "Inspect",
+          "url": "https://inspect.aisi.org.uk/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "human-uplift-studies",
+      "title": "Human uplift studies",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Controlled trials that measure how much AI changes what people can do. Participants, or tasks, are randomly assigned to have AI or not, and the difference in speed or success is the uplift. The same design is used for productivity and for misuse risk.",
+      "why": "A benchmark says what a model does alone. Uplift says what changes in practice, and people's own impressions are unreliable: in METR's 2025 trial experienced developers took 19% longer with AI while believing they had been faster.",
+      "deeper": [
+        "METR's February 2026 update estimated an 18% speed-up for returning developers, but with an interval from 38% faster to 9% slower, and called the data unreliable. Many developers refused to take part because they did not want to work without AI, which biases the sample."
+      ],
+      "tryIt": "Run a one-person trial: list 20 similar small tasks, flip a coin for AI or no AI on each, guess the time first, and record the real time.",
+      "links": [
+        "randomized-experiments-and-a-b-testing",
+        "power-analysis",
+        "labour-and-economic-impact",
+        "evaluations-for-dangerous-capabilities",
+        "software-engineering"
+      ],
+      "resources": [
+        {
+          "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+          "url": "https://arxiv.org/abs/2507.09089",
+          "type": "paper"
+        },
+        {
+          "title": "Developer productivity uplift update",
+          "url": "https://metr.org/blog/2026-02-24-uplift-update/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "economic-value-benchmarks",
+      "title": "Economic value benchmarks",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2025",
+      "what": "Tests built from paid work instead of exam questions. GDPval uses deliverables from 44 occupations and asks experts to compare them with a professional's. The Remote Labor Index uses real freelance projects and counts how many an agent completes to an acceptable standard.",
+      "why": "They are closer to the question people care about, which is what work AI can do. Progress on them has been quick: the best agent automated 2.5% of Remote Labor Index projects at launch in October 2025, and the live leaderboard showed 52.9% for the top model in December 2026.",
+      "deeper": [
+        "Epoch AI argues that such tasks are still too self-contained to show full automation: there is no back-and-forth with a client, little messy context and only one attempt. A high score suggests delegation, not replacement."
+      ],
+      "tryIt": "Take one deliverable from your own work. Write the brief and a grading rubric, give it to an agent, and have a colleague grade both versions blind.",
+      "links": [
+        "labour-and-economic-impact",
+        "agent-and-long-horizon-benchmarks",
+        "construct-validity",
+        "human-evaluation",
+        "agents"
+      ],
+      "resources": [
+        {
+          "title": "GDPval: Evaluating AI Model Performance on Real-World Economically Valuable Tasks",
+          "url": "https://arxiv.org/abs/2510.04374",
+          "type": "paper"
+        },
+        {
+          "title": "Remote Labor Index: Measuring AI Automation of Remote Work",
+          "url": "https://arxiv.org/abs/2510.26787",
+          "type": "paper"
+        },
+        {
+          "title": "What do economic value benchmarks tell us?",
+          "url": "https://epoch.ai/publications/what-do-economic-value-benchmarks-tell-us",
+          "type": "article"
+        },
+        {
+          "title": "Remote Labor Index leaderboard",
+          "url": "https://labs.scale.com/leaderboard/rli",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "behavioural-testing",
+      "title": "Behavioural testing",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2020",
+      "what": "Testing a model like software, with small checks of expected behaviour. A minimum functionality test covers a basic skill, an invariance test changes something irrelevant and expects the same answer, and a directional test expects a change in a known direction.",
+      "why": "An average score does not say whether negation works or whether changing a name flips the result. Behavioural tests find such bugs and can run on every model update.",
+      "deeper": [
+        "The related idea of metamorphic testing works without labels. You do not know the right answer, but you know that translating a sentence there and back, or reordering a list, should not change it."
+      ],
+      "tryIt": "Write 10 templates for a sentiment model covering negation, names and typos. Generate 200 cases and report the failure rate per template.",
+      "links": [
+        "testing-ml-code",
+        "robustness-benchmarks",
+        "error-analysis",
+        "ci-cd-for-ml",
+        "spurious-correlations"
+      ],
+      "resources": [
+        {
+          "title": "Beyond Accuracy: Behavioral Testing of NLP models with CheckList",
+          "url": "https://arxiv.org/abs/2005.04118",
+          "type": "paper"
+        },
+        {
+          "title": "Metamorphic testing",
+          "url": "https://en.wikipedia.org/wiki/Metamorphic_testing",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "forecasting-benchmarks",
+      "title": "Forecasting benchmarks",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2024",
+      "what": "Asking models to give probabilities for events that have not happened yet, then scoring them when the answer arrives. ForecastBench does this continuously and compares models with the public and with superforecasters, people with a proven forecasting record.",
+      "why": "Future questions cannot be in the training data, so this is one of the few tests that resists contamination. In July 2026 the group behind ForecastBench reported parity between top models and superforecasters.",
+      "deeper": [
+        "The parity claim is contested. Confidence intervals overlap widely, comparisons sometimes use different question sets, and a separate audit found that no forecaster on market questions clearly beat the market price they had been shown."
+      ],
+      "tryIt": "Write 15 questions that resolve within a month. Get probabilities from yourself, a model and a prediction market, then compare Brier scores.",
+      "links": [
+        "proper-scoring-rules",
+        "data-contamination",
+        "calibration",
+        "paul-the-octopus-and-forecasting",
+        "look-ahead-and-survivorship-bias"
+      ],
+      "resources": [
+        {
+          "title": "ForecastBench: A Dynamic Benchmark of AI Forecasting Capabilities",
+          "url": "https://arxiv.org/abs/2409.19839",
+          "type": "paper"
+        },
+        {
+          "title": "AI forecasting in 2026: what 11 analyses say",
+          "url": "https://www.lesswrong.com/posts/a82q6yd8zKpYk56cF/ai-forecasting-in-2026-what-11-analyses-say",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "prediction-powered-inference",
+      "title": "Prediction-powered inference",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2023",
+      "what": "A way to combine a few trusted labels with many cheap model predictions and still get a valid confidence interval. You estimate the quantity from the predictions, then use the labelled items to measure and subtract the predictions' bias.",
+      "why": "It answers a daily question: can I use a model judge instead of people? You can use both, get tighter intervals than from human labels alone, and avoid trusting a biased judge.",
+      "deeper": [
+        "For a mean: estimate = average of predictions on the unlabelled set + average of (label − prediction) on the labelled set. If the model is bad, the correction term is noisy and the plain version can be worse than using labels alone; tuned versions such as PPI++ fix this."
+      ],
+      "tryIt": "Label 100 items by hand and score 5,000 with a model judge. Compute the interval from labels alone and with the correction, and compare widths.",
+      "links": [
+        "llm-as-judge",
+        "confidence-intervals-and-the-bootstrap",
+        "statistical-significance-in-ml",
+        "semi-supervised-learning",
+        "human-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "Prediction-Powered Inference",
+          "url": "https://arxiv.org/abs/2301.09633",
+          "type": "paper"
+        },
+        {
+          "title": "PPI++: Efficient Prediction-Powered Inference",
+          "url": "https://arxiv.org/abs/2311.01453",
+          "type": "paper"
+        },
+        {
+          "title": "ppi_py",
+          "url": "https://github.com/aangelopoulos/ppi_py",
+          "type": "code"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1983 @@
+{
+  "id": "architectures",
+  "title": "Architectures",
+  "group": "Learning",
+  "intro": "The shapes neural networks come in, from convolutions to transformers, state space models and looped networks. Each one removes a bottleneck of the one before and pays for it somewhere else. Knowing that trade is what lets you choose, or design the next one.",
+  "startWith": [
+    "convolutional-neural-networks",
+    "recurrent-neural-networks",
+    "transformer"
+  ],
+  "evolution": [
+    {
+      "year": "1982",
+      "event": "Hopfield networks",
+      "why": "Memory became a physics problem of settling into low-energy states. Capacity was small.",
+      "topic": "hopfield-networks"
+    },
+    {
+      "year": "1989",
+      "event": "LeCun and colleagues train convolutional networks on handwritten digits",
+      "why": "Shared local filters replaced a separate weight per pixel, so images became learnable with little data.",
+      "topic": "convolutional-neural-networks"
+    },
+    {
+      "year": "1997",
+      "event": "LSTM",
+      "why": "A gated memory cell let recurrent networks learn across long gaps. Training stayed sequential.",
+      "topic": "lstm-and-gru"
+    },
+    {
+      "year": "2012",
+      "event": "AlexNet wins ImageNet",
+      "why": "GPUs, data and ReLUs made deep convolutional networks beat hand-made features by a wide margin.",
+      "topic": "alexnet-moment"
+    },
+    {
+      "year": "2014",
+      "event": "Sequence-to-sequence models, then attention",
+      "why": "Attention removed the single-vector bottleneck in translation by letting the decoder look back.",
+      "topic": "sequence-to-sequence-and-attention"
+    },
+    {
+      "year": "2015",
+      "event": "ResNet and U-Net",
+      "why": "Skip connections allowed networks of over 100 layers, and carried fine detail around the bottleneck in segmentation.",
+      "topic": "resnet"
+    },
+    {
+      "year": "2017",
+      "event": "Transformer",
+      "why": "Dropping recurrence made training parallel over the whole sequence. The new cost was quadratic attention.",
+      "topic": "transformer"
+    },
+    {
+      "year": "2017 to 2021",
+      "event": "Sparsely gated mixture of experts, GShard and Switch",
+      "why": "Model size separated from compute per token, at the price of routing and communication.",
+      "topic": "mixture-of-experts"
+    },
+    {
+      "year": "2020",
+      "event": "Vision transformer",
+      "why": "Images became sequences of patches, so vision and language could share one architecture given enough data.",
+      "topic": "vision-transformer"
+    },
+    {
+      "year": "2021 to 2023",
+      "event": "S4, then Mamba",
+      "why": "Recurrent models returned in a form that trains in parallel and keeps a constant-size state. Exact recall stayed weaker.",
+      "topic": "state-space-models-and-mamba"
+    },
+    {
+      "year": "2024",
+      "event": "DeepSeek-V2 introduces latent attention; Jamba mixes Mamba and attention",
+      "why": "Cache size became a main design target, and hybrids recovered the recall that pure recurrent models lost.",
+      "topic": "hybrid-attention-ssm-models"
+    },
+    {
+      "year": "2025",
+      "event": "Kimi Linear, Qwen3-Next and DeepSeek sparse attention",
+      "why": "Two routes to long context took shape: mostly recurrent layers, or attention over a few selected tokens.",
+      "topic": "sparse-and-sliding-window-attention"
+    },
+    {
+      "year": "First half of 2026",
+      "event": "DeepSeek-V4, Engram and attention residuals",
+      "why": "Compressed attention history, lookup memory and new residual paths changed parts of the transformer that had been fixed for years.",
+      "topic": "residual-stream-redesigns"
+    },
+    {
+      "year": "Late 2026",
+      "event": "Looped layers reach large open-weight models such as GLM-5.4",
+      "why": "Extra depth came from reusing layers of an already trained model, adding compute without adding weights.",
+      "topic": "looped-and-recursive-models"
+    }
+  ],
+  "openQuestions": [
+    "Will recurrent hybrids or learned sparse attention win for very long context, or will they stay combined?",
+    "When is a second pass through the same layers better than spending that compute on more layers, more data or more visible reasoning?",
+    "How should a model split its budget between computation (experts), lookup memory and retrieved text?",
+    "Do built-in symmetries keep helping as data and compute grow, or does augmentation catch up?",
+    "Can models drop tokenizers without losing speed?",
+    "How can two architectures be compared fairly when each needs its own data mix, optimizer and hardware kernels?"
+  ],
+  "topics": [
+    {
+      "id": "convolutional-neural-networks",
+      "title": "Convolutional neural networks",
+      "kind": "model",
+      "priority": "must",
+      "level": 1,
+      "year": "1989",
+      "what": "Networks that slide small learned filters over an image (or audio, or text) and reuse the same filter everywhere. Early layers find edges, later layers combine them into parts and objects. Pooling or striding shrinks the map so that deeper units see more of the image.",
+      "why": "They removed the main problem of MLPs on images: a separate weight for every pixel and no notion that a cat on the left is still a cat on the right. The cost is a local view, so relating distant regions takes many layers. Still widely used in phones, medical imaging and real-time vision.",
+      "deeper": [
+        "The region that really influences a unit is much smaller than its theoretical receptive field, and is weighted toward the centre.",
+        "Convolutions with stride or pooling are not exactly shift-invariant: moving an image by one pixel can change the answer.",
+        "Upsampling with transposed convolutions whose kernel size is not a multiple of the stride gives checkerboard patterns."
+      ],
+      "tryIt": "Train a three-layer CNN on CIFAR-10 and plot its first-layer filters. Then shift test images by 1 to 4 pixels and measure how often predictions change.",
+      "links": [
+        "multilayer-perceptrons",
+        "resnet",
+        "efficient-and-modern-convnets",
+        "vision-transformer",
+        "equivariant-networks",
+        "alexnet-moment"
+      ],
+      "resources": [
+        {
+          "title": "Convolutional neural network",
+          "url": "https://en.wikipedia.org/wiki/Convolutional_neural_network",
+          "type": "wikipedia"
+        },
+        {
+          "title": "CS231n: Convolutional Networks",
+          "url": "https://cs231n.github.io/convolutional-networks/",
+          "type": "course"
+        },
+        {
+          "title": "Deconvolution and Checkerboard Artifacts",
+          "url": "https://distill.pub/2016/deconv-checkerboard/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "resnet",
+      "title": "ResNet",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2015",
+      "what": "A deep convolutional network built from blocks that compute x + f(x). Versions with 50 to 152 layers won ImageNet in 2015, when earlier winners had about 20.",
+      "why": "It removed the degradation problem, where adding layers to a plain CNN raised training error. The cost is extra memory to keep the skip signal. ResNet-50 is still a common baseline, though rarely the best choice for a new system.",
+      "deeper": [
+        "The degradation problem was not overfitting: the deeper plain network was worse on the training set too.",
+        "Training recipe matters a lot. The same ResNet-50 gains several points of ImageNet accuracy with modern augmentation and longer schedules, so old baseline numbers are unfair comparisons."
+      ],
+      "tryIt": "Implement ResNet-18 for CIFAR-10 from the paper. Then remove the skip connections and compare training loss.",
+      "links": [
+        "residual-connections",
+        "convolutional-neural-networks",
+        "imagenet-moment",
+        "neural-odes",
+        "image-classification"
+      ],
+      "resources": [
+        {
+          "title": "Deep Residual Learning for Image Recognition",
+          "url": "https://arxiv.org/abs/1512.03385",
+          "type": "paper"
+        },
+        {
+          "title": "Residual neural network",
+          "url": "https://en.wikipedia.org/wiki/Residual_neural_network",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "recurrent-neural-networks",
+      "title": "Recurrent neural networks",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "1990",
+      "what": "Networks that read a sequence one step at a time and carry a hidden state: hₜ = f(hₜ₋₁, xₜ). The same weights are used at every step, so sequence length can vary.",
+      "why": "They removed the fixed input size of feed-forward networks and need only constant memory at inference. The cost is that training cannot be parallelized over time, and gradients fade over long spans. Plain RNNs are rare now, but their linear descendants (Mamba, RWKV, DeltaNet) sit inside current large models.",
+      "deeper": [
+        "Truncated backpropagation through time stops gradients after k steps. The state still flows forward, but nothing beyond k steps is ever learned from.",
+        "A fixed-size state cannot store an arbitrarily long input exactly. No training trick removes that limit."
+      ],
+      "tryIt": "Train a character-level RNN on a favourite book and sample from it after every epoch.",
+      "links": [
+        "lstm-and-gru",
+        "vanishing-and-exploding-gradients",
+        "state-space-models-and-mamba",
+        "dynamical-systems-and-chaos",
+        "time-series-forecasting"
+      ],
+      "resources": [
+        {
+          "title": "Recurrent neural network",
+          "url": "https://en.wikipedia.org/wiki/Recurrent_neural_network",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Unreasonable Effectiveness of Recurrent Neural Networks",
+          "url": "https://karpathy.github.io/2015/05/21/rnn-effectiveness/",
+          "type": "article"
+        },
+        {
+          "title": "On the difficulty of training Recurrent Neural Networks",
+          "url": "https://arxiv.org/abs/1211.5063",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "lstm-and-gru",
+      "title": "LSTM and GRU",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "1997",
+      "what": "Recurrent networks with gates that decide what to forget, what to write and what to show. The LSTM keeps a separate cell state that is changed by addition, so gradients can survive many steps. The GRU is a simpler version with two gates.",
+      "why": "They removed the plain RNN's vanishing-gradient problem in practice and ran speech, translation and forecasting until about 2017. The cost is strictly sequential training and a fixed-size memory. They remain useful for small streaming models on devices.",
+      "deeper": [
+        "The original 1997 LSTM had no forget gate; it was added a few years later. Starting its bias at 1 or higher, so the cell remembers by default, is a well-known fix.",
+        "xLSTM (2024) adds exponential gates and matrix memory. Its matrix cell drops the state-to-state link so that training can run in parallel.",
+        "A 2024 paper stripped LSTM and GRU of those links too and found the simplified versions competitive with Mamba on small tasks."
+      ],
+      "tryIt": "Train a plain RNN, a GRU and an LSTM on the adding problem (add two marked numbers in a long sequence). Find the length where each one breaks.",
+      "links": [
+        "recurrent-neural-networks",
+        "vanishing-and-exploding-gradients",
+        "sequence-to-sequence-and-attention",
+        "state-space-models-and-mamba",
+        "automatic-speech-recognition"
+      ],
+      "resources": [
+        {
+          "title": "Long short-term memory",
+          "url": "https://en.wikipedia.org/wiki/Long_short-term_memory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Understanding LSTM Networks",
+          "url": "https://colah.github.io/posts/2015-08-Understanding-LSTMs/",
+          "type": "article"
+        },
+        {
+          "title": "xLSTM: Extended Long Short-Term Memory",
+          "url": "https://arxiv.org/abs/2405.04517",
+          "type": "paper"
+        },
+        {
+          "title": "Were RNNs All We Needed?",
+          "url": "https://arxiv.org/abs/2410.01201",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sequence-to-sequence-and-attention",
+      "title": "Sequence-to-sequence and attention",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2014",
+      "what": "One network reads the input sequence and another writes the output sequence. At first the reader squeezed everything into one vector. Attention let the writer look back at all input positions and take a weighted average of the relevant ones at each step.",
+      "why": "Attention removed the fixed-size bottleneck that made translation fail on long sentences. Its cost is a comparison of every output position with every input position. Recurrent versions are gone from most uses, but the idea became the transformer.",
+      "deeper": [
+        "The 2014 sequence-to-sequence paper found that reversing the source sentence helped a lot. It put related words closer together and made optimization easier, a sign of how weak long-range memory was.",
+        "Pointer networks use the attention weights themselves as the output, so the model can choose items from its input. That suits sorting, routing and copying."
+      ],
+      "tryIt": "Train a GRU encoder-decoder to reverse digit strings, with and without attention. Plot accuracy against length and view the attention map.",
+      "links": [
+        "lstm-and-gru",
+        "transformer",
+        "multi-head-attention",
+        "conditioning-film-adaln-and-cross-attention",
+        "combinatorial-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Sequence to Sequence Learning with Neural Networks",
+          "url": "https://arxiv.org/abs/1409.3215",
+          "type": "paper"
+        },
+        {
+          "title": "Neural Machine Translation by Jointly Learning to Align and Translate",
+          "url": "https://arxiv.org/abs/1409.0473",
+          "type": "paper"
+        },
+        {
+          "title": "Pointer Networks",
+          "url": "https://arxiv.org/abs/1506.03134",
+          "type": "paper"
+        },
+        {
+          "title": "Seq2seq",
+          "url": "https://en.wikipedia.org/wiki/Seq2seq",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "transformer",
+      "title": "Transformer",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2017",
+      "what": "A stack of blocks, each with attention (tokens exchange information) and a feed-forward network (each token is processed alone), wrapped in residual connections and normalization. All positions are processed at once during training.",
+      "why": "It removed the step-by-step bottleneck of recurrent networks, so training could use GPUs fully. The cost is attention work that grows with the square of length and a cache that grows with every generated token. It is the base of nearly all current language models and much of vision, audio and biology.",
+      "deeper": [
+        "Today's version differs from 2017 in most parts: pre-norm RMSNorm, rotary positions, SwiGLU, no biases, shared or compressed keys and values, and often mixture-of-experts layers. The skeleton is the same.",
+        "Attention sees sets, not sequences. Without position information or a causal mask, shuffling the input just shuffles the output.",
+        "Transformers with chain-of-thought can compute more than with a single forward pass, because depth limits how many sequential steps fit in one pass."
+      ],
+      "tryIt": "Write a character-level GPT in about 200 lines, following Karpathy. Then turn off one part at a time and record the loss.",
+      "links": [
+        "multi-head-attention",
+        "positional-encodings-and-rope",
+        "residual-connections",
+        "gpt-lineage",
+        "expressivity-and-circuit-complexity",
+        "kv-cache"
+      ],
+      "resources": [
+        {
+          "title": "Attention Is All You Need",
+          "url": "https://arxiv.org/abs/1706.03762",
+          "type": "paper"
+        },
+        {
+          "title": "The Annotated Transformer",
+          "url": "https://nlp.seas.harvard.edu/annotated-transformer/",
+          "type": "code"
+        },
+        {
+          "title": "Let's build GPT: from scratch, in code, spelled out.",
+          "url": "https://www.youtube.com/watch?v=kCc8FmEb1nY",
+          "type": "video"
+        },
+        {
+          "title": "The Illustrated Transformer",
+          "url": "https://jalammar.github.io/illustrated-transformer/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "multi-head-attention",
+      "title": "Multi-head attention",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2017",
+      "what": "Each token makes a query, a key and a value vector. A token's output is the average of all values, weighted by how well its query matches each key: softmax(QKᵀ/√d)V. Several heads do this in parallel in smaller subspaces and are then combined.",
+      "why": "A single attention average blurs different kinds of relation, such as grammar and coreference; several heads can track them separately. Cost is quadratic in length for compute, and one key and value per head per token in the cache.",
+      "deeper": [
+        "Division by √d keeps the dot products from growing with dimension, which would push softmax into a region with tiny gradients.",
+        "Many heads can be removed after training with little loss. They still seem to help during training.",
+        "Some behaviours belong to identifiable heads. Induction heads find an earlier copy of the current token and predict what followed it."
+      ],
+      "tryIt": "Implement attention with einsum, compare with PyTorch's built-in function, and plot the heads of GPT-2 small on a sentence with a repeated phrase.",
+      "links": [
+        "transformer",
+        "softmax-and-temperature",
+        "induction-heads",
+        "flashattention",
+        "multi-query-grouped-query-and-latent-attention",
+        "einsum-notation"
+      ],
+      "resources": [
+        {
+          "title": "Attention Is All You Need",
+          "url": "https://arxiv.org/abs/1706.03762",
+          "type": "paper"
+        },
+        {
+          "title": "Are Sixteen Heads Really Better than One?",
+          "url": "https://arxiv.org/abs/1905.10650",
+          "type": "paper"
+        },
+        {
+          "title": "Attention in transformers, step-by-step",
+          "url": "https://www.youtube.com/watch?v=eMlx5fFNoYc",
+          "type": "video"
+        },
+        {
+          "title": "Attention (machine learning)",
+          "url": "https://en.wikipedia.org/wiki/Attention_(machine_learning)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "positional-encodings-and-rope",
+      "title": "Positional encodings and RoPE",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2021",
+      "what": "Attention ignores order, so position must be added. The first transformer added sine waves to the inputs. RoPE instead rotates each query and key by an angle that depends on its position, so their dot product depends only on the distance between them.",
+      "why": "RoPE removed the need for a learned table with a fixed maximum length and gives relative position without extra parameters. It is the usual choice in language models. It does not by itself extrapolate to lengths never seen in training.",
+      "deeper": [
+        "Context extension methods such as YaRN rescale the rotation frequencies and then fine-tune briefly. A long advertised context does not mean the model uses all of it well.",
+        "Decoder models can work with no position encoding at all, because the causal mask leaks order. Kimi K3 (2026) uses none in any layer, and several models use RoPE only in local layers and none in global ones.",
+        "DroPE (December 2025) trains with positions, then removes them and recalibrates briefly to extend context."
+      ],
+      "tryIt": "Train tiny transformers on addition with learned, RoPE and no positions. Test on sums longer than those in training.",
+      "links": [
+        "transformer",
+        "long-context",
+        "fourier-analysis",
+        "complex-analysis",
+        "sparse-and-sliding-window-attention"
+      ],
+      "resources": [
+        {
+          "title": "RoFormer: Enhanced Transformer with Rotary Position Embedding",
+          "url": "https://arxiv.org/abs/2104.09864",
+          "type": "paper"
+        },
+        {
+          "title": "YaRN: Efficient Context Window Extension of Large Language Models",
+          "url": "https://arxiv.org/abs/2309.00071",
+          "type": "paper"
+        },
+        {
+          "title": "The Impact of Positional Encoding on Length Generalization in Transformers",
+          "url": "https://arxiv.org/abs/2305.19466",
+          "type": "paper"
+        },
+        {
+          "title": "Extending the Context of Pretrained LLMs by Dropping Their Positional Embeddings",
+          "url": "https://arxiv.org/abs/2512.12167",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "encoder-decoder-and-encoder-decoder",
+      "title": "Encoder, decoder and encoder-decoder",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Three ways to wire a transformer. Encoders (BERT) let every token see every other and suit classification and search. Decoders (GPT) see only the past and suit generation. Encoder-decoders (T5) read the input with one and write with the other.",
+      "why": "Pick by task: an encoder is far cheaper for embedding or labelling text, and a decoder can do nearly everything with one objective. Decoder-only won for general models because it is simple and every token gives a training signal.",
+      "deeper": [
+        "A small modern encoder such as ModernBERT is still the right answer for much production search and classification work.",
+        "Encoder-decoders keep an edge when input is long and output is short. T5Gemma (2025) built them by adapting pretrained decoder-only models.",
+        "The split has returned in a new form. The December 2026 DeepSeek-V4.1-Flash checkpoint is described as a causal encoder plus a decoder, with fewer active parameters while reading the prompt than while writing."
+      ],
+      "tryIt": "Classify 10,000 reviews with a fine-tuned ModernBERT and with a prompted language model. Compare accuracy, cost and time.",
+      "links": [
+        "bert-and-masked-language-modelling",
+        "gpt-lineage",
+        "t5-and-text-to-text",
+        "embedding-models-and-rerankers",
+        "pretraining-objectives"
+      ],
+      "resources": [
+        {
+          "title": "What Language Model Architecture and Pretraining Objective Work Best for Zero-Shot Generalization?",
+          "url": "https://arxiv.org/abs/2204.05832",
+          "type": "paper"
+        },
+        {
+          "title": "Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference",
+          "url": "https://arxiv.org/abs/2412.13663",
+          "type": "paper"
+        },
+        {
+          "title": "Encoder-Decoder Gemma: Improving the Quality-Efficiency Trade-Off via Adaptation",
+          "url": "https://arxiv.org/abs/2504.06225",
+          "type": "paper"
+        },
+        {
+          "title": "LLM Architecture Gallery",
+          "url": "https://sebastianraschka.com/llm-architecture-gallery/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "mixture-of-experts",
+      "title": "Mixture of experts",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2017",
+      "what": "Replace one big feed-forward block with many smaller experts and a router that sends each token to a few of them. The model stores far more parameters than it uses for any one token.",
+      "why": "It removes the tie between model size and compute per token in dense models. The cost is that all experts must sit in memory, devices must exchange tokens, and routing must be kept balanced. Most of the largest open-weight models of 2025 and 2026 use it.",
+      "deeper": [
+        "Routers tend to collapse onto a few favourites. Early models added a balancing loss, which competes with the main goal; DeepSeek-V3 adjusts a bias per expert instead.",
+        "Experts rarely specialize in topics people would name. They often split by token type or syntax.",
+        "LatentMoE runs experts in a narrower space. In Nemotron 3 Super, vectors go from 4,096 to 1,024 dimensions before 22 of 512 experts see them.",
+        "Active parameters predict speed and total parameters predict memory. Always ask for both numbers."
+      ],
+      "tryIt": "Add a top-2 router over 8 experts to a small GPT. Log how often each expert is used, with and without a balancing term.",
+      "links": [
+        "expert-parallelism",
+        "training-moe-models",
+        "conditional-memory-and-engram",
+        "gated-linear-units-and-swiglu",
+        "inference-economics"
+      ],
+      "resources": [
+        {
+          "title": "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer",
+          "url": "https://arxiv.org/abs/1701.06538",
+          "type": "paper"
+        },
+        {
+          "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",
+          "url": "https://arxiv.org/abs/2101.03961",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models",
+          "url": "https://arxiv.org/abs/2401.06066",
+          "type": "paper"
+        },
+        {
+          "title": "A Visual Guide to Mixture of Experts (MoE)",
+          "url": "https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-mixture-of-experts",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "state-space-models-and-mamba",
+      "title": "State space models and Mamba",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2021",
+      "what": "Sequence layers that carry a fixed-size state updated by a linear rule taken from control theory: x' = Ax + Bu, y = Cx. S4 made this work for very long inputs. Mamba made the update depend on the current input, so the layer can choose what to keep.",
+      "why": "They remove attention's quadratic compute and growing cache. The cost is lossy memory: exact copying and lookup of earlier text is weaker than with attention. Pure models are a minority, but Mamba-2 layers do most of the sequence work in NVIDIA's Nemotron 3 hybrids.",
+      "deeper": [
+        "Because the update is linear in the state, training can run in parallel as a scan, unlike an LSTM.",
+        "Mamba-2 showed that such layers and a form of linear attention are two views of the same thing.",
+        "Mamba-3 (March 2026) uses a richer discretization, complex-valued states and several inputs and outputs per step, and focuses on inference speed.",
+        "There is a proof that a two-layer transformer can copy strings of exponential length while any fixed-state model cannot."
+      ],
+      "tryIt": "Train a small Mamba and a small transformer of equal size on copying random strings. Plot accuracy against string length.",
+      "links": [
+        "linear-attention-and-rwkv",
+        "hybrid-attention-ssm-models",
+        "optimal-control-and-lqr",
+        "ordinary-differential-equations",
+        "recurrent-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+          "url": "https://arxiv.org/abs/2312.00752",
+          "type": "paper"
+        },
+        {
+          "title": "The Annotated S4",
+          "url": "https://srush.github.io/annotated-s4/",
+          "type": "code"
+        },
+        {
+          "title": "Mamba-3: Improved Sequence Modeling using State Space Principles",
+          "url": "https://arxiv.org/abs/2603.15569",
+          "type": "paper"
+        },
+        {
+          "title": "Repeat After Me: Transformers are Better than State Space Models at Copying",
+          "url": "https://arxiv.org/abs/2402.01032",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "linear-attention-and-rwkv",
+      "title": "Linear attention and RWKV",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "Drop the softmax from attention and the sums can be reordered: keep one running matrix of key-value products instead of every past token. That is a recurrent network with a matrix state. RWKV, RetNet, DeltaNet and Kimi Delta Attention are members of the family.",
+      "why": "It removes the growing cache and quadratic cost of attention. The cost is interference, because many facts share one fixed-size matrix. Plain versions lost clearly to attention; versions with gates and a delta rule are used in large 2026 models, mixed with some real attention.",
+      "deeper": [
+        "The delta rule fixes the main weakness. Before writing a new value for a key, it subtracts what the memory already returns for that key, so it overwrites and does not just pile up.",
+        "This is Schmidhuber's fast-weight idea from the early 1990s: a slow network writing the weights of a fast one. A 2021 paper made the link explicit.",
+        "DeltaProduct applies several updates per token, which helps with tracking state. Mistral 5 Flash and NVIDIA's Dory2.0, both from December 2026, use gated versions."
+      ],
+      "tryIt": "Implement linear attention as a recurrence and in parallel form, and check they agree. Then store 100 key-value pairs in it and measure recall.",
+      "links": [
+        "state-space-models-and-mamba",
+        "hybrid-attention-ssm-models",
+        "hopfield-networks",
+        "memory-augmented-networks",
+        "kernel-methods"
+      ],
+      "resources": [
+        {
+          "title": "Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention",
+          "url": "https://arxiv.org/abs/2006.16236",
+          "type": "paper"
+        },
+        {
+          "title": "Linear Transformers Are Secretly Fast Weight Programmers",
+          "url": "https://arxiv.org/abs/2102.11174",
+          "type": "paper"
+        },
+        {
+          "title": "Gated Delta Networks: Improving Mamba2 with Delta Rule",
+          "url": "https://arxiv.org/abs/2412.06464",
+          "type": "paper"
+        },
+        {
+          "title": "BlinkDL/RWKV-LM",
+          "url": "https://github.com/BlinkDL/RWKV-LM",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "sparse-and-sliding-window-attention",
+      "title": "Sparse and sliding-window attention",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2019",
+      "what": "Let each token attend to only some earlier tokens: a recent window, a fixed pattern, or positions picked by a small learned scorer. Stacked layers can still pass information across long distances.",
+      "why": "It cuts the quadratic cost of full attention for long inputs. The risk is missing the one token that mattered. Windowed layers mixed with some global layers are common, and learned selection became a leading design for million-token models in 2026.",
+      "deeper": [
+        "DeepSeek Sparse Attention scores all earlier positions with a cheap indexer and runs full attention on the top 2,048. The scoring is still quadratic but very cheap.",
+        "DeepSeek-V4 also shortens the history. One layer type pools 4 tokens into one entry and picks the best; another pools 128 and reads them all. It reports 27% of V3.2's inference compute per token and 10% of its cache at one million tokens.",
+        "Fixed patterns save compute but not always memory. Check whether the cache shrinks too."
+      ],
+      "tryIt": "Write a sliding-window mask, train a small GPT with it, and test recall of a fact placed just inside and just outside the window.",
+      "links": [
+        "multi-head-attention",
+        "long-context",
+        "kv-cache-compression",
+        "hybrid-attention-ssm-models",
+        "paged-attention"
+      ],
+      "resources": [
+        {
+          "title": "Generating Long Sequences with Sparse Transformers",
+          "url": "https://arxiv.org/abs/1904.10509",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models",
+          "url": "https://arxiv.org/abs/2512.02556",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence",
+          "url": "https://arxiv.org/abs/2606.19348",
+          "type": "paper"
+        },
+        {
+          "title": "CSA and HCA (LLM Architecture Gallery)",
+          "url": "https://sebastianraschka.com/llm-architecture-gallery/csa-hca/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "multi-query-grouped-query-and-latent-attention",
+      "title": "Multi-query, grouped-query and latent attention",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2019",
+      "what": "Ways to shrink the key-value cache. Multi-query attention gives all heads one shared key and value, grouped-query gives each group of heads one, and latent attention (MLA) stores a small compressed vector per token and expands it when needed.",
+      "why": "Generating text is limited by reading the cache from memory, not by arithmetic, so a smaller cache means faster and cheaper serving. Multi-query can cost quality; grouped-query and latent attention keep most of it. Both are in wide use.",
+      "deeper": [
+        "Cache size per token = 2 × layers × KV heads × head size × bytes. Work it out for a model you use; it explains its serving price.",
+        "Rotary positions do not fit neatly with MLA, so DeepSeek keeps a small separate part of each key for them. Kimi Linear drops positions in those layers and avoids the problem.",
+        "An existing multi-head model can be converted to grouped-query with a little extra training by averaging its key and value heads."
+      ],
+      "tryIt": "Compute the cache for a 32-layer model with 32 heads and head size 128 at 128,000 tokens, with 32, 8 and 1 key-value heads.",
+      "links": [
+        "kv-cache",
+        "multi-head-attention",
+        "memory-bandwidth-and-the-roofline-model",
+        "inference-economics",
+        "low-rank-approximation"
+      ],
+      "resources": [
+        {
+          "title": "Fast Transformer Decoding: One Write-Head is All You Need",
+          "url": "https://arxiv.org/abs/1911.02150",
+          "type": "paper"
+        },
+        {
+          "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+          "url": "https://arxiv.org/abs/2305.13245",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model",
+          "url": "https://arxiv.org/abs/2405.04434",
+          "type": "paper"
+        },
+        {
+          "title": "Multi-Head Latent Attention (LLM Architecture Gallery)",
+          "url": "https://sebastianraschka.com/llm-architecture-gallery/mla/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "vision-transformer",
+      "title": "Vision transformer",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2020",
+      "what": "Cut an image into patches, commonly 16×16 pixels, turn each into a vector, add positions, and run a standard transformer. There are no convolutions beyond the patch step.",
+      "why": "It removed the local view of CNNs, since every patch can see every other from the first layer, and gave vision and language one shared architecture. The cost is a need for more data or stronger augmentation, and quadratic growth with resolution. It is the default backbone in large vision and vision-language models.",
+      "deeper": [
+        "DeiT showed that strong augmentation and distillation make ViTs train well on ImageNet alone. The need for huge data was partly a recipe problem.",
+        "Large ViTs turn some dull background patches into scratch space, which spoils feature maps. Adding a few empty register tokens fixes it.",
+        "Patches are not sacred. A 2024 study trained on single pixels as tokens and got strong results, at a much higher cost."
+      ],
+      "tryIt": "Fine-tune a small pretrained ViT on a flower dataset, then plot the attention of the class token over the image.",
+      "links": [
+        "inductive-bias",
+        "dino",
+        "masked-autoencoders",
+        "diffusion-transformers",
+        "visual-foundation-models",
+        "video-understanding"
+      ],
+      "resources": [
+        {
+          "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+          "url": "https://arxiv.org/abs/2010.11929",
+          "type": "paper"
+        },
+        {
+          "title": "Training data-efficient image transformers & distillation through attention",
+          "url": "https://arxiv.org/abs/2012.12877",
+          "type": "paper"
+        },
+        {
+          "title": "Vision Transformers Need Registers",
+          "url": "https://arxiv.org/abs/2309.16588",
+          "type": "paper"
+        },
+        {
+          "title": "lucidrains/vit-pytorch",
+          "url": "https://github.com/lucidrains/vit-pytorch",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "u-net",
+      "title": "U-Net",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2015",
+      "what": "A convolutional network shaped like a U. One side shrinks the image to understand its content, the other grows it back to full size, and skip links copy fine detail across at every scale.",
+      "why": "It removed the blur of earlier encoder-decoder models, which lost exact boundaries in the bottleneck. It works with little data. It is still a standard baseline in medical segmentation and was the backbone of early diffusion image models, where transformers have largely taken over.",
+      "deeper": [
+        "nnU-Net showed that a plain U-Net with carefully automated preprocessing and settings beats many fancier designs. Use it as your baseline in medical imaging.",
+        "It fits denoising naturally: input and output have the same shape, and fine detail passes through the skips."
+      ],
+      "tryIt": "Train a small U-Net to segment pets in the Oxford-IIIT dataset. Remove the skip links and compare the edges.",
+      "links": [
+        "semantic-and-instance-segmentation",
+        "medical-imaging",
+        "denoising-diffusion-models",
+        "convolutional-neural-networks",
+        "multigrid"
+      ],
+      "resources": [
+        {
+          "title": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+          "url": "https://arxiv.org/abs/1505.04597",
+          "type": "paper"
+        },
+        {
+          "title": "MIC-DKFZ/nnUNet",
+          "url": "https://github.com/MIC-DKFZ/nnUNet",
+          "type": "code"
+        },
+        {
+          "title": "U-Net",
+          "url": "https://en.wikipedia.org/wiki/U-Net",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "siamese-networks",
+      "title": "Siamese networks",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "1993",
+      "what": "Two copies of one network with shared weights, each given one input. Training pulls the outputs together for matching pairs and pushes them apart otherwise. You compare items by distance between outputs.",
+      "why": "They removed the need for a fixed list of classes: a new person or product needs only an example, not retraining. They live on in face verification, search embeddings and self-supervised learning.",
+      "deeper": [
+        "Pair choice decides success. Random negatives soon become too easy, and the hardest ones are often labelling mistakes. FaceNet used semi-hard ones.",
+        "The first use was checking handwritten signatures at Bell Labs."
+      ],
+      "tryIt": "Train a siamese network on Omniglot letters and test it on alphabets it has never seen.",
+      "links": [
+        "contrastive-learning",
+        "face-recognition",
+        "simclr-and-moco",
+        "two-tower-retrieval",
+        "speaker-recognition-and-diarization"
+      ],
+      "resources": [
+        {
+          "title": "Siamese neural network",
+          "url": "https://en.wikipedia.org/wiki/Siamese_neural_network",
+          "type": "wikipedia"
+        },
+        {
+          "title": "FaceNet: A Unified Embedding for Face Recognition and Clustering",
+          "url": "https://arxiv.org/abs/1503.03832",
+          "type": "paper"
+        },
+        {
+          "title": "Exploring Simple Siamese Representation Learning",
+          "url": "https://arxiv.org/abs/2011.10566",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "capsule-networks",
+      "title": "Capsule networks",
+      "kind": "model",
+      "priority": "fun",
+      "level": 3,
+      "year": "2017",
+      "what": "Groups of neurons output a vector instead of a number: its length says whether a part is present and its direction describes pose. Lower capsules vote for higher ones and votes that agree are strengthened, a process called routing.",
+      "why": "Hinton's group wanted to fix the way pooling throws away where parts are, so a face with swapped eyes and mouth can still look like a face. Routing is slow and never scaled well past small datasets, so it is hardly used.",
+      "deeper": [
+        "Its concern was real, and other answers won: data augmentation, equivariant networks and attention, which is also a kind of routing by agreement but in the other direction."
+      ],
+      "tryIt": "Read the paper, then test a normal CNN on images whose quadrants have been swapped. See how confident it stays.",
+      "links": [
+        "convolutional-neural-networks",
+        "equivariant-networks",
+        "multi-head-attention",
+        "object-centric-learning"
+      ],
+      "resources": [
+        {
+          "title": "Dynamic Routing Between Capsules",
+          "url": "https://arxiv.org/abs/1710.09829",
+          "type": "paper"
+        },
+        {
+          "title": "Capsule neural network",
+          "url": "https://en.wikipedia.org/wiki/Capsule_neural_network",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "neural-odes",
+      "title": "Neural ODEs",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "2018",
+      "what": "Treat depth as continuous time. Instead of a stack of residual blocks, a network defines the derivative dh/dt = f(h, t), and an ODE solver works out the final state.",
+      "why": "They remove the fixed number of layers and can train with memory that does not grow with depth. The cost is slow, unpredictable solve times. They suit irregular time series and physical systems, and their maths underlies flow matching; they are not used as general backbones.",
+      "deeper": [
+        "The memory saving comes from the adjoint method, which solves a second ODE backward. Its gradients can be inaccurate if the reverse path drifts from the forward one.",
+        "Paths of an ODE cannot cross, so a plain neural ODE cannot learn to swap −1 and +1 on a line. Adding extra dimensions fixes that."
+      ],
+      "tryIt": "Fit a neural ODE to samples from a pendulum with torchdiffeq, using irregular time points.",
+      "links": [
+        "residual-connections",
+        "ordinary-differential-equations",
+        "flow-matching-and-rectified-flow",
+        "time-integration-and-stiffness",
+        "hamiltonian-and-lagrangian-networks"
+      ],
+      "resources": [
+        {
+          "title": "Neural Ordinary Differential Equations",
+          "url": "https://arxiv.org/abs/1806.07366",
+          "type": "paper"
+        },
+        {
+          "title": "rtqichen/torchdiffeq",
+          "url": "https://github.com/rtqichen/torchdiffeq",
+          "type": "code"
+        },
+        {
+          "title": "Augmented Neural ODEs",
+          "url": "https://arxiv.org/abs/1904.01681",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "deep-equilibrium-models",
+      "title": "Deep equilibrium models",
+      "kind": "model",
+      "priority": "niche",
+      "level": 4,
+      "year": "2019",
+      "what": "Apply one layer again and again until its output stops changing, and use that fixed point z = f(z, x) as the answer. A root-finding method gets there directly.",
+      "why": "They give the effect of unlimited depth with one layer's weights, and training memory stays constant. The cost is a solver at every step and possible instability. They are a research tool, and a useful lens on looped models.",
+      "deeper": [
+        "Gradients come from the implicit function theorem: solve one linear system at the fixed point and ignore the path taken to reach it.",
+        "The fixed point may not exist or may drift as training goes on, so solves get slower. Penalizing the Jacobian helps."
+      ],
+      "tryIt": "Build a one-layer equilibrium model on MNIST with plain fixed-point iteration. Plot the residual against iterations early and late in training.",
+      "links": [
+        "looped-and-recursive-models",
+        "neural-odes",
+        "iterative-solvers-and-krylov-methods",
+        "implicit-regularization",
+        "energy-based-models"
+      ],
+      "resources": [
+        {
+          "title": "Deep Equilibrium Models",
+          "url": "https://arxiv.org/abs/1909.01377",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Implicit Layers tutorial",
+          "url": "http://implicit-layers-tutorial.org/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "kolmogorov-arnold-networks",
+      "title": "Kolmogorov-Arnold networks",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "2024",
+      "what": "Put learnable curves on the connections and simple sums at the nodes, instead of fixed activations at the nodes and weights on the connections. The curves are often splines you can plot and sometimes read as formulas.",
+      "why": "They aim to fix the opaqueness and slow accuracy gains of MLPs on small scientific problems. They are slower on GPUs, and in a comparison with matched parameters and compute, MLPs won everywhere except symbolic formula fitting. Consider them for low-dimensional science, not as a default.",
+      "deeper": [
+        "The same study traced the win on formulas mostly to the spline activation. An MLP given splines did as well.",
+        "The theorem in the name says any continuous function of many variables can be built from sums and one-variable functions. Those functions can be very rough, so it says little about learnability."
+      ],
+      "tryIt": "Fit f(x, y) = exp(sin(πx) + y²) with pykan and with an MLP of equal size. Compare error, time and readability.",
+      "links": [
+        "multilayer-perceptrons",
+        "activation-functions",
+        "symbolic-regression",
+        "interpolation-and-splines",
+        "universal-approximation"
+      ],
+      "resources": [
+        {
+          "title": "KAN: Kolmogorov-Arnold Networks",
+          "url": "https://arxiv.org/abs/2404.19756",
+          "type": "paper"
+        },
+        {
+          "title": "KAN or MLP: A Fairer Comparison",
+          "url": "https://arxiv.org/abs/2407.16674",
+          "type": "paper"
+        },
+        {
+          "title": "A Practitioner's Guide to Kolmogorov-Arnold Networks",
+          "url": "https://arxiv.org/abs/2510.25781",
+          "type": "paper"
+        },
+        {
+          "title": "KindXiaoming/pykan",
+          "url": "https://github.com/KindXiaoming/pykan",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "memory-augmented-networks",
+      "title": "Memory-augmented networks",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2014",
+      "what": "Networks with a separate store they can read from and write to. The Neural Turing Machine used soft addressing over a memory matrix so that everything stays differentiable. Later versions use huge lookup tables or retrieved documents.",
+      "why": "They try to remove the limit of a fixed-size state or fixed weights. Fully differentiable read-write memories were fragile to train and faded, but the idea survives in retrieval, key-value memory layers and long-term memory modules.",
+      "deeper": [
+        "Soft reads touch every slot, so cost grows with memory size. Sparse or nearest-neighbour reads fix cost but complicate gradients.",
+        "Product-key memory splits a key in two halves, so √N comparisons per half address N slots. Memory layers built on it store facts well with little compute.",
+        "Titans (2024) updates a neural memory at test time, with larger updates for surprising input."
+      ],
+      "tryIt": "Build a kNN language model: store the hidden states and next tokens of a corpus, then mix nearest neighbours into a small model's predictions.",
+      "links": [
+        "conditional-memory-and-engram",
+        "retrieval-augmented-generation",
+        "hopfield-networks",
+        "test-time-training-layers",
+        "agent-memory"
+      ],
+      "resources": [
+        {
+          "title": "Neural Turing Machines",
+          "url": "https://arxiv.org/abs/1410.5401",
+          "type": "paper"
+        },
+        {
+          "title": "Generalization through Memorization: Nearest Neighbor Language Models",
+          "url": "https://arxiv.org/abs/1911.00172",
+          "type": "paper"
+        },
+        {
+          "title": "Memory Layers at Scale",
+          "url": "https://arxiv.org/abs/2412.09764",
+          "type": "paper"
+        },
+        {
+          "title": "Titans: Learning to Memorize at Test Time",
+          "url": "https://arxiv.org/abs/2501.00663",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "perceiver",
+      "title": "Perceiver",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "2021",
+      "what": "Use a small fixed set of learned vectors that read a very large input by cross-attention, then think among themselves. Input size then affects only the reading step.",
+      "why": "It removed the quadratic cost of running a transformer on raw pixels, audio or point clouds, and the need for a design per data type. The cost is a bottleneck that can lose detail. The full model is uncommon, but its reading module is a standard way to compress images or audio before a language model.",
+      "deeper": [
+        "Cost falls from O(M²) to O(MN), where M is the number of inputs and N the much smaller number of latents.",
+        "Perceiver IO adds output queries: ask for any output by describing it, for example one query per pixel."
+      ],
+      "tryIt": "Classify point clouds with 64 latent vectors reading 2,048 points. Vary the number of latents.",
+      "links": [
+        "conditioning-film-adaln-and-cross-attention",
+        "vision-language-models",
+        "set-and-point-cloud-data",
+        "deep-sets-and-set-transformers"
+      ],
+      "resources": [
+        {
+          "title": "Perceiver: General Perception with Iterative Attention",
+          "url": "https://arxiv.org/abs/2103.03206",
+          "type": "paper"
+        },
+        {
+          "title": "Perceiver IO: A General Architecture for Structured Inputs & Outputs",
+          "url": "https://arxiv.org/abs/2107.14795",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "graph-neural-networks",
+      "title": "Graph neural networks",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2009",
+      "what": "Networks for data made of nodes and links, such as molecules, roads or social networks. Each node repeatedly gathers messages from its neighbours and updates its own vector. The result does not depend on how nodes are numbered.",
+      "why": "They removed the need to force graphs into grids or hand-made features. They are used in chemistry, maps, fraud detection and weather. The costs are limited reach per layer and features that blur together with depth.",
+      "deeper": [
+        "Always test a baseline that ignores the edges. On several benchmark datasets a plain MLP or label propagation comes close.",
+        "A transformer is a message-passing network on a fully connected graph, so graph structure can also be fed to one as position information.",
+        "Splitting nodes at random leaks information through edges. Split by time or by whole graph where you can."
+      ],
+      "tryIt": "Train a two-layer GCN on the Cora citation graph with PyTorch Geometric, then an MLP on the same features. Explain the gap.",
+      "links": [
+        "message-passing",
+        "graph-convolution-and-attention",
+        "over-smoothing-and-over-squashing",
+        "molecular-property-prediction",
+        "graph-data"
+      ],
+      "resources": [
+        {
+          "title": "A Gentle Introduction to Graph Neural Networks",
+          "url": "https://distill.pub/2021/gnn-intro/",
+          "type": "article"
+        },
+        {
+          "title": "Semi-Supervised Classification with Graph Convolutional Networks",
+          "url": "https://arxiv.org/abs/1609.02907",
+          "type": "paper"
+        },
+        {
+          "title": "Geometric Deep Learning: Grids, Groups, Graphs, Geodesics, and Gauges",
+          "url": "https://arxiv.org/abs/2104.13478",
+          "type": "paper"
+        },
+        {
+          "title": "pyg-team/pytorch_geometric",
+          "url": "https://github.com/pyg-team/pytorch_geometric",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "equivariant-networks",
+      "title": "Equivariant networks",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2016",
+      "what": "Networks built so that transforming the input transforms the output in a known way. Rotate a molecule and predicted forces rotate with it; predicted energy stays the same.",
+      "why": "They remove the need to learn a symmetry from many rotated copies, which saves data in physics and chemistry. The cost is slower, more complex layers. They remain strong for force fields, though some large systems choose plain networks with augmentation.",
+      "deeper": [
+        "AlphaFold 3 replaced AlphaFold 2's equivariant structure module with an ordinary diffusion module trained on randomly rotated and shifted coordinates.",
+        "A 2024 study on rigid-body simulation found equivariant transformers better at every compute budget tested, while augmentation closed the data-efficiency gap given enough training. The debate is open.",
+        "Check the symmetry really holds. Handedness matters in chemistry, so a model that also ignores mirror images can fail."
+      ],
+      "tryIt": "Take any point-cloud model, rotate its input 100 times and plot how much the output varies. Then try an E(n)-equivariant GNN.",
+      "links": [
+        "group-theory-and-symmetry",
+        "neural-force-fields",
+        "protein-structure-prediction",
+        "geometric-deep-learning",
+        "data-augmentation"
+      ],
+      "resources": [
+        {
+          "title": "Group Equivariant Convolutional Networks",
+          "url": "https://arxiv.org/abs/1602.07576",
+          "type": "paper"
+        },
+        {
+          "title": "E(n) Equivariant Graph Neural Networks",
+          "url": "https://arxiv.org/abs/2102.09844",
+          "type": "paper"
+        },
+        {
+          "title": "Does equivariance matter at scale?",
+          "url": "https://arxiv.org/abs/2410.23179",
+          "type": "paper"
+        },
+        {
+          "title": "e3nn",
+          "url": "https://e3nn.org/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "spiking-neural-networks",
+      "title": "Spiking neural networks",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "1997",
+      "what": "Networks whose units send brief spikes over time, as biological neurons do. A unit charges up as input arrives, fires when it crosses a threshold, and resets. Information sits in which units fire and when.",
+      "why": "They aim to remove the energy cost of dense multiplication: no spike, little work. The saving appears only on special neuromorphic chips or with event cameras. On GPUs they are usually slower and less accurate than ordinary networks, so use is limited.",
+      "deeper": [
+        "A spike has no useful derivative. Training uses a smooth stand-in for it on the backward pass, a relative of the straight-through estimator.",
+        "Energy claims often count only arithmetic. Moving data in memory usually costs more, so ask what was measured and on which chip."
+      ],
+      "tryIt": "Follow the snnTorch tutorial to train a spiking classifier on MNIST. Count spikes per image and see how accuracy falls as you penalize them.",
+      "links": [
+        "neuromorphic-and-analog-computing",
+        "event-cameras",
+        "straight-through-estimator",
+        "hebbian-learning",
+        "brain-inspired-computing"
+      ],
+      "resources": [
+        {
+          "title": "Spiking neural network",
+          "url": "https://en.wikipedia.org/wiki/Spiking_neural_network",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Surrogate Gradient Learning in Spiking Neural Networks",
+          "url": "https://arxiv.org/abs/1901.09948",
+          "type": "paper"
+        },
+        {
+          "title": "Training Spiking Neural Networks Using Lessons From Deep Learning",
+          "url": "https://arxiv.org/abs/2109.12894",
+          "type": "paper"
+        },
+        {
+          "title": "snnTorch documentation",
+          "url": "https://snntorch.readthedocs.io/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "hopfield-networks",
+      "title": "Hopfield networks",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "1982",
+      "what": "A network that stores patterns as low-energy states. Start it from a damaged pattern and each update lowers the energy until it settles on the nearest stored memory. This is called associative memory.",
+      "why": "It brought the physics of energy landscapes into neural networks and shared the 2024 Nobel Prize in Physics through John Hopfield. The classic version stores few patterns; modern versions store far more and match attention.",
+      "deeper": [
+        "Classic capacity is about 0.14 patterns per neuron for random patterns. Beyond that, memories blend into false ones.",
+        "With a sharper energy function and continuous states, one update of a modern Hopfield network is the attention formula: the stored patterns are the keys and values, and the state is the query."
+      ],
+      "tryIt": "Store five binary images in a Hopfield network of 784 units, corrupt one by 30% and recover it. Add patterns until recall fails.",
+      "links": [
+        "multi-head-attention",
+        "energy-based-models",
+        "boltzmann-machines",
+        "statistical-physics-of-learning",
+        "memory-augmented-networks"
+      ],
+      "resources": [
+        {
+          "title": "Hopfield network",
+          "url": "https://en.wikipedia.org/wiki/Hopfield_network",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Hopfield Networks is All You Need",
+          "url": "https://arxiv.org/abs/2008.02217",
+          "type": "paper"
+        },
+        {
+          "title": "Hopfield Networks is All You Need (blog)",
+          "url": "https://ml-jku.github.io/hopfield-layers/",
+          "type": "article"
+        },
+        {
+          "title": "The Nobel Prize in Physics 2024",
+          "url": "https://www.nobelprize.org/prizes/physics/2024/summary/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "boltzmann-machines",
+      "title": "Boltzmann machines",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "1985",
+      "what": "A Hopfield-like network with random units and hidden units that learns a probability distribution. It gives likely data low energy. The restricted version (RBM) allows links only between visible and hidden units, which makes sampling easier.",
+      "why": "They were among the first networks to learn hidden features without labels, and stacks of RBMs started the deep learning revival in 2006. Training needs slow sampling, so backpropagation-based generative models replaced them.",
+      "deeper": [
+        "The learning rule is a difference of two averages: correlations while showing data, minus correlations while the network dreams freely. The second part is the hard one.",
+        "Contrastive divergence shortcuts it by running only a step or so of sampling from the data. It is biased but works well enough."
+      ],
+      "tryIt": "Train an RBM on MNIST with one-step contrastive divergence and view the learned filters and samples.",
+      "links": [
+        "hopfield-networks",
+        "energy-based-models",
+        "mcmc-and-hamiltonian-monte-carlo",
+        "autoencoders"
+      ],
+      "resources": [
+        {
+          "title": "Boltzmann machine",
+          "url": "https://en.wikipedia.org/wiki/Boltzmann_machine",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Boltzmann machine",
+          "url": "http://www.scholarpedia.org/article/Boltzmann_machine",
+          "type": "article"
+        },
+        {
+          "title": "A Practical Guide to Training Restricted Boltzmann Machines",
+          "url": "https://www.cs.toronto.edu/~hinton/absps/guideTR.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "reservoir-computing",
+      "title": "Reservoir computing",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "2001",
+      "what": "Use a large, fixed, random recurrent network as a pool of rich responses to the input, and train only a linear readout on top. Echo state networks and liquid state machines are the two classic forms.",
+      "why": "It avoids backpropagation through time completely, because training is one linear regression. It does very well on small chaotic systems and can use physical objects as the reservoir. It does not learn features, so it falls behind on language and vision.",
+      "deeper": [
+        "The reservoir must forget its starting state (the echo state property). Scaling its largest eigenvalue to near 1 is the usual guide, though not a guarantee.",
+        "Next-generation reservoir computing drops the random network and uses delayed inputs and their products. It matches the classic form with less data and fewer settings."
+      ],
+      "tryIt": "Forecast the Lorenz system with a 500-unit echo state network and ridge regression. Measure how long the forecast stays accurate.",
+      "links": [
+        "recurrent-neural-networks",
+        "dynamical-systems-and-chaos",
+        "ridge-lasso-and-elastic-net",
+        "time-series-forecasting",
+        "esoteric-computing"
+      ],
+      "resources": [
+        {
+          "title": "Reservoir computing",
+          "url": "https://en.wikipedia.org/wiki/Reservoir_computing",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Echo state network",
+          "url": "http://www.scholarpedia.org/article/Echo_state_network",
+          "type": "article"
+        },
+        {
+          "title": "Next Generation Reservoir Computing",
+          "url": "https://arxiv.org/abs/2106.07688",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neural-architecture-search",
+      "title": "Neural architecture search",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2016",
+      "what": "Let an algorithm design the network. It proposes architectures from a search space, estimates how good each is, and uses the results to propose better ones.",
+      "why": "It aimed to replace design by hand and produced good efficient vision models such as EfficientNet's base network. The cost was once thousands of GPU days, and much of the gain comes from the search space people designed. It is used mostly to fit models to particular hardware.",
+      "deeper": [
+        "Random search with weight sharing was shown to be a strong baseline that several published methods failed to beat clearly.",
+        "DARTS makes the choice continuous and uses gradients, but often drifts to skip connections because they are easiest to train.",
+        "Weight-agnostic networks search for structures that work with one shared random weight. It is a neat test of how much structure alone can do."
+      ],
+      "tryIt": "Define a space of 200 small CNNs. Compare random search with evolution on CIFAR-10 at the same budget, over five seeds.",
+      "links": [
+        "automl",
+        "hyperparameter-tuning",
+        "genetic-algorithms",
+        "bilevel-optimization",
+        "efficient-and-modern-convnets",
+        "edge-deployment"
+      ],
+      "resources": [
+        {
+          "title": "Neural Architecture Search with Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1611.01578",
+          "type": "paper"
+        },
+        {
+          "title": "DARTS: Differentiable Architecture Search",
+          "url": "https://arxiv.org/abs/1806.09055",
+          "type": "paper"
+        },
+        {
+          "title": "Random Search and Reproducibility for Neural Architecture Search",
+          "url": "https://arxiv.org/abs/1902.07638",
+          "type": "paper"
+        },
+        {
+          "title": "Neural Architecture Search: Insights from 1000 Papers",
+          "url": "https://arxiv.org/abs/2301.08727",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hybrid-attention-ssm-models",
+      "title": "Hybrid attention-SSM models",
+      "kind": "model",
+      "priority": "must",
+      "level": 4,
+      "year": "2024",
+      "what": "Language models that mix two kinds of sequence layer. Most layers are recurrent with a fixed-size state (Mamba-2, Gated DeltaNet, Kimi Delta Attention), and every few layers one is real attention that can look up exact earlier tokens.",
+      "why": "They fix the weak recall of pure recurrent models while keeping most of the speed and memory savings. The costs are two code paths, awkward prefix caching and less mature tooling. By the end of 2026 they are a main design for open-weight models with million-token context.",
+      "deeper": [
+        "Ratios to remember: Qwen3-Next, Qwen3.5 and Kimi K3 use about three recurrent layers per attention layer. Nemotron 3 Ultra has 48 Mamba-2 layers and only 12 attention layers.",
+        "The case is not closed. MiniMax tried hybrids, saw weakness in multi-hop reasoning at scale, and went back to full attention for M2 in 2025. Its 2026 M3 and M4 use sparse attention and not recurrence.",
+        "Hybrids and sparse attention are merging: Qwen4 and Kimi K3.1 Pro pair recurrent layers with sparse attention layers.",
+        "Whole-model comparisons do not isolate the layer choice, since data, size and training also differ. Look for matched ablations."
+      ],
+      "tryIt": "Load a small hybrid model and a small transformer of similar size. Plot memory use and speed at 1k, 8k and 32k tokens of context.",
+      "links": [
+        "state-space-models-and-mamba",
+        "linear-attention-and-rwkv",
+        "sparse-and-sliding-window-attention",
+        "long-context-serving",
+        "prefix-caching"
+      ],
+      "resources": [
+        {
+          "title": "Hybrid Attention (LLM Architecture Gallery)",
+          "url": "https://sebastianraschka.com/llm-architecture-gallery/hybrid-attention/",
+          "type": "article"
+        },
+        {
+          "title": "Kimi Linear: An Expressive, Efficient Attention Architecture",
+          "url": "https://arxiv.org/abs/2510.26692",
+          "type": "paper"
+        },
+        {
+          "title": "NVIDIA Nemotron 3: Efficient and Open Intelligence",
+          "url": "https://arxiv.org/abs/2512.20856",
+          "type": "paper"
+        },
+        {
+          "title": "Why Did MiniMax M2 End Up as a Full Attention Model?",
+          "url": "https://huggingface.co/blog/MiniMax-AI/why-did-m2-end-up-as-a-full-attention-model",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "looped-and-recursive-models",
+      "title": "Looped and recursive models",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2018",
+      "what": "Run the same layers several times, so depth grows without more weights. The model refines its hidden state on each pass, a kind of thinking without writing words. Universal Transformers began this; Ouro, HRM, TRM and GLM-5.4 are recent examples.",
+      "why": "They remove the link between depth and parameter count, which helps multi-step reasoning. They do not save compute: each pass costs as much as fresh layers. Once a curiosity, looping reached large open-weight models in late 2026.",
+      "deeper": [
+        "The gain per loop is partial. One 2026 study found that running a block r times is worth about r^0.46 blocks of new parameters, so at equal training compute a looped model has higher loss than an ordinary one.",
+        "Z.ai built GLM-5.4 by continuing to train an existing model with 28 of its layers run twice. It says looped models trained from scratch still trail at the same compute.",
+        "Tiny Recursive Model has 7M parameters and reports 45% on ARC-AGI-1. ARC Prize's study of its parent, HRM, traced most of the gain to repeated refinement and task augmentation, not the brain-like hierarchy.",
+        "A later test found no reliable gain from putting the TRM mechanism into small next-token models, so do not assume puzzle results transfer."
+      ],
+      "tryIt": "Train a two-layer network on small Sudoku puzzles, looping it 1, 4 and 16 times. Then allow more loops at test time than in training.",
+      "links": [
+        "deep-equilibrium-models",
+        "early-exit-and-adaptive-depth",
+        "test-time-compute-scaling",
+        "arc-agi-and-abstraction",
+        "growing-networks"
+      ],
+      "resources": [
+        {
+          "title": "Scaling Latent Reasoning via Looped Language Models",
+          "url": "https://arxiv.org/abs/2510.25741",
+          "type": "paper"
+        },
+        {
+          "title": "Less is More: Recursive Reasoning with Tiny Networks",
+          "url": "https://arxiv.org/abs/2510.04871",
+          "type": "paper"
+        },
+        {
+          "title": "How Much Is One Recurrence Worth? Iso-Depth Scaling Laws for Looped Language Models",
+          "url": "https://arxiv.org/abs/2604.21106",
+          "type": "paper"
+        },
+        {
+          "title": "The Hidden Drivers of HRM's Performance on ARC-AGI",
+          "url": "https://arcprize.org/blog/hrm-analysis",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "test-time-training-layers",
+      "title": "Test-time training layers",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "Layers whose memory is itself a small model that keeps learning while it reads. For each new token it takes a gradient step on a self-supervised task, so the context is compressed into weights.",
+      "why": "They remove the limits of a simple fixed-size state without paying for full attention. The cost is harder, slower training, since you train a model that trains. It is active research, not a standard production layer.",
+      "deeper": [
+        "With a linear inner model, this is close to linear attention with a delta rule. The family tree is tighter than the names suggest.",
+        "TTT-E2E (December 2025) keeps an ordinary windowed transformer and updates its weights by next-token prediction on the context, with meta-learned starting weights. At 3B parameters it scaled with context length like full attention and ran 2.7 times faster at 128K tokens.",
+        "Weights that change per user are a serving and safety problem: batching gets harder, and harmful text can alter the model."
+      ],
+      "tryIt": "At test time, fine-tune a small language model on the first half of a long document, then measure loss on the second half against the frozen model.",
+      "links": [
+        "meta-learning",
+        "linear-attention-and-rwkv",
+        "continual-learning-and-forgetting",
+        "long-context",
+        "arc-agi-and-abstraction"
+      ],
+      "resources": [
+        {
+          "title": "Learning to (Learn at Test Time): RNNs with Expressive Hidden States",
+          "url": "https://arxiv.org/abs/2407.04620",
+          "type": "paper"
+        },
+        {
+          "title": "End-to-End Test-Time Training for Long Context",
+          "url": "https://arxiv.org/abs/2512.23675",
+          "type": "paper"
+        },
+        {
+          "title": "Nested Learning: The Illusion of Deep Learning Architectures",
+          "url": "https://arxiv.org/abs/2512.24695",
+          "type": "paper"
+        },
+        {
+          "title": "Test-Time Training with Self-Supervision for Generalization under Distribution Shifts",
+          "url": "https://arxiv.org/abs/1909.13231",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "byte-level-models",
+      "title": "Byte-level models",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2021",
+      "what": "Language models that read raw bytes and not word pieces from a fixed tokenizer. Recent ones learn to group bytes into chunks inside the network, so the expensive middle layers run on fewer, larger units.",
+      "why": "They remove tokenizer problems: poor spelling skills, unfair costs across languages, and odd behaviour on rare strings. The cost is sequences several times longer, which learned chunking mostly wins back. Results are competitive, but nearly all production models still use tokenizers.",
+      "deeper": [
+        "Byte Latent Transformer cuts where the next byte is hard to predict, so easy text gets long patches.",
+        "H-Net learns the boundaries jointly with everything else, and can stack several levels of chunking.",
+        "Bolmo (December 2025) converts an existing subword model into a byte model for under 1% of a typical pretraining budget."
+      ],
+      "tryIt": "Train the same small GPT on bytes and on BPE tokens of one text. Compare bits per byte, not loss per token, and then test both on misspelled words.",
+      "links": [
+        "tokenization",
+        "byte-pair-encoding",
+        "perplexity-and-bits-per-byte",
+        "multilingual-models",
+        "glitch-tokens"
+      ],
+      "resources": [
+        {
+          "title": "Byte Latent Transformer: Patches Scale Better Than Tokens",
+          "url": "https://arxiv.org/abs/2412.09871",
+          "type": "paper"
+        },
+        {
+          "title": "Dynamic Chunking for End-to-End Hierarchical Sequence Modeling",
+          "url": "https://arxiv.org/abs/2507.07955",
+          "type": "paper"
+        },
+        {
+          "title": "Bolmo: Byteifying the Next Generation of Language Models",
+          "url": "https://arxiv.org/abs/2512.15586",
+          "type": "paper"
+        },
+        {
+          "title": "ByT5: Towards a token-free future with pre-trained byte-to-byte models",
+          "url": "https://arxiv.org/abs/2105.13626",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "gated-linear-units-and-swiglu",
+      "title": "Gated linear units and SwiGLU",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2016",
+      "what": "A feed-forward layer where one projection of the input is multiplied, element by element, by a gated copy: (Swish(xW) ⊙ xV)U. One half carries content and the other decides how much passes.",
+      "why": "It replaced the plain two-layer ReLU block in most recent language models because it gives slightly better loss for the same compute. It has three weight matrices, so the hidden size is usually cut to about 8d/3 to keep parameters equal to a 4d block.",
+      "deeper": [
+        "Shazeer's 2020 paper offers no theory for why it works and credits the results to divine benevolence. A convincing explanation is still missing.",
+        "Multiplying two projections lets a layer express products of features, which a plain ReLU block can only approximate."
+      ],
+      "tryIt": "Swap the feed-forward block of a small GPT for SwiGLU with matched parameter count. Run five seeds before claiming a gain.",
+      "links": [
+        "activation-functions",
+        "transformer",
+        "lstm-and-gru",
+        "attention-sinks-and-gated-attention"
+      ],
+      "resources": [
+        {
+          "title": "GLU Variants Improve Transformer",
+          "url": "https://arxiv.org/abs/2002.05202",
+          "type": "paper"
+        },
+        {
+          "title": "Language Modeling with Gated Convolutional Networks",
+          "url": "https://arxiv.org/abs/1612.08083",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hyena-and-long-convolutions",
+      "title": "Hyena and long convolutions",
+      "kind": "model",
+      "priority": "niche",
+      "level": 4,
+      "year": "2023",
+      "what": "Replace attention with convolutions as long as the whole sequence, computed quickly through the Fourier transform and combined with element-wise gates. A small network generates the filter values.",
+      "why": "They remove attention's quadratic cost, taking O(n log n). Exact lookup is weaker, and generating token by token is awkward because a long filter must revisit the past. They found their place in DNA models with very long inputs, not in general language models.",
+      "deeper": [
+        "A long convolution and a linear state space model are two forms of one operation; the state space form is the one that generates cheaply.",
+        "FFT convolution is circular by default. Pad to twice the length, or the future leaks into the past."
+      ],
+      "tryIt": "Implement causal convolution with a filter as long as the input, using an FFT. Check it against the direct sum and time both at length 16,384.",
+      "links": [
+        "fast-fourier-transform",
+        "state-space-models-and-mamba",
+        "genomics-models",
+        "fourier-matrices-and-circulants",
+        "all-mlp-and-fourier-mixers"
+      ],
+      "resources": [
+        {
+          "title": "Hyena Hierarchy: Towards Larger Convolutional Language Models",
+          "url": "https://arxiv.org/abs/2302.10866",
+          "type": "paper"
+        },
+        {
+          "title": "HyenaDNA: Long-Range Genomic Sequence Modeling at Single Nucleotide Resolution",
+          "url": "https://arxiv.org/abs/2306.15794",
+          "type": "paper"
+        },
+        {
+          "title": "CKConv: Continuous Kernel Convolution For Sequential Data",
+          "url": "https://arxiv.org/abs/2102.02611",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "residual-stream-redesigns",
+      "title": "Redesigned residual streams",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "New versions of the residual connection. Hyper-connections keep several parallel residual streams with learned mixing. Attention residuals let each layer choose, by attention, which earlier layers' outputs to read. Gated residuals add learned read and write gates.",
+      "why": "The plain sum gives every layer equal weight and grows with depth, which dilutes later layers. The new versions promise small, steady gains for extra memory traffic. DeepSeek-V4, Kimi K3 and Qwen4 each use one, so this is now a real design choice.",
+      "deeper": [
+        "Free mixing matrices can amplify signals across many layers and break training. DeepSeek's mHC keeps the mixing matrix close to doubly stochastic (rows and columns sum to 1) with Sinkhorn iterations; its paper reports 6.7% extra time with four streams.",
+        "Attention residuals look across depth for one token, while ordinary attention looks across tokens at one depth. The block version stores about eight summaries instead of every layer's output.",
+        "One study of looped models found that hyper-connections raise the value of each extra loop."
+      ],
+      "tryIt": "Add attention residuals to a 12-layer GPT: one learned query per layer over the RMS-normalized earlier outputs. Plot which layers get read.",
+      "links": [
+        "residual-connections",
+        "looped-and-recursive-models",
+        "optimal-transport",
+        "layer-norm-rmsnorm-and-other-norms"
+      ],
+      "resources": [
+        {
+          "title": "Hyper-Connections",
+          "url": "https://arxiv.org/abs/2409.19606",
+          "type": "paper"
+        },
+        {
+          "title": "mHC: Manifold-Constrained Hyper-Connections",
+          "url": "https://arxiv.org/abs/2512.24880",
+          "type": "paper"
+        },
+        {
+          "title": "Attention Residuals",
+          "url": "https://arxiv.org/abs/2603.15031",
+          "type": "paper"
+        },
+        {
+          "title": "Manifold-constrained hyper-connections (LLM Architecture Gallery)",
+          "url": "https://sebastianraschka.com/llm-architecture-gallery/mhc/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "attention-sinks-and-gated-attention",
+      "title": "Attention sinks and gated attention",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "Many transformers put large attention weight on the first token, whatever it says. Softmax must sum to 1, so a head with nothing useful to do parks its attention there. Gated attention adds a sigmoid after attention so a head can simply output almost nothing.",
+      "why": "Sinks break naive streaming and make quantization harder, so you need to know about them to serve models. Output gates reduce them and appear in many 2026 models, including Qwen's hybrids and Kimi K3.",
+      "deeper": [
+        "If you drop the first tokens from a sliding cache, output can collapse. Keeping a handful of initial tokens fixes it.",
+        "Sinks often appear with massive activations, a few values up to 100,000 times larger than the rest. A 2026 study argues that pre-norm links the two and that they can be separated.",
+        "The gate does not reduce compute or cache size. It improves training stability and long-context behaviour."
+      ],
+      "tryIt": "Plot how much attention each layer of GPT-2 gives to token 0. Then replace the first word and see whether it changes.",
+      "links": [
+        "multi-head-attention",
+        "softmax-and-temperature",
+        "streaming-inference",
+        "quantization-basics",
+        "layer-norm-rmsnorm-and-other-norms"
+      ],
+      "resources": [
+        {
+          "title": "Efficient Streaming Language Models with Attention Sinks",
+          "url": "https://arxiv.org/abs/2309.17453",
+          "type": "paper"
+        },
+        {
+          "title": "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free",
+          "url": "https://arxiv.org/abs/2505.06708",
+          "type": "paper"
+        },
+        {
+          "title": "Massive Activations in Large Language Models",
+          "url": "https://arxiv.org/abs/2402.17762",
+          "type": "paper"
+        },
+        {
+          "title": "The Spike, the Sparse and the Sink: Anatomy of Massive Activations and Attention Sinks",
+          "url": "https://arxiv.org/abs/2603.05498",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "conditional-memory-and-engram",
+      "title": "Conditional memory and Engram",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2026",
+      "what": "Large tables of vectors that a model looks up by the last two or three tokens, using a hash, and mixes into its hidden state. The table is a modern n-gram model stored next to the network. DeepSeek's Engram is the best-known design.",
+      "why": "Transformers spend early layers rebuilding fixed phrases such as names. A lookup does that in constant time and frees layers for other work. The cost is a very large table, but it can sit in ordinary memory. Several large late-2026 models include one.",
+      "deeper": [
+        "DeepSeek found a U-shaped curve: with a fixed budget, too little or too much memory relative to experts is worse than a mix.",
+        "Scale in practice: Tencent's Hy4-flash has 63.5B of its 220B parameters in such tables, and Qwen3.8-Flash-Next keeps 51B of n-gram embeddings off the accelerator.",
+        "A hash collision gives an unrelated vector, so a gate based on context must be able to ignore the lookup.",
+        "Raschka reports that Qwen4-35B-A3B comes with a 20B n-gram table, about 55B parameters in all, so the name understates its size. Leaving the table on an SSD cut peak memory to about 11 GiB and slowed generation by roughly 5%."
+      ],
+      "tryIt": "Add a hashed bigram embedding table to a small GPT, gated by the hidden state. Compare with adding the same number of parameters to its layers.",
+      "links": [
+        "memory-augmented-networks",
+        "n-gram-language-models",
+        "mixture-of-experts",
+        "hashing-and-bloom-filters",
+        "memory-hierarchy",
+        "knowledge-capacity-of-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models",
+          "url": "https://arxiv.org/abs/2601.07372",
+          "type": "paper"
+        },
+        {
+          "title": "deepseek-ai/Engram",
+          "url": "https://github.com/deepseek-ai/Engram",
+          "type": "code"
+        },
+        {
+          "title": "On the Design of Qwen3.8-Next Architecture: Evaluation, Efficiency, and Training Stability",
+          "url": "https://arxiv.org/abs/2608.30320",
+          "type": "paper"
+        },
+        {
+          "title": "Looped Transformers, Qwen4 on the DGX Spark, and the Open-Weight Gap",
+          "url": "https://magazine.sebastianraschka.com/p/roundup-looped-transformers-qwen4",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "early-exit-and-adaptive-depth",
+      "title": "Early exit and adaptive depth",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2016",
+      "what": "Let easy inputs use fewer layers. A model can stop early when confident, skip some layers for some tokens (mixture of depths), or decide how many times to loop.",
+      "why": "A fixed-depth network spends the same compute on the word 'the' and on a hard proof step. Adaptive depth can save time, but batches with mixed depths waste hardware, which limits its use. Early layers are also used as a cheap drafter for speculative decoding.",
+      "deeper": [
+        "Confidence at an early exit is often badly calibrated, so thresholds need tuning on real data.",
+        "Mixture of depths fixes how many tokens pass each layer, so tensor shapes stay constant and hardware stays busy. Choosing the top tokens looks at the whole sequence, which needs care when generating.",
+        "LayerSkip uses the model's own early layers as the drafter and its full depth as the checker, so no second model is needed.",
+        "Skipped layers leave holes in the KV cache that later tokens may need. Each method needs an answer to that."
+      ],
+      "tryIt": "Attach an output head to every layer of a trained small GPT. For each token, find the first layer that already agrees with the final answer.",
+      "links": [
+        "looped-and-recursive-models",
+        "speculative-decoding",
+        "mixture-of-experts",
+        "batching-trade-offs",
+        "dropout"
+      ],
+      "resources": [
+        {
+          "title": "Adaptive Computation Time for Recurrent Neural Networks",
+          "url": "https://arxiv.org/abs/1603.08983",
+          "type": "paper"
+        },
+        {
+          "title": "BranchyNet: Fast Inference via Early Exiting from Deep Neural Networks",
+          "url": "https://arxiv.org/abs/1709.01686",
+          "type": "paper"
+        },
+        {
+          "title": "Mixture-of-Depths: Dynamically allocating compute in transformer-based language models",
+          "url": "https://arxiv.org/abs/2404.02258",
+          "type": "paper"
+        },
+        {
+          "title": "LayerSkip: Enabling Early Exit Inference and Self-Speculative Decoding",
+          "url": "https://arxiv.org/abs/2404.16710",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "efficient-and-modern-convnets",
+      "title": "Efficient and modern convnets",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "2017",
+      "what": "Convolutional networks after ResNet. MobileNet splits a convolution into one filter per channel and a 1×1 mix across channels. EfficientNet scales depth, width and resolution together. ConvNeXt updates a ResNet with habits borrowed from transformers.",
+      "why": "They cut the cost of ordinary convolutions and showed that much of the vision transformer's lead came from training recipes. They are widely used on phones and as fast detection backbones, and lag where global context or multimodal training matters most.",
+      "deeper": [
+        "For a k×k kernel, the split version costs about 1/k² + 1/channels of the original, so 8 to 9 times less for 3×3.",
+        "Fewer operations does not mean faster. Depthwise convolutions read a lot of memory per operation and can run poorly on GPUs. Measure time on your device.",
+        "DINOv3 ships distilled ConvNeXt versions, so self-supervised features are available without a transformer."
+      ],
+      "tryIt": "Replace the convolutions of a small CNN with depthwise-separable ones. Compare parameters, operations and measured time on CPU and GPU.",
+      "links": [
+        "convolutional-neural-networks",
+        "resnet",
+        "edge-deployment",
+        "neural-architecture-search",
+        "numerical-kernels-gemm-and-convolution"
+      ],
+      "resources": [
+        {
+          "title": "MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications",
+          "url": "https://arxiv.org/abs/1704.04861",
+          "type": "paper"
+        },
+        {
+          "title": "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks",
+          "url": "https://arxiv.org/abs/1905.11946",
+          "type": "paper"
+        },
+        {
+          "title": "A ConvNet for the 2020s",
+          "url": "https://arxiv.org/abs/2201.03545",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "deep-sets-and-set-transformers",
+      "title": "Deep Sets and set transformers",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "Networks for inputs with no order, such as a bag of points or a list of transactions. Deep Sets encodes each item, sums the results and processes the sum. Set Transformer adds attention so items can interact.",
+      "why": "They remove the wrong assumption that order carries meaning, which recurrent networks make. The sum is simple and fast but can blur details of large sets. The same principle appears in graph networks and point-cloud models.",
+      "deeper": [
+        "Any continuous function on sets can be written in the sum form, but the summed vector may need to be as wide as the set is large.",
+        "Sum, mean and max keep different facts. Mean forgets how many items there were, and max forgets repeats."
+      ],
+      "tryIt": "Learn the median of a set of numbers with Deep Sets using sum, mean and max. Test on set sizes not seen in training.",
+      "links": [
+        "set-and-point-cloud-data",
+        "graph-neural-networks",
+        "perceiver",
+        "weisfeiler-leman-expressivity",
+        "group-theory-and-symmetry"
+      ],
+      "resources": [
+        {
+          "title": "Deep Sets",
+          "url": "https://arxiv.org/abs/1703.06114",
+          "type": "paper"
+        },
+        {
+          "title": "Set Transformer: A Framework for Attention-based Permutation-Invariant Neural Networks",
+          "url": "https://arxiv.org/abs/1810.00825",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "all-mlp-and-fourier-mixers",
+      "title": "All-MLP and Fourier mixers",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "2021",
+      "what": "Transformers with the attention removed. MLP-Mixer alternates one MLP across positions and one across channels. FNet mixes positions with a fixed Fourier transform that has no weights at all.",
+      "why": "They tested how much attention really matters. With enough data they came close in image classification, which suggests that the block layout does much of the work. They need fixed input sizes and lack content-based lookup, so they stayed niche.",
+      "deeper": [
+        "MLP-Mixer can be seen as a convolutional network with extreme settings: 1×1 convolutions for channels and one full-image depthwise convolution for positions.",
+        "FNet reached most of BERT's score while training notably faster, a useful warning to always include a trivial mixer as a baseline."
+      ],
+      "tryIt": "Replace attention in a small ViT with a learned position-mixing matrix, then with an FFT. Compare accuracy per training minute.",
+      "links": [
+        "vision-transformer",
+        "multi-head-attention",
+        "hyena-and-long-convolutions",
+        "fourier-neural-operator",
+        "ablation-studies"
+      ],
+      "resources": [
+        {
+          "title": "MLP-Mixer: An all-MLP Architecture for Vision",
+          "url": "https://arxiv.org/abs/2105.01601",
+          "type": "paper"
+        },
+        {
+          "title": "FNet: Mixing Tokens with Fourier Transforms",
+          "url": "https://arxiv.org/abs/2105.03824",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "conditioning-film-adaln-and-cross-attention",
+      "title": "Conditioning: FiLM, AdaLN and cross-attention",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "Ways to steer a network with extra information such as a class, a text prompt or a time step. You can append it to the input, use it to scale and shift features (FiLM, adaptive layer norm), or let the network attend to it (cross-attention).",
+      "why": "Every controllable generator, multimodal model and goal-driven robot policy has to choose one. Scale-and-shift is cheap and suits one global signal; cross-attention suits a sequence such as a sentence.",
+      "deeper": [
+        "Diffusion transformers use a version whose scale starts at zero, so each block begins as the identity. This small change helped training clearly.",
+        "Many recent image generators skip cross-attention and simply put text and image tokens in one sequence with joint attention.",
+        "If a condition is easy to ignore, the network will ignore it. Test by swapping conditions and measuring how much the output moves."
+      ],
+      "tryIt": "Make a class-conditional digit generator three ways: concatenation, FiLM and cross-attention. Swap labels at test time to see which obeys.",
+      "links": [
+        "diffusion-transformers",
+        "controlnet-and-conditioning",
+        "classifier-free-guidance",
+        "hypernetworks",
+        "vision-language-models"
+      ],
+      "resources": [
+        {
+          "title": "FiLM: Visual Reasoning with a General Conditioning Layer",
+          "url": "https://arxiv.org/abs/1709.07871",
+          "type": "paper"
+        },
+        {
+          "title": "Scalable Diffusion Models with Transformers",
+          "url": "https://arxiv.org/abs/2212.09748",
+          "type": "paper"
+        },
+        {
+          "title": "Semantic Image Synthesis with Spatially-Adaptive Normalization",
+          "url": "https://arxiv.org/abs/1903.07291",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "liquid-neural-networks",
+      "title": "Liquid neural networks",
+      "kind": "model",
+      "priority": "niche",
+      "level": 4,
+      "year": "2020",
+      "what": "Small recurrent networks written as differential equations whose time constants change with the input. The idea was inspired by the nervous system of a tiny worm, C. elegans.",
+      "why": "They handle irregular time steps naturally and have been shown on control tasks with very few neurons. They remain a niche: most sequence work uses transformers or state space models.",
+      "deeper": [
+        "The original version needs an ODE solver at each step, which is slow. A later closed-form version avoids it.",
+        "The company Liquid AI grew out of this work, but do not assume that a product with the name uses the original equations. Check its technical report."
+      ],
+      "tryIt": "Compare a small liquid time-constant layer with a GRU on a series from which you randomly delete half the time steps.",
+      "links": [
+        "neural-odes",
+        "recurrent-neural-networks",
+        "state-space-models-and-mamba",
+        "irregularly-sampled-time-series",
+        "brain-inspired-computing"
+      ],
+      "resources": [
+        {
+          "title": "Liquid Time-constant Networks",
+          "url": "https://arxiv.org/abs/2006.04439",
+          "type": "paper"
+        }
+      ]
+    }
+  ]
+}

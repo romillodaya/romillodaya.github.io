@@ -1,0 +1,1855 @@
+{
+  "id": "classical-ml",
+  "title": "Classical machine learning",
+  "group": "Learning",
+  "intro": "Classical machine learning is the set of methods that learn from modest amounts of data without deep networks: linear models, trees, kernels, clustering and the validation habits around them. It still runs much of banking, insurance, logistics and science, and it gives you the baselines that any deep model has to beat. It is also where you learn to split data, measure honestly and reason about error.",
+  "startWith": [
+    "linear-regression",
+    "logistic-regression",
+    "cross-validation",
+    "bias-variance-trade-off",
+    "gradient-boosting"
+  ],
+  "evolution": [
+    {
+      "year": "1805",
+      "event": "Legendre publishes least squares",
+      "why": "Gave astronomers one agreed way to combine noisy measurements. Gauss published his own account in 1809 and claimed earlier use.",
+      "topic": "linear-regression"
+    },
+    {
+      "year": "1901",
+      "event": "Pearson describes principal components",
+      "why": "Reduced many correlated measurements to a few directions, decades before computers made it routine.",
+      "topic": "principal-component-analysis"
+    },
+    {
+      "year": "1936",
+      "event": "Fisher's linear discriminant",
+      "why": "Turned classification into finding the direction that best separates groups.",
+      "topic": "linear-discriminant-analysis"
+    },
+    {
+      "year": "1951",
+      "event": "Fix and Hodges propose nearest-neighbour classification",
+      "why": "Removed the need to assume a formula for the data: compare with stored examples instead.",
+      "topic": "k-nearest-neighbours"
+    },
+    {
+      "year": "1958",
+      "event": "Cox popularises logistic regression for binary outcomes",
+      "why": "Linear regression could predict probabilities below 0 or above 1. The logistic link fixed that.",
+      "topic": "logistic-regression"
+    },
+    {
+      "year": "1984",
+      "event": "Breiman, Friedman, Olshen and Stone publish CART",
+      "why": "Made decision trees a principled method with pruning by cross-validation, but single trees stayed unstable.",
+      "topic": "decision-trees"
+    },
+    {
+      "year": "1992",
+      "event": "Boser, Guyon and Vapnik combine maximum margins with kernels",
+      "why": "Gave non-linear classifiers a convex training problem, avoiding the local minima that worried neural network users.",
+      "topic": "support-vector-machines"
+    },
+    {
+      "year": "1996",
+      "event": "Tibshirani introduces the lasso",
+      "why": "Ridge shrinks every coefficient but keeps them all. The lasso sets some to zero, so it also selects features.",
+      "topic": "ridge-lasso-and-elastic-net"
+    },
+    {
+      "year": "1997",
+      "event": "Freund and Schapire publish AdaBoost",
+      "why": "Showed that many weak rules can be combined into a strong one, answering a question from learning theory.",
+      "topic": "gradient-boosting"
+    },
+    {
+      "year": "2001",
+      "event": "Breiman publishes random forests, Friedman publishes gradient boosting machines",
+      "why": "Averaging fixed the instability of trees, and boosting generalised to any differentiable loss.",
+      "topic": "random-forests"
+    },
+    {
+      "year": "2014-2017",
+      "event": "XGBoost, LightGBM and CatBoost",
+      "why": "Made boosting fast, regularised and comfortable with missing values and categories. They became the default for tables.",
+      "topic": "xgboost-lightgbm-and-catboost"
+    },
+    {
+      "year": "2022",
+      "event": "TabPFN shows a pretrained transformer can classify small tables in one forward pass",
+      "why": "Moved the work from fitting each dataset to pretraining once on synthetic datasets. The first version was limited to small data.",
+      "topic": "tabular-foundation-models"
+    },
+    {
+      "year": "2025-2026",
+      "event": "TabArena, TabICLv2 and the TabPFN-3 line",
+      "why": "A maintained benchmark replaced one-off comparisons, and pretrained models reported leading results on it at sizes up to about a million rows.",
+      "topic": "tabular-foundation-models"
+    }
+  ],
+  "openQuestions": [
+    "When does a pretrained tabular model still lose to a well-tuned boosted tree, and can you predict that from the dataset before trying both?",
+    "Is there a useful definition of a \"correct\" clustering that does not depend on what you want to do with it?",
+    "How should we choose among many models that are equally accurate but rely on different features?",
+    "Can active learning be made dependable enough that it beats random sampling on a new problem without a trial run?",
+    "How much of tabular performance comes from the model and how much from features built by someone who knows the domain?"
+  ],
+  "topics": [
+    {
+      "id": "linear-regression",
+      "title": "Linear regression",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1805",
+      "what": "Predicts a number as a weighted sum of inputs, y ≈ Xw + b, choosing the weights that minimise squared error. The best weights solve the normal equations XᵀXw = Xᵀy, so no iterative training is needed for small problems. Each weight says how the prediction changes when that input moves and the others stay fixed.",
+      "why": "It is the first baseline for any numeric target and the simplest place to see ideas that return in deep learning: loss, conditioning, regularisation and overparameterisation. It fails when effects are strongly non-linear or a few extreme points dominate.",
+      "deeper": [
+        "You do not need normally distributed inputs or outputs. Normality of the errors matters for exact small-sample confidence intervals, not for the fit itself.",
+        "Forming XᵀX squares the condition number, so good libraries solve through QR or SVD instead.",
+        "Coefficients of correlated inputs can flip sign between samples while predictions stay stable. Do not read them as causal effects."
+      ],
+      "tryIt": "Fit house prices with NumPy using the normal equations, then with np.linalg.lstsq. Duplicate one column with tiny noise added and watch which one breaks.",
+      "links": [
+        "projections-and-least-squares",
+        "ridge-lasso-and-elastic-net",
+        "generalized-linear-models",
+        "outliers-and-robust-statistics",
+        "maximum-likelihood-and-map"
+      ],
+      "resources": [
+        {
+          "title": "Linear regression",
+          "url": "https://en.wikipedia.org/wiki/Linear_regression",
+          "type": "wikipedia"
+        },
+        {
+          "title": "An Introduction to Statistical Learning",
+          "url": "https://www.statlearning.com/",
+          "type": "book"
+        },
+        {
+          "title": "scikit-learn: Linear models",
+          "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "logistic-regression",
+      "title": "Logistic regression",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1958",
+      "what": "A classifier that passes a weighted sum of inputs through the sigmoid function to get a probability between 0 and 1. It is trained by maximising likelihood, which is the same as minimising cross-entropy. With more than two classes the sigmoid becomes softmax.",
+      "why": "It is the standard baseline for classification and is still used directly in credit scoring, medicine and advertising. The last layer of most neural classifiers, and a linear probe on embeddings, is exactly this model.",
+      "deeper": [
+        "If the classes are perfectly separable, the best weights are infinite. Gradient descent keeps growing them slowly while the direction converges to the maximum-margin separator.",
+        "scikit-learn applies L2 regularisation by default, so its coefficients differ from those of a statistics package unless you turn it off.",
+        "A one-unit rise in x multiplies the odds by exp(w), not the probability."
+      ],
+      "tryIt": "Take frozen embeddings of 1,000 short texts and train a logistic regression on them. Compare its accuracy, cost and calibration with asking a language model for the label.",
+      "links": [
+        "generalized-linear-models",
+        "softmax-and-temperature",
+        "entropy-and-cross-entropy",
+        "calibration",
+        "implicit-regularization",
+        "probing"
+      ],
+      "resources": [
+        {
+          "title": "Logistic regression",
+          "url": "https://en.wikipedia.org/wiki/Logistic_regression",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Implicit Bias of Gradient Descent on Separable Data",
+          "url": "https://arxiv.org/abs/1710.10345",
+          "type": "paper"
+        },
+        {
+          "title": "scikit-learn: Linear models",
+          "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "ridge-lasso-and-elastic-net",
+      "title": "Ridge, lasso and elastic net",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1970",
+      "what": "Three ways to stop a linear model from using large weights. Ridge adds a penalty on squared weights, the lasso adds a penalty on absolute weights, and elastic net mixes both. The lasso pushes some weights exactly to zero, so it also picks features.",
+      "why": "They make regression usable when features are many or correlated. Weight decay in neural networks is the same idea as ridge, and sparse autoencoders use the lasso's L1 penalty.",
+      "deeper": [
+        "Ridge is a Gaussian prior on the weights and the lasso is a Laplace prior, both under MAP estimation.",
+        "Among a group of correlated features the lasso tends to keep one almost arbitrarily. Elastic net was proposed partly to fix that.",
+        "Standardise features first, otherwise the penalty depends on the units you happened to choose."
+      ],
+      "tryIt": "Plot the path of each coefficient as the penalty grows, for ridge and lasso, on a dataset with two nearly identical columns.",
+      "links": [
+        "linear-regression",
+        "feature-selection",
+        "weight-decay-and-early-stopping",
+        "maximum-likelihood-and-map",
+        "proximal-methods-and-admm",
+        "sparse-autoencoders-for-features"
+      ],
+      "resources": [
+        {
+          "title": "Lasso (statistics)",
+          "url": "https://en.wikipedia.org/wiki/Lasso_(statistics)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Ridge regression",
+          "url": "https://en.wikipedia.org/wiki/Ridge_regression",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Elements of Statistical Learning",
+          "url": "https://hastie.su.domains/ElemStatLearn/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "generalized-linear-models",
+      "title": "Generalized linear models",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1972",
+      "what": "A framework that keeps the weighted sum of inputs but lets the output follow another distribution. A link function connects the sum to the mean: log for counts (Poisson), logit for yes/no, log for positive skewed amounts (gamma). Linear and logistic regression are two special cases.",
+      "why": "It matches the loss to the kind of target, which matters for claims, visits, defects and rates. It replaced the habit of transforming the target until it looked Gaussian.",
+      "deeper": [
+        "Real counts usually vary more than a Poisson allows (overdispersion). Use a negative binomial or quasi-Poisson model, or your error bars will be too small.",
+        "For rates, such as events per user-day, pass log(exposure) as an offset rather than dividing the target.",
+        "Boosting libraries offer Poisson, gamma and Tweedie losses, so the same idea works with trees."
+      ],
+      "tryIt": "Model bike rentals per hour with ordinary regression and with a Poisson GLM. Check how many negative predictions each gives.",
+      "links": [
+        "exponential-families",
+        "logistic-regression",
+        "compositional-and-count-data",
+        "loss-functions",
+        "insurance"
+      ],
+      "resources": [
+        {
+          "title": "Generalized linear model",
+          "url": "https://en.wikipedia.org/wiki/Generalized_linear_model",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Linear models",
+          "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "k-nearest-neighbours",
+      "title": "k-nearest neighbours",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1951",
+      "what": "To predict for a new point, find the k most similar stored examples and take their majority label or average value. There is no training beyond storing the data. All the work lies in choosing the distance and searching quickly.",
+      "why": "It is a strong baseline whenever you have good embeddings, and retrieval systems are nearest-neighbour search at scale. On raw high-dimensional features it degrades because distances become similar.",
+      "deeper": [
+        "With unlimited data, 1-nearest-neighbour has at most twice the best possible error rate (Cover and Hart, 1967).",
+        "Unscaled features silently decide the answer: a column in rupees will outweigh a column in years."
+      ],
+      "tryIt": "Classify CIFAR-10 images with k-NN on raw pixels, then on embeddings from a pretrained vision model. The gap shows what representation learning buys.",
+      "links": [
+        "nearest-neighbour-search",
+        "curse-of-dimensionality",
+        "embeddings",
+        "vector-databases",
+        "kernel-methods"
+      ],
+      "resources": [
+        {
+          "title": "k-nearest neighbors algorithm",
+          "url": "https://en.wikipedia.org/wiki/K-nearest_neighbors_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Nearest neighbors",
+          "url": "https://scikit-learn.org/stable/modules/neighbors.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "naive-bayes",
+      "title": "Naive Bayes",
+      "kind": "method",
+      "priority": "should",
+      "level": 1,
+      "what": "A classifier that applies Bayes' rule while pretending that features are independent once the class is known. For text it amounts to counting how often each word appears in each class. Training is a single pass over the data.",
+      "why": "It powered early spam filters and is still a sensible first test on small text datasets. It is useful when you need a model in seconds or have very few examples.",
+      "deeper": [
+        "The independence assumption is almost always false, yet the predicted class is often right. The probabilities are not: they are pushed towards 0 and 1 because the same evidence is counted repeatedly.",
+        "One unseen word gives probability zero and wipes out the rest, so add a small count to every word (Laplace smoothing)."
+      ],
+      "tryIt": "Build a spam filter from word counts in about 30 lines, working in log probabilities, and compare it with logistic regression at 50, 500 and 5,000 examples.",
+      "links": [
+        "bayes-rule",
+        "text-data",
+        "logistic-regression",
+        "calibration",
+        "n-gram-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Naive Bayes classifier",
+          "url": "https://en.wikipedia.org/wiki/Naive_Bayes_classifier",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Naive Bayes",
+          "url": "https://scikit-learn.org/stable/modules/naive_bayes.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "decision-trees",
+      "title": "Decision trees",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1984",
+      "what": "A model that asks a sequence of yes/no questions about the features and predicts a constant in each final group. Training picks, at every step, the question that makes the resulting groups purest. The result can be read as a flowchart.",
+      "why": "Trees need no scaling, handle mixed feature types and capture interactions. Alone they are unstable and overfit, so they are mostly used as parts of forests and boosted ensembles.",
+      "deeper": [
+        "Splits compare one feature at a time, so a diagonal boundary turns into a staircase. Rotating the data can hurt a tree badly while leaving a linear model unchanged.",
+        "Trees cannot extrapolate: beyond the training range they repeat the last constant. This is a common surprise with trending time series.",
+        "Finding the smallest tree that fits is NP-hard, which is why training is greedy."
+      ],
+      "tryIt": "Train a depth-3 tree on the Titanic data, print the rules, then resample the rows and retrain five times to see how much the tree changes.",
+      "links": [
+        "random-forests",
+        "gradient-boosting",
+        "entropy-and-cross-entropy",
+        "greedy-algorithms",
+        "bias-variance-trade-off"
+      ],
+      "resources": [
+        {
+          "title": "Decision tree learning",
+          "url": "https://en.wikipedia.org/wiki/Decision_tree_learning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Decision trees",
+          "url": "https://scikit-learn.org/stable/modules/tree.html",
+          "type": "docs"
+        },
+        {
+          "title": "MLU-Explain: Decision Trees",
+          "url": "https://mlu-explain.github.io/decision-tree/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "random-forests",
+      "title": "Random forests",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "2001",
+      "what": "Trains many deep trees, each on a random resample of the rows and with a random subset of features considered at each split, then averages them. The randomness makes the trees disagree, and averaging cancels much of their individual error.",
+      "why": "It is hard to get wrong, needs little tuning and gives a solid tabular baseline in minutes. Boosted trees usually edge it out when tuned, but forests are less sensitive to noise and bad settings.",
+      "deeper": [
+        "Rows left out of each tree's resample give a free validation score, called out-of-bag error. Do not trust it if rows are grouped or time-ordered.",
+        "Built-in impurity importance favours features with many distinct values. Use permutation importance on held-out data instead.",
+        "Adding trees does not cause overfitting. It only makes the average more stable."
+      ],
+      "tryIt": "Add a column of random IDs to a dataset, train a forest, and compare impurity importance with permutation importance for that column.",
+      "links": [
+        "decision-trees",
+        "ensembles-and-stacking",
+        "confidence-intervals-and-the-bootstrap",
+        "feature-selection",
+        "data-leakage",
+        "shap-and-lime"
+      ],
+      "resources": [
+        {
+          "title": "Random Forests",
+          "url": "https://link.springer.com/article/10.1023/A:1010933404324",
+          "type": "paper"
+        },
+        {
+          "title": "scikit-learn: Ensembles",
+          "url": "https://scikit-learn.org/stable/modules/ensemble.html",
+          "type": "docs"
+        },
+        {
+          "title": "Random forest",
+          "url": "https://en.wikipedia.org/wiki/Random_forest",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "gradient-boosting",
+      "title": "Gradient boosting",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2001",
+      "what": "Builds a model as a sum of small trees, each trained to correct the errors left by the ones before. The errors are defined as the negative gradient of the loss with respect to the predictions, so it is gradient descent where each step is a tree.",
+      "why": "It works with any differentiable loss (squared error, ranking, quantiles, survival) and has been the default for tabular problems for over a decade. Bagging reduces variance. Boosting mainly reduces bias.",
+      "deeper": [
+        "The learning rate and number of trees trade off: halve the rate and you need roughly twice the trees. Fix a small rate and let early stopping choose the count.",
+        "Choose the early-stopping set with the same care as the test set. A random slice of time-ordered data will tell you to stop far too late."
+      ],
+      "tryIt": "Write boosting for squared error with depth-2 trees from scikit-learn in 20 lines, then change the target to the gradient of absolute error.",
+      "links": [
+        "xgboost-lightgbm-and-catboost",
+        "decision-trees",
+        "gradient-descent",
+        "ensembles-and-stacking",
+        "learning-to-rank",
+        "quantile-regression"
+      ],
+      "resources": [
+        {
+          "title": "Greedy function approximation: A gradient boosting machine",
+          "url": "https://projecteuclid.org/journals/annals-of-statistics/volume-29/issue-5/Greedy-function-approximation-A-gradient-boosting-machine/10.1214/aos/1013203451.full",
+          "type": "paper"
+        },
+        {
+          "title": "How to explain gradient boosting",
+          "url": "https://explained.ai/gradient-boosting/",
+          "type": "article"
+        },
+        {
+          "title": "Gradient boosting",
+          "url": "https://en.wikipedia.org/wiki/Gradient_boosting",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "xgboost-lightgbm-and-catboost",
+      "title": "XGBoost, LightGBM and CatBoost",
+      "kind": "tool",
+      "priority": "must",
+      "level": 2,
+      "year": "2014",
+      "what": "The three widely used gradient boosting libraries. XGBoost added second-order gradients, regularisation and handling of missing values. LightGBM grows trees leaf by leaf on binned features for speed. CatBoost encodes categorical columns in an order that avoids leaking the target.",
+      "why": "One of these should be in your baseline table for any tabular problem. They train on a CPU in seconds to minutes, which is hard for deep models to match on cost.",
+      "deeper": [
+        "LightGBM is controlled by the number of leaves, not depth. Its default of 31 leaves with unlimited depth can overfit small data.",
+        "CatBoost's ordered boosting addresses \"prediction shift\": computing residuals from models that already saw the same row biases them.",
+        "Missing values are sent down whichever branch lowers the loss, so imputing first can destroy a useful signal."
+      ],
+      "tryIt": "Run all three with defaults on one dataset with high-cardinality categories. Then tune only learning rate, tree size and row sampling, and see how much each gains.",
+      "links": [
+        "gradient-boosting",
+        "tabular-data",
+        "categorical-and-high-cardinality-features",
+        "tabular-foundation-models",
+        "missing-data",
+        "kaggle-and-competitions"
+      ],
+      "resources": [
+        {
+          "title": "XGBoost: A Scalable Tree Boosting System",
+          "url": "https://arxiv.org/abs/1603.02754",
+          "type": "paper"
+        },
+        {
+          "title": "CatBoost: unbiased boosting with categorical features",
+          "url": "https://arxiv.org/abs/1706.09516",
+          "type": "paper"
+        },
+        {
+          "title": "LightGBM documentation",
+          "url": "https://lightgbm.readthedocs.io/en/stable/",
+          "type": "docs"
+        },
+        {
+          "title": "XGBoost documentation",
+          "url": "https://xgboost.readthedocs.io/en/stable/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "support-vector-machines",
+      "title": "Support vector machines",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1992",
+      "what": "A classifier that looks for the boundary with the widest gap, or margin, between classes. Only the points nearest the boundary, the support vectors, determine it. With a kernel, the same method draws curved boundaries without ever computing the high-dimensional features.",
+      "why": "SVMs were the leading general-purpose classifier from the mid-1990s until deep learning, and they shaped how the field thinks about margins and convexity. Today they suit small, clean datasets. Kernel SVMs scale poorly beyond tens of thousands of rows.",
+      "deeper": [
+        "Outputs are scores, not probabilities. Platt scaling, fitting a sigmoid to the scores, was invented to convert them.",
+        "The C and gamma settings interact strongly, so search them together on a log grid."
+      ],
+      "tryIt": "Train linear, polynomial and RBF SVMs on the two-moons toy dataset, plot the boundaries and mark the support vectors.",
+      "links": [
+        "kernel-methods",
+        "duality",
+        "constrained-optimization-and-kkt",
+        "implicit-regularization",
+        "calibration",
+        "vc-dimension"
+      ],
+      "resources": [
+        {
+          "title": "Support vector machine",
+          "url": "https://en.wikipedia.org/wiki/Support_vector_machine",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Support vector machines",
+          "url": "https://scikit-learn.org/stable/modules/svm.html",
+          "type": "docs"
+        },
+        {
+          "title": "Stanford CS229: Machine Learning",
+          "url": "https://cs229.stanford.edu/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "kernel-methods",
+      "title": "Kernel methods",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1992",
+      "what": "A kernel is a function that measures similarity between two points and equals a dot product in some, possibly infinite, feature space. Any algorithm written only in dot products can then work in that space without building it. Ridge regression, PCA and SVMs all have kernel versions.",
+      "why": "Kernels give non-linear models with clean theory, and infinitely wide neural networks turn out to behave like them. The cost is an n × n matrix, which limits exact methods to moderate data sizes.",
+      "deeper": [
+        "Random Fourier features (Rahimi and Recht, 2007) approximate a kernel with a fixed random layer plus a linear model, bringing the cost back to linear in n.",
+        "Fixed kernels cannot learn features. Recursive feature machines add that by re-estimating the kernel's metric from gradients, and xRFM reports strong tabular regression results with this idea."
+      ],
+      "tryIt": "Approximate an RBF kernel with 100, 1,000 and 10,000 random Fourier features and plot accuracy against the exact kernel.",
+      "links": [
+        "support-vector-machines",
+        "neural-tangent-kernel",
+        "gaussian-processes",
+        "functional-analysis-and-hilbert-spaces",
+        "feature-learning-and-single-index-models"
+      ],
+      "resources": [
+        {
+          "title": "Kernel method",
+          "url": "https://en.wikipedia.org/wiki/Kernel_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Random Features for Large-Scale Kernel Machines",
+          "url": "https://papers.nips.cc/paper/2007/hash/013a006f03dbc5392effeb8f18fda755-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "Mechanism of feature learning in deep fully connected networks and kernel machines that recursively learn features",
+          "url": "https://arxiv.org/abs/2212.13881",
+          "type": "paper"
+        },
+        {
+          "title": "xRFM: Accurate, scalable, and interpretable feature learning models for tabular data",
+          "url": "https://arxiv.org/abs/2508.10053",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "k-means-clustering",
+      "title": "k-means clustering",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1957",
+      "what": "Splits data into k groups by repeating two steps: assign each point to its nearest centre, then move each centre to the mean of its points. It always settles, but often in a local optimum. You must choose k.",
+      "why": "It is the default for quick grouping, colour compression and building vector-search indexes. It assumes round, similar-sized clusters and will invent k groups even in pure noise.",
+      "deeper": [
+        "k-means++ picks spread-out starting centres and gives a provable O(log k) approximation in expectation. It is the default in scikit-learn.",
+        "Lloyd's algorithm was written at Bell Labs in 1957 and only published in 1982.",
+        "The same step trains the codebooks in product quantization and in VQ-VAE-style models."
+      ],
+      "tryIt": "Compress a photo to 16 colours with k-means, then run it on two concentric rings and see it fail.",
+      "links": [
+        "gaussian-mixture-models",
+        "hierarchical-and-density-clustering",
+        "cluster-validation",
+        "product-quantization",
+        "vq-vae-and-discrete-latents"
+      ],
+      "resources": [
+        {
+          "title": "k-means clustering",
+          "url": "https://en.wikipedia.org/wiki/K-means_clustering",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Clustering",
+          "url": "https://scikit-learn.org/stable/modules/clustering.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "hierarchical-and-density-clustering",
+      "title": "Hierarchical and density clustering",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1996",
+      "what": "Hierarchical clustering merges the closest groups step by step and draws the result as a tree you can cut at any level. Density methods such as DBSCAN and HDBSCAN call a cluster a crowded region and label sparse points as noise.",
+      "why": "Use them when clusters have odd shapes, when you do not know how many there are, or when some points belong nowhere. Hierarchical methods need a distance between every pair, so memory grows with n².",
+      "deeper": [
+        "DBSCAN uses one density threshold for the whole dataset and fails when clusters differ in density. HDBSCAN scans across thresholds and keeps the stable clusters.",
+        "Single linkage chains clusters together through a few in-between points. Ward or average linkage avoids that.",
+        "Density has little meaning in hundreds of dimensions. People usually reduce dimension first, and that step can create clusters by itself."
+      ],
+      "tryIt": "Cluster GPS check-ins from a city with DBSCAN and HDBSCAN and compare which places each calls noise.",
+      "links": [
+        "k-means-clustering",
+        "cluster-validation",
+        "t-sne-and-umap",
+        "geospatial-data",
+        "anomaly-detection",
+        "spectral-clustering"
+      ],
+      "resources": [
+        {
+          "title": "The hdbscan Clustering Library",
+          "url": "https://hdbscan.readthedocs.io/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "DBSCAN",
+          "url": "https://en.wikipedia.org/wiki/DBSCAN",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Hierarchical clustering",
+          "url": "https://en.wikipedia.org/wiki/Hierarchical_clustering",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "gaussian-mixture-models",
+      "title": "Gaussian mixture models",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "what": "Assumes the data came from several Gaussian blobs and estimates their centres, shapes and sizes. Each point gets a probability of belonging to each blob instead of one hard label. It is usually fitted with expectation-maximization.",
+      "why": "It is k-means with uncertainty and elliptical clusters, and it is the textbook example of a latent-variable model. It was a core part of speech recognition before deep learning.",
+      "deeper": [
+        "The likelihood can go to infinity if one component collapses onto a single point. Add a small value to the covariances.",
+        "Choose the number of components with BIC or held-out likelihood, not training likelihood, which always rises."
+      ],
+      "tryIt": "Fit mixtures with 1 to 10 components to the Old Faithful geyser data and plot BIC. Sample new points from the best one.",
+      "links": [
+        "expectation-maximization",
+        "k-means-clustering",
+        "gaussian-distributions",
+        "variational-autoencoders",
+        "bayesian-nonparametrics",
+        "speaker-recognition-and-diarization"
+      ],
+      "resources": [
+        {
+          "title": "scikit-learn: Gaussian mixture models",
+          "url": "https://scikit-learn.org/stable/modules/mixture.html",
+          "type": "docs"
+        },
+        {
+          "title": "Mixture model",
+          "url": "https://en.wikipedia.org/wiki/Mixture_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "principal-component-analysis",
+      "title": "Principal component analysis",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1901",
+      "what": "Finds the directions along which the data varies most and re-expresses each point using only the first few. The directions are the eigenvectors of the covariance matrix, computed in practice with an SVD of the centred data.",
+      "why": "Use it to compress, denoise, plot and remove correlation before other models. It is linear, so it cannot unroll curved structure, and it assumes that high variance means importance.",
+      "deeper": [
+        "Forgetting to centre the data makes the first component point at the mean. Forgetting to scale makes it follow the largest unit.",
+        "PCA on smooth sequences or spatial data produces wave-like components even from random walks. Such horseshoes have been mistaken for discoveries.",
+        "A linear autoencoder with squared error learns the same subspace as PCA."
+      ],
+      "tryIt": "Run PCA on word embeddings or model activations, plot the first two components, then repeat on random walks of the same size as a control.",
+      "links": [
+        "singular-value-decomposition",
+        "low-rank-approximation",
+        "t-sne-and-umap",
+        "autoencoders",
+        "independent-component-analysis"
+      ],
+      "resources": [
+        {
+          "title": "Principal component analysis",
+          "url": "https://en.wikipedia.org/wiki/Principal_component_analysis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Principal Component Analysis explained visually",
+          "url": "https://setosa.io/ev/principal-component-analysis/",
+          "type": "demo"
+        },
+        {
+          "title": "scikit-learn: Decomposing signals in components",
+          "url": "https://scikit-learn.org/stable/modules/decomposition.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "t-sne-and-umap",
+      "title": "t-SNE and UMAP",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2008",
+      "what": "Methods that place high-dimensional points on a 2D map so that near neighbours stay near. t-SNE (2008) matches neighbour probabilities. UMAP (2018) does something similar through a neighbour graph and is faster on large data.",
+      "why": "They are the usual way to look at embeddings and single-cell data. Treat the picture as a source of hypotheses, since the map can show clusters that are not there.",
+      "deeper": [
+        "Cluster sizes and the distances between clusters mostly carry no meaning. Changing the perplexity or neighbour count can merge or split groups.",
+        "Much of the global layout comes from the starting positions, so start from PCA rather than at random.",
+        "Do not cluster on the 2D output and then use the same plot as proof of the clusters."
+      ],
+      "tryIt": "Run t-SNE at perplexity 5, 30 and 100 on data drawn from one Gaussian blob and count the clusters you think you see.",
+      "links": [
+        "principal-component-analysis",
+        "cluster-validation",
+        "manifold-hypothesis",
+        "single-cell-biology",
+        "embeddings",
+        "exploratory-data-analysis"
+      ],
+      "resources": [
+        {
+          "title": "How to Use t-SNE Effectively",
+          "url": "https://distill.pub/2016/misread-tsne/",
+          "type": "article"
+        },
+        {
+          "title": "UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction",
+          "url": "https://arxiv.org/abs/1802.03426",
+          "type": "paper"
+        },
+        {
+          "title": "Understanding UMAP",
+          "url": "https://pair-code.github.io/understanding-umap/",
+          "type": "article"
+        },
+        {
+          "title": "Understanding How Dimension Reduction Tools Work",
+          "url": "https://arxiv.org/abs/2012.04456",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "independent-component-analysis",
+      "title": "Independent component analysis",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1994",
+      "what": "Separates a mixed signal into sources that are statistically independent, not just uncorrelated. The classic picture is the cocktail party: several microphones record several voices, and ICA recovers each voice.",
+      "why": "It is a routine step for removing eye blinks from EEG. In modern research its extension to non-linear mixing is the main theory for when learned representations can recover true underlying factors.",
+      "deeper": [
+        "It fails if more than one source is Gaussian, because a rotated Gaussian looks the same from every angle.",
+        "The order, sign and scale of recovered sources cannot be determined."
+      ],
+      "tryIt": "Mix two audio clips with a random 2 × 2 matrix and recover them with scikit-learn's FastICA. Then replace both with Gaussian noise and watch it fail.",
+      "links": [
+        "principal-component-analysis",
+        "biosignals-ecg-and-eeg",
+        "source-separation",
+        "disentanglement",
+        "mutual-information"
+      ],
+      "resources": [
+        {
+          "title": "Independent component analysis",
+          "url": "https://en.wikipedia.org/wiki/Independent_component_analysis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Decomposing signals in components",
+          "url": "https://scikit-learn.org/stable/modules/decomposition.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "matrix-factorization",
+      "title": "Matrix factorization",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2006",
+      "what": "Approximates a large, mostly empty table (users by films, say) as the product of two thin matrices. Each row and column gets a short vector, and a missing entry is predicted by a dot product. Non-negative versions give additive parts that are easier to read.",
+      "why": "It became the standard recommender during the Netflix Prize (2006 to 2009) and is the ancestor of two-tower retrieval and embeddings. It cannot handle brand-new users or items without extra features.",
+      "deeper": [
+        "Fit only observed entries. Filling the blanks with zeros answers a different question, though for clicks a weighted version of that works well.",
+        "Rendle and colleagues (2020) found that a properly tuned dot product beat a neural similarity function that had been reported as better.",
+        "word2vec with negative sampling implicitly factorises a matrix of word co-occurrence statistics."
+      ],
+      "tryIt": "Factorise MovieLens-100K with SGD in NumPy. Compare with predicting user mean plus item mean, which is harder to beat than you expect.",
+      "links": [
+        "singular-value-decomposition",
+        "collaborative-filtering",
+        "two-tower-retrieval",
+        "cold-start",
+        "word-embeddings",
+        "baselines-and-fair-comparison"
+      ],
+      "resources": [
+        {
+          "title": "Matrix factorization (recommender systems)",
+          "url": "https://en.wikipedia.org/wiki/Matrix_factorization_(recommender_systems)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Neural Collaborative Filtering vs. Matrix Factorization Revisited",
+          "url": "https://arxiv.org/abs/2005.09683",
+          "type": "paper"
+        },
+        {
+          "title": "MovieLens",
+          "url": "https://grouplens.org/datasets/movielens/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "ensembles-and-stacking",
+      "title": "Ensembles and stacking",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1992",
+      "what": "Combining several models so their mistakes cancel. Bagging averages models trained on resamples, boosting adds models in sequence, and stacking trains a small model on the predictions of others.",
+      "why": "Ensembles win most tabular competitions and also give a rough measure of uncertainty. The price is cost and complexity at serving time, so distil or simplify before deployment.",
+      "deeper": [
+        "Stacking must use out-of-fold predictions. Training the second model on predictions for rows the first models saw leaks the target.",
+        "Diversity matters more than individual strength: average a tree model, a linear model and a neural net rather than three similar boosters.",
+        "Greedy selection of ensemble weights (Caruana, 2004) is simple, and AutoML systems use it widely."
+      ],
+      "tryIt": "Stack a boosted tree, a k-NN and a logistic regression with 5-fold out-of-fold predictions. Then do it wrongly, in-fold, and compare the validation and test scores.",
+      "links": [
+        "random-forests",
+        "gradient-boosting",
+        "automl",
+        "cross-validation",
+        "data-leakage",
+        "model-merging-and-soups"
+      ],
+      "resources": [
+        {
+          "title": "Ensemble learning",
+          "url": "https://en.wikipedia.org/wiki/Ensemble_learning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "AutoGluon-Tabular: Robust and Accurate AutoML for Structured Data",
+          "url": "https://arxiv.org/abs/2003.06505",
+          "type": "paper"
+        },
+        {
+          "title": "scikit-learn: Ensembles",
+          "url": "https://scikit-learn.org/stable/modules/ensemble.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "feature-engineering",
+      "title": "Feature engineering",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Turning raw data into inputs that make the pattern easy to learn: ratios, time since last event, counts over a window, parts of a date, text length. The best features usually come from knowing how the data was produced. Deep learning automates this for pixels, sound and text far more than for tables.",
+      "why": "On tabular problems a few good features often beat a better model. Trees especially need help with ratios, differences and group averages, which they can only approximate through many splits.",
+      "deeper": [
+        "Every feature needs an \"as of\" time. A 30-day average that includes today's value leaks the answer.",
+        "Encode hour of day as sine and cosine for linear models and neural nets, so 23:00 sits next to 00:00. Trees usually manage with the raw number."
+      ],
+      "tryIt": "Take a taxi-trip dataset. Add distance, hour, day of week and average speed on that route in the past week, one at a time, and record the gain from each.",
+      "links": [
+        "feature-selection",
+        "data-leakage",
+        "categorical-and-high-cardinality-features",
+        "feature-stores",
+        "tabular-data",
+        "time-series"
+      ],
+      "resources": [
+        {
+          "title": "Feature Engineering and Selection",
+          "url": "http://www.feat.engineering/",
+          "type": "book"
+        },
+        {
+          "title": "scikit-learn: Preprocessing data",
+          "url": "https://scikit-learn.org/stable/modules/preprocessing.html",
+          "type": "docs"
+        },
+        {
+          "title": "Feature engineering",
+          "url": "https://en.wikipedia.org/wiki/Feature_engineering",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "feature-selection",
+      "title": "Feature selection",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Choosing which inputs to keep. Filter methods score each feature alone, wrapper methods retrain with different subsets, and embedded methods such as the lasso select while fitting. Goals differ: better accuracy, cheaper serving, or finding which variables matter.",
+      "why": "It cuts cost and fragility, and in genomics it is the scientific question itself. For boosted trees it rarely raises accuracy much, so do it for maintenance reasons.",
+      "deeper": [
+        "Selecting features on all the data and then cross-validating is a classic error. With enough pure-noise features it produces impressive accuracy from nothing.",
+        "Stability selection repeats the choice on many subsamples and keeps features picked often. Knockoffs add fake copies of features to control the false discovery rate."
+      ],
+      "tryIt": "Generate 50 samples with 5,000 random features and random labels. Select the top 20 by correlation, then cross-validate. Repeat with selection inside each fold.",
+      "links": [
+        "ridge-lasso-and-elastic-net",
+        "high-dimensional-low-sample-data",
+        "data-leakage",
+        "shap-and-lime",
+        "cross-validation"
+      ],
+      "resources": [
+        {
+          "title": "scikit-learn: Feature selection",
+          "url": "https://scikit-learn.org/stable/modules/feature_selection.html",
+          "type": "docs"
+        },
+        {
+          "title": "Stability Selection",
+          "url": "https://arxiv.org/abs/0809.2932",
+          "type": "paper"
+        },
+        {
+          "title": "Panning for Gold: Model-X Knockoffs for High-dimensional Controlled Variable Selection",
+          "url": "https://arxiv.org/abs/1610.02351",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cross-validation",
+      "title": "Cross-validation",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "year": "1974",
+      "what": "Estimates how a model will do on new data by splitting the data into k parts, training on k−1 and testing on the remaining one, then rotating. The average score is less noisy than a single split. The split must imitate how the model will really be used.",
+      "why": "It is how you choose models honestly when data is limited. The wrong split is the most common cause of results that vanish in production.",
+      "deeper": [
+        "Match the split to the question: by time for forecasting, by patient or user for new people, by region for new places, stratified for rare classes.",
+        "If you tune on the folds, their score is optimistic. Use nested cross-validation or a final untouched test set.",
+        "Bates, Hastie and Tibshirani showed that for linear models it estimates the average error over possible training sets, not the error of the model you hold. The usual error bars are also too narrow."
+      ],
+      "tryIt": "Take data with several rows per person. Compare random 5-fold with GroupKFold by person and write down the difference.",
+      "links": [
+        "data-leakage",
+        "test-set-discipline",
+        "time-series",
+        "hierarchical-and-grouped-data",
+        "purged-cross-validation",
+        "bias-variance-trade-off"
+      ],
+      "resources": [
+        {
+          "title": "scikit-learn: Cross-validation",
+          "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+          "type": "docs"
+        },
+        {
+          "title": "Cross-validation: what does it estimate and how well does it do it?",
+          "url": "https://arxiv.org/abs/2104.00673",
+          "type": "paper"
+        },
+        {
+          "title": "Cross-validation (statistics)",
+          "url": "https://en.wikipedia.org/wiki/Cross-validation_(statistics)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "bias-variance-trade-off",
+      "title": "Bias-variance trade-off",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1992",
+      "what": "Expected squared error splits into three parts: bias (the model is systematically wrong), variance (the model changes a lot with the training sample) and noise nobody can remove. Simple models tend to have high bias, flexible ones high variance.",
+      "why": "It tells you what to do next. High training error calls for a better model or features. A large gap to validation error calls for more data, regularisation or averaging.",
+      "deeper": [
+        "The decomposition is an identity for squared error. The \"trade-off\" is an empirical pattern, and very large networks break it: variance can fall again as width grows.",
+        "Bagging attacks variance and boosting attacks bias, which explains why forests use deep trees and boosting uses shallow ones."
+      ],
+      "tryIt": "Fit polynomials of degree 1 to 15 on 200 different samples of 20 points and plot bias² and variance separately.",
+      "links": [
+        "double-descent",
+        "ensembles-and-stacking",
+        "empirical-risk-minimization",
+        "cross-validation",
+        "random-forests"
+      ],
+      "resources": [
+        {
+          "title": "Bias–variance tradeoff",
+          "url": "https://en.wikipedia.org/wiki/Bias%E2%80%93variance_tradeoff",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Understanding the Bias-Variance Tradeoff",
+          "url": "https://scott.fortmann-roe.com/docs/BiasVariance.html",
+          "type": "article"
+        },
+        {
+          "title": "Reconciling modern machine learning practice and the bias-variance trade-off",
+          "url": "https://arxiv.org/abs/1812.11118",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "class-imbalance",
+      "title": "Class imbalance",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "One class is far rarer than the other, as in fraud, disease or defects. A model that always says \"no\" can then be 99.9% accurate and useless. The fixes are mostly about the metric, the decision threshold and getting more rare examples.",
+      "why": "It appears in nearly every applied detection problem. The common reflex, resampling with SMOTE, is often unnecessary with strong models and a tuned threshold.",
+      "deeper": [
+        "Oversampling, undersampling and SMOTE distort probabilities. In a 2022 study of risk models they strongly overestimated the minority class and did not improve AUC.",
+        "ROC AUC can look excellent while precision is poor at realistic base rates. Report precision-recall and the numbers at the threshold you will use.",
+        "The number of rare examples matters more than the ratio. A 1:1000 dataset with 50,000 positives is not a hard case."
+      ],
+      "tryIt": "On a credit-card fraud dataset compare: no change, class weights, SMOTE, and threshold tuning alone. Plot a calibration curve for each.",
+      "links": [
+        "calibration",
+        "metrics-for-classification",
+        "choosing-the-right-loss-and-metric",
+        "anomaly-detection",
+        "fraud-detection",
+        "long-tailed-data"
+      ],
+      "resources": [
+        {
+          "title": "The harm of class imbalance corrections for risk prediction models: illustration and simulation using logistic regression",
+          "url": "https://arxiv.org/abs/2202.09101",
+          "type": "paper"
+        },
+        {
+          "title": "To SMOTE, or not to SMOTE?",
+          "url": "https://arxiv.org/abs/2201.08528",
+          "type": "paper"
+        },
+        {
+          "title": "imbalanced-learn documentation",
+          "url": "https://imbalanced-learn.org/stable/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "calibration",
+      "title": "Calibration",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "A model is calibrated if its probabilities mean what they say: of all cases given 70%, about 70% turn out true. It is separate from accuracy, since a model can rank perfectly and still give misleading numbers. Post-hoc fixes adjust the outputs using held-out data.",
+      "why": "You need it whenever a probability feeds a decision, such as pricing, triage, or whether to trust an answer or ask a person. Many modern networks were found to be overconfident.",
+      "deeper": [
+        "Temperature scaling divides all logits by one learned number. It fixes much overconfidence without changing the predicted class.",
+        "Expected calibration error depends on the bins and can be near zero for a useless model that always predicts the base rate. Report a proper score (log loss or Brier) as well.",
+        "Calibration breaks when the population shifts, and overall calibration can hide poor calibration in a subgroup."
+      ],
+      "tryIt": "Plot a reliability diagram for a boosted tree and a neural net, apply temperature or isotonic scaling, then test again on data from a later period.",
+      "links": [
+        "logistic-regression",
+        "softmax-and-temperature",
+        "conformal-prediction",
+        "aleatoric-and-epistemic-uncertainty",
+        "multi-task-ranking-and-calibration",
+        "choosing-the-right-loss-and-metric"
+      ],
+      "resources": [
+        {
+          "title": "On Calibration of Modern Neural Networks",
+          "url": "https://arxiv.org/abs/1706.04599",
+          "type": "paper"
+        },
+        {
+          "title": "scikit-learn: Probability calibration",
+          "url": "https://scikit-learn.org/stable/modules/calibration.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "anomaly-detection",
+      "title": "Anomaly detection",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Finding points that do not fit the usual pattern when you have few or no labelled examples of trouble. Methods score how isolated, how far away, or how poorly reconstructed a point is. Isolation forest, which counts how few random splits separate a point, is a common first choice.",
+      "why": "It is used for fraud, intrusion, machine faults and data-quality checks. If you have even a modest number of labelled anomalies, a supervised classifier usually wins.",
+      "deeper": [
+        "ADBench compared 30 algorithms on 57 datasets. No unsupervised method was best everywhere, so the type of anomaly you expect should drive the choice.",
+        "In time series, the popular \"point adjustment\" scoring lets even random scores look state of the art. Check the metric before believing a table.",
+        "Anomalous is not the same as important. Most alerts are rare but harmless, and alert fatigue kills these systems."
+      ],
+      "tryIt": "Run isolation forest and a k-NN distance score on a dataset with known anomalies. Compare precision among the top 50 alerts.",
+      "links": [
+        "outliers-and-robust-statistics",
+        "time-series",
+        "sensor-and-iot-data",
+        "fraud-detection",
+        "class-imbalance",
+        "log-and-trace-data"
+      ],
+      "resources": [
+        {
+          "title": "ADBench: Anomaly Detection Benchmark",
+          "url": "https://arxiv.org/abs/2206.09426",
+          "type": "paper"
+        },
+        {
+          "title": "Towards a Rigorous Evaluation of Time-series Anomaly Detection",
+          "url": "https://arxiv.org/abs/2109.05257",
+          "type": "paper"
+        },
+        {
+          "title": "scikit-learn: Novelty and outlier detection",
+          "url": "https://scikit-learn.org/stable/modules/outlier_detection.html",
+          "type": "docs"
+        },
+        {
+          "title": "Isolation forest",
+          "url": "https://en.wikipedia.org/wiki/Isolation_forest",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "association-rules",
+      "title": "Association rules",
+      "kind": "method",
+      "priority": "niche",
+      "level": 1,
+      "year": "1993",
+      "what": "Finds items that often occur together, such as \"customers who buy bread and butter also buy milk\". The Apriori algorithm (1994) prunes the search using a simple fact: if a set is rare, every larger set containing it is rarer.",
+      "why": "It was the poster child of 1990s data mining and still works for baskets, web logs and co-occurring faults. Recommenders replaced it for personalisation.",
+      "deeper": [
+        "High confidence can be meaningless if the item is popular anyway. Check lift, which compares with what chance would give.",
+        "The famous \"beer and nappies\" story is largely folklore, embellished from a real 1990s retail analysis."
+      ],
+      "tryIt": "Mine rules from the UCI Online Retail dataset with mlxtend, sort by lift, and count how many of the top 20 are obvious.",
+      "links": [
+        "matrix-factorization",
+        "core-data-structures",
+        "hypothesis-testing",
+        "e-commerce-search"
+      ],
+      "resources": [
+        {
+          "title": "Association rule learning",
+          "url": "https://en.wikipedia.org/wiki/Association_rule_learning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Apriori algorithm",
+          "url": "https://en.wikipedia.org/wiki/Apriori_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "UCI Online Retail",
+          "url": "https://archive.ics.uci.edu/dataset/352/online+retail",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "semi-supervised-learning",
+      "title": "Semi-supervised learning",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Learning from a few labelled examples plus many unlabelled ones. The main ideas are pseudo-labelling (train on the model's own confident predictions) and consistency (predictions should not change when the input is slightly altered). FixMatch combines the two.",
+      "why": "It helps when labels are expensive and raw data is cheap. Self-supervised pretraining followed by fine-tuning has replaced much of it, but self-training returns in distillation and language-model training.",
+      "deeper": [
+        "It can make things worse if the unlabelled data contains other classes or a different distribution.",
+        "Oliver and colleagues (2018) found that a well-tuned supervised baseline or transfer learning closed much of the reported gap. They also noted that papers tuned on unrealistically large validation sets."
+      ],
+      "tryIt": "Train on 40 labelled CIFAR-10 images plus unlabelled data with FixMatch, then compare with a linear probe on a pretrained model using the same 40 labels.",
+      "links": [
+        "active-learning",
+        "weak-supervision",
+        "representation-learning",
+        "small-data",
+        "positive-unlabelled-learning",
+        "knowledge-distillation"
+      ],
+      "resources": [
+        {
+          "title": "FixMatch: Simplifying Semi-Supervised Learning with Consistency and Confidence",
+          "url": "https://arxiv.org/abs/2001.07685",
+          "type": "paper"
+        },
+        {
+          "title": "Realistic Evaluation of Deep Semi-Supervised Learning Algorithms",
+          "url": "https://arxiv.org/abs/1804.09170",
+          "type": "paper"
+        },
+        {
+          "title": "scikit-learn: Semi-supervised learning",
+          "url": "https://scikit-learn.org/stable/modules/semi_supervised.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "active-learning",
+      "title": "Active learning",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "The model chooses which examples a person should label next, usually those it is unsure about or those that cover new ground. The aim is the same accuracy from fewer labels.",
+      "why": "It suits costly expert labels such as medical images or chemistry experiments. Gains over random sampling are inconsistent, so always keep a random-sampling control.",
+      "deeper": [
+        "Pure uncertainty sampling picks outliers and near-duplicates. Batch methods such as BADGE and core-set selection add diversity.",
+        "The labelled set is no longer a random sample, so it cannot be used to estimate accuracy. Keep a separate random test set.",
+        "With strong pretrained features and very small budgets, choosing typical examples can beat choosing uncertain ones."
+      ],
+      "tryIt": "Simulate it: hide the labels of a text dataset, add 20 at a time by uncertainty and at random, and plot both learning curves over five seeds.",
+      "links": [
+        "bandit-algorithms",
+        "bayesian-optimization",
+        "annotation-and-inter-annotator-agreement",
+        "small-data",
+        "labelling-operations",
+        "semi-supervised-learning"
+      ],
+      "resources": [
+        {
+          "title": "Deep Batch Active Learning by Diverse, Uncertain Gradient Lower Bounds",
+          "url": "https://arxiv.org/abs/1906.03671",
+          "type": "paper"
+        },
+        {
+          "title": "Parting with Illusions about Deep Active Learning",
+          "url": "https://arxiv.org/abs/1912.05361",
+          "type": "paper"
+        },
+        {
+          "title": "Active Learning Literature Survey",
+          "url": "http://burrsettles.com/pub/settles.activelearning.pdf",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "learning-to-rank",
+      "title": "Learning to rank",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2005",
+      "what": "Training a model to order items rather than score them in isolation. Pointwise methods predict relevance per item, pairwise methods predict which of two is better, and listwise methods optimise the whole list. LambdaMART, boosted trees with ranking-aware gradients, is the classic workhorse.",
+      "why": "It powers search, feeds, job matching and re-ranking in retrieval systems. Reward models for language models use the same pairwise idea.",
+      "deeper": [
+        "LambdaMART never writes down its loss. It defines gradients directly, weighting each pair by how much swapping it would change NDCG.",
+        "Clicks are biased towards items shown at the top. Reweight by the chance that an item was seen, estimated from randomised positions.",
+        "Split and group by query. Rows from one query in both train and test is leakage."
+      ],
+      "tryIt": "Train LightGBM's lambdarank objective on an MSLR-WEB10K fold and compare NDCG@10 with a plain regression on relevance.",
+      "links": [
+        "gradient-boosting",
+        "search-engines",
+        "ranking-models-and-ctr-prediction",
+        "reward-models",
+        "embedding-models-and-rerankers",
+        "feedback-loops-and-filter-bubbles"
+      ],
+      "resources": [
+        {
+          "title": "From RankNet to LambdaRank to LambdaMART: An Overview",
+          "url": "https://www.microsoft.com/en-us/research/publication/from-ranknet-to-lambdarank-to-lambdamart-an-overview/",
+          "type": "article"
+        },
+        {
+          "title": "Unbiased Learning-to-Rank with Biased Feedback",
+          "url": "https://arxiv.org/abs/1608.04468",
+          "type": "paper"
+        },
+        {
+          "title": "Learning to rank",
+          "url": "https://en.wikipedia.org/wiki/Learning_to_rank",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "survival-analysis",
+      "title": "Survival analysis",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1958",
+      "what": "Predicts how long until something happens when some cases have not happened yet. A customer who is still active after 6 months tells you the time is \"at least 6 months\"; this is called censoring. The Kaplan-Meier curve estimates survival over time and the Cox model relates it to features.",
+      "why": "It is the right tool for churn, machine failure, clinical trials and loan default. Dropping unfinished cases, or labelling them \"no event\", biases ordinary classifiers.",
+      "deeper": [
+        "The Cox model (1972) assumes that a feature multiplies the hazard by the same factor at all times. Check it, because crossing survival curves break it.",
+        "Immortal time bias: if patients must survive long enough to receive a treatment, the treatment looks protective even when it does nothing.",
+        "The concordance index measures ordering only. Also check calibration at the horizon you care about."
+      ],
+      "tryIt": "Use the Telco churn dataset with the lifelines library. Plot Kaplan-Meier by contract type and fit a Cox model.",
+      "links": [
+        "event-sequences-and-point-processes",
+        "manufacturing-and-predictive-maintenance",
+        "healthcare-and-clinical-ai",
+        "selection-bias-in-data-collection",
+        "delayed-feedback-and-proxy-labels"
+      ],
+      "resources": [
+        {
+          "title": "lifelines documentation",
+          "url": "https://lifelines.readthedocs.io/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "Survival analysis",
+          "url": "https://en.wikipedia.org/wiki/Survival_analysis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "DeepSurv: Personalized Treatment Recommender System Using A Cox Proportional Hazards Deep Neural Network",
+          "url": "https://arxiv.org/abs/1606.00931",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "symbolic-regression",
+      "title": "Symbolic regression",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "what": "Searches for a formula that fits the data, not just weights inside a fixed formula. It tries combinations of operations such as +, ×, sin and exp, usually with evolutionary search, and returns a set of equations trading accuracy against simplicity.",
+      "why": "It gives scientists something they can read, check and extrapolate. It struggles with noise, many variables and long expressions, and the search space grows explosively.",
+      "deeper": [
+        "PySR returns a Pareto front of complexity against error. The interesting equation usually sits at the sharp bend, not at the lowest error.",
+        "Language models now propose candidate formulas, but famous equations may be memorised. LLM-SRBench was built to prevent that, and the best system in its 2025 paper reached 31.5% symbolic accuracy."
+      ],
+      "tryIt": "Give PySR noisy samples from Kepler's third law (period and orbit size of the planets) and see whether it returns the 3/2 power.",
+      "links": [
+        "symbolic-discovery-of-equations",
+        "genetic-algorithms",
+        "minimum-description-length-and-kolmogorov-complexity",
+        "system-identification",
+        "pareto-frontiers"
+      ],
+      "resources": [
+        {
+          "title": "Interpretable Machine Learning for Science with PySR and SymbolicRegression.jl",
+          "url": "https://arxiv.org/abs/2305.01582",
+          "type": "paper"
+        },
+        {
+          "title": "PySR",
+          "url": "https://github.com/MilesCranmer/PySR",
+          "type": "code"
+        },
+        {
+          "title": "Contemporary Symbolic Regression Methods and their Relative Performance",
+          "url": "https://arxiv.org/abs/2107.14351",
+          "type": "paper"
+        },
+        {
+          "title": "LLM-SRBench: A New Benchmark for Scientific Equation Discovery with Large Language Models",
+          "url": "https://arxiv.org/abs/2504.10415",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "automl",
+      "title": "AutoML",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2013",
+      "what": "Software that tries many preprocessing steps, models and settings for you and returns the best single model or an ensemble. Early systems searched over whole pipelines. Current tabular leaders rely more on good default portfolios and ensembling than on long searches.",
+      "why": "It gives a strong baseline in an hour and shows how much headroom is left. It will not notice a wrong target, a leaky column or a bad split.",
+      "deeper": [
+        "AutoGluon mostly stacks and bags diverse models instead of tuning each one deeply. Version 1.6 centres its \"extreme\" preset on pretrained tabular models and lets you declare grouped or temporal validation.",
+        "Searching thousands of configurations on one validation set overfits that set. Keep a test set the tool never sees."
+      ],
+      "tryIt": "Give AutoGluon one hour on a problem you have modelled by hand. Study which models it weighted most and why.",
+      "links": [
+        "ensembles-and-stacking",
+        "hyperparameter-tuning",
+        "bayesian-optimization",
+        "tabular-foundation-models",
+        "neural-architecture-search",
+        "test-set-discipline"
+      ],
+      "resources": [
+        {
+          "title": "AutoGluon",
+          "url": "https://auto.gluon.ai/stable/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization",
+          "url": "https://arxiv.org/abs/1603.06560",
+          "type": "paper"
+        },
+        {
+          "title": "Automated machine learning",
+          "url": "https://en.wikipedia.org/wiki/Automated_machine_learning",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "tabular-foundation-models",
+      "title": "Tabular foundation models",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "Transformers pretrained on huge numbers of tables, often synthetic, that predict on a new table without training on it. You pass the labelled rows as context along with the rows to predict, much as you give a language model examples in a prompt. TabPFN started the line in 2022.",
+      "why": "They change the default workflow for small and medium tables: a strong result in seconds with no tuning. Watch prediction cost, memory and licences, since some weights are not free for commercial use.",
+      "deeper": [
+        "TabPFN is trained to approximate Bayesian prediction under a prior made of random synthetic data generators. The prior is where the design effort goes.",
+        "Reported limits have moved from about 1,000 rows (2022) to about a million (TabPFN-3 and TabICLv2, 2026). These are mostly authors' own results, so check on your data.",
+        "Prediction cost depends on the training rows held in context. For fast serving, distil into a small network or trees, as TabPFN-2.5 offers."
+      ],
+      "tryIt": "On five datasets of your own compare default TabICLv2, tuned LightGBM and logistic regression for accuracy, calibration and milliseconds per row.",
+      "links": [
+        "in-context-learning",
+        "xgboost-lightgbm-and-catboost",
+        "tabular-data",
+        "in-context-learning-theory",
+        "relational-and-multi-table-data",
+        "synthetic-data"
+      ],
+      "resources": [
+        {
+          "title": "TabPFN: A Transformer That Solves Small Tabular Classification Problems in a Second",
+          "url": "https://arxiv.org/abs/2207.01848",
+          "type": "paper"
+        },
+        {
+          "title": "TabPFN-3: Technical Report",
+          "url": "https://arxiv.org/abs/2605.13986",
+          "type": "paper"
+        },
+        {
+          "title": "TabICLv2: A better, faster, scalable, and open tabular foundation model",
+          "url": "https://arxiv.org/abs/2602.11139",
+          "type": "paper"
+        },
+        {
+          "title": "TabArena: A Living Benchmark for Machine Learning on Tabular Data",
+          "url": "https://arxiv.org/abs/2506.16791",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "linear-discriminant-analysis",
+      "title": "Linear discriminant analysis",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1936",
+      "what": "A classifier that models each class as a Gaussian cloud with the same shape and places a straight boundary between them. It also gives a projection that spreads class averages apart while keeping each class tight. Letting each class have its own shape gives quadratic boundaries (QDA).",
+      "why": "It has a closed-form solution, handles many classes and works well with little data, so it is still a normal baseline in brain-computer interfaces and chemistry. PCA ignores labels. LDA uses them.",
+      "deeper": [
+        "With C classes it can give at most C − 1 useful directions.",
+        "When features outnumber samples the covariance estimate is singular. Shrinkage towards a simple matrix fixes this and often makes LDA competitive.",
+        "The same initials also stand for latent Dirichlet allocation, an unrelated topic model."
+      ],
+      "tryIt": "Project the 13 wine features to 2D with PCA and with LDA and compare how well the three cultivars separate.",
+      "links": [
+        "principal-component-analysis",
+        "logistic-regression",
+        "gaussian-distributions",
+        "neural-collapse",
+        "biosignals-ecg-and-eeg",
+        "topic-models"
+      ],
+      "resources": [
+        {
+          "title": "scikit-learn: Linear and quadratic discriminant analysis",
+          "url": "https://scikit-learn.org/stable/modules/lda_qda.html",
+          "type": "docs"
+        },
+        {
+          "title": "Linear discriminant analysis",
+          "url": "https://en.wikipedia.org/wiki/Linear_discriminant_analysis",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "generalized-additive-models",
+      "title": "Generalized additive models and explainable boosting",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "1986",
+      "what": "Models that add up a separate curve for each feature: y = f₁(x₁) + f₂(x₂) + … . You can plot every curve and see exactly how each input affects the prediction. Explainable boosting machines learn the curves with small boosted trees and can add a few pairwise terms.",
+      "why": "They sit between linear models and black boxes and often come close to boosted trees on tables. Use them when someone must check, sign off or edit the model, as in health and lending.",
+      "deeper": [
+        "Caruana and colleagues found a pneumonia risk model that had learned asthma lowers the risk of death. Asthma patients were simply treated more aggressively. In an additive model the bad curve was visible and could be removed.",
+        "Correlated features can share an effect in many ways, so a curve is not proof of cause."
+      ],
+      "tryIt": "Train an explainable boosting machine from InterpretML on the Adult income data and look for a curve with a suspicious jump.",
+      "links": [
+        "generalized-linear-models",
+        "gradient-boosting",
+        "shap-and-lime",
+        "two-cultures-and-the-rashomon-effect",
+        "healthcare-and-clinical-ai",
+        "interpolation-and-splines"
+      ],
+      "resources": [
+        {
+          "title": "InterpretML: A Unified Framework for Machine Learning Interpretability",
+          "url": "https://arxiv.org/abs/1909.09223",
+          "type": "paper"
+        },
+        {
+          "title": "interpret",
+          "url": "https://github.com/interpretml/interpret",
+          "type": "code"
+        },
+        {
+          "title": "Generalized additive model",
+          "url": "https://en.wikipedia.org/wiki/Generalized_additive_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "quantile-regression",
+      "title": "Quantile regression",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1978",
+      "what": "Predicts a chosen percentile of the outcome instead of the average, for example the delivery time that 90% of orders will beat. It uses the pinball loss, which charges different prices for being too high and too low. Several quantiles together give a prediction interval.",
+      "why": "Many decisions depend on a tail or an asymmetric cost, such as stock levels, staffing or delivery promises. Most probabilistic forecasters are trained and scored this way.",
+      "deeper": [
+        "Separately fitted quantiles can cross, so the 90th percentile falls below the 50th. Sort them or build order into the model.",
+        "The best stock level when running out costs a and excess costs b is the a/(a+b) quantile of demand.",
+        "Predicted quantiles often miss their nominal coverage. Conformalized quantile regression corrects them using held-out data."
+      ],
+      "tryIt": "Train LightGBM with the quantile objective at 0.1, 0.5 and 0.9, measure how many test points fall inside the band, then correct it with a conformal step.",
+      "links": [
+        "conformal-prediction",
+        "loss-functions",
+        "time-series-forecasting",
+        "demand-forecasting",
+        "choosing-the-right-loss-and-metric"
+      ],
+      "resources": [
+        {
+          "title": "Conformalized Quantile Regression",
+          "url": "https://arxiv.org/abs/1905.03222",
+          "type": "paper"
+        },
+        {
+          "title": "Quantile regression",
+          "url": "https://en.wikipedia.org/wiki/Quantile_regression",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Quantile regression example",
+          "url": "https://scikit-learn.org/stable/auto_examples/linear_model/plot_quantile_regression.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "topic-models",
+      "title": "Topic models",
+      "kind": "model",
+      "priority": "niche",
+      "level": 2,
+      "year": "2003",
+      "what": "Unsupervised models that describe each document as a mixture of topics and each topic as a set of likely words. Latent Dirichlet allocation (2003) is the classic. Newer tools such as BERTopic embed documents, cluster them and then label each cluster with distinctive words.",
+      "why": "They give a first overview of thousands of reviews, tickets or papers without labels. A language model can now name or assign topics directly, but clustering still gives cheap coverage counts.",
+      "deeper": [
+        "Topics are not facts about the corpus. Change the seed or the number of topics and they move, so check stability before reporting.",
+        "Automatic coherence scores can disagree with people's judgements, as a 2021 study showed, so read actual documents from each topic."
+      ],
+      "tryIt": "Run LDA and BERTopic on 5,000 paper abstracts and ask two people to name each topic without seeing the other's answer.",
+      "links": [
+        "matrix-factorization",
+        "text-data",
+        "embeddings",
+        "bayesian-inference",
+        "cluster-validation",
+        "mcmc-and-hamiltonian-monte-carlo"
+      ],
+      "resources": [
+        {
+          "title": "Latent Dirichlet Allocation",
+          "url": "https://www.jmlr.org/papers/v3/blei03a.html",
+          "type": "paper"
+        },
+        {
+          "title": "BERTopic: Neural topic modeling with a class-based TF-IDF procedure",
+          "url": "https://arxiv.org/abs/2203.05794",
+          "type": "paper"
+        },
+        {
+          "title": "Is Automated Topic Model Evaluation Broken?: The Incoherence of Coherence",
+          "url": "https://arxiv.org/abs/2107.02173",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "spectral-clustering",
+      "title": "Spectral clustering",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2000",
+      "what": "Builds a graph linking similar points, computes a few eigenvectors of the graph's Laplacian matrix, and runs k-means on those coordinates. Points connected through chains of neighbours end up together, so it can separate rings and spirals that defeat plain k-means.",
+      "why": "It connects clustering, graph cuts and linear algebra, and the same eigenvectors serve as positional encodings in graph transformers. The eigenvector step limits it to moderate data sizes.",
+      "deeper": [
+        "The number of eigenvalues equal to zero is the number of disconnected pieces of the graph. A clear gap after the k-th eigenvalue suggests k clusters.",
+        "Results depend heavily on how the similarity graph is built, more than on the clustering step."
+      ],
+      "tryIt": "Cluster two interlocking half-moons with k-means and with spectral clustering, then vary the neighbour count until it breaks.",
+      "links": [
+        "graph-laplacians",
+        "eigenvalues-and-eigenvectors",
+        "k-means-clustering",
+        "community-detection",
+        "graph-transformers"
+      ],
+      "resources": [
+        {
+          "title": "A Tutorial on Spectral Clustering",
+          "url": "https://arxiv.org/abs/0711.0189",
+          "type": "paper"
+        },
+        {
+          "title": "Spectral clustering",
+          "url": "https://en.wikipedia.org/wiki/Spectral_clustering",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "cluster-validation",
+      "title": "Cluster validation",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "2002",
+      "what": "Checking whether clusters are real and useful, since most algorithms return clusters from any data. Internal scores such as silhouette measure tightness and separation. Stability checks ask whether the same groups return on resampled data.",
+      "why": "Customer segments, disease subtypes and topic maps are often reported without this step. The best test is external: do the groups differ on something you did not cluster on?",
+      "deeper": [
+        "Kleinberg proved in 2002 that no clustering method can satisfy three reasonable-sounding rules at once (scale invariance, richness, consistency). Every method makes a choice for you.",
+        "Testing whether clusters differ on the same features used to form them always gives tiny p-values. That is circular reasoning, or double dipping.",
+        "The gap statistic compares your result with clustering uniform random data and can answer \"one cluster\"."
+      ],
+      "tryIt": "Cluster pure Gaussian noise with k = 4, make a colourful t-SNE plot, compute silhouette scores, then test stability over 50 resamples.",
+      "links": [
+        "k-means-clustering",
+        "hierarchical-and-density-clustering",
+        "t-sne-and-umap",
+        "hypothesis-testing",
+        "topic-models",
+        "dead-salmon-study"
+      ],
+      "resources": [
+        {
+          "title": "An Impossibility Theorem for Clustering",
+          "url": "https://papers.nips.cc/paper/2002/hash/43e4e6a6f341e00671e123714de019a8-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "Silhouette (clustering)",
+          "url": "https://en.wikipedia.org/wiki/Silhouette_(clustering)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Clustering performance evaluation",
+          "url": "https://scikit-learn.org/stable/modules/clustering.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "positive-unlabelled-learning",
+      "title": "Positive-unlabelled learning",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2008",
+      "what": "Training a classifier when you have confirmed positives and a pile of unlabelled cases, but no confirmed negatives. Known disease genes, reported fraud and saved items all look like this. The unlabelled pile contains hidden positives.",
+      "why": "Treating unlabelled as negative is the common shortcut and quietly teaches the model that undiscovered positives are negatives. PU methods correct for that using an estimate of how common positives are.",
+      "deeper": [
+        "If labelled positives are a random sample of all positives, a naive classifier's scores are off only by a constant factor, so its ranking is still fine (Elkan and Noto, 2008).",
+        "That assumption often fails, because easy or severe cases get labelled first. Then neither ranking nor probability is safe."
+      ],
+      "tryIt": "Hide 70% of the positives in a labelled dataset, train a naive model, apply the constant-factor correction and compare with the true labels.",
+      "links": [
+        "semi-supervised-learning",
+        "class-imbalance",
+        "selection-bias-in-data-collection",
+        "fraud-detection",
+        "noisy-labels"
+      ],
+      "resources": [
+        {
+          "title": "Learning from positive and unlabeled data: a survey",
+          "url": "https://arxiv.org/abs/1811.04820",
+          "type": "paper"
+        },
+        {
+          "title": "Positive-Unlabeled Learning with Non-Negative Risk Estimator",
+          "url": "https://arxiv.org/abs/1703.00593",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "two-cultures-and-the-rashomon-effect",
+      "title": "Two cultures and the Rashomon effect",
+      "kind": "story",
+      "priority": "should",
+      "level": 2,
+      "year": "2001",
+      "what": "In 2001 Leo Breiman described two camps: statisticians who assume a model of how the data arose, and algorithmic modellers who only care about predicting well. He also named the Rashomon effect, after Kurosawa's film: many different models can fit equally well while telling different stories.",
+      "why": "It explains long-running arguments between statistics and machine learning. The Rashomon effect also has a practical use: if many models tie, you can pick one that is simple, fair or easy to check.",
+      "deeper": [
+        "Feature importance from one model describes that model, not the world. A tied model may ignore the feature completely.",
+        "Cynthia Rudin and co-authors argue that on noisy tabular problems a simple model as accurate as the black box often exists, so look for it before explaining the black box."
+      ],
+      "tryIt": "Train 200 different models on one dataset, keep those within 1% of the best, and plot how much the importance of each feature varies among them.",
+      "links": [
+        "generalized-additive-models",
+        "shap-and-lime",
+        "interpretability-illusions",
+        "empirical-risk-minimization",
+        "fairness-and-bias"
+      ],
+      "resources": [
+        {
+          "title": "Statistical Modeling: The Two Cultures",
+          "url": "https://projecteuclid.org/journals/statistical-science/volume-16/issue-3/Statistical-Modeling--The-Two-Cultures-with-comments-and-a/10.1214/ss/1009213726.full",
+          "type": "article"
+        },
+        {
+          "title": "Stop Explaining Black Box Machine Learning Models for High Stakes Decisions and Use Interpretable Models Instead",
+          "url": "https://arxiv.org/abs/1811.10154",
+          "type": "paper"
+        },
+        {
+          "title": "Amazing Things Come From Having Many Good Models",
+          "url": "https://arxiv.org/abs/2407.04846",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "fuzzy-logic",
+      "title": "Fuzzy logic",
+      "kind": "method",
+      "priority": "fun",
+      "level": 2,
+      "year": "1965",
+      "what": "Logic in which a statement can be partly true. A room can be 0.7 warm and 0.2 hot at the same time. Rules such as 'if warm, run the fan slowly' are blended by these degrees to give a smooth output. Lotfi Zadeh introduced fuzzy sets in 1965.",
+      "why": "It ran in washing machines, cameras and train controllers, because experts could write the rules by hand. Learned models replaced most of it in AI, but you will still meet it in industrial control.",
+      "deeper": [
+        "A degree of truth is not a probability. 'The glass is 0.7 full' is about vagueness, and no experiment will settle it to yes or no."
+      ],
+      "tryIt": "Write a fuzzy fan controller with three rules and plot its output against temperature. Compare the curve with a plain if-else controller.",
+      "links": [
+        "feedback-control-and-pid",
+        "symbolic-ai-and-expert-systems",
+        "probability-distributions"
+      ],
+      "resources": [
+        {
+          "title": "Fuzzy logic",
+          "url": "https://en.wikipedia.org/wiki/Fuzzy_logic",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Fuzzy control system",
+          "url": "https://en.wikipedia.org/wiki/Fuzzy_control_system",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "self-organizing-maps",
+      "title": "Self-organizing maps",
+      "kind": "method",
+      "priority": "fun",
+      "level": 2,
+      "year": "1982",
+      "what": "A small grid of units that arranges itself to cover the data. For each data point the closest unit moves towards it and pulls its grid neighbours along, so nearby units end up representing similar data. Teuvo Kohonen developed it in the 1980s.",
+      "why": "It gives a 2D picture of high-dimensional data and was a popular neural method without backpropagation. For visualization today people mostly use UMAP or t-SNE.",
+      "deeper": [
+        "It behaves like k-means with a neighbourhood rule. Shrink the neighbourhood to zero and k-means-style updates remain."
+      ],
+      "tryIt": "Train a 20 × 20 map on random RGB colours in 40 lines of NumPy and watch the grid turn into a smooth palette.",
+      "links": [
+        "t-sne-and-umap",
+        "k-means-clustering",
+        "hebbian-learning",
+        "vq-vae-and-discrete-latents"
+      ],
+      "resources": [
+        {
+          "title": "Self-organizing map",
+          "url": "https://en.wikipedia.org/wiki/Self-organizing_map",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

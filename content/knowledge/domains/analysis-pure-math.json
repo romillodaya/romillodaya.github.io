@@ -1,0 +1,1571 @@
+{
+  "id": "analysis-pure-math",
+  "title": "Analysis, geometry & pure maths",
+  "group": "Foundations",
+  "intro": "This is the maths behind the maths: calculus done carefully, geometry, symmetry, and the abstract structures that pure mathematicians study. Most applied AI work needs only the first topic and a little Fourier analysis. The rest becomes useful in particular places, such as diffusion theory, equivariant models, generalization theory and formal proof, and each entry says honestly how much you need it.",
+  "startWith": [
+    "multivariable-calculus-and-taylor-expansion",
+    "high-dimensional-geometry",
+    "fourier-analysis",
+    "optimal-transport",
+    "proof-assistants-and-formal-maths"
+  ],
+  "evolution": [
+    {
+      "year": "1781",
+      "event": "Monge asks for the cheapest way to move a pile of earth",
+      "why": "The problem was too hard for the tools of the time. Kantorovich relaxed it in 1942 by letting mass split, and that made it solvable.",
+      "topic": "optimal-transport"
+    },
+    {
+      "year": "1822",
+      "event": "Fourier publishes his theory of heat",
+      "why": "He claimed that any function is a sum of waves. The claim was too loose, and making it precise drove a century of analysis.",
+      "topic": "fourier-analysis"
+    },
+    {
+      "year": "1854",
+      "event": "Riemann lectures on the foundations of geometry",
+      "why": "Geometry no longer needed a flat space around it. Curved spaces of any dimension could be studied from the inside.",
+      "topic": "differential-geometry-and-manifolds"
+    },
+    {
+      "year": "1902",
+      "event": "Lebesgue's thesis redefines the integral",
+      "why": "Riemann's integral failed on limits of functions. Lebesgue's version handles them, and later became the base of probability.",
+      "topic": "measure-theory"
+    },
+    {
+      "year": "1918",
+      "event": "Noether links symmetries to conservation laws",
+      "why": "It explained why energy and momentum are conserved, and gave a method to find such laws in any system with a symmetry.",
+      "topic": "calculus-of-variations"
+    },
+    {
+      "year": "1931",
+      "event": "Goedel proves his incompleteness theorems",
+      "why": "Hilbert hoped for a complete and provably consistent base for mathematics. Goedel showed that no such system can cover arithmetic.",
+      "topic": "mathematical-logic-and-goedel"
+    },
+    {
+      "year": "1944",
+      "event": "Itô defines integration against Brownian motion",
+      "why": "Ordinary calculus breaks on paths this rough. Itô's version made random differential equations usable, first in physics and finance and now in diffusion models.",
+      "topic": "stochastic-calculus-and-sdes"
+    },
+    {
+      "year": "1963",
+      "event": "Lorenz finds chaos in a three-equation weather model",
+      "why": "It showed that a fully deterministic system can be unpredictable in practice.",
+      "topic": "dynamical-systems-and-chaos"
+    },
+    {
+      "year": "1988",
+      "event": "Daubechies builds compact smooth wavelets",
+      "why": "Fourier waves tell you which frequencies are present but not where. Wavelets with short support give both and are fast to compute.",
+      "topic": "wavelets"
+    },
+    {
+      "year": "1998",
+      "event": "Amari shows that the natural gradient works efficiently in learning",
+      "why": "Plain gradients depend on how you happen to write the parameters. The information geometry he had developed gives a direction that does not.",
+      "topic": "information-geometry"
+    },
+    {
+      "year": "2013",
+      "event": "Cuturi speeds up optimal transport with entropy",
+      "why": "Exact transport was too slow for machine learning. A blurred version needs only matrix scaling, which GPUs do well.",
+      "topic": "optimal-transport"
+    },
+    {
+      "year": "2016",
+      "event": "Group equivariant networks generalize convolution",
+      "why": "Convolution handles shifts only. Cohen and Welling used group theory to build in rotations and reflections as well.",
+      "topic": "group-theory-and-symmetry"
+    },
+    {
+      "year": "2023",
+      "event": "FunSearch finds larger cap sets with a language model",
+      "why": "It was an early case of a language model helping to improve a known bound on an open combinatorics problem, by writing programs that a checker could score.",
+      "topic": "combinatorics"
+    },
+    {
+      "year": "2026",
+      "event": "Sphere packing in 8 and 24 dimensions is formalized in Lean",
+      "why": "A Fields Medal proof was checked by computer, with people building the base and an AI system filling in a large part of the formal proofs.",
+      "topic": "proof-assistants-and-formal-maths"
+    }
+  ],
+  "openQuestions": [
+    "Does built-in symmetry still help at very large scale, or do data augmentation and compute make it unnecessary? Published results point both ways.",
+    "Is there a mathematical theory of deep learning that predicts numbers in advance, and which branch of maths will it use?",
+    "Are concepts inside language models mostly straight directions, or curved manifolds that need geometric tools?",
+    "When AI systems prove theorems, how do we judge which results are interesting, and how do people come to understand them?",
+    "Do hyperbolic, tropical or topological methods beat simple baselines on tasks that anyone needs solved?"
+  ],
+  "topics": [
+    {
+      "id": "multivariable-calculus-and-taylor-expansion",
+      "title": "Multivariable calculus and Taylor expansion",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1715",
+      "what": "Multivariable calculus describes how a function of many inputs changes. The gradient points uphill, and the Hessian describes the curvature. A Taylor expansion replaces a complicated function near a point by a simple one: value, plus slope times step, plus half the curvature times step squared.",
+      "why": "You need this one. Gradient descent is the first-order expansion, Newton's method is the second-order one, and nearly every argument about learning rates starts with 'expand the loss around the current weights'.",
+      "deeper": [
+        "Expansions are only valid for small steps. Large learning rates break the approximation, and real training often runs in that regime.",
+        "In high dimensions, points with zero gradient are far more likely to be saddles than minima, because every one of the curvatures would have to be positive.",
+        "Useful to know by heart: log(1 + x) ≈ x, eˣ ≈ 1 + x and √(1 + x) ≈ 1 + x/2 for small x."
+      ],
+      "tryIt": "Take a trained small network and a gradient direction. Plot the true loss along it with the first- and second-order predictions, and note the step at which each one fails.",
+      "links": [
+        "matrix-calculus",
+        "gradient-descent",
+        "newton-and-quasi-newton-methods",
+        "loss-landscapes",
+        "automatic-differentiation"
+      ],
+      "resources": [
+        {
+          "title": "Mathematics for Machine Learning",
+          "url": "https://mml-book.github.io/",
+          "type": "book"
+        },
+        {
+          "title": "Taylor's theorem",
+          "url": "https://en.wikipedia.org/wiki/Taylor%27s_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Matrix Calculus (for Machine Learning and Beyond)",
+          "url": "https://arxiv.org/abs/2501.14787",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "real-analysis",
+      "title": "Real analysis",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "1820s",
+      "what": "Real analysis is calculus with proofs. It defines limits, continuity, convergence and compactness carefully, and asks when you may swap a limit with an integral or a derivative. It is usually the first course where intuition stops being enough.",
+      "why": "For applied AI you can skip it. For theory papers it is the entry ticket, because words such as Lipschitz, compact, uniform convergence and almost everywhere appear without explanation. One semester is enough.",
+      "deeper": [
+        "Lipschitz continuity, a limit on how steep a function can be, is the term you will meet most. It appears in GAN critics, robustness proofs and convergence rates.",
+        "ReLU has no derivative at zero, and frameworks simply choose 0. This rarely matters, but the choice is a convention and not a theorem."
+      ],
+      "tryIt": "Work through the proof that a uniform limit of continuous functions is continuous. Then find a sequence of sigmoids that converges to a step function and say which assumption fails.",
+      "links": [
+        "measure-theory",
+        "functional-analysis-and-hilbert-spaces",
+        "universal-approximation",
+        "wasserstein-gan",
+        "rademacher-complexity"
+      ],
+      "resources": [
+        {
+          "title": "Real Analysis (MIT 18.100A)",
+          "url": "https://ocw.mit.edu/courses/18-100a-real-analysis-fall-2020/",
+          "type": "course"
+        },
+        {
+          "title": "Real analysis",
+          "url": "https://en.wikipedia.org/wiki/Real_analysis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Lipschitz continuity",
+          "url": "https://en.wikipedia.org/wiki/Lipschitz_continuity",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "measure-theory",
+      "title": "Measure theory",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1902",
+      "what": "Measure theory gives a careful definition of size: length, volume or probability of a set. It covers cases where simple definitions fail, such as distributions that are part discrete and part continuous, or that sit on a thin surface. Modern probability is written in it.",
+      "why": "Honest answer: most AI researchers never need the proofs. You need the vocabulary to read papers on diffusion, optimal transport or learning theory, where 'measure' usually just means 'distribution'.",
+      "deeper": [
+        "Real images probably lie near a thin surface in pixel space, so a true density over pixels does not exist. Adding noise fixes this, and it is one reason that diffusion models add noise.",
+        "'Absolutely continuous' means that one distribution never gives positive probability to something the other rules out. If this fails, the KL divergence is infinite."
+      ],
+      "tryIt": "Read the first two chapters of Axler's free book. Then explain in your own words why the uniform distribution on a circle in the plane has no density.",
+      "links": [
+        "real-analysis",
+        "probability-distributions",
+        "stochastic-calculus-and-sdes",
+        "optimal-transport",
+        "manifold-hypothesis"
+      ],
+      "resources": [
+        {
+          "title": "Measure, Integration & Real Analysis",
+          "url": "https://measure.axler.net/",
+          "type": "book"
+        },
+        {
+          "title": "Measure (mathematics)",
+          "url": "https://en.wikipedia.org/wiki/Measure_(mathematics)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "functional-analysis-and-hilbert-spaces",
+      "title": "Functional analysis and Hilbert spaces",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "1900s",
+      "what": "Functional analysis treats whole functions as points in a space with infinitely many dimensions. A Hilbert space is such a space with an inner product, so you still have lengths, angles and projections. Linear algebra carries over, with some surprises.",
+      "why": "It underlies kernel methods, Gaussian processes, the neural tangent kernel, quantum mechanics and neural operators. Practitioners can use all of these without it. Learn it if you work on kernels, PDEs or theory.",
+      "deeper": [
+        "In a reproducing kernel Hilbert space, the best fit to n data points is always a weighted sum of n kernel functions, even though the space is infinite. This is the representer theorem, and it is why kernel methods can be computed.",
+        "In infinite dimensions, norms are no longer interchangeable. A small error in the average sense can hide a large error at a point or in a derivative."
+      ],
+      "tryIt": "Implement kernel ridge regression from the representer theorem in ten lines. Then replace the kernel by random Fourier features and compare.",
+      "links": [
+        "kernel-methods",
+        "gaussian-processes",
+        "neural-operators",
+        "sobolev-spaces-and-weak-solutions",
+        "neural-tangent-kernel"
+      ],
+      "resources": [
+        {
+          "title": "Introduction to Functional Analysis (MIT 18.102)",
+          "url": "https://ocw.mit.edu/courses/18-102-introduction-to-functional-analysis-spring-2021/",
+          "type": "course"
+        },
+        {
+          "title": "Reproducing kernel Hilbert space",
+          "url": "https://en.wikipedia.org/wiki/Reproducing_kernel_Hilbert_space",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Random Features for Large-Scale Kernel Machines",
+          "url": "https://proceedings.neurips.cc/paper/2007/hash/013a006f03dbc5392effeb8f18fda755-Abstract.html",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "fourier-analysis",
+      "title": "Fourier analysis",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "year": "1822",
+      "what": "Fourier analysis breaks a function into waves of different frequencies. A sharp edge needs many high frequencies, and a smooth curve needs only low ones. The transform is reversible, so you can move to frequencies, do something simple there and come back.",
+      "why": "It is needed for audio, images, signal processing, convolution and positional encodings, and it explains why networks learn smooth patterns first. Learn the ideas well. The deep theorems are optional.",
+      "deeper": [
+        "You cannot be precise in both time and frequency. A short clip has blurry frequencies, which is the trade-off behind every spectrogram window.",
+        "A small transformer trained on modular addition was found to have learned Fourier features and to add numbers by rotating around circles.",
+        "The field still moves. In 2025 Wang and Zahl announced a proof of the three-dimensional Kakeya conjecture, a geometric question closely tied to Fourier analysis."
+      ],
+      "tryIt": "Fit an image with an MLP from pixel coordinates to colour, first with raw coordinates and then with Fourier features. Compare the sharpness.",
+      "links": [
+        "fast-fourier-transform",
+        "spectral-bias",
+        "positional-encodings-and-rope",
+        "spectrograms-and-mel-features",
+        "fourier-matrices-and-circulants"
+      ],
+      "resources": [
+        {
+          "title": "But what is the Fourier Transform? A visual introduction",
+          "url": "https://www.3blue1brown.com/lessons/fourier-transforms",
+          "type": "video"
+        },
+        {
+          "title": "An Interactive Introduction to Fourier Transforms",
+          "url": "https://www.jezzamon.com/fourier/index.html",
+          "type": "demo"
+        },
+        {
+          "title": "Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains",
+          "url": "https://arxiv.org/abs/2006.10739",
+          "type": "paper"
+        },
+        {
+          "title": "Progress measures for grokking via mechanistic interpretability",
+          "url": "https://arxiv.org/abs/2301.05217",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "wavelets",
+      "title": "Wavelets",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1980s",
+      "what": "A wavelet is a short wiggle that you stretch and slide along a signal. Comparing the signal with every size and position tells you which frequencies appear and where. The Fourier transform gives only the first half of that.",
+      "why": "They were the state of the art for compression and denoising before deep learning, and are still used in JPEG 2000, seismology and biosignals. For most AI work they are optional, but good to try on short, noisy signals with little data.",
+      "deeper": [
+        "Convolutional networks resemble a learned wavelet transform with pooling. Mallat's scattering network uses fixed wavelets, needs no training in those layers, and has provable stability to small deformations.",
+        "Watch for leakage in forecasting. Many published 'wavelet plus neural network' results transform the whole series first, which lets the future influence the past."
+      ],
+      "tryIt": "Denoise an ECG or audio clip by thresholding wavelet coefficients in PyWavelets. Compare with a moving average, looking at the sharp peaks.",
+      "links": [
+        "fourier-analysis",
+        "convolutional-neural-networks",
+        "biosignals-ecg-and-eeg",
+        "signal-processing-basics",
+        "data-leakage"
+      ],
+      "resources": [
+        {
+          "title": "Wavelet",
+          "url": "https://en.wikipedia.org/wiki/Wavelet",
+          "type": "wikipedia"
+        },
+        {
+          "title": "PyWavelets",
+          "url": "https://pywavelets.readthedocs.io/en/latest/",
+          "type": "code"
+        },
+        {
+          "title": "Invariant Scattering Convolution Networks",
+          "url": "https://arxiv.org/abs/1203.1513",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "complex-analysis",
+      "title": "Complex analysis",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1820s",
+      "what": "This is calculus for functions of complex numbers. Being differentiable is a far stronger condition here: a function known on a small patch is fixed everywhere it can be extended. That rigidity makes some hard integrals and limits easy.",
+      "why": "Low priority for AI. It turns up in signal processing and control (poles and stability), in random matrix theory (the Stieltjes transform), in complex-valued networks and in the theory of state space models.",
+      "deeper": [
+        "A bounded function that is complex-differentiable everywhere must be constant (Liouville's theorem). So a complex-valued network cannot have an activation that is both bounded and complex-differentiable. Designers give up one of the two.",
+        "The complex-step trick computes a derivative as Im f(x + ih)/h with almost no rounding error, using one evaluation."
+      ],
+      "tryIt": "Differentiate eˣ·sin(x) with finite differences and with the complex-step trick, for h from 10⁻¹ to 10⁻¹⁶. Plot both errors.",
+      "links": [
+        "random-matrix-theory",
+        "feedback-control-and-pid",
+        "finite-differences",
+        "state-space-models-and-mamba",
+        "fourier-analysis"
+      ],
+      "resources": [
+        {
+          "title": "Complex Analysis: a self-study guide with interactive pictures",
+          "url": "https://complex-analysis.com/",
+          "type": "book"
+        },
+        {
+          "title": "Complex analysis",
+          "url": "https://en.wikipedia.org/wiki/Complex_analysis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Domain coloring",
+          "url": "https://en.wikipedia.org/wiki/Domain_coloring",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "topology",
+      "title": "Topology",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1895",
+      "what": "Topology studies what survives when you stretch and bend a shape without tearing or gluing it. A mug and a doughnut are the same, because each has one hole. It counts connected pieces, loops and cavities and ignores distances.",
+      "why": "Rarely needed in daily AI work. It gives clean statements about what some models cannot do, and vocabulary for the shape of data.",
+      "deeper": [
+        "A neural ODE in d dimensions moves points without paths crossing, so it cannot map x to −x on a line. Adding extra dimensions solves it.",
+        "Every continuous way of describing 3D rotations with four or fewer numbers has a jump somewhere. If your network predicts Euler angles or quaternions, it has to learn that jump. Six-number versions avoid it.",
+        "ReLU can fold and flatten space, so it can change topology. An invertible activation such as tanh with invertible weights cannot."
+      ],
+      "tryIt": "Train a small network with two hidden units per layer on two concentric rings and watch it fail. Give it three and see it lift one ring out.",
+      "links": [
+        "topological-data-analysis",
+        "neural-odes",
+        "manifold-hypothesis",
+        "pose-estimation",
+        "differential-geometry-and-manifolds"
+      ],
+      "resources": [
+        {
+          "title": "Neural Networks, Manifolds, and Topology",
+          "url": "https://colah.github.io/posts/2014-03-NN-Manifolds-Topology/",
+          "type": "article"
+        },
+        {
+          "title": "On the Continuity of Rotation Representations in Neural Networks",
+          "url": "https://arxiv.org/abs/1812.07035",
+          "type": "paper"
+        },
+        {
+          "title": "Augmented Neural ODEs",
+          "url": "https://arxiv.org/abs/1904.01681",
+          "type": "paper"
+        },
+        {
+          "title": "Algebraic Topology (Hatcher)",
+          "url": "https://pi.math.cornell.edu/~hatcher/AT/ATpage.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "topological-data-analysis",
+      "title": "Topological data analysis",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2002",
+      "what": "This measures the shape of a point cloud. Grow a ball around every point and watch clusters, loops and voids appear and disappear as the balls merge. Features that last over a wide range of sizes are taken as real. The method is called persistent homology, and its output is a barcode.",
+      "why": "It has real uses in materials science, biology and neuroscience, where loops and cavities mean something. As a general machine learning tool it often loses to simpler features, so have a reason to care about holes.",
+      "deeper": [
+        "The cost grows quickly with the number of points and with the dimension of the holes. Ripser is fast, but people usually subsample to a few thousand points and stop at loops.",
+        "Outliers can create or fill holes. Methods based on density are safer for noisy data.",
+        "Topological deep learning is a related but separate idea: message passing on higher-order structures, such as triangles and faces, and not only on edges."
+      ],
+      "tryIt": "Embed the days of the week or the months with a language model and run Ripser on the activations. Check whether a long-lived loop appears.",
+      "links": [
+        "topology",
+        "manifold-hypothesis",
+        "graph-data",
+        "t-sne-and-umap",
+        "single-cell-biology"
+      ],
+      "resources": [
+        {
+          "title": "Topological data analysis",
+          "url": "https://en.wikipedia.org/wiki/Topological_data_analysis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Ripser: efficient computation of Vietoris–Rips persistence barcodes",
+          "url": "https://arxiv.org/abs/1908.02518",
+          "type": "paper"
+        },
+        {
+          "title": "Topology of deep neural networks",
+          "url": "https://arxiv.org/abs/2004.06093",
+          "type": "paper"
+        },
+        {
+          "title": "Position: Topological Deep Learning is the New Frontier for Relational Learning",
+          "url": "https://arxiv.org/abs/2402.08871",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "differential-geometry-and-manifolds",
+      "title": "Differential geometry and manifolds",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "1854",
+      "what": "A manifold is a curved space that looks flat when you zoom in, like the surface of the Earth. Differential geometry does calculus on such spaces. It gives you tangent directions, shortest paths (geodesics) and curvature.",
+      "why": "It is used for optimizing under constraints such as orthogonal weights, for data like rotations and covariance matrices, and for studying representations. Learn tangent spaces, metrics and geodesics, and leave the rest until a paper asks for it.",
+      "deeper": [
+        "Optimizing on a manifold has a simple pattern: project the gradient onto the tangent space, take a step, then pull the point back onto the surface.",
+        "Interpolating in a VAE's latent space along a straight line is misleading, because the decoder bends the space. A geodesic under the decoder's metric gives smoother results.",
+        "Anthropic researchers found that Claude 3.5 Haiku stores the character count of a line on a curved low-dimensional manifold and rotates it to judge when to break the line."
+      ],
+      "tryIt": "Use geoopt to train a layer whose weight matrix stays orthogonal. Compare with adding a penalty term for the same goal.",
+      "links": [
+        "lie-groups",
+        "information-geometry",
+        "manifold-hypothesis",
+        "muon-and-shampoo",
+        "mechanistic-interpretability"
+      ],
+      "resources": [
+        {
+          "title": "An introduction to optimization on smooth manifolds",
+          "url": "https://www.nicolasboumal.net/book/",
+          "type": "book"
+        },
+        {
+          "title": "Modular Manifolds",
+          "url": "https://thinkingmachines.ai/blog/modular-manifolds/",
+          "type": "article"
+        },
+        {
+          "title": "When Models Manipulate Manifolds: The Geometry of a Counting Task",
+          "url": "https://transformer-circuits.pub/2025/linebreaks/index.html",
+          "type": "article"
+        },
+        {
+          "title": "Latent Space Oddity: on the Curvature of Deep Generative Models",
+          "url": "https://arxiv.org/abs/1710.11379",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "information-geometry",
+      "title": "Information geometry",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1985",
+      "what": "Treat every probability distribution in a family as a point on a surface. The Fisher information acts as the ruler, so distance means how easy two distributions are to tell apart. The geometry then belongs to the distributions and not to the way you wrote the parameters.",
+      "why": "It explains the natural gradient and gives a common picture of KL divergence, EM and exponential families. It is elegant and rarely essential. Read an introduction if you work on optimizers or variational inference.",
+      "deeper": [
+        "The Gaussians with a mean and a standard deviation form a hyperbolic space. Moving a mean by 1 is a big step when σ is 0.1 and a tiny one when σ is 100.",
+        "Chentsov's theorem says that the Fisher metric is essentially the only one that respects sufficient statistics, so it is not an arbitrary choice."
+      ],
+      "tryIt": "Fit a Gaussian by gradient descent on (μ, σ) and on (μ, log σ), then with the natural gradient for both. Check which paths agree.",
+      "links": [
+        "fisher-information",
+        "natural-gradient-and-k-fac",
+        "kl-divergence-and-f-divergences",
+        "hyperbolic-geometry",
+        "exponential-families"
+      ],
+      "resources": [
+        {
+          "title": "An Elementary Introduction to Information Geometry",
+          "url": "https://arxiv.org/abs/1808.08271",
+          "type": "paper"
+        },
+        {
+          "title": "Information geometry",
+          "url": "https://en.wikipedia.org/wiki/Information_geometry",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "group-theory-and-symmetry",
+      "title": "Group theory and symmetry",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "1830s",
+      "what": "A group is a set of transformations that you can combine and undo, such as the rotations of a square or the reorderings of a list. A model is invariant if its output ignores a transformation, and equivariant if its output transforms in the matching way.",
+      "why": "This idea organizes architectures: convolution respects shifts, graph networks and attention without positions respect reordering, and molecular models respect rotation. Learn the basic definitions. You need more only for equivariant networks or physics.",
+      "deeper": [
+        "Built-in symmetry is debated. A 2024 study on rigid-body data found that augmentation can close the data-efficiency gap given enough epochs, but that the equivariant models did better at every compute budget tested.",
+        "Too much symmetry hurts. A digit classifier that ignores rotation cannot tell 6 from 9.",
+        "Small networks trained on group multiplication are a favourite test bed in interpretability. Two groups have published different accounts of the algorithm they learn."
+      ],
+      "tryIt": "Train a plain CNN and a rotation-equivariant one on rotated MNIST with 500, 5,000 and 50,000 examples, with and without augmentation. Find where the lines meet.",
+      "links": [
+        "representation-theory",
+        "lie-groups",
+        "equivariant-networks",
+        "geometric-deep-learning",
+        "grokking"
+      ],
+      "resources": [
+        {
+          "title": "Groups & Group Convolutions",
+          "url": "https://colah.github.io/posts/2014-12-Groups-Convolution/",
+          "type": "article"
+        },
+        {
+          "title": "Group Equivariant Convolutional Networks",
+          "url": "https://arxiv.org/abs/1602.07576",
+          "type": "paper"
+        },
+        {
+          "title": "Does equivariance matter at scale?",
+          "url": "https://arxiv.org/abs/2410.23179",
+          "type": "paper"
+        },
+        {
+          "title": "Geometric Deep Learning: Grids, Groups, Graphs, Geodesics, and Gauges",
+          "url": "https://arxiv.org/abs/2104.13478",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "lie-groups",
+      "title": "Lie groups",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1870s",
+      "what": "A Lie group is a group whose elements vary smoothly, such as all rotations in 3D. Near the identity it looks like a flat vector space called the Lie algebra. The matrix exponential turns a flat velocity into an actual rotation, and the logarithm goes back.",
+      "why": "Necessary in robotics, 3D vision, protein modelling and physics-based models. Skip it if you work on text. Even there you have met one: rotary position embeddings turn pairs of features by an angle proportional to position.",
+      "deeper": [
+        "You cannot average rotation matrices entry by entry, because the result is not a rotation. Average in the Lie algebra, or average and then project back.",
+        "Rotations in 3D do not commute, so order matters. In 2D they do, which is why rotary embeddings are simple in one dimension of text."
+      ],
+      "tryIt": "Write the exponential map for 3D rotations (Rodrigues' formula) and check it against a general matrix exponential. Then interpolate between two camera poses both properly and entry by entry.",
+      "links": [
+        "group-theory-and-symmetry",
+        "matrix-functions-and-polar-decomposition",
+        "positional-encodings-and-rope",
+        "slam",
+        "protein-structure-prediction"
+      ],
+      "resources": [
+        {
+          "title": "A micro Lie theory for state estimation in robotics",
+          "url": "https://arxiv.org/abs/1812.01537",
+          "type": "paper"
+        },
+        {
+          "title": "Lie group",
+          "url": "https://en.wikipedia.org/wiki/Lie_group",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Generalizing Convolutional Neural Networks for Equivariance to Lie Groups on Arbitrary Continuous Data",
+          "url": "https://arxiv.org/abs/2002.12880",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "representation-theory",
+      "title": "Representation theory",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "1896",
+      "what": "Representation theory studies groups by turning their elements into matrices. It then breaks those matrices into the smallest blocks that cannot be split further, called irreducible representations. For shifts these blocks are the Fourier waves, and for 3D rotations they are the spherical harmonics.",
+      "why": "You need it to build or understand equivariant networks for molecules and materials, and for some interpretability work. Everyone else can stop at the Fourier example. The word 'representation' here has nothing to do with representation learning.",
+      "deeper": [
+        "For 3D rotations the blocks have sizes 1, 3, 5, 7 and so on. Networks such as those built with e3nn carry features of each type and combine them by Clebsch–Gordan products, which are expensive.",
+        "Schur's lemma is the working tool: an equivariant linear map cannot mix different block types. This is what fixes the shape of equivariant layers."
+      ],
+      "tryIt": "Follow the e3nn tutorial. Build a layer that maps vectors to vectors, rotate the input and confirm that the output rotates with it.",
+      "links": [
+        "group-theory-and-symmetry",
+        "fourier-analysis",
+        "equivariant-networks",
+        "neural-force-fields",
+        "grokking"
+      ],
+      "resources": [
+        {
+          "title": "Representation theory",
+          "url": "https://en.wikipedia.org/wiki/Representation_theory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "e3nn: Euclidean Neural Networks",
+          "url": "https://arxiv.org/abs/2207.09453",
+          "type": "paper"
+        },
+        {
+          "title": "A Toy Model of Universality: Reverse Engineering How Networks Learn Group Operations",
+          "url": "https://arxiv.org/abs/2302.03025",
+          "type": "paper"
+        },
+        {
+          "title": "Equivariant neural networks: what, why and how?",
+          "url": "https://maurice-weiler.gitlab.io/blog_post/cnn-book_1_equivariant_networks/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "category-theory",
+      "title": "Category theory",
+      "kind": "field",
+      "priority": "fun",
+      "level": 4,
+      "year": "1945",
+      "what": "Category theory studies things only through the arrows between them, and asks which patterns repeat across all of mathematics. A functor maps one world of objects and arrows to another and keeps composition intact. It is often called the mathematics of mathematics.",
+      "why": "You do not need it for AI. It has shaped functional programming, and a small community uses it to describe backpropagation and architectures in one language. It has not yet led to a widely used model or result in deep learning.",
+      "deeper": [
+        "The chain rule is a functor: the derivative of a composition is the composition of the derivatives. That is the clean reason why autodiff can work layer by layer.",
+        "A 2024 position paper argues that categorical algebra can describe geometric deep learning and recurrent networks together. Treat it as a research programme and not as an established tool."
+      ],
+      "tryIt": "Read the first chapter of Seven Sketches. Then write a tiny autodiff in which each function returns its value and a backward function, and composing two such pairs gives another pair.",
+      "links": [
+        "automatic-differentiation",
+        "geometric-deep-learning",
+        "group-theory-and-symmetry",
+        "composable-function-transforms",
+        "mathematical-logic-and-goedel"
+      ],
+      "resources": [
+        {
+          "title": "Seven Sketches in Compositionality: An Invitation to Applied Category Theory",
+          "url": "https://arxiv.org/abs/1803.05316",
+          "type": "book"
+        },
+        {
+          "title": "Category Theory for Programmers: The Preface",
+          "url": "https://bartoszmilewski.com/2014/10/28/category-theory-for-programmers-the-preface/",
+          "type": "article"
+        },
+        {
+          "title": "Backprop as Functor: A compositional perspective on supervised learning",
+          "url": "https://arxiv.org/abs/1711.10455",
+          "type": "paper"
+        },
+        {
+          "title": "Position: Categorical Deep Learning is an Algebraic Theory of All Architectures",
+          "url": "https://arxiv.org/abs/2402.15332",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "optimal-transport",
+      "title": "Optimal transport",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "1781",
+      "what": "Optimal transport finds the cheapest way to turn one pile of mass into another. The minimum cost is a distance between distributions, called the Wasserstein distance. Unlike KL, it knows that nearby is better than far away, even when the two piles do not overlap.",
+      "why": "It is behind the Wasserstein GAN, the FID image metric, domain adaptation, single-cell biology and some versions of flow matching. Learn the idea and Sinkhorn's algorithm. The deep theory is for specialists.",
+      "deeper": [
+        "In one dimension it is trivial: sort both samples and match them in order.",
+        "In high dimensions the estimate from n samples improves only like n^(−1/d), so raw Wasserstein distances between image datasets are mostly noise.",
+        "FID is the exact transport distance between two Gaussians fitted to network features. It inherits the assumption that features are Gaussian."
+      ],
+      "tryIt": "Use the POT library to move the colour palette of one photo onto another. Try the exact solver, then Sinkhorn with growing blur, and time both.",
+      "links": [
+        "wasserstein-gan",
+        "flow-matching-and-rectified-flow",
+        "schroedinger-bridges",
+        "evaluating-generative-models",
+        "linear-programming"
+      ],
+      "resources": [
+        {
+          "title": "Computational Optimal Transport",
+          "url": "https://arxiv.org/abs/1803.00567",
+          "type": "book"
+        },
+        {
+          "title": "Sinkhorn Distances: Lightspeed Computation of Optimal Transport",
+          "url": "https://arxiv.org/abs/1306.0895",
+          "type": "paper"
+        },
+        {
+          "title": "POT: Python Optimal Transport",
+          "url": "https://pythonot.github.io/",
+          "type": "code"
+        },
+        {
+          "title": "Improving and generalizing flow-based generative models with minibatch optimal transport",
+          "url": "https://arxiv.org/abs/2302.00482",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "stochastic-calculus-and-sdes",
+      "title": "Stochastic calculus and SDEs",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "1944",
+      "what": "A stochastic differential equation is an ordinary one with random kicks: dx = f dt + g dW. The path is continuous but so jagged that ordinary calculus fails, and Itô calculus replaces it. The main difference is an extra second-order term in the chain rule.",
+      "why": "Diffusion models are SDEs run backwards, and option pricing is built on them. To use diffusion you can get by with the discrete version. To write theory or design samplers, you need this.",
+      "deeper": [
+        "Itô's lemma in one example: d(W²) = 2W dW + dt. The dt appears because the squared size of a random step is proportional to time.",
+        "That term has practical effects. A price with drift μ and volatility σ grows at the typical rate μ − σ²/2, so volatility alone lowers long-run growth.",
+        "The time-reversed SDE needs only one unknown, the score ∇log p. Anderson showed this in 1982, long before diffusion models."
+      ],
+      "tryIt": "Simulate dx = −x dt + √2 dW with the Euler–Maruyama method from a far starting point. Check that the histogram becomes a standard Gaussian, then vary the step size.",
+      "links": [
+        "score-sdes-and-probability-flow-odes",
+        "fokker-planck-and-langevin-dynamics",
+        "options-pricing-and-black-scholes",
+        "ordinary-differential-equations",
+        "measure-theory"
+      ],
+      "resources": [
+        {
+          "title": "Applied Stochastic Differential Equations (Särkkä and Solin)",
+          "url": "https://users.aalto.fi/~ssarkka/pub/sde_book.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Score-Based Generative Modeling through Stochastic Differential Equations",
+          "url": "https://arxiv.org/abs/2011.13456",
+          "type": "paper"
+        },
+        {
+          "title": "Introduction to Flow Matching and Diffusion Models (MIT)",
+          "url": "https://diffusion.csail.mit.edu/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "ordinary-differential-equations",
+      "title": "Ordinary differential equations",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "1670s",
+      "what": "An ordinary differential equation says how fast something changes given its current state, dx/dt = f(x, t). Start it at a point and it traces a unique path, as long as f is not too steep. Solvers follow the path in small steps.",
+      "why": "Flow matching and fast diffusion samplers solve an ODE to make an image, so the number of solver steps is your inference cost. Gradient descent is itself a crude solver for the gradient flow ODE.",
+      "deeper": [
+        "Paths of a well-behaved ODE never cross. This limits what neural ODEs can represent, and it is why flows need straight, non-crossing paths to be sampled in few steps.",
+        "A residual block x + f(x) is one Euler step. The likeness is exact in form, but trained ResNets do not have to behave like a smooth ODE.",
+        "If fast and slow changes are mixed, the equation is stiff and simple solvers need tiny steps."
+      ],
+      "tryIt": "Train flow matching on a 2D toy dataset. Sample with 1, 4, 16 and 64 Euler steps, then try Heun's method with the same number of model calls.",
+      "links": [
+        "neural-odes",
+        "time-integration-and-stiffness",
+        "flow-matching-and-rectified-flow",
+        "diffusion-samplers",
+        "dynamical-systems-and-chaos"
+      ],
+      "resources": [
+        {
+          "title": "Ordinary differential equation",
+          "url": "https://en.wikipedia.org/wiki/Ordinary_differential_equation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Neural Ordinary Differential Equations",
+          "url": "https://arxiv.org/abs/1806.07366",
+          "type": "paper"
+        },
+        {
+          "title": "Flow Matching for Generative Modeling",
+          "url": "https://arxiv.org/abs/2210.02747",
+          "type": "paper"
+        },
+        {
+          "title": "Parallel Computing and Scientific Machine Learning (MIT 18.337)",
+          "url": "https://book.sciml.ai/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "dynamical-systems-and-chaos",
+      "title": "Dynamical systems and chaos",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "1963",
+      "what": "This is the study of what systems do in the long run: settle, cycle or wander forever. Chaos means that tiny differences in the start grow exponentially, so prediction fails after a while even though there is no randomness. Lorenz found it when he re-entered a rounded number into a weather model.",
+      "why": "It gives the language for stability in RNNs, for training at the edge of stability, for GAN cycling and for the limits of forecasting. A few chapters of Strogatz go a long way.",
+      "deeper": [
+        "Lyapunov exponents measure how fast errors grow. They set the horizon beyond which a longer forecast is worthless, no matter how good the model is.",
+        "For chaotic systems, judge a learned model by whether its long-run statistics are right. Point-by-point error is meaningless after the horizon.",
+        "Random deep networks have an ordered phase and a chaotic one. Signals travel furthest at the border, which gives a theory of initialization."
+      ],
+      "tryIt": "Train a small network to predict the Lorenz system one step ahead, then roll it out. Compare the time until it diverges with the Lyapunov time, and check the shape of the attractor.",
+      "links": [
+        "ordinary-differential-equations",
+        "edge-of-stability",
+        "weather-and-climate-models",
+        "reservoir-computing",
+        "weight-initialization"
+      ],
+      "resources": [
+        {
+          "title": "Nonlinear Dynamics and Chaos",
+          "url": "https://www.stevenstrogatz.com/books/nonlinear-dynamics-and-chaos-with-applications-to-physics-biology-chemistry-and-engineering",
+          "type": "book"
+        },
+        {
+          "title": "Lorenz system",
+          "url": "https://en.wikipedia.org/wiki/Lorenz_system",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Exponential expressivity in deep neural networks through transient chaos",
+          "url": "https://arxiv.org/abs/1606.05340",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "calculus-of-variations",
+      "title": "Calculus of variations",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1696",
+      "what": "Ordinary calculus finds the best number. The calculus of variations finds the best function, such as the curve on which a bead slides down fastest. The condition for a best function is a differential equation called the Euler–Lagrange equation.",
+      "why": "It is the root of physics, optimal control and variational inference. You rarely solve such problems by hand in AI, but 'minimize over all functions' appears in many derivations, for example to show that the best squared-error predictor is the conditional mean.",
+      "deeper": [
+        "Noether's theorem says that each continuous symmetry gives a conserved quantity. Networks have such symmetries. A layer followed by batch norm ignores the scale of its weights, so ideal gradient flow keeps their norm fixed, and finite step sizes make it grow.",
+        "The same tool shows that the Gaussian has the largest entropy for a given variance."
+      ],
+      "tryIt": "Prove with a variation argument that the function minimizing expected squared error is E[y | x]. Then do absolute error and see the median appear.",
+      "links": [
+        "variational-inference",
+        "optimal-control-and-lqr",
+        "hamilton-jacobi-bellman-equation",
+        "hamiltonian-and-lagrangian-networks",
+        "loss-functions"
+      ],
+      "resources": [
+        {
+          "title": "Calculus of variations",
+          "url": "https://en.wikipedia.org/wiki/Calculus_of_variations",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Noether's theorem",
+          "url": "https://en.wikipedia.org/wiki/Noether%27s_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Neural Mechanics: Symmetry and Broken Conservation Laws in Deep Learning Dynamics",
+          "url": "https://arxiv.org/abs/2012.04728",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "combinatorics",
+      "title": "Combinatorics",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "Combinatorics is the art of counting and of asking how large or small a structure can be. It covers permutations, graphs, colourings and patterns that must appear once something is big enough. Problems are easy to state and often very hard to solve.",
+      "why": "Basic counting is needed for interviews, algorithm analysis and probability. Extremal combinatorics is optional, but it is where AI-assisted maths has had many of its successes, because a candidate answer is easy to check.",
+      "deeper": [
+        "FunSearch had a language model write programs that build cap sets, and found one of size 512 in dimension 8. The best known before was 496.",
+        "In May 2026 OpenAI reported that an internal model had disproved Erdős's 1946 conjecture on unit distances in the plane. Outside mathematicians checked the proof, which uses algebraic number theory. The best known upper bound, from 1984, still leaves a wide gap.",
+        "Inclusion–exclusion, the pigeonhole principle and double counting solve most everyday problems."
+      ],
+      "tryIt": "Write a program that searches for large cap sets in dimensions 3 and 4 and compare with the known best sizes, 9 and 20.",
+      "links": [
+        "automatic-algorithm-discovery",
+        "ai-mathematicians",
+        "big-o-and-complexity-classes",
+        "combinatorial-optimization",
+        "probability-puzzles"
+      ],
+      "resources": [
+        {
+          "title": "Mathematical discoveries from program search with large language models",
+          "url": "https://www.nature.com/articles/s41586-023-06924-6",
+          "type": "paper"
+        },
+        {
+          "title": "An OpenAI model has disproved a central conjecture in discrete geometry",
+          "url": "https://openai.com/index/model-disproves-discrete-geometry-conjecture/",
+          "type": "article"
+        },
+        {
+          "title": "generatingfunctionology",
+          "url": "https://www2.math.upenn.edu/~wilf/DownldGF.html",
+          "type": "book"
+        },
+        {
+          "title": "Combinatorial Analysis (MIT 18.314)",
+          "url": "https://ocw.mit.edu/courses/18-314-combinatorial-analysis-fall-2014/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "number-theory-and-cryptography",
+      "title": "Number theory and cryptography",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1977",
+      "what": "Number theory studies whole numbers and primes. Cryptography uses the parts that are easy one way and hard to reverse, such as multiplying two large primes. Newer schemes rely on problems about noisy linear equations over lattices, because quantum computers would break the older ones.",
+      "why": "AI work needs it for privacy: encrypted inference, secure aggregation and signed model weights. Day to day, the one rule is to use a vetted library and never invent your own scheme. As pure maths it is optional and lovely.",
+      "deeper": [
+        "Learning with errors, the base of many post-quantum schemes, is linear regression over whole numbers modulo q. Transformers have been trained to attack it (SALSA), with success only on small or specially structured cases.",
+        "Machine learning on elliptic curve data led to the discovery of 'murmurations' in 2022, an oscillating pattern that number theorists had not noticed.",
+        "Networks find modular arithmetic oddly hard, because nearby inputs give unrelated outputs. That is why it is a popular test for grokking."
+      ],
+      "tryIt": "Solve the first set of the Cryptopals challenges. Then train a small transformer on addition modulo 97 and wait for it to grok.",
+      "links": [
+        "homomorphic-encryption-and-secure-computation",
+        "grokking",
+        "hashing-and-bloom-filters",
+        "ai-mathematicians",
+        "security-of-ml-systems"
+      ],
+      "resources": [
+        {
+          "title": "A Graduate Course in Applied Cryptography",
+          "url": "https://toc.cryptobook.us/",
+          "type": "book"
+        },
+        {
+          "title": "The Cryptopals Crypto Challenges",
+          "url": "https://cryptopals.com/",
+          "type": "course"
+        },
+        {
+          "title": "Murmurations of Elliptic Curves",
+          "url": "https://arxiv.org/abs/2204.10140",
+          "type": "paper"
+        },
+        {
+          "title": "SALSA: Attacking Lattice Cryptography with Transformers",
+          "url": "https://arxiv.org/abs/2207.04785",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "mathematical-logic-and-goedel",
+      "title": "Mathematical logic and Goedel",
+      "kind": "field",
+      "priority": "fun",
+      "level": 3,
+      "year": "1931",
+      "what": "Logic studies proof itself. Goedel showed that any consistent system of rules strong enough for arithmetic has true statements that it cannot prove, and cannot prove its own consistency. Turing followed in 1936 by showing that no program can decide whether every program halts.",
+      "why": "You do not need it to build models. It matters for understanding what proof assistants do, for verification, and for judging loud claims about what AI can never do.",
+      "deeper": [
+        "Goedel's theorem does not show that human minds beat machines. The argument needs the assumption that humans are consistent and can see it, and most logicians reject it.",
+        "Undecidability has reached learning theory. For one learning problem, whether it can be learned at all depends on axioms beyond standard set theory.",
+        "By Rice's theorem, no algorithm can decide every interesting property of arbitrary programs. Verification works by restricting the programs or accepting 'don't know'."
+      ],
+      "tryIt": "Write a program that prints its own source code. Then read how the same self-reference trick drives Goedel's proof.",
+      "links": [
+        "proof-assistants-and-formal-maths",
+        "big-o-and-complexity-classes",
+        "expressivity-and-circuit-complexity",
+        "symbolic-ai-and-expert-systems",
+        "sat-and-smt-solvers"
+      ],
+      "resources": [
+        {
+          "title": "Gödel's Incompleteness Theorems (Stanford Encyclopedia of Philosophy)",
+          "url": "https://plato.stanford.edu/entries/goedel-incompleteness/",
+          "type": "article"
+        },
+        {
+          "title": "A learning problem that is independent of the set theory ZFC axioms",
+          "url": "https://arxiv.org/abs/1711.05195",
+          "type": "paper"
+        },
+        {
+          "title": "Halting problem",
+          "url": "https://en.wikipedia.org/wiki/Halting_problem",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "proof-assistants-and-formal-maths",
+      "title": "Proof assistants and formal maths",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "1967",
+      "what": "A proof assistant is a programming language in which a program is a proof, and a small trusted kernel checks every step. Lean is the most active in mathematics, next to Rocq (formerly Coq) and Isabelle. Its library, mathlib, listed about 301,000 theorems in December 2026.",
+      "why": "It gives AI a perfect judge: a proof either checks or it does not, so it can serve as a reward signal. It is also used to verify software. Learning basic Lean takes a weekend and is a rare skill.",
+      "deeper": [
+        "The checker verifies the proof, not that the statement says what you meant. A wrong definition gives a perfectly verified proof of the wrong thing, so people must still read the statements.",
+        "AlphaProof, published in Nature in November 2025, learned by reinforcement learning on auto-translated problems. With AlphaGeometry 2 it reached silver-medal level at the 2024 International Mathematical Olympiad.",
+        "The Equational Theories Project settled 22,028,942 implications between simple algebraic laws, by a mix of people and automated tools, all checked in Lean."
+      ],
+      "tryIt": "Play the Natural Number Game in your browser. Then state and prove in Lean that the sum of two even numbers is even.",
+      "links": [
+        "neural-theorem-proving",
+        "mathematical-logic-and-goedel",
+        "ai-mathematicians",
+        "grpo-and-rl-with-verifiable-rewards",
+        "sphere-packing-and-kissing-numbers"
+      ],
+      "resources": [
+        {
+          "title": "Lean Game Server (Natural Number Game)",
+          "url": "https://adam.math.hhu.de/",
+          "type": "demo"
+        },
+        {
+          "title": "Mathematics in Lean",
+          "url": "https://leanprover-community.github.io/mathematics_in_lean/",
+          "type": "book"
+        },
+        {
+          "title": "Olympiad-level formal mathematical reasoning with reinforcement learning",
+          "url": "https://www.nature.com/articles/s41586-025-09833-y",
+          "type": "paper"
+        },
+        {
+          "title": "The Equational Theories Project: Advancing Collaborative Mathematical Research at Scale",
+          "url": "https://arxiv.org/abs/2512.07087",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "high-dimensional-geometry",
+      "title": "High-dimensional geometry",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Space with hundreds of dimensions does not behave like the space around you. Random vectors are almost always nearly perpendicular. Most of the volume of a ball is near its surface. Distances from a point to all the others become nearly equal.",
+      "why": "Embeddings, activations and weights all live there, so this is the pure maths with the best return for an AI person. It explains cosine similarity baselines, superposition, vector search trouble and why your 2D pictures mislead you.",
+      "deeper": [
+        "Two random directions in d dimensions have a cosine similarity of about ±1/√d. For d = 768 that is roughly 0.036, so a cosine of 0.2 between unrelated random vectors would be extreme. Real embeddings have a shared mean, so subtract it before you compare.",
+        "Hubness: some points become the nearest neighbour of a huge number of others, just because of the dimension. It harms retrieval and k-NN.",
+        "Real data has a much lower intrinsic dimension than the space it sits in, which is why learning is possible at all."
+      ],
+      "tryIt": "Sample random unit vectors for d = 2 to 10,000 and plot the spread of cosine similarity. Repeat with embeddings from a real model, before and after centring.",
+      "links": [
+        "johnson-lindenstrauss-lemma",
+        "concentration-inequalities",
+        "superposition",
+        "nearest-neighbour-search",
+        "intrinsic-dimension"
+      ],
+      "resources": [
+        {
+          "title": "High-Dimensional Probability (Vershynin)",
+          "url": "https://www.math.uci.edu/~rvershyn/papers/HDP-book/HDP-book.html",
+          "type": "book"
+        },
+        {
+          "title": "Foundations of Data Science",
+          "url": "https://www.cs.cornell.edu/jeh/book.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Hubs in Space: Popular Nearest Neighbors in High-Dimensional Data",
+          "url": "https://www.jmlr.org/papers/v11/radovanovic10a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Curse of dimensionality",
+          "url": "https://en.wikipedia.org/wiki/Curse_of_dimensionality",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "tropical-geometry",
+      "title": "Tropical geometry",
+      "kind": "field",
+      "priority": "fun",
+      "level": 4,
+      "year": "1990s",
+      "what": "Take algebra and replace addition by 'maximum' and multiplication by 'plus'. Polynomials turn into piecewise linear functions, and curved shapes turn into networks of straight lines. The name honours the Brazilian mathematician Imre Simon.",
+      "why": "A ReLU network is exactly a ratio of two tropical polynomials, which in ordinary terms is a difference of two convex piecewise linear functions. This is a neat way to count linear regions. It is a niche theory topic, and nobody needs it to train a model.",
+      "deeper": [
+        "Shortest-path and dynamic programming algorithms are matrix products in this algebra. Recent work on 'tropical attention' tries to use this for algorithmic reasoning.",
+        "Deep networks can have exponentially many linear regions in theory. Trained ones have been found to have far fewer than the maximum.",
+        "Log-sum-exp is the smooth bridge. As the temperature goes to zero it becomes the maximum, and ordinary algebra becomes tropical."
+      ],
+      "tryIt": "Compute all-pairs shortest paths by repeated min-plus matrix products. Then draw the linear regions of a small ReLU network with two inputs.",
+      "links": [
+        "expressivity-and-circuit-complexity",
+        "activation-functions",
+        "dynamic-programming",
+        "algebraic-geometry",
+        "dijkstra-and-a-star"
+      ],
+      "resources": [
+        {
+          "title": "Tropical Geometry of Deep Neural Networks",
+          "url": "https://arxiv.org/abs/1805.07091",
+          "type": "paper"
+        },
+        {
+          "title": "Tropical geometry",
+          "url": "https://en.wikipedia.org/wiki/Tropical_geometry",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Complexity of Linear Regions in Deep Networks",
+          "url": "https://arxiv.org/abs/1901.09021",
+          "type": "paper"
+        },
+        {
+          "title": "Tropical Attention: Neural Algorithmic Reasoning for Combinatorial Algorithms",
+          "url": "https://arxiv.org/abs/2505.17190",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hyperbolic-geometry",
+      "title": "Hyperbolic geometry",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1820s",
+      "what": "In hyperbolic space, the room around a point grows exponentially with distance, not like a power as in flat space. A tree also grows exponentially with depth, so trees fit almost perfectly, even in two dimensions.",
+      "why": "It is attractive for hierarchies such as taxonomies and social graphs when dimensions are few. In practice the gains are contested, so always run a tuned Euclidean baseline.",
+      "deeper": [
+        "Poincaré embeddings (2017) reported large gains on the WordNet noun tree. A 2021 re-run found that Euclidean embeddings do at least as well once they have 50 or more dimensions.",
+        "A 2024 critique found that properly trained Euclidean models match or beat hyperbolic graph networks in most cases. A 2026 paper narrows it down: the gain appears when the task itself follows the geometry, as in link prediction.",
+        "Points near the boundary run out of floating-point precision quickly, so depth in the tree is limited by your number format."
+      ],
+      "tryIt": "Embed the WordNet mammals tree in 2 and then 50 dimensions with Poincaré and Euclidean embeddings. Compare how well each one ranks true parents.",
+      "links": [
+        "differential-geometry-and-manifolds",
+        "word-embeddings",
+        "hierarchical-and-grouped-data",
+        "information-geometry",
+        "baselines-and-fair-comparison"
+      ],
+      "resources": [
+        {
+          "title": "Poincaré Embeddings for Learning Hierarchical Representations",
+          "url": "https://arxiv.org/abs/1705.08039",
+          "type": "paper"
+        },
+        {
+          "title": "Shedding Light on Problems with Hyperbolic Graph Learning",
+          "url": "https://arxiv.org/abs/2411.06688",
+          "type": "paper"
+        },
+        {
+          "title": "Hyperbolic Graph Neural Networks Under the Microscope: The Role of Geometry-Task Alignment",
+          "url": "https://arxiv.org/abs/2602.01828",
+          "type": "paper"
+        },
+        {
+          "title": "Comparing Euclidean and Hyperbolic Embeddings on the WordNet Nouns Hypernymy Graph",
+          "url": "https://arxiv.org/abs/2109.07488",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "fixed-point-theorems",
+      "title": "Fixed-point theorems",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1922",
+      "what": "A fixed point is an input that a function returns unchanged, f(x) = x. Banach's theorem says that if a function always shrinks distances, there is exactly one fixed point and repeated application finds it. Brouwer's theorem says that any continuous map of a ball to itself has one, but not how to find it.",
+      "why": "This is the reason value iteration works in reinforcement learning, and why Nash equilibria exist. It is also the principle of deep equilibrium models. The Banach version is short and well worth learning.",
+      "deeper": [
+        "With discount factor γ, each step of value iteration shrinks the error by γ. At γ = 0.99 you need about 230 steps for one more decimal digit.",
+        "You can differentiate a fixed point without storing the iterations, by solving one linear system. This implicit differentiation trick saves memory in equilibrium models and bilevel optimization.",
+        "Combining function approximation with bootstrapping can break the shrinking property. That is one part of the deadly triad."
+      ],
+      "tryIt": "Solve x = cos(x) by iteration and plot the error on a log scale. Then compute the derivative of the solution of x = cos(ax) with respect to a, by implicit differentiation, and check it numerically.",
+      "links": [
+        "bellman-equations",
+        "value-and-policy-iteration",
+        "deep-equilibrium-models",
+        "nash-equilibrium",
+        "bilevel-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Banach fixed-point theorem",
+          "url": "https://en.wikipedia.org/wiki/Banach_fixed-point_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Brouwer fixed-point theorem",
+          "url": "https://en.wikipedia.org/wiki/Brouwer_fixed-point_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Deep Equilibrium Models",
+          "url": "https://arxiv.org/abs/1909.01377",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sobolev-spaces-and-weak-solutions",
+      "title": "Sobolev spaces and weak solutions",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "1930s",
+      "what": "Many differential equations have solutions with kinks or jumps, where the derivative in the equation does not exist. The way out is to test the equation against smooth functions and move the derivative onto them. A Sobolev space is the set of functions whose derivatives make sense in this weaker way.",
+      "why": "It is required background for finite elements, neural operators and any serious paper on physics-informed networks. If you do not work with PDEs, skip it.",
+      "deeper": [
+        "Losses can be chosen in these spaces. Penalizing errors in the derivatives as well as the values punishes high-frequency mistakes that mean squared error barely notices.",
+        "A physics-informed network that forces the strong form of the equation can fail at shocks, where only the weak form holds. Weak-form variants exist for this reason."
+      ],
+      "tryIt": "Fit a function with a kink with a small network, once with squared error on values and once with values plus derivatives. Compare both functions and both derivatives.",
+      "links": [
+        "finite-element-method",
+        "partial-differential-equations",
+        "operator-learning-theory",
+        "physics-informed-neural-networks",
+        "functional-analysis-and-hilbert-spaces"
+      ],
+      "resources": [
+        {
+          "title": "Sobolev space",
+          "url": "https://en.wikipedia.org/wiki/Sobolev_space",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Weak solution",
+          "url": "https://en.wikipedia.org/wiki/Weak_solution",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Neural Operator: Learning Maps Between Function Spaces",
+          "url": "https://arxiv.org/abs/2108.08481",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "fokker-planck-and-langevin-dynamics",
+      "title": "Fokker–Planck and Langevin dynamics",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1908",
+      "what": "Follow one particle with random kicks and you have a stochastic equation. Follow the density of a whole cloud of them and you have the Fokker–Planck equation, which is deterministic. Langevin dynamics is the special case that moves uphill on log-probability plus noise, and settles into exactly the distribution you want.",
+      "why": "It is the bridge between sampling, physics and diffusion models. The fact that one density can be produced by a random process and by a noise-free one is what allows fast deterministic samplers.",
+      "deeper": [
+        "The recipe is dx = ∇log p(x) dt + √2 dW. Drop the noise and you climb to a peak. Keep it and you sample from p.",
+        "A diffusion SDE and its probability flow ODE have the same density at every time, though the individual paths differ completely.",
+        "SGD is often compared to Langevin dynamics. The likeness is loose, because gradient noise depends on the position and direction and is not plain Gaussian."
+      ],
+      "tryIt": "Sample from a two-peak density with Langevin dynamics and count the jumps between peaks. Then start with a lot of noise and cool it down slowly.",
+      "links": [
+        "stochastic-calculus-and-sdes",
+        "score-sdes-and-probability-flow-odes",
+        "mcmc-and-hamiltonian-monte-carlo",
+        "wasserstein-gradient-flows",
+        "statistical-physics-of-learning"
+      ],
+      "resources": [
+        {
+          "title": "Fokker–Planck equation",
+          "url": "https://en.wikipedia.org/wiki/Fokker%E2%80%93Planck_equation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Generative Modeling by Estimating Gradients of the Data Distribution",
+          "url": "https://arxiv.org/abs/1907.05600",
+          "type": "paper"
+        },
+        {
+          "title": "Generative Modeling by Estimating Gradients of the Data Distribution (blog post)",
+          "url": "https://yang-song.net/blog/2021/score/",
+          "type": "article"
+        },
+        {
+          "title": "Stochastic Gradient Descent as Approximate Bayesian Inference",
+          "url": "https://arxiv.org/abs/1704.04289",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "wasserstein-gradient-flows",
+      "title": "Wasserstein gradient flows",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "1998",
+      "what": "Gradient descent moves a point downhill. You can also move a whole probability distribution downhill, with optimal transport as the measure of distance. In 1998 Jordan, Kinderlehrer and Otto showed that ordinary diffusion is exactly this: a distribution sliding downhill in free energy.",
+      "why": "It is a theory tool that unifies sampling, wide-network training and some generative models. Useful for theory students. Practitioners can enjoy the picture and move on.",
+      "deeper": [
+        "A wide two-layer network can be seen as a cloud of neurons that follows such a flow. This gave one of the first proofs that gradient descent can reach a global minimum, under strong assumptions.",
+        "Tokens moving through the layers of a simplified transformer can be modelled as interacting particles. In that model they cluster as depth grows."
+      ],
+      "tryIt": "Implement Stein variational gradient descent, where a set of particles moves together towards a target density. Watch what happens if you remove the term that pushes them apart.",
+      "links": [
+        "optimal-transport",
+        "fokker-planck-and-langevin-dynamics",
+        "mean-field-and-infinite-width-limits",
+        "variational-inference",
+        "partial-differential-equations"
+      ],
+      "resources": [
+        {
+          "title": "{Euclidean, metric, and Wasserstein} gradient flows: an overview",
+          "url": "https://arxiv.org/abs/1609.03890",
+          "type": "paper"
+        },
+        {
+          "title": "On the Global Convergence of Gradient Descent for Over-parameterized Models using Optimal Transport",
+          "url": "https://arxiv.org/abs/1805.09545",
+          "type": "paper"
+        },
+        {
+          "title": "Stein Variational Gradient Descent: A General Purpose Bayesian Inference Algorithm",
+          "url": "https://arxiv.org/abs/1608.04471",
+          "type": "paper"
+        },
+        {
+          "title": "A mathematical perspective on Transformers",
+          "url": "https://arxiv.org/abs/2312.10794",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "kernel-embeddings-and-mmd",
+      "title": "Kernel embeddings and maximum mean discrepancy",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2012",
+      "what": "Map each data point into a kernel's feature space and take the average. That average is a fingerprint of the whole distribution. The distance between two fingerprints is the maximum mean discrepancy (MMD). It is zero only if the distributions are equal, for a suitable kernel.",
+      "why": "It gives a simple two-sample test and drift detector, and a distance that you can train against. It has no networks to train and an unbiased estimate, so it is a good first choice for asking 'are these two sets of samples different?'",
+      "deeper": [
+        "The kernel width decides everything. A common start is the median pairwise distance, and it is a poor choice when the difference is at a small scale.",
+        "Power drops in high dimensions. Run it on embeddings from a good encoder and not on raw pixels. The CMMD image metric does this with CLIP features, as an alternative to FID."
+      ],
+      "tryIt": "Compute the MMD between this month's and last month's data for one feature set, with a permutation test for the p-value. Then inject a small shift and see how much data you need to detect it.",
+      "links": [
+        "functional-analysis-and-hilbert-spaces",
+        "drift-detection",
+        "evaluating-generative-models",
+        "kernel-methods",
+        "hypothesis-testing"
+      ],
+      "resources": [
+        {
+          "title": "A Kernel Two-Sample Test",
+          "url": "https://www.jmlr.org/papers/v13/gretton12a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Rethinking FID: Towards a Better Evaluation Metric for Image Generation",
+          "url": "https://arxiv.org/abs/2401.09603",
+          "type": "paper"
+        },
+        {
+          "title": "Kernel embedding of distributions",
+          "url": "https://en.wikipedia.org/wiki/Kernel_embedding_of_distributions",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "algebraic-geometry",
+      "title": "Algebraic geometry",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "what": "Algebraic geometry studies shapes defined by polynomial equations. Such shapes can have sharp corners and self-crossings, called singularities, and the field has precise tools to describe them.",
+      "why": "Very few AI people need it. It matters because the sets of weights that give the same function are full of singularities. Sumio Watanabe used a theorem on resolving singularities to build singular learning theory, a Bayesian account of why large networks do not overfit as counting parameters would suggest.",
+      "deeper": [
+        "In a regular model the complexity term is half the number of parameters. In a singular one it is replaced by the learning coefficient, which is smaller, so flat, degenerate solutions are favoured.",
+        "For networks with polynomial activations, the set of functions that they can express is itself an algebraic shape. This is the starting point of a small new field called neuroalgebraic geometry."
+      ],
+      "tryIt": "Plot the zero set of the loss for the model y = a·b·x with true slope 0. Find the crossing point and think about why the volume of nearly perfect parameters is larger there.",
+      "links": [
+        "singular-learning-theory",
+        "tropical-geometry",
+        "loss-landscapes",
+        "fisher-information",
+        "bayesian-model-comparison"
+      ],
+      "resources": [
+        {
+          "title": "Algebraic geometry",
+          "url": "https://en.wikipedia.org/wiki/Algebraic_geometry",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Position: Algebra Unveils Deep Learning - An Invitation to Neuroalgebraic Geometry",
+          "url": "https://arxiv.org/abs/2501.18915",
+          "type": "paper"
+        },
+        {
+          "title": "The Local Learning Coefficient: A Singularity-Aware Complexity Measure",
+          "url": "https://arxiv.org/abs/2308.12108",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "signatures-and-rough-paths",
+      "title": "Path signatures and rough paths",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "1998",
+      "what": "The signature turns a path, such as a time series, into a list of numbers built from repeated integrals along it. The first terms are the total changes, and the next ones capture the order in which channels moved. It determines the path almost completely and ignores the speed at which it was travelled.",
+      "why": "It is a strong feature set for short, irregular, multi-channel series such as handwriting, health records and market data. It suits small datasets. With a lot of data, a learned sequence model usually wins.",
+      "deeper": [
+        "Size is the cost. With d channels and depth m there are d + d² + … + dᵐ terms, so 10 channels at depth 4 already give 11,110.",
+        "Ignoring speed is a feature for handwriting and a bug for trading. Add time as an extra channel if timing matters.",
+        "The theory comes from Terry Lyons' rough paths, built to make sense of equations driven by very jagged signals. Neural controlled differential equations grew out of the same ideas."
+      ],
+      "tryIt": "Compute depth-3 signatures by hand-written code for pen strokes of digits and feed them to a linear classifier. Compare with a small recurrent network on 500 examples.",
+      "links": [
+        "time-series",
+        "stochastic-calculus-and-sdes",
+        "neural-odes",
+        "feature-engineering",
+        "market-microstructure"
+      ],
+      "resources": [
+        {
+          "title": "A Primer on the Signature Method in Machine Learning",
+          "url": "https://arxiv.org/abs/1603.03788",
+          "type": "paper"
+        },
+        {
+          "title": "Neural Controlled Differential Equations for Irregular Time Series",
+          "url": "https://arxiv.org/abs/2005.08926",
+          "type": "paper"
+        },
+        {
+          "title": "Signatory: differentiable computations of the signature and logsignature transforms, on both CPU and GPU",
+          "url": "https://arxiv.org/abs/2001.00706",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sphere-packing-and-kissing-numbers",
+      "title": "Sphere packing and kissing numbers",
+      "kind": "problem",
+      "priority": "fun",
+      "level": 2,
+      "year": "1611",
+      "what": "How densely can you pack equal balls, and how many can touch one ball at once? The packing answer is known only in dimensions 1, 2, 3, 8 and 24. Maryna Viazovska solved dimension 8 in 2016 with a surprisingly short proof, and dimension 24 followed within weeks.",
+      "why": "It looks like a toy, but a good packing is a good code: it tells you how to place signals or codewords far apart. It has also become a public scoreboard for AI in mathematics.",
+      "deeper": [
+        "The E8 lattice from dimension 8 is used as a codebook in QuIP#, a method that compresses language model weights to 4 bits or fewer.",
+        "In dimension 11 the kissing number is known only to lie in a range. AlphaEvolve raised the lower bound from 592 to 593 in 2025, and a group of AI agents on the EinsteinArena platform raised it to 604 in 2026.",
+        "In 2026 the proofs in dimensions 8 and 24 were formalized in Lean, with an AI system called Gauss completing a large part. Mathematicians' reaction to how it was done was mixed."
+      ],
+      "tryIt": "Write an optimizer that places n points on a sphere in 3D to keep them far apart. Show that 12 fit in the kissing problem and that 13 do not seem to. Then try dimension 4, where the answer is 24.",
+      "links": [
+        "channel-capacity-and-error-correcting-codes",
+        "rate-distortion-theory",
+        "proof-assistants-and-formal-maths",
+        "automatic-algorithm-discovery",
+        "quantization-basics"
+      ],
+      "resources": [
+        {
+          "title": "The sphere packing problem in dimension 8",
+          "url": "https://arxiv.org/abs/1603.04246",
+          "type": "paper"
+        },
+        {
+          "title": "QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks",
+          "url": "https://arxiv.org/abs/2402.04396",
+          "type": "paper"
+        },
+        {
+          "title": "Harnessing the Collective Intelligence of AI Agents in the Wild for New Discoveries",
+          "url": "https://arxiv.org/abs/2606.10402",
+          "type": "paper"
+        },
+        {
+          "title": "Prof. Viazovska's proofs of sphere packing formalized with AI",
+          "url": "https://actu.epfl.ch/news/prof-viazovska-s-proofs-of-sphere-packing-formaliz/",
+          "type": "article"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1579 @@
+{
+  "id": "ai-for-science",
+  "title": "AI for science",
+  "group": "Data & modalities",
+  "intro": "AI for science replaces or accelerates parts of the scientific pipeline: solving equations, predicting properties, searching design spaces, and reading the literature. The pattern that works is narrow and amortised, where a slow calculation is run many times, so one expensive training pays for millions of fast queries. The pattern that fails is a model that beats a weak baseline on a tidy benchmark and then cannot be trusted on anything new, which is why evaluation discipline matters more here than almost anywhere else in machine learning.",
+  "startWith": [
+    "surrogate-modelling",
+    "physics-informed-neural-networks",
+    "neural-operators",
+    "protein-structure-prediction",
+    "weather-and-climate-models",
+    "benchmark-pitfalls-in-scientific-ml"
+  ],
+  "evolution": [
+    {
+      "year": "1950s to 1990s",
+      "event": "Numerical simulation becomes the third pillar of science",
+      "why": "Finite differences, finite elements and Monte Carlo turned equations into predictions. The cost scales badly with dimension and resolution, which is the opening machine learning later used.",
+      "topic": "partial-differential-equations"
+    },
+    {
+      "year": "1990s",
+      "event": "Early neural PDE solvers and QSAR models",
+      "why": "Lagaris and others solved differential equations with small networks, and chemists fitted property models to molecular descriptors. Both were limited by compute and by having no way to encode structure.",
+      "topic": "molecular-property-prediction"
+    },
+    {
+      "year": "2007 to 2010",
+      "event": "Behler-Parrinello potentials and Gaussian approximation potentials",
+      "why": "Learned interatomic potentials gave quantum-level forces at classical cost by fitting local atomic environments. Each potential covered one material or molecule family.",
+      "topic": "neural-force-fields"
+    },
+    {
+      "year": "2017",
+      "event": "Message passing for quantum chemistry",
+      "why": "Graph networks made molecules a native data type, with one framework for many property prediction tasks. Accuracy still depended on having enough labelled quantum calculations.",
+      "topic": "molecular-property-prediction"
+    },
+    {
+      "year": "2019",
+      "event": "Physics-informed neural networks",
+      "why": "Putting the equation residual in the loss let you solve PDEs and infer parameters with no mesh and sparse data. It turned out to train badly on stiff, convective and multiscale problems.",
+      "topic": "physics-informed-neural-networks"
+    },
+    {
+      "year": "2020",
+      "event": "DeepONet and the Fourier neural operator",
+      "why": "Learning a map between function spaces, rather than one solution, gave a reusable surrogate for a whole family of problems. Resolution independence proved weaker in practice than in theory.",
+      "topic": "neural-operators"
+    },
+    {
+      "year": "2021",
+      "event": "AlphaFold 2",
+      "why": "Predicted protein structures at experimental accuracy for most single chains, changing structural biology within a year. It said nothing about dynamics, binding affinity or disordered regions.",
+      "topic": "protein-structure-prediction"
+    },
+    {
+      "year": "2022 to 2023",
+      "event": "AI weather models",
+      "why": "GraphCast and Pangu-Weather beat the operational physics-based forecast on many variables at a fraction of the compute. They were trained on reanalysis, so they inherit its biases and blur extremes.",
+      "topic": "weather-and-climate-models"
+    },
+    {
+      "year": "2023",
+      "event": "GNoME, A-Lab and the synthesis gap",
+      "why": "Large-scale screening proposed hundreds of thousands of stable crystals and an autonomous lab tried to make some. A reanalysis argued most \"new\" materials were known or disordered variants, which made synthesis and characterisation the real bottleneck.",
+      "topic": "materials-discovery"
+    },
+    {
+      "year": "2024",
+      "event": "Weak baselines paper and AlphaFold 3",
+      "why": "A systematic review found 79 percent of ML-for-fluid-PDE papers claiming to beat numerical methods compared against a weak baseline, while AlphaFold 3 extended structure prediction to complexes with nucleic acids and ligands. Evaluation became the field's central question.",
+      "topic": "benchmark-pitfalls-in-scientific-ml"
+    },
+    {
+      "year": "2025",
+      "event": "Universal potentials and physics foundation models",
+      "why": "Models trained across chemistry and across PDE families (UMA, Poseidon) began to transfer without retraining. Their generality remained regime-dependent.",
+      "topic": "scientific-foundation-models"
+    },
+    {
+      "year": "2025 to 2026",
+      "event": "Agents, proofs and cost-aware evaluation",
+      "why": "AI systems produced formally verified proofs of long-open problems, autonomous research agents published in Nature, and careful studies began measuring neural surrogates against error-matched classical solvers rather than weak ones.",
+      "topic": "ai-mathematicians"
+    }
+  ],
+  "openQuestions": [
+    "For which problems does a learned surrogate beat a classical solver once you count data generation, training and the accuracy you actually need?",
+    "Can a model trained on simulations be trusted outside the regimes it saw, and how would you know before the experiment fails?",
+    "What is the right unit of scientific benchmark, now that single-number leaderboards have repeatedly rewarded shortcuts?",
+    "Does a machine-verified proof that no human understands count as mathematics, and who gets the credit?",
+    "Will foundation models for physics transfer across domains the way language models do, or is each physical regime its own problem?",
+    "What would it take for an autonomous lab to make a genuinely new, useful material rather than a rediscovery?"
+  ],
+  "topics": [
+    {
+      "id": "surrogate-modelling",
+      "title": "Surrogate modelling",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1950s",
+      "what": "A surrogate is a cheap stand-in for an expensive computation. Run the expensive simulation a few hundred or a few million times, fit a model to the inputs and outputs, then use the model wherever the simulation was used. Classical surrogates are polynomial response surfaces, Gaussian processes and reduced-order models; neural networks are the current default for high-dimensional cases.",
+      "why": "It is the whole economic logic of AI for science. The training cost is paid once and amortised over queries, so surrogates win in many-query settings: optimisation, uncertainty quantification, inverse problems and real-time control.",
+      "deeper": [
+        "Count the break-even point before building one. A 2026 review on parametric Darcy flow found surrogates trained on solver-generated data only pay off after many queries, beyond thirty thousand for errors below one percent, because the training data itself comes from the solver.",
+        "A surrogate interpolates where it has data and guesses elsewhere, with no warning. Classical surrogates such as Gaussian processes at least report growing variance away from data, which is why they remain standard in engineering design."
+      ],
+      "tryIt": "Build two surrogates for one cheap simulator, a Gaussian process and a small network, with 100 training runs. Compare accuracy and how each behaves on inputs outside the training range.",
+      "links": [
+        "reduced-order-models",
+        "gaussian-processes",
+        "neural-operators",
+        "uncertainty-quantification",
+        "bayesian-optimization",
+        "benchmark-pitfalls-in-scientific-ml"
+      ],
+      "resources": [
+        {
+          "title": "Classical, Machine Learning, and Hybrid Solvers for Partial Differential Equations: An Evidence-Weighted Review and Decision Framework",
+          "url": "https://arxiv.org/abs/2610.32911",
+          "type": "paper"
+        },
+        {
+          "title": "Physics-based Deep Learning",
+          "url": "https://physicsbaseddeeplearning.org/",
+          "type": "book"
+        },
+        {
+          "title": "Surrogate model",
+          "url": "https://en.wikipedia.org/wiki/Surrogate_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "physics-informed-neural-networks",
+      "title": "Physics-informed neural networks",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1998",
+      "what": "A physics-informed neural network represents the solution of a differential equation as a network of the input coordinates, and trains it by penalising the equation's residual at sampled points, plus boundary and initial conditions, plus any measured data. Derivatives come from automatic differentiation, so no mesh is needed.",
+      "why": "Its real strength is inverse and data-assimilation problems: unknown coefficients, sparse noisy sensors, or odd geometries where meshing is painful. For forward problems with a well-posed mesh, classical solvers are usually faster and more accurate.",
+      "deeper": [
+        "The residual loss makes the optimisation badly conditioned. Krishnapriyan and colleagues showed failures on simple convection and reaction problems that are not caused by network capacity but by the loss landscape; curriculum learning in the PDE coefficient and sequence-to-sequence training in time both help.",
+        "The loss mixes terms with different units and scales, so weighting is a real hyperparameter. Gradient-based balancing and neural tangent kernel weighting exist because fixed weights often leave boundary conditions unenforced.",
+        "First-order optimisers plateau far from machine precision. The 2026 work in this area is on curvature-aware optimisers (self-scaled BFGS and Broyden, natural gradient, SOAP), which can reach several orders of magnitude lower error than Adam on standard benchmarks.",
+        "Hard constraints beat soft ones where possible: build the boundary condition into the ansatz so it cannot be violated, rather than penalising it."
+      ],
+      "tryIt": "Solve the 1D convection equation with a PINN at low and high wave speed. The high-speed case will fail; then retry with curriculum training in the speed.",
+      "links": [
+        "partial-differential-equations",
+        "automatic-differentiation",
+        "neural-operators",
+        "hybrid-solvers-and-learned-corrections",
+        "data-assimilation",
+        "newton-and-quasi-newton-methods"
+      ],
+      "resources": [
+        {
+          "title": "Physics Informed Deep Learning (Part I): Data-driven Solutions of Nonlinear Partial Differential Equations",
+          "url": "https://arxiv.org/abs/1711.10561",
+          "type": "paper"
+        },
+        {
+          "title": "Characterizing possible failure modes in physics-informed neural networks",
+          "url": "https://arxiv.org/abs/2109.01050",
+          "type": "paper"
+        },
+        {
+          "title": "An Expert's Guide to Training Physics-informed Neural Networks",
+          "url": "https://arxiv.org/abs/2308.08468",
+          "type": "paper"
+        },
+        {
+          "title": "Curvature-Aware Optimization for High-Accuracy Physics-Informed Neural Networks",
+          "url": "https://arxiv.org/abs/2604.05230",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neural-operators",
+      "title": "Neural operators",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2019",
+      "what": "A neural operator learns a map between function spaces: from a coefficient field, initial condition or geometry to the solution field. The key design point is that the same trained model should apply at different discretisations, because the object it approximates is a map between functions, not between vectors of fixed length. DeepONet does this with a branch network for the input function and a trunk network for the query point; the Fourier neural operator does it with global convolutions in frequency space.",
+      "why": "Unlike a PINN, a neural operator is trained once for a whole family of problems, so a new instance costs one forward pass. That is what makes it attractive for design loops, uncertainty quantification and real-time prediction.",
+      "deeper": [
+        "Discretisation invariance is not resolution generalisation. Theory guarantees convergence only in the infinite-resolution limit; at finite resolution, models are not representation-equivalent, and nonlinear activations alias high frequencies. Experiments find that running an FNO directly at a higher test resolution is often worse than running at the training resolution and upsampling the output.",
+        "Rollout error is the operational failure mode. A 2026 benchmark of PDE foundation models found full-horizon error exceeded short-horizon error in 140 of 144 paired configurations, with a median amplification of about 2. Short-horizon accuracy does not imply a usable simulator.",
+        "Cost, not accuracy alone, decides. A 2026 cost-accuracy study against problem-matched classical solvers found neural operators competitive at low-to-moderate accuracy, often by better hardware utilisation rather than fewer floating-point operations, while classical solvers win as the accuracy target tightens.",
+        "Theory sets limits: operator learning for merely Lipschitz or Cʳ operators suffers a curse of parametric complexity, the infinite-dimensional analogue of the curse of dimensionality. Useful rates need extra structure in the operator, not just smoothness."
+      ],
+      "tryIt": "Then repeat the comparison against a multigrid solver run at matched error, and plot cost against accuracy for both.",
+      "links": [
+        "fourier-neural-operator",
+        "operator-learning-theory",
+        "surrogate-modelling",
+        "partial-differential-equations",
+        "benchmark-pitfalls-in-scientific-ml",
+        "finite-element-method"
+      ],
+      "resources": [
+        {
+          "title": "Neural Operator: Learning Maps Between Function Spaces",
+          "url": "https://arxiv.org/abs/2108.08481",
+          "type": "paper"
+        },
+        {
+          "title": "DeepONet: Learning nonlinear operators for identifying differential equations based on the universal approximation theorem of operators",
+          "url": "https://arxiv.org/abs/1910.03193",
+          "type": "paper"
+        },
+        {
+          "title": "The False Promise of Zero-Shot Super-Resolution in Machine-Learned Operators",
+          "url": "https://arxiv.org/abs/2510.06646",
+          "type": "paper"
+        },
+        {
+          "title": "Cost-Accuracy Trade-offs: Neural Operator vs Classical Numerical Solver",
+          "url": "https://arxiv.org/abs/2609.24021",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "fourier-neural-operator",
+      "title": "Fourier neural operator",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2020",
+      "what": "The Fourier neural operator replaces the integral kernel in each layer with a multiplication in frequency space: take the FFT, keep the lowest k modes, multiply each by a learned complex matrix, inverse FFT, add a pointwise linear term, then apply a nonlinearity. Because convolution in space is multiplication in frequency, one layer sees the whole domain at once.",
+      "why": "It was the result that made operator learning popular, reporting large speed-ups over classical solvers on Navier-Stokes and Darcy flow benchmarks, and it is still the default baseline. Variants handle general geometries (Geo-FNO), 3D industrial problems (GINO) and physics constraints (PINO).",
+      "deeper": [
+        "Truncating to k modes is a low-pass filter, so the model cannot represent sharp fronts or shocks. Keeping more modes costs memory as kᵈ, which is why 3D FNOs are expensive.",
+        "Published FNO baselines are often undertrained. A 2026 study found that a short hyperparameter search for a factorised FNO, under the same wall-clock limit, beat the released baselines on 15 of 17 tasks in The Well, sometimes by orders of magnitude. Treat baseline numbers as a floor, not a measure of the architecture.",
+        "Discretisation error has been quantified: convergence is algebraic in grid resolution, with the rate set by the input's Sobolev regularity. Rough inputs converge slowly, which matches the aliasing seen in practice."
+      ],
+      "tryIt": "Implement a 1D FNO for Burgers' equation in about 100 lines, then sweep the number of retained modes and plot error against both mode count and the spectrum of the data.",
+      "links": [
+        "neural-operators",
+        "fast-fourier-transform",
+        "fourier-matrices-and-circulants",
+        "turbulence-and-fluid-dynamics",
+        "scientific-foundation-models",
+        "operator-learning-theory"
+      ],
+      "resources": [
+        {
+          "title": "Fourier Neural Operator for Parametric Partial Differential Equations",
+          "url": "https://arxiv.org/abs/2010.08895",
+          "type": "paper"
+        },
+        {
+          "title": "Discretization Error of Fourier Neural Operators",
+          "url": "https://arxiv.org/abs/2405.02221",
+          "type": "paper"
+        },
+        {
+          "title": "Performance of Neural Operator Baselines on 'The Well' Dataset",
+          "url": "https://arxiv.org/abs/2610.33967",
+          "type": "paper"
+        },
+        {
+          "title": "Fourier Neural Operator",
+          "url": "https://zongyi-li.github.io/blog/2020/fourier-pde/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "operator-learning-theory",
+      "title": "Operator learning theory",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "2019",
+      "what": "The theory asks what these architectures can represent and how error scales. Universal approximation results say DeepONet and FNO can approximate continuous operators to any accuracy. Quantitative results say how many parameters that takes, and when the requirement grows unmanageably with accuracy.",
+      "why": "It tells you which claimed capabilities are real. \"Discretisation invariant\", \"resolution generalising\" and \"mesh-free\" all mean specific things with specific conditions, and papers use them loosely.",
+      "deeper": [
+        "Lanthaler and Stuart proved a curse of parametric complexity for general Cʳ or Lipschitz operators: parameter count grows exponentially in the inverse accuracy. Escaping it requires structure, as with Hamilton-Jacobi solution operators, so good rates are always a statement about the problem class.",
+        "Representation equivalence is the finite-resolution version of discretisation invariance, and neither CNNs nor standard FNOs satisfy it, which is why aliasing appears when the grid changes.",
+        "Error splits into three parts: approximation (can the architecture express it), estimation (enough data), and discretisation (the grid). Papers usually report only the total, which hides which one you should fix."
+      ],
+      "tryIt": "Read the error decomposition in the operator-learning review, then take one of your own trained models and estimate which term dominates by varying data size and grid separately.",
+      "links": [
+        "neural-operators",
+        "universal-approximation",
+        "functional-analysis-and-hilbert-spaces",
+        "empirical-risk-minimization",
+        "fourier-neural-operator"
+      ],
+      "resources": [
+        {
+          "title": "The Parametric Complexity of Operator Learning",
+          "url": "https://arxiv.org/abs/2306.15924",
+          "type": "paper"
+        },
+        {
+          "title": "Operator Learning: Algorithms and Analysis",
+          "url": "https://arxiv.org/abs/2402.15715",
+          "type": "paper"
+        },
+        {
+          "title": "Representation Equivalent Neural Operators: a Framework for Alias-free Operator Learning",
+          "url": "https://arxiv.org/abs/2305.19913",
+          "type": "paper"
+        },
+        {
+          "title": "A Mathematical Guide to Operator Learning",
+          "url": "https://arxiv.org/abs/2312.14688",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "learned-solvers-and-preconditioners",
+      "title": "Learned solvers and preconditioners",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2017",
+      "what": "Instead of replacing a solver, you can make it converge faster. A preconditioner is an approximate inverse applied at every iteration of a Krylov method such as conjugate gradients; a good one clusters eigenvalues near 1 and cuts the iteration count. Learned versions train a network to produce that approximate inverse, or to learn the transfer operators inside multigrid, or to learn a smoother.",
+      "why": "This is the safest way to use learning in scientific computing: the classical iteration still certifies the answer to tolerance, so a bad network costs speed, not correctness. It is the pattern to copy when a wrong answer is unacceptable.",
+      "deeper": [
+        "The loss matters more than the architecture. Probe losses that measure the residual only reach the preconditioner through a product with the matrix, so their gradient vanishes exactly on the near-null-space modes that set the iteration count. A 2026 paper reported that changing only the objective to a truncated Kaporin condition number cut iterations on a held-out problem from 116 to 33.",
+        "Count the setup cost. Algebraic multigrid's advantage is partly that its setup amortises over many solves; a learned preconditioner must beat it including inference, and for a matrix that changes every time step there is nothing to amortise. Honest comparisons report total wall clock against a tuned AMG or geometric multigrid, not iteration counts alone.",
+        "Structure must be preserved. For symmetric positive definite systems, conjugate gradients requires a symmetric positive definite preconditioner; a learned operator that breaks this makes the method diverge rather than slow down. A 2026 analysis of two-level schemes found that only neural operators which integrate inputs against the same basis as their output behave as a Galerkin coarse-space correction, while other designs give highly non-normal systems that stagnate.",
+        "Reported wins over strong baselines are modest. A 2026 dual-channel neural multigrid paper claims 1.03 to 1.26 times faster than tuned geometric multigrid on a large fluid Poisson problem, which is a real but narrow margin and is author-reported."
+      ],
+      "tryIt": "Solve a 2D Poisson problem with conjugate gradients using Jacobi, incomplete Cholesky and PyAMG preconditioners. Record iterations and total time including setup. That table is the bar any learned method must clear.",
+      "links": [
+        "preconditioning",
+        "iterative-solvers-and-krylov-methods",
+        "algebraic-multigrid",
+        "multigrid",
+        "hybrid-solvers-and-learned-corrections",
+        "graph-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Learning to Optimize Multigrid PDE Solvers",
+          "url": "https://arxiv.org/abs/1902.10248",
+          "type": "paper"
+        },
+        {
+          "title": "A Neural Hierarchical-Matrix Preconditioner for Real-Time GPU Solves",
+          "url": "https://arxiv.org/abs/2605.13343",
+          "type": "paper"
+        },
+        {
+          "title": "When can a neural operator replace a coarse solve? Architectural principles for two-level preconditioning",
+          "url": "https://arxiv.org/abs/2605.19867",
+          "type": "paper"
+        },
+        {
+          "title": "Neural Preconditioning Operator for Efficient PDE Solves",
+          "url": "https://arxiv.org/abs/2502.01337",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hybrid-solvers-and-learned-corrections",
+      "title": "Hybrid solvers and learned corrections",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "A hybrid keeps the numerical solver and learns only the part it gets wrong. Learned discretisations fit the stencil coefficients so a coarse grid behaves like a fine one. Solver-in-the-loop trains a correction network with the solver inside the training loop, so the network sees its own accumulated errors. Learned turbulence closures predict the effect of unresolved scales on the resolved ones.",
+      "why": "It is the best-evidenced way to get real speed-ups: conservation, boundary conditions and stability come from the solver, and the network only buys resolution. Learned coarse-graining of fluid simulations has reported 40 to 80 times speed-ups at matched accuracy on specific problems.",
+      "deeper": [
+        "Training must be differentiable through the solver, or the network never learns to correct its own drift. One-step training on precomputed data gives a model that fails on rollout, which is the single most common mistake in the area.",
+        "A posteriori stability is a separate property from a priori accuracy. A closure that matches the true stress field well can still blow up a long simulation, which is why evaluation has to run the coupled system, not just score predictions."
+      ],
+      "tryIt": "Take a 1D Burgers solver, coarsen the grid by 4, and train a correction network through the solver using differentiable simulation. Compare against the same network trained one step at a time.",
+      "links": [
+        "differentiable-simulation",
+        "turbulence-and-fluid-dynamics",
+        "learned-solvers-and-preconditioners",
+        "finite-volume-and-spectral-methods",
+        "physics-informed-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Learning data driven discretizations for partial differential equations",
+          "url": "https://arxiv.org/abs/1808.04930",
+          "type": "paper"
+        },
+        {
+          "title": "Solver-in-the-Loop: Learning from Differentiable Physics to Interact with Iterative PDE-Solvers",
+          "url": "https://arxiv.org/abs/2007.00016",
+          "type": "paper"
+        },
+        {
+          "title": "Machine learning-accelerated computational fluid dynamics",
+          "url": "https://doi.org/10.1073/pnas.2101784118",
+          "type": "article"
+        },
+        {
+          "title": "tum-pbs/PhiFlow",
+          "url": "https://github.com/tum-pbs/PhiFlow",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "benchmark-pitfalls-in-scientific-ml",
+      "title": "Benchmark pitfalls in scientific ML",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "Scientific ML has a measurement problem. Papers report speed-ups against baselines that were not tuned, on test sets drawn from the training distribution, with metrics that average over the easy parts of the domain, and they rarely report the cases that failed. The result is a literature that cannot be used to decide what works.",
+      "why": "If you intend to work in this area, this is the most useful thing to learn first. It changes how you read every other paper here and what you have to do before claiming a result.",
+      "deeper": [
+        "The headline number: a systematic review of ML for fluid-related PDEs found that of papers claiming to beat a standard numerical method, 79 percent (60 of 76) compared against a weak baseline, and the authors concluded the literature is not a reliable source for evaluating success. A 2026 turbulence review reported about 80 percent in its own sample.",
+        "Leakage is the second failure. Splitting time-series or trajectory data at random puts neighbouring states in both train and test; splitting molecules at random puts close analogues in both; splitting medical or materials data without grouping by site, scaffold or composition inflates everything. A survey of ML-based science found leakage in 294 papers across 17 fields.",
+        "Self-reported baselines are a floor, not a ceiling. Released benchmark baselines are often trained under tight compute budgets with no tuning, and a modest search can beat them by orders of magnitude, which makes architecture comparisons meaningless.",
+        "Averaged error hides the regime that matters. AI weather models beat the physics model on average yet lose on record-breaking extremes, which is the case people care about. Always slice by the tail.",
+        "Reporting bias compounds all of it: negative results rarely appear, so the field looks better than its evidence."
+      ],
+      "tryIt": "Take a recent scientific-ML paper, reimplement its weakest baseline properly with a short tuning budget, and see how much of the gap survives.",
+      "links": [
+        "baselines-and-fair-comparison",
+        "data-leakage",
+        "negative-results",
+        "reproducibility-crisis",
+        "neural-operators",
+        "weather-and-climate-models"
+      ],
+      "resources": [
+        {
+          "title": "Weak baselines and reporting biases lead to overoptimism in machine learning for fluid-related partial differential equations",
+          "url": "https://arxiv.org/abs/2407.07218",
+          "type": "paper"
+        },
+        {
+          "title": "Leakage and the Reproducibility Crisis in ML-based Science",
+          "url": "https://arxiv.org/abs/2207.07048",
+          "type": "paper"
+        },
+        {
+          "title": "Performance of Neural Operator Baselines on 'The Well' Dataset",
+          "url": "https://arxiv.org/abs/2610.33967",
+          "type": "paper"
+        },
+        {
+          "title": "Numerical models outperform AI weather forecasts of record-breaking extremes",
+          "url": "https://arxiv.org/abs/2508.15724",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "weather-and-climate-models",
+      "title": "Weather and climate models",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "Numerical weather prediction solves the equations of the atmosphere on a grid, starting from an analysis of current conditions produced by data assimilation. AI weather models skip the equations: trained on decades of reanalysis, they take the current state and predict the next, rolled out to ten days or more. GraphCast used a graph network on a multi-mesh sphere, GenCast made it probabilistic with diffusion, and AIFS is ECMWF's operational machine-learning system.",
+      "why": "It is the clearest large-scale win for learned surrogates: comparable or better skill than the operational physics model at a tiny fraction of the inference cost. NOAA reported its AI global forecast system uses up to 99.7 percent less computing than the traditional one, producing a 16-day forecast in about 40 minutes.",
+      "deeper": [
+        "These models are trained on reanalysis, not observations, so they inherit the assimilation system's biases and depend on it for initial conditions. End-to-end models that start from raw observations are an active research direction, and diffusion-based data assimilation is being used to produce the analysis itself.",
+        "Deterministic models trained on mean-squared error blur: they hedge by predicting a smoothed field, which looks skilful by RMSE and underestimates extremes. Probabilistic approaches such as GenCast exist to fix exactly this.",
+        "The honest limitation is extremes. A 2026 Science Advances study found the physics-based HRES still consistently beats current AI models on record-breaking temperature and wind events across nearly all lead times, even though AI wins on average, and a separate evaluation found all models underestimate extreme rainfall.",
+        "Climate is a different problem from weather: you need multi-decade stability and response to forcings never seen in training. Hybrid neural general circulation models keep the dynamical core and learn the physics parameterisations."
+      ],
+      "tryIt": "Download a forecast and the verifying analysis from WeatherBench 2, compute RMSE for one variable, then recompute it restricted to the top 1 percent of events and compare the ranking.",
+      "links": [
+        "data-assimilation",
+        "time-series-forecasting",
+        "graph-neural-networks",
+        "diffusion-priors-for-inverse-problems",
+        "climate-applications",
+        "benchmark-pitfalls-in-scientific-ml"
+      ],
+      "resources": [
+        {
+          "title": "Learning skillful medium-range global weather forecasting",
+          "url": "https://doi.org/10.1126/science.adi2336",
+          "type": "article"
+        },
+        {
+          "title": "Probabilistic weather forecasting with machine learning (GenCast)",
+          "url": "https://doi.org/10.1038/s41586-024-08252-9",
+          "type": "article"
+        },
+        {
+          "title": "WeatherBench 2: A benchmark for the next generation of data-driven global weather models",
+          "url": "https://arxiv.org/abs/2308.15560",
+          "type": "paper"
+        },
+        {
+          "title": "AIFS -- ECMWF's data-driven forecasting system",
+          "url": "https://arxiv.org/abs/2406.01465",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "turbulence-and-fluid-dynamics",
+      "title": "Turbulence and fluid dynamics",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "1883",
+      "what": "Turbulence is the hardest open problem in classical physics: the Navier-Stokes equations are known, but their solutions span scales from the system size down to millimetres, and resolving all of them (direct numerical simulation) costs roughly Re³ work. Engineering therefore uses models: RANS averages everything, large-eddy simulation resolves the big scales and models the small ones. Machine learning enters as a closure model, a super-resolution step, or a full surrogate.",
+      "why": "Fluids appear in aircraft, engines, weather, blood flow and fusion, so a better closure has enormous value. It is also the field with the most rigorous criticism of ML claims, which makes it a good place to learn standards.",
+      "deeper": [
+        "The physics gives a hard constraint: Kolmogorov's theory says the smallest eddies scale as Re^(-3/4), so a surrogate that smooths the spectrum is not just inaccurate, it has removed the dissipation mechanism and will accumulate energy.",
+        "A priori accuracy does not imply a posteriori stability. A closure that matches the true subgrid stress can still destabilise a long run, which is why evaluation has to couple the model to the solver and check conservation and spectra, not just pointwise error.",
+        "DeepMind's 2025 work used physics-informed networks at near machine precision to find new families of unstable self-similar singularities in the incompressible porous media and 3D Euler equations with boundary, which is the kind of result computer-assisted proof needs."
+      ],
+      "tryIt": "Run a 2D turbulence simulation at two resolutions, train a model to map coarse to fine fields, then check whether the predicted energy spectrum has the right slope rather than only looking at the images.",
+      "links": [
+        "hybrid-solvers-and-learned-corrections",
+        "partial-differential-equations",
+        "fourier-neural-operator",
+        "dynamical-systems-and-chaos",
+        "super-resolution-and-restoration",
+        "benchmark-pitfalls-in-scientific-ml"
+      ],
+      "resources": [
+        {
+          "title": "Discovery of Unstable Singularities",
+          "url": "https://arxiv.org/abs/2509.14185",
+          "type": "paper"
+        },
+        {
+          "title": "Neural network-based closure models for large-eddy simulations with explicit filtering",
+          "url": "https://arxiv.org/abs/2408.17429",
+          "type": "paper"
+        },
+        {
+          "title": "Uncertainty quantification and stability of neural operators for prediction of three-dimensional turbulence",
+          "url": "https://arxiv.org/abs/2506.04898",
+          "type": "paper"
+        },
+        {
+          "title": "Turbulence modeling",
+          "url": "https://en.wikipedia.org/wiki/Turbulence_modeling",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "protein-structure-prediction",
+      "title": "Protein structure prediction",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "1994",
+      "what": "Given an amino acid sequence, predict the 3D coordinates of every atom. For fifty years this was a grand challenge judged every two years by the CASP competition. AlphaFold 2 in 2020 reached accuracy comparable to experiments for most single chains, using evolutionary couplings from multiple sequence alignments plus a structure module that reasons geometrically. AlphaFold 3 and open models such as Boltz extended it to complexes with DNA, RNA and ligands.",
+      "why": "It changed a whole science: predicted structures are now the starting point for most structural biology, and the database covers hundreds of millions of proteins. It is the canonical example of a benchmark-driven field being solved.",
+      "deeper": [
+        "Accuracy depends on having deep alignments. Orphan proteins, designed sequences and fast-evolving regions are much worse, which is why language-model-based predictors such as ESMFold, which need no alignment, remain useful despite lower accuracy.",
+        "A structure is not a mechanism. These models predict one static conformation, not dynamics, allostery, or how a mutation changes stability, and the per-residue confidence score doubles as a disorder predictor rather than an error bar on function.",
+        "Nucleic acids remain hard. The CASP16 assessment found deep learning methods notably unsuccessful on RNA structures and not superior to traditional approaches, while doing better on protein-ligand complexes. CASP17 ran in 2026 with a focus on exactly these gaps."
+      ],
+      "tryIt": "Fold one protein with an open model, compare with its experimental structure in the PDB, and look at where the confidence score is low versus where the error actually is.",
+      "links": [
+        "protein-language-models-and-design",
+        "cryo-em-and-structural-biology",
+        "drug-discovery",
+        "equivariant-networks",
+        "benchmark-pitfalls-in-scientific-ml",
+        "transformer"
+      ],
+      "resources": [
+        {
+          "title": "Highly accurate protein structure prediction with AlphaFold",
+          "url": "https://doi.org/10.1038/s41586-021-03819-2",
+          "type": "article"
+        },
+        {
+          "title": "Accurate structure prediction of biomolecular interactions with AlphaFold 3",
+          "url": "https://doi.org/10.1038/s41586-024-07487-w",
+          "type": "article"
+        },
+        {
+          "title": "jwohlwend/boltz",
+          "url": "https://github.com/jwohlwend/boltz",
+          "type": "code"
+        },
+        {
+          "title": "CASP17",
+          "url": "https://predictioncenter.org/casp17/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "protein-language-models-and-design",
+      "title": "Protein language models and design",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2019",
+      "what": "Protein language models treat sequences as text: train a transformer on hundreds of millions of natural protein sequences and it learns structure and function implicitly, so embeddings predict stability, localisation and fitness. Design runs the other way: RFdiffusion generates a backbone for a target function with a diffusion model, and an inverse-folding model such as ProteinMPNN writes a sequence that folds into it.",
+      "why": "It is the generative turn in biology: binders, enzymes and vaccines designed rather than screened. Several designed binders have been validated experimentally, with success rates that keep improving.",
+      "deeper": [
+        "The standard in silico check is the self-consistency loop: design a sequence, fold it with a structure predictor, and measure how close the result is to the intended backbone. It correlates with experiment but is partly circular, since the same learned priors appear on both sides.",
+        "Wet-lab success rates are the only real metric and are much lower than in silico ones. Report both, and expect expression, solubility and aggregation to kill many designs that look perfect computationally.",
+        "This is the clearest dual-use area in AI for science. Design tools that make binders also lower barriers to toxins and pathogens, which is why biosecurity screening of synthesis orders and model access controls are part of the field."
+      ],
+      "tryIt": "Take a small protein, redesign its sequence with an open inverse-folding model, and run the self-consistency check. Then look at how different the designed sequence is from the natural one.",
+      "links": [
+        "protein-structure-prediction",
+        "generative-adversarial-networks",
+        "discrete-and-masked-diffusion",
+        "drug-discovery",
+        "evaluations-for-dangerous-capabilities",
+        "gpt-lineage"
+      ],
+      "resources": [
+        {
+          "title": "De novo design of protein structure and function with RFdiffusion",
+          "url": "https://doi.org/10.1038/s41586-023-06415-8",
+          "type": "article"
+        },
+        {
+          "title": "Evolutionary-scale prediction of atomic-level protein structure with a language model",
+          "url": "https://doi.org/10.1126/science.ade2574",
+          "type": "article"
+        },
+        {
+          "title": "dauparas/ProteinMPNN",
+          "url": "https://github.com/dauparas/ProteinMPNN",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "cryo-em-and-structural-biology",
+      "title": "Cryo-EM and structural biology pipelines",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "2013",
+      "what": "Cryo-electron microscopy images thousands of copies of a molecule frozen in random orientations, each picture extremely noisy. Reconstruction estimates each particle's unknown pose and averages them into a 3D density map. Deep learning entered at every stage: particle picking, pose estimation, denoising, and model building into the map.",
+      "why": "It is where experimental structures come from, so it is the ground truth that structure prediction is measured against. It is also a textbook inverse problem: unknown poses, extreme noise and a continuous distribution of shapes.",
+      "deeper": [
+        "Molecules are flexible, so the data is not one structure but a distribution. cryoDRGN replaced the single-map assumption with a learned continuous latent space of conformations, which turned a nuisance into the measurement.",
+        "The classic failure is reference bias: the reconstruction converges to whatever template you started from, and noise averages into a structure that looks convincing. The field uses gold-standard half-map comparisons precisely to catch it."
+      ],
+      "tryIt": "Run a small public cryo-EM dataset through a reconstruction tool, then rerun with a deliberately wrong starting reference and compare the maps.",
+      "links": [
+        "protein-structure-prediction",
+        "inverse-problems-and-regularization",
+        "diffusion-priors-for-inverse-problems",
+        "variational-autoencoders",
+        "medical-imaging"
+      ],
+      "resources": [
+        {
+          "title": "Reconstructing continuous distributions of 3D protein structure from cryo-EM images",
+          "url": "https://arxiv.org/abs/1909.05215",
+          "type": "paper"
+        },
+        {
+          "title": "Cryogenic electron microscopy",
+          "url": "https://en.wikipedia.org/wiki/Cryogenic_electron_microscopy",
+          "type": "wikipedia"
+        },
+        {
+          "title": "CryoDRGN: reconstruction of heterogeneous cryo-EM structures using neural networks",
+          "url": "https://doi.org/10.1038/s41592-020-01049-4",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "molecular-property-prediction",
+      "title": "Molecular property prediction",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "1962",
+      "what": "Given a molecule, predict a property: solubility, toxicity, binding affinity, band gap. Representations run from fingerprints and descriptors through SMILES strings to graphs with atoms as nodes and bonds as edges, processed by message-passing networks. Recent work also fine-tunes chemical language models.",
+      "why": "It is the screening step in drug and materials discovery, deciding which of millions of candidates get made. It is also where leakage and baseline problems are most consequential, because a wrong prioritisation wastes months of lab time.",
+      "deeper": [
+        "Random splits are wrong. Analogues of a test molecule sit in the training set, so performance is inflated; scaffold splits, time splits and cluster splits all give lower and more honest numbers.",
+        "Gradient boosting on good descriptors is still a serious baseline and often wins on small datasets, which is most datasets in chemistry. A graph network that does not beat it has not earned its complexity.",
+        "Labels are noisy and heterogeneous: assay values from different labs and protocols are not comparable, so part of the apparent error ceiling is the data, not the model."
+      ],
+      "tryIt": "Train a message-passing network and gradient boosting on fingerprints for one MoleculeNet task, with a random split and a scaffold split. The four numbers tell the whole story.",
+      "links": [
+        "graph-neural-networks",
+        "drug-discovery",
+        "data-leakage",
+        "gradient-boosting",
+        "retrosynthesis-and-reaction-prediction",
+        "equivariant-networks"
+      ],
+      "resources": [
+        {
+          "title": "Neural Message Passing for Quantum Chemistry",
+          "url": "https://arxiv.org/abs/1704.01212",
+          "type": "paper"
+        },
+        {
+          "title": "Directional Message Passing for Molecular Graphs",
+          "url": "https://arxiv.org/abs/2003.03123",
+          "type": "paper"
+        },
+        {
+          "title": "Therapeutics Data Commons",
+          "url": "https://tdcommons.ai/",
+          "type": "demo"
+        },
+        {
+          "title": "MoleculeNet: A Benchmark for Molecular Machine Learning",
+          "url": "https://arxiv.org/abs/1703.00564",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "drug-discovery",
+      "title": "Drug discovery",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "1990s",
+      "what": "Drug discovery runs from target identification, through hit finding and lead optimisation, to preclinical and clinical trials. Machine learning touches each stage: target discovery from omics data, virtual screening and docking, generative design of molecules, property and toxicity prediction, and trial design. Isomorphic Labs' IsoDDE, announced in February 2026, is a closed engine claiming large gains over AlphaFold 3 and Boltz-2 on structure and affinity prediction.",
+      "why": "It is the largest commercial bet in AI for science. It is also the best illustration that computational success is not the bottleneck: synthesis, pharmacokinetics, toxicity and trial outcomes are.",
+      "deeper": [
+        "Nothing is approved yet. Rentosertib, from a generative pipeline, entered a Phase 3 trial for idiopathic pulmonary fibrosis announced in July 2026 after Phase 2a results published in Nature Medicine; zasocitinib is under FDA priority review with a decision expected in 2027, and even its developers dispute the \"AI-designed\" label. A 2026 survey counted 117 AI-enabled assets in human trials from 63 companies, with only eight past Phase 2.",
+        "Docking scores correlate poorly with measured affinity. Retrospective enrichment on a benchmark is easy to inflate through decoy selection, which is why prospective validation is the only claim worth much.",
+        "Most published head-to-head comparisons in this area come from the developer of the winning model. Treat them as hypotheses until an independent group or a blind challenge such as CASP's affinity track reproduces them."
+      ],
+      "tryIt": "Dock a known inhibitor and 50 decoys against a target with an open tool, then check where the true ligand ranks. Repeat with decoys chosen differently and watch the metric move.",
+      "links": [
+        "molecular-property-prediction",
+        "protein-structure-prediction",
+        "healthcare-and-clinical-ai",
+        "benchmark-pitfalls-in-scientific-ml",
+        "self-driving-labs",
+        "retrosynthesis-and-reaction-prediction"
+      ],
+      "resources": [
+        {
+          "title": "A generative AI-discovered TNIK inhibitor for idiopathic pulmonary fibrosis: a randomized phase 2a trial",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40461817/",
+          "type": "article"
+        },
+        {
+          "title": "Boltz-2: Towards Accurate and Efficient Binding Affinity Prediction",
+          "url": "https://jeremywohlwend.com/assets/boltz2.pdf",
+          "type": "article"
+        },
+        {
+          "title": "Drug design",
+          "url": "https://en.wikipedia.org/wiki/Drug_design",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "retrosynthesis-and-reaction-prediction",
+      "title": "Retrosynthesis and reaction prediction",
+      "kind": "problem",
+      "priority": "niche",
+      "level": 3,
+      "year": "2017",
+      "what": "Forward prediction asks what these reagents produce; retrosynthesis asks how to make this molecule, working backwards to purchasable starting materials. Learned approaches treat reactions as sequence-to-sequence translation over SMILES strings, or score template applications, and search the tree of possible routes with Monte Carlo tree search or beam search.",
+      "why": "A designed molecule that cannot be made is useless, so this is the step that connects generative chemistry to the lab. It is also the clearest bridge between search algorithms and chemistry.",
+      "deeper": [
+        "The famous result combined a policy network with Monte Carlo tree search, the AlphaGo recipe applied to synthesis planning, and chemists could not distinguish its routes from literature routes in a double-blind test.",
+        "Models predict plausible reactions, not whether they work at your scale with your impurities. Yield prediction is much weaker than product prediction, and negative results are mostly absent from reaction databases, so models rarely learn what fails."
+      ],
+      "tryIt": "Ask an open retrosynthesis tool for routes to a simple drug molecule and check each proposed step against the literature.",
+      "links": [
+        "monte-carlo-tree-search",
+        "molecular-property-prediction",
+        "drug-discovery",
+        "self-driving-labs",
+        "sequence-to-sequence-and-attention"
+      ],
+      "resources": [
+        {
+          "title": "Planning chemical syntheses with deep neural networks and symbolic AI",
+          "url": "https://doi.org/10.1038/nature25978",
+          "type": "article"
+        },
+        {
+          "title": "MolecularAI/aizynthfinder",
+          "url": "https://github.com/MolecularAI/aizynthfinder",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "neural-force-fields",
+      "title": "Neural force fields",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2007",
+      "what": "A machine-learned interatomic potential predicts the energy of an atomic configuration, with forces as the gradient of that energy with respect to positions. Trained on quantum calculations, it gives near-DFT accuracy at a tiny fraction of the cost, which makes molecular dynamics possible at scales DFT cannot reach. Modern architectures are equivariant message-passing networks such as MACE and NequIP; universal models such as UMA cover much of the periodic table in one model.",
+      "why": "It is the most mature and most useful learned surrogate in physical science, used daily for catalysis, batteries, proteins in water and phase transitions. The datasets, OMat24 and OMol25, are among the largest public quantum chemistry efforts.",
+      "deeper": [
+        "Take forces as derivatives of the energy, not as a separate output head. Direct force prediction is faster but not conservative: a 2024 study showed it causes ill-defined geometry optimisation and unstable molecular dynamics, failures that are hard to detect from accuracy metrics.",
+        "Low force error does not imply a smooth potential energy surface. 2026 work on smoothness metrics found that top Matbench Discovery models can have discontinuities, artificial minima and spurious forces, and that leaderboard position does not predict simulation quality.",
+        "Physical validation is the real test: phonon spectra, elastic constants, thermal conductivity and the stability of a long NVT run. A model can have excellent mean absolute error and still melt a crystal that should be stable."
+      ],
+      "tryIt": "Run molecular dynamics for a simple solid with a universal potential, then check energy conservation in the NVE ensemble over 100 picoseconds.",
+      "links": [
+        "density-functional-theory-and-ml",
+        "equivariant-networks",
+        "materials-discovery",
+        "molecular-property-prediction",
+        "physics-simulators",
+        "benchmark-pitfalls-in-scientific-ml"
+      ],
+      "resources": [
+        {
+          "title": "MACE: Higher Order Equivariant Message Passing Neural Networks for Fast and Accurate Force Fields",
+          "url": "https://arxiv.org/abs/2206.07697",
+          "type": "paper"
+        },
+        {
+          "title": "The dark side of the forces: assessing non-conservative force models for atomistic machine learning",
+          "url": "https://arxiv.org/abs/2412.11569",
+          "type": "paper"
+        },
+        {
+          "title": "UMA: A Family of Universal Models for Atoms",
+          "url": "https://arxiv.org/abs/2506.23971",
+          "type": "paper"
+        },
+        {
+          "title": "From Evaluation to Design: Using Potential Energy Surface Smoothness Metrics to Guide Machine Learning Interatomic Potential Architectures",
+          "url": "https://arxiv.org/abs/2602.04861",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "density-functional-theory-and-ml",
+      "title": "Density functional theory and ML",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "1965",
+      "what": "Density functional theory computes the electronic structure of matter by solving for the electron density rather than the full wavefunction. Everything hinges on one unknown term, the exchange-correlation functional, which is approximated by hand-designed forms with known systematic errors. Machine learning either fits that functional from accurate reference data, or learns to skip DFT and predict its outputs.",
+      "why": "DFT is the source of most training data for atomistic machine learning, so its errors propagate into every potential trained on it. Improving the functional improves everything downstream.",
+      "deeper": [
+        "DeepMind's DM21 attacked specific known failures by training on systems with fractional electron number and fractional spin, which enforces exact constraints that human-designed functionals violate.",
+        "Microsoft's Skala reports a weighted average error of 2.8 kcal/mol on the GMTKN55 benchmark at semi-local cost, claiming to surpass leading range-separated hybrids. The claims are developer-reported on one benchmark family, and Skala 1.1 was released openly through PySCF and CP2K in August 2026, so independent evaluation is now possible.",
+        "\"Chemical accuracy\" means about 1 kcal/mol, and conventional approximations are commonly several times worse. Know which property the claimed accuracy applies to: atomisation energies are not barrier heights or dispersion."
+      ],
+      "tryIt": "Compute the atomisation energy of a small molecule in PySCF with PBE, B3LYP and a learned functional, and compare each with the experimental value.",
+      "links": [
+        "neural-force-fields",
+        "neural-quantum-states",
+        "quantum-machine-learning",
+        "materials-discovery",
+        "scientific-foundation-models",
+        "quadrature-and-quasi-monte-carlo"
+      ],
+      "resources": [
+        {
+          "title": "Accurate and scalable exchange-correlation with deep learning",
+          "url": "https://arxiv.org/abs/2506.14665",
+          "type": "paper"
+        },
+        {
+          "title": "Pushing the frontiers of density functionals by solving the fractional electron problem",
+          "url": "https://doi.org/10.1126/science.abj6511",
+          "type": "article"
+        },
+        {
+          "title": "microsoft/skala",
+          "url": "https://github.com/microsoft/skala",
+          "type": "code"
+        },
+        {
+          "title": "Density functional theory",
+          "url": "https://en.wikipedia.org/wiki/Density_functional_theory",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "neural-quantum-states",
+      "title": "Neural quantum states",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2017",
+      "what": "A neural quantum state uses a network as a variational wavefunction: it takes a configuration of particles or spins and returns an amplitude. Parameters are optimised by minimising the energy, evaluated with Monte Carlo sampling. FermiNet and PauliNet do this for electrons in molecules with networks built to satisfy the antisymmetry that fermions require.",
+      "why": "It attacks the quantum many-body problem directly, where the state space grows exponentially with particle count, and has matched or beaten established quantum chemistry methods on small systems. It is also the cleanest example of a network as a function approximator for physics rather than a data fit.",
+      "deeper": [
+        "Antisymmetry is the hard architectural constraint: exchanging two electrons must flip the sign. Determinant-based layers enforce it, which is why these models look unlike ordinary networks.",
+        "There is no training data. The loss is the expected energy of the model's own samples, so this is variational optimisation with Monte Carlo noise, and the variational principle gives an upper bound you can trust.",
+        "Cost scales steeply with electron count, so this is still a small-system method; comparisons should state the basis set and system size, since accuracy claims are meaningless without them."
+      ],
+      "tryIt": "Run FermiNet or NetKet on H₂ or the Heisenberg chain and compare the variational energy with exact diagonalisation.",
+      "links": [
+        "density-functional-theory-and-ml",
+        "quantum-machine-learning",
+        "monte-carlo-methods",
+        "energy-based-models",
+        "hamiltonian-and-lagrangian-networks"
+      ],
+      "resources": [
+        {
+          "title": "Ab-Initio Solution of the Many-Electron Schrödinger Equation with Deep Neural Networks",
+          "url": "https://arxiv.org/abs/1909.02487",
+          "type": "paper"
+        },
+        {
+          "title": "Solving the quantum many-body problem with artificial neural networks",
+          "url": "https://doi.org/10.1126/science.aag2302",
+          "type": "article"
+        },
+        {
+          "title": "google-deepmind/ferminet",
+          "url": "https://github.com/google-deepmind/ferminet",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "materials-discovery",
+      "title": "Materials discovery",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "2011",
+      "what": "Materials discovery searches chemical space for compounds with a wanted property: a better battery electrolyte, a stable photovoltaic, a high-temperature superconductor. The computational pipeline screens candidates with DFT or learned potentials, checks thermodynamic stability against known phases, and passes survivors to synthesis. Generative models such as MatterGen now propose structures conditioned on target properties.",
+      "why": "It is where learned potentials, generative models and robotics meet, and where the gap between a computational hit and a real material is most visible.",
+      "deeper": [
+        "Stability is measured as energy above the convex hull of known phases, so a \"stable\" prediction is relative to a database that is incomplete. Predicting a compound that is stable against an incomplete hull is not the same as predicting one that can exist.",
+        "GNoME reported 2.2 million predicted structures with 380,000 judged stable, and the paired autonomous lab reported making 41 of 58 targets in 17 days. An independent reanalysis of all 43 reported products argued that about two-thirds were likely known or compositionally disordered versions of the predicted compounds, and that automated X-ray phase identification had failed.",
+        "Disorder is the systematic blind spot: predictions assign each element its own crystallographic site, while real compounds often share sites, which turns a \"new compound\" into a known solid solution."
+      ],
+      "tryIt": "Pick a predicted stable compound from an open database, search the literature and ICSD for it, and decide for yourself whether it is new.",
+      "links": [
+        "neural-force-fields",
+        "self-driving-labs",
+        "density-functional-theory-and-ml",
+        "denoising-diffusion-models",
+        "benchmark-pitfalls-in-scientific-ml",
+        "equivariant-networks"
+      ],
+      "resources": [
+        {
+          "title": "Scaling deep learning for materials discovery",
+          "url": "https://doi.org/10.1038/s41586-023-06735-9",
+          "type": "article"
+        },
+        {
+          "title": "Challenges in High-Throughput Inorganic Materials Prediction and Autonomous Synthesis",
+          "url": "https://doi.org/10.1103/PRXEnergy.3.011002",
+          "type": "article"
+        },
+        {
+          "title": "A generative model for inorganic materials design (MatterGen)",
+          "url": "https://doi.org/10.1038/s41586-025-08628-5",
+          "type": "article"
+        },
+        {
+          "title": "Matbench Discovery leaderboard",
+          "url": "https://matbench-discovery.materialsproject.org/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "self-driving-labs",
+      "title": "Self-driving labs and autonomous experimentation",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "A self-driving lab closes the loop: a model proposes an experiment, a robot runs it, instruments measure the result, and the model updates. The decision step is usually Bayesian optimisation or active learning over a design space; the hardware is liquid handlers, furnaces, diffractometers and spectrometers.",
+      "why": "It is the only way the proposal rate of generative models can meet the measurement rate of reality, and it forces honesty: a wrong prediction produces a failed experiment rather than a good benchmark score.",
+      "deeper": [
+        "The measured speed-up is modest. A December 2026 review found a median acceleration of about sixfold, with a range of 1.3 to 100, and noted that only about 40 percent of studies compared their search against any baseline. Headline figures often mix hardware throughput with algorithmic gain.",
+        "The bottleneck is now hardware and characterisation, not the model: powder dispensing, slow high-temperature synthesis, instruments built for human hands, and automated phase identification that quietly gets the answer wrong.",
+        "Choosing the next experiment is a classic exploration problem, so the right comparison for any fancy policy is random search and simple Bayesian optimisation with the same budget."
+      ],
+      "tryIt": "Simulate a self-driving lab on a known response surface: compare random search, Bayesian optimisation and a greedy model-guided policy at 50 experiments.",
+      "links": [
+        "bayesian-optimization",
+        "active-learning",
+        "materials-discovery",
+        "retrosynthesis-and-reaction-prediction",
+        "ai-scientist-agents",
+        "robotics-in-warehouses"
+      ],
+      "resources": [
+        {
+          "title": "Accelerated development of energy materials through automation and artificial intelligence",
+          "url": "https://doi.org/10.1016/j.xinn.2026.101509",
+          "type": "article"
+        },
+        {
+          "title": "An autonomous laboratory for the accelerated synthesis of inorganic materials",
+          "url": "https://doi.org/10.1038/s41586-023-06734-w",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "genomics-models",
+      "title": "Genomics models",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "2019",
+      "what": "Genomic models read DNA or RNA sequence and predict what it does: which regions are expressed, how splicing changes, what a variant will do. Enformer and its successors take long stretches of DNA and predict thousands of functional tracks; AlphaGenome takes up to a megabase and predicts tracks at single-base resolution. Separately, DNA language models such as Evo 2 are trained generatively across all domains of life.",
+      "why": "Most disease-associated variants are in non-coding regions, so predicting regulatory effect is the step between a genome-wide association hit and a mechanism. It is also a severe long-range dependency problem: enhancers act over hundreds of kilobases.",
+      "deeper": [
+        "AlphaGenome was published in Nature in January 2026 and reports matching or exceeding the strongest external models in 25 of 26 variant-effect evaluations. Evo 2, published in Nature in March 2026, was trained on about 9 trillion bases with a 1-million-token context and released fully open with parameters, code and dataset.",
+        "Correlation on held-out tracks is not causal prediction. Models trained on reference genomes often capture average cell-type behaviour and do poorly on individual-level variation, which is what clinical interpretation needs.",
+        "Splits must respect chromosome and homology. Random splits leak paralogues and repeats, so published metrics across papers are rarely comparable."
+      ],
+      "tryIt": "Run a variant through an open genomic predictor and compare its prediction with the measured effect from a public MPRA or eQTL dataset.",
+      "links": [
+        "single-cell-biology",
+        "long-context",
+        "gpt-lineage",
+        "scientific-foundation-models",
+        "data-leakage",
+        "protein-language-models-and-design"
+      ],
+      "resources": [
+        {
+          "title": "Advancing regulatory variant effect prediction with AlphaGenome",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/41606153/",
+          "type": "article"
+        },
+        {
+          "title": "Genome modelling and design across all domains of life with Evo 2",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/41781614/",
+          "type": "article"
+        },
+        {
+          "title": "HyenaDNA: Long-Range Genomic Sequence Modeling at Single Nucleotide Resolution",
+          "url": "https://arxiv.org/abs/2306.15794",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "single-cell-biology",
+      "title": "Single-cell biology",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "Single-cell sequencing measures gene expression in thousands to millions of individual cells. The analysis pipeline normalises counts, reduces dimension, clusters cell types and orders cells along trajectories. The ambition now is a \"virtual cell\": a model that predicts how expression changes when you perturb a gene or add a drug, including for cell types it has not seen.",
+      "why": "It is biology's largest structured dataset and the testbed for foundation models in biology. It is also the field's clearest cautionary tale about baselines.",
+      "deeper": [
+        "A 2025 Nature Methods study compared five foundation models and two other deep models against deliberately simple baselines for perturbation effect prediction and found none outperformed linear baselines. Arc Institute's own wrap-up of the first Virtual Cell Challenge reported that models did not consistently beat naive baselines across metrics, with nearly all submissions worse than mean prediction on mean absolute error.",
+        "Metric choice decides the winner. The challenge's perturbation discrimination score is scale-sensitive and mainly rewards getting the direction of change right, while mean absolute error is dominated by technical noise, so optimising one can worsen another.",
+        "Batch effects are the fundamental confounder: the strongest signal in most datasets is which lab and which run, not which biology. Correcting it too hard removes real differences between samples."
+      ],
+      "tryIt": "Reproduce the mean-expression baseline on a public perturbation dataset, then try to beat it with a learned model using the same split and metrics.",
+      "links": [
+        "genomics-models",
+        "high-dimensional-low-sample-data",
+        "t-sne-and-umap",
+        "benchmark-pitfalls-in-scientific-ml",
+        "scientific-foundation-models",
+        "distribution-shift"
+      ],
+      "resources": [
+        {
+          "title": "Deep-learning-based gene perturbation effect prediction does not yet outperform simple linear baselines",
+          "url": "https://doi.org/10.1038/s41592-025-02772-6",
+          "type": "article"
+        },
+        {
+          "title": "Virtual Cell Challenge 2025 wrap-up",
+          "url": "https://arcinstitute.org/news/virtual-cell-challenge-2025-wrap-up",
+          "type": "article"
+        },
+        {
+          "title": "VCBench: Benchmarking virtual cell models for in-the-wild perturbation response",
+          "url": "https://arxiv.org/abs/2604.27646",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "symbolic-discovery-of-equations",
+      "title": "Symbolic discovery of equations",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2009",
+      "what": "Symbolic discovery looks for a short formula that fits data, not a black box. Sparse regression (SINDy) picks a few terms from a library of candidate functions, so the result is an interpretable differential equation. Genetic programming searches over expression trees. AI Feynman used physical structure, dimensional analysis and symmetry to break a formula into solvable pieces.",
+      "why": "In science, the equation is the deliverable: it extrapolates, it can be analysed, and it can be compared with theory. It is also the most direct challenge to the idea that prediction is all you need.",
+      "deeper": [
+        "SINDy works because the model is linear in the coefficients once you fix the library, so sparse regression applies. Its weakness is that derivatives must be estimated from noisy data, which is where most failures come from.",
+        "Symbolic regression can be guided by learned models: Cranmer and colleagues trained a graph network with sparse latent messages, then read a force law out of the message function, recovering known physics and a new dark-matter overdensity relation.",
+        "Dimensional analysis is free information. Checking units prunes the search space enormously and catches formulas that fit numerically but cannot be physical."
+      ],
+      "tryIt": "Generate noisy data from a known ODE, recover it with SINDy, then increase the noise until the discovered equation changes. Note how early that happens.",
+      "links": [
+        "symbolic-regression",
+        "ai-mathematicians",
+        "dynamical-systems-and-chaos",
+        "graph-neural-networks",
+        "interpretability-illusions",
+        "hamiltonian-and-lagrangian-networks"
+      ],
+      "resources": [
+        {
+          "title": "Discovering governing equations from data: Sparse identification of nonlinear dynamical systems",
+          "url": "https://arxiv.org/abs/1509.03580",
+          "type": "paper"
+        },
+        {
+          "title": "AI Feynman: a Physics-Inspired Method for Symbolic Regression",
+          "url": "https://arxiv.org/abs/1905.11481",
+          "type": "paper"
+        },
+        {
+          "title": "Discovering Symbolic Models from Deep Learning with Inductive Biases",
+          "url": "https://arxiv.org/abs/2006.11287",
+          "type": "paper"
+        },
+        {
+          "title": "MilesCranmer/PySR",
+          "url": "https://github.com/MilesCranmer/PySR",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "hamiltonian-and-lagrangian-networks",
+      "title": "Hamiltonian and Lagrangian networks",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2019",
+      "what": "These networks learn physics with conservation built in. A Hamiltonian neural network learns a scalar H and gets dynamics from Hamilton's equations, so energy is conserved by construction. A Lagrangian neural network learns L and derives the equations of motion, which works in arbitrary coordinates without needing canonical momenta. Related architectures build in divergence-free fields or symplectic integration.",
+      "why": "They are the clearest example of encoding a physical law as an architecture rather than a loss penalty. A conservation law that holds exactly cannot drift over long rollouts, which is the usual failure of unconstrained models.",
+      "deeper": [
+        "Conservation is enforced for the learned Hamiltonian, not the true one. If H is learned wrongly, the model conserves the wrong quantity perfectly, which can look reassuring and still be wrong.",
+        "Real systems have friction and forcing, so strictly conservative models are the wrong prior for most data. Port-Hamiltonian and dissipative variants exist for this reason.",
+        "The inductive bias shows most on long horizons and small data. On large data with short horizons, an unconstrained network usually matches it, which is why evaluation must run long rollouts."
+      ],
+      "tryIt": "Train a plain network and a Hamiltonian network on pendulum data, roll both out for 10,000 steps, and plot total energy over time.",
+      "links": [
+        "equivariant-networks",
+        "neural-odes",
+        "physics-informed-neural-networks",
+        "differentiable-simulation",
+        "calculus-of-variations",
+        "symbolic-discovery-of-equations"
+      ],
+      "resources": [
+        {
+          "title": "Hamiltonian Neural Networks",
+          "url": "https://arxiv.org/abs/1906.01563",
+          "type": "paper"
+        },
+        {
+          "title": "Lagrangian Neural Networks",
+          "url": "https://arxiv.org/abs/2003.04630",
+          "type": "paper"
+        },
+        {
+          "title": "Neural Conservation Laws: A Divergence-Free Perspective",
+          "url": "https://arxiv.org/abs/2210.01741",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "astronomy-and-cosmology",
+      "title": "Astronomy and cosmology",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "2015",
+      "what": "Astronomy has always been a data science: surveys produce images and spectra of billions of objects. Machine learning does classification (galaxy morphology, variable stars), detection (transients, gravitational lenses), regression (photometric redshift) and inference (cosmological parameters from maps). Simulation-based inference is central, because the likelihood of a map given cosmology is not available in closed form but simulations are.",
+      "why": "It is a field where simulators are good, data is public, and labels are scarce, which makes it a natural home for self-supervised and simulation-based methods. The volumes are also enormous: Rubin Observatory will produce millions of alerts per night.",
+      "deeper": [
+        "Multimodal foundation models now exist: AION-1 is pretrained on imaging, spectra and scalar data from five surveys including DESI and Gaia, with variants from 300 million to 3.1 billion parameters, and frozen embeddings are used for downstream property estimation.",
+        "The core risk is the simulation-to-real gap: inference is only as good as the simulator's physics, and baryonic effects are the usual culprit in cosmology. Model misspecification shows up as confidently wrong, tight posteriors.",
+        "Rare events dominate the science but not the loss. Strong lenses are roughly one in a thousand objects, so a model with excellent accuracy can find none of them; ranking and recall at low false-positive rates are the metrics that matter."
+      ],
+      "tryIt": "Train a classifier on Galaxy Zoo labels, then look at the images it gets most confidently wrong. Many will be labelling disagreements between volunteers.",
+      "links": [
+        "simulation-based-inference",
+        "scientific-foundation-models",
+        "class-imbalance",
+        "remote-sensing",
+        "clip-and-joint-embeddings",
+        "astronomy-and-citizen-science"
+      ],
+      "resources": [
+        {
+          "title": "AION-1: Omnimodal Foundation Model for Astronomical Sciences",
+          "url": "https://arxiv.org/abs/2510.17960",
+          "type": "paper"
+        },
+        {
+          "title": "The frontier of simulation-based inference",
+          "url": "https://arxiv.org/abs/1911.01429",
+          "type": "paper"
+        },
+        {
+          "title": "AstroCLIP: A Cross-Modal Foundation Model for Galaxies",
+          "url": "https://arxiv.org/abs/2310.03024",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "high-energy-physics-ml",
+      "title": "High-energy physics and real-time triggers",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "2014",
+      "what": "Particle colliders produce collisions far faster than any storage system can record, so a trigger decides within microseconds which events to keep. Machine learning now runs inside that trigger on FPGAs, as well as offline for jet tagging, particle flow reconstruction and anomaly searches for new physics. Normalizing flows are also used to sample lattice field theory configurations.",
+      "why": "It is the strictest real-time inference problem in science: fixed latency budgets measured in nanoseconds, fixed hardware, and a decision you cannot revisit because the data is gone. It is a good model for any hard-real-time ML system.",
+      "deeper": [
+        "Models are compiled to FPGA firmware with quantisation and pruning chosen to fit a latency and resource budget, using tools such as hls4ml. The design constraint is not accuracy per parameter but accuracy per nanosecond and per logic block.",
+        "Anomaly searches face the look-elsewhere effect: scanning many mass windows for a bump produces apparent discoveries. Particle physics uses five-sigma thresholds and blinded analyses, a standard most of machine learning does not meet.",
+        "Training on simulation means systematic uncertainty in the simulator becomes systematic uncertainty in the result, which is why physicists spend much of their effort on calibration and data-driven background estimates."
+      ],
+      "tryIt": "Train a small jet-tagging network on an open dataset, quantise it to 8 bits, and measure the accuracy loss. That is the trade the trigger designers make.",
+      "links": [
+        "edge-deployment",
+        "quantization-basics",
+        "fpgas-and-asics",
+        "anomaly-detection",
+        "simulation-based-inference",
+        "normalizing-flows"
+      ],
+      "resources": [
+        {
+          "title": "Fast inference of deep neural networks in FPGAs for particle physics",
+          "url": "https://arxiv.org/abs/1804.06913",
+          "type": "paper"
+        },
+        {
+          "title": "Jet-Images: Deep Learning Edition",
+          "url": "https://arxiv.org/abs/1511.05190",
+          "type": "paper"
+        },
+        {
+          "title": "fastmachinelearning/hls4ml",
+          "url": "https://github.com/fastmachinelearning/hls4ml",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "fusion-control",
+      "title": "Fusion control",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "2019",
+      "what": "A tokamak confines plasma with magnetic fields and must keep it stable in real time, within milliseconds, while the plasma tries to move, wobble and tear. Deep reinforcement learning has been trained in simulators to control the magnetic coils directly, producing and holding plasma shapes, and to avoid specific instabilities before they grow.",
+      "why": "It is the showcase for RL on real physical hardware with real consequences, and the control problem is genuinely hard: high-dimensional, fast, partially observed, and expensive to fail.",
+      "deeper": [
+        "The 2022 Nature result trained a controller in a free-boundary simulator and deployed it on the TCV tokamak, where it held several plasma configurations including an elongated droplet. The 2024 follow-up learned to avoid tearing-mode instabilities on DIII-D by acting before they appeared.",
+        "Everything depends on simulator fidelity, so differentiable plasma simulators such as TORAX exist to make the loop fast and to allow gradient-based design as well as RL.",
+        "Safety limits what you may explore: a disruption can damage the machine, so exploration must happen in simulation and the deployed policy must be bounded by classical controllers."
+      ],
+      "tryIt": "Install TORAX, run a reference discharge, and try to change one actuator trace to raise the plasma current without violating the stability limits it reports.",
+      "links": [
+        "policy-gradients-and-reinforce",
+        "safe-and-constrained-rl",
+        "sim-to-real-transfer",
+        "model-predictive-control",
+        "differentiable-simulation",
+        "energy-and-smart-grids"
+      ],
+      "resources": [
+        {
+          "title": "Magnetic control of tokamak plasmas through deep reinforcement learning",
+          "url": "https://doi.org/10.1038/s41586-021-04301-9",
+          "type": "article"
+        },
+        {
+          "title": "Avoiding fusion plasma tearing instability with deep reinforcement learning",
+          "url": "https://doi.org/10.1038/s41586-024-07024-9",
+          "type": "article"
+        },
+        {
+          "title": "google-deepmind/torax",
+          "url": "https://github.com/google-deepmind/torax",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "neuroscience-and-connectomes",
+      "title": "Neuroscience and connectomes",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1986",
+      "what": "A connectome is a complete wiring diagram of a nervous system. Building one means slicing tissue, imaging it with electron microscopy, segmenting every neuron and finding every synapse, which is a vision problem at petabyte scale. Flood-filling networks made automated segmentation accurate enough to be proofread rather than traced by hand.",
+      "why": "It is the largest-scale application of segmentation anywhere, and it produces data no other method can: the full circuit, not a sample. It also feeds back into machine learning as a source of architectural ideas and a test of what structure predicts function.",
+      "deeper": [
+        "The fly connectome finished first: the full adult brain in 2024, then the complete male central nervous system with more than 166,000 neurons published in Cell in September 2026, which allowed a direct comparison with the female and found sex-specific and dimorphic cell types in a few percent of the central brain.",
+        "Mammals are orders of magnitude harder. A cubic millimetre of mouse visual cortex was published in 2025 with both structure and recorded activity; whole-mouse-brain efforts are funded and ongoing, with cost dominated by imaging and proofreading rather than by the models.",
+        "Structure is not function. A wiring diagram does not give synaptic strengths, neuromodulation, or plasticity, so simulating a connectome does not reproduce behaviour. Activity prediction benchmarks exist precisely to test how far connectivity gets you."
+      ],
+      "tryIt": "Open the fly connectome in a public explorer, trace one sensory pathway to a motor output, and count the synapses along the way.",
+      "links": [
+        "semantic-and-instance-segmentation",
+        "spiking-neural-networks",
+        "brain-inspired-computing",
+        "predictive-coding",
+        "hebbian-learning",
+        "biosignals-ecg-and-eeg"
+      ],
+      "resources": [
+        {
+          "title": "Neuronal wiring diagram of an adult brain",
+          "url": "https://doi.org/10.1038/s41586-024-07558-y",
+          "type": "article"
+        },
+        {
+          "title": "Functional connectomics spanning multiple areas of mouse visual cortex",
+          "url": "https://doi.org/10.1038/s41586-025-08790-w",
+          "type": "article"
+        },
+        {
+          "title": "Flood-Filling Networks",
+          "url": "https://arxiv.org/abs/1611.00421",
+          "type": "paper"
+        },
+        {
+          "title": "ZAPBench: A Benchmark for Whole-Brain Activity Prediction in Zebrafish",
+          "url": "https://arxiv.org/abs/2503.02618",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "ai-mathematicians",
+      "title": "AI mathematicians",
+      "kind": "field",
+      "priority": "should",
+      "level": 4,
+      "year": "2019",
+      "what": "Machines now contribute to research mathematics in three ways: proving competition-level problems in a formal language, searching for constructions and counterexamples, and assisting human mathematicians with drafts and literature. AlphaGeometry solved olympiad geometry with a symbolic engine plus a language model, and AlphaProof learned to prove in Lean by reinforcement learning on millions of auto-formalized statements, reaching silver-medal standard at the 2024 IMO alongside AlphaGeometry 2.",
+      "why": "Mathematics is the cleanest test of machine reasoning, because a proof assistant can check an answer exactly. It is also, right now, the area where claims about AI capability are changing fastest and are most contested.",
+      "deeper": [
+        "The last two years moved quickly and unevenly. Several labs reported perfect scores at IMO 2026; an OpenAI release of ten advances with Lean certificates appeared in August 2026 and drew questions about whether key ideas came from unpublished work; and in November 2026 a Lean formalisation of the Riemann hypothesis, developed by Levent Alpöge with Claude, was mechanically verified by independent checkers within two days while remaining, in the words of several mathematicians, not yet understood by humans. The Clay Mathematics Institute has not awarded its prize, since its rules require journal publication and general acceptance.",
+        "Formal verification answers a narrower question than peer review: it confirms that a proof establishes the stated formal theorem. Whether the formal statement is the theorem people meant, and whether anyone understands the argument, are separate human judgements.",
+        "Progress is uneven by type of problem. Many early \"solved Erdős problems\" were rediscoveries of existing literature, which is why Bloom's database and Tao's tracking wiki matter more than press releases."
+      ],
+      "tryIt": "Install Lean and Mathlib, prove a small lemma yourself, then read a machine-produced proof of something comparable and judge how much you learned from it.",
+      "links": [
+        "neural-theorem-proving",
+        "proof-assistants-and-formal-maths",
+        "ai-scientist-agents",
+        "chain-of-thought",
+        "mathematical-logic-and-goedel",
+        "test-time-compute-scaling"
+      ],
+      "resources": [
+        {
+          "title": "Olympiad-level formal mathematical reasoning with reinforcement learning (AlphaProof)",
+          "url": "https://doi.org/10.1038/s41586-025-09833-y",
+          "type": "article"
+        },
+        {
+          "title": "Solving olympiad geometry without human demonstrations",
+          "url": "https://doi.org/10.1038/s41586-023-06747-5",
+          "type": "article"
+        },
+        {
+          "title": "Alpöge's proof of the Riemann hypothesis",
+          "url": "https://en.wikipedia.org/wiki/Alp%C3%B6ge%27s_proof_of_the_Riemann_hypothesis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "AI proof of the Riemann hypothesis, verified in Lean",
+          "url": "https://spectrum.ieee.org/riemann-ai-proof",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "ai-scientist-agents",
+      "title": "AI scientist agents",
+      "kind": "field",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "These systems run the research loop: read the literature, propose hypotheses, write and run code or experiments, and draft reports. The AI Scientist generated machine-learning papers end to end; Co-Scientist and Robin focus on biomedical hypotheses with human experts in the loop; Kosmos runs long data-analysis sessions with a structured world model shared between agents.",
+      "why": "It is the most direct attempt at automating research itself, and it forces a question the rest of the field avoids: what counts as a contribution, and who is accountable for it.",
+      "deeper": [
+        "Peer-reviewed results arrived in 2026: \"Towards end-to-end automation of AI research\" appeared in Nature in March, and both Robin and Co-Scientist were published in Nature on 19 May 2026. In each case humans did the wet-lab work and chose among candidates, which the papers state plainly.",
+        "Reported reliability is partial, not total. Kosmos cites every statement with code or literature and reports that independent scientists found about 79 percent of its statements accurate, which is useful and also means roughly one in five needs checking.",
+        "Failure is mostly in execution, not ideation. A 2026 case study of a six-agent pipeline found three of four end-to-end attempts failed during implementation or evaluation, and reviewers of generated papers report weak novelty and fabricated citations.",
+        "Flooding the literature is a real externality: large batches of machine-generated manuscripts, some hundreds of pages, have appeared with no human reader, which shifts the cost of verification onto the community."
+      ],
+      "tryIt": "Give an agent framework one small, well-defined research question with a dataset, then check every citation and rerun its code yourself.",
+      "links": [
+        "agents",
+        "multi-agent-systems",
+        "research-taste",
+        "literature-review",
+        "self-driving-labs",
+        "peer-review"
+      ],
+      "resources": [
+        {
+          "title": "The AI Scientist: Towards Fully Automated Open-Ended Scientific Discovery",
+          "url": "https://arxiv.org/abs/2408.06292",
+          "type": "paper"
+        },
+        {
+          "title": "Kosmos: An AI Scientist for Autonomous Discovery",
+          "url": "https://arxiv.org/abs/2511.02824",
+          "type": "paper"
+        },
+        {
+          "title": "A multi-agent system for automating scientific discovery (Robin)",
+          "url": "https://doi.org/10.1038/s41586-026-10652-y",
+          "type": "article"
+        },
+        {
+          "title": "Accelerating scientific discovery with Co-Scientist",
+          "url": "https://doi.org/10.1038/s41586-026-10644-y",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "scientific-foundation-models",
+      "title": "Scientific foundation models",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "A scientific foundation model is pretrained across many systems, then adapted to a new one with little data. For PDEs, Multiple Physics Pretraining, Poseidon, DPOT and Walrus train across families of equations; Walrus covers nineteen scenarios spanning astrophysics, geoscience, rheology, plasma physics, acoustics and classical fluids. In chemistry, UMA plays the same role across molecules, materials and catalysts.",
+      "why": "If pretraining transfers across physical systems the way it does across text, data-poor science gets cheap surrogates. Whether it does is the open question, and the honest current answer is \"partly\".",
+      "deeper": [
+        "A 2026 bias-aware benchmark with 60,000 measurements across 8 dynamics, 3 training mixtures and 25 test regimes concluded that current physics foundation models behave as conditional rather than universal generalists: generality depends on regime, temporal scale, initial conditions, pretraining and architecture, and improving the data mixture only partly helps.",
+        "Short-horizon gains do not survive rollout. In a 2026 study, fine-tuned foundation models beat from-scratch baselines on 26 of 30 short-rollout cells, yet full-horizon error exceeded short-horizon error in 140 of 144 paired configurations.",
+        "Tokenising physics is unsolved: fields have different variables, dimensionalities, resolutions and units, and the normalisation choices made to put them in one model silently decide what transfers."
+      ],
+      "tryIt": "Fine-tune a released PDE foundation model on a dataset from The Well with 10 and 100 trajectories, and compare both with an FNO trained from scratch on the same data.",
+      "links": [
+        "neural-operators",
+        "fourier-neural-operator",
+        "scaling-laws",
+        "transfer-learning-and-fine-tuning",
+        "benchmark-pitfalls-in-scientific-ml",
+        "neural-force-fields"
+      ],
+      "resources": [
+        {
+          "title": "Poseidon: Efficient Foundation Models for PDEs",
+          "url": "https://arxiv.org/abs/2405.19101",
+          "type": "paper"
+        },
+        {
+          "title": "Walrus: A Cross-Domain Foundation Model for Continuum Dynamics",
+          "url": "https://arxiv.org/abs/2511.15684",
+          "type": "paper"
+        },
+        {
+          "title": "Do Physics Foundation Models Learn Generalizable Physics? A Bias-Aware Benchmark Across Physical Regimes and Distribution Shifts",
+          "url": "https://arxiv.org/abs/2605.29283",
+          "type": "paper"
+        },
+        {
+          "title": "Beyond Local Accuracy: Benchmarking the Rollout Reliability of PDE Foundation Models",
+          "url": "https://arxiv.org/abs/2610.31935",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "quantum-machine-learning",
+      "title": "Quantum machine learning",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "2013",
+      "what": "Quantum machine learning covers two different things: running learning algorithms on quantum hardware, usually as variational circuits with classically optimised parameters, and using classical machine learning to help quantum physics. The first is the contested one. Variational models can be viewed as kernel methods, with the quantum computer evaluating a kernel that is hard to compute classically.",
+      "why": "It is worth knowing what is proven and what is marketing, because the area attracts both. The defensible claim today is advantage on quantum data, such as learning properties of quantum states, not on ordinary business data.",
+      "deeper": [
+        "Barren plateaus are the central trainability problem: for many circuit families, gradients vanish exponentially with qubit count, so optimisation stalls. Then comes the sting: a 2025 Nature Communications paper argued that provable absence of barren plateaus implies the same landscapes can be simulated classically in polynomial time, covering most popular architectures.",
+        "Dequantization has repeatedly removed claimed speed-ups: Tang's classical algorithm for recommendation systems matched a quantum algorithm's scaling, and similar arguments now apply to many quantum linear-algebra routines.",
+        "Benchmarking is weak. A 2024 study found that common comparisons use tiny datasets and tuned quantum models against untuned classical baselines, which is the same weak-baseline problem as the rest of scientific ML."
+      ],
+      "tryIt": "Train a variational quantum classifier in PennyLane on a small dataset, then fit a classical kernel machine using the same kernel matrix and compare.",
+      "links": [
+        "kernel-methods",
+        "neural-quantum-states",
+        "quantum-annealing",
+        "benchmark-pitfalls-in-scientific-ml",
+        "number-theory-and-cryptography",
+        "gradient-descent"
+      ],
+      "resources": [
+        {
+          "title": "Supervised quantum machine learning models are kernel methods",
+          "url": "https://arxiv.org/abs/2101.11020",
+          "type": "paper"
+        },
+        {
+          "title": "Does provable absence of barren plateaus imply classical simulability?",
+          "url": "https://arxiv.org/abs/2312.09121",
+          "type": "paper"
+        },
+        {
+          "title": "Better than classical? The subtle art of benchmarking quantum machine learning models",
+          "url": "https://arxiv.org/abs/2403.07059",
+          "type": "paper"
+        },
+        {
+          "title": "PennyLane: QML demos",
+          "url": "https://pennylane.ai/qml/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "inverse-design",
+      "title": "Inverse design",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2015",
+      "what": "Forward simulation asks what this device does. Inverse design asks what device gives this behaviour, by optimising the structure itself, often with millions of free parameters. Adjoint methods give the gradient of a performance objective with respect to every design variable at the cost of roughly one extra simulation, which is what makes the search tractable. Networks enter as surrogates, as generative priors over manufacturable designs, or as the whole parameterisation.",
+      "why": "It produced photonic components and antennas that no human would draw and that work better than hand designs, and the same machinery applies to mechanical structures, metamaterials and chip layout.",
+      "deeper": [
+        "The adjoint trick is the same mathematics as backpropagation: both compute gradients of a scalar through a long computation in reverse at constant overhead. Recognising this is the quickest way into the field.",
+        "Optimised designs are often unmanufacturable: feature sizes below the process limit, or performance that collapses with a 10 nanometre fabrication error. Robust optimisation over fabrication tolerances is not optional."
+      ],
+      "tryIt": "Use an open photonics adjoint framework to optimise a simple waveguide bend, then perturb the final design by the fabrication tolerance and see how much performance you lose.",
+      "links": [
+        "differentiable-simulation",
+        "automatic-differentiation",
+        "constrained-optimization-and-kkt",
+        "surrogate-modelling",
+        "chip-design",
+        "multi-objective-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Physics-informed neural networks with hard constraints for inverse design",
+          "url": "https://arxiv.org/abs/2102.04626",
+          "type": "paper"
+        },
+        {
+          "title": "Inverse design in nanophotonics",
+          "url": "https://www.nature.com/articles/s41566-018-0246-9",
+          "type": "paper"
+        },
+        {
+          "title": "NanoComp/meep",
+          "url": "https://github.com/NanoComp/meep",
+          "type": "code"
+        }
+      ]
+    }
+  ]
+}

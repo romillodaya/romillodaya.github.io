@@ -1,0 +1,1497 @@
+{
+  "id": "control-robotics",
+  "title": "Control, planning, games & robotics",
+  "group": "Decisions & control",
+  "intro": "This area covers machines that must act: keeping a system stable, finding a path, estimating where you are, competing with others and moving a robot's hands. It supplied the mathematics behind reinforcement learning, and it is now where vision-language models meet the physical world. It is also where a wrong output can break something, so guarantees and careful evaluation matter more than in most of machine learning.",
+  "startWith": [
+    "feedback-control-and-pid",
+    "optimal-control-and-lqr",
+    "motion-planning",
+    "game-theory",
+    "robot-learning",
+    "vision-language-action-models"
+  ],
+  "evolution": [
+    {
+      "year": "1922",
+      "event": "Minorsky analyses automatic ship steering with three terms",
+      "why": "Turned the instincts of helmsmen into proportional, integral and derivative control, which still runs most industrial loops.",
+      "topic": "feedback-control-and-pid"
+    },
+    {
+      "year": "1950",
+      "event": "Nash proves that every finite game has an equilibrium",
+      "why": "Extended von Neumann's two-player zero-sum result to many players with mixed interests.",
+      "topic": "nash-equilibrium"
+    },
+    {
+      "year": "1960",
+      "event": "Kalman publishes his filter and the modern treatment of linear quadratic control",
+      "why": "Replaced trial-and-error tuning with optimal estimation and control computed from a model. It assumed the model was linear and right.",
+      "topic": "optimal-control-and-lqr"
+    },
+    {
+      "year": "1971",
+      "event": "STRIPS describes actions by preconditions and effects",
+      "why": "Gave the robot Shakey a general way to plan symbolically, separating the problem description from the solver.",
+      "topic": "classical-planning-strips-and-pddl"
+    },
+    {
+      "year": "Late 1970s",
+      "event": "Refineries and chemical plants adopt model predictive control",
+      "why": "Handled limits on valves and temperatures by re-solving an optimisation at every step, which LQR could not do.",
+      "topic": "model-predictive-control"
+    },
+    {
+      "year": "1985",
+      "event": "Hogan formulates impedance control",
+      "why": "Position control is dangerous in contact. Controlling the relation between force and motion made robots compliant.",
+      "topic": "impedance-and-force-control"
+    },
+    {
+      "year": "1996 to 1998",
+      "event": "Probabilistic roadmaps and rapidly exploring random trees",
+      "why": "Random sampling made planning feasible for arms with many joints, where grids are hopeless. They gave up completeness for completeness in the limit.",
+      "topic": "motion-planning"
+    },
+    {
+      "year": "2005 to 2007",
+      "event": "DARPA's Grand Challenge and Urban Challenge are completed",
+      "why": "Showed that probabilistic perception and planning could drive a car for hours, and seeded the self-driving industry.",
+      "topic": "autonomous-driving"
+    },
+    {
+      "year": "2007",
+      "event": "Counterfactual regret minimisation",
+      "why": "Made very large imperfect-information games solvable by self-play, leading to superhuman poker a decade later.",
+      "topic": "counterfactual-regret-minimization"
+    },
+    {
+      "year": "2018 to 2019",
+      "event": "OpenAI's dexterous hand and ANYmal's learned gaits cross from simulation to hardware",
+      "why": "Randomised simulators and learned motor models let reinforcement learning leave the simulator.",
+      "topic": "legged-and-humanoid-locomotion"
+    },
+    {
+      "year": "2023",
+      "event": "RT-2, Diffusion Policy and ALOHA with action chunking",
+      "why": "Robot policies gained web knowledge, could represent several valid ways to do a task, and could be trained from cheap teleoperation.",
+      "topic": "vision-language-action-models"
+    },
+    {
+      "year": "2024 to 2025",
+      "event": "π0, GR00T N1 and Gemini Robotics; π*0.6 learns from its own experience",
+      "why": "A vision-language backbone with a continuous action head became the common recipe, then reinforcement learning was added to raise speed and reliability.",
+      "topic": "robot-learning"
+    },
+    {
+      "year": "2026",
+      "event": "World action models, large egocentric human datasets and whole-body models",
+      "why": "Policies built on video models challenge the language-first design, and human video starts to relieve the shortage of robot data. Which recipe wins is unsettled.",
+      "topic": "world-action-models"
+    }
+  ],
+  "openQuestions": [
+    "Will general robot policies come from language-first models, video-first models or models pretrained on actions from the start?",
+    "How much robot data is enough, and how far can human video replace it?",
+    "How can we certify a neural controller well enough to use it near people?",
+    "How do we measure whether a robot policy is reliable without thousands of slow real trials?",
+    "Can learned policies match classical control on precise, contact-rich assembly at industrial success rates?",
+    "What should a machine do in games with more than two players, where equilibrium play has no guarantee?"
+  ],
+  "topics": [
+    {
+      "id": "feedback-control-and-pid",
+      "title": "Feedback control and PID",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1922",
+      "what": "Feedback control measures the error between what you want and what you have, and acts to reduce it. A PID controller adds three responses: proportional to the current error, integral of past error, and derivative of its trend. The integral removes a steady offset; the derivative damps overshoot.",
+      "why": "PID runs most industrial loops because it needs no model and only three numbers. Try it before anything learned. It struggles with long delays, strong coupling between variables and hard limits.",
+      "deeper": [
+        "Integral windup: if the actuator is saturated, the integral keeps growing and causes a huge overshoot later. Real controllers clamp it.",
+        "Delay is the enemy of feedback. High gain plus delay gives oscillation, and the same thing happens to autoscalers and learning rate controllers."
+      ],
+      "tryIt": "Simulate a room heater with a two-minute sensor delay. Tune P, then PI, then PID by hand, then cap the heater power and watch windup appear.",
+      "links": [
+        "optimal-control-and-lqr",
+        "lyapunov-stability",
+        "cybernetics",
+        "autoscaling-and-cold-starts",
+        "drones-and-quadrotor-control"
+      ],
+      "resources": [
+        {
+          "title": "Proportional–integral–derivative controller",
+          "url": "https://en.wikipedia.org/wiki/Proportional–integral–derivative_controller",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Control Tutorials: PID controller design",
+          "url": "https://ctms.engin.umich.edu/CTMS/index.php?example=Introduction&section=ControlPID",
+          "type": "course"
+        },
+        {
+          "title": "Integral windup",
+          "url": "https://en.wikipedia.org/wiki/Integral_windup",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "optimal-control-and-lqr",
+      "title": "Optimal control and LQR",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1960",
+      "what": "Optimal control chooses actions that minimise a total cost given a model of how the system moves. The linear quadratic regulator (LQR) is the special case with linear dynamics and quadratic cost, where the answer is exact: the best action is a fixed matrix times the state, u = −Kx, with K from the Riccati equation.",
+      "why": "LQR is the harmonic oscillator of control: solvable, instructive and useful near an operating point. It is dynamic programming in continuous space, and it is a sanity check for any RL method.",
+      "deeper": [
+        "Combining LQR with a Kalman filter gives LQG, which is optimal but can be arbitrarily fragile. Doyle's 1978 paper on its guaranteed stability margins has a three-word abstract: \"There are none.\"",
+        "iLQR handles nonlinear systems by repeatedly linearising around the current trajectory, much as Gauss-Newton does for least squares."
+      ],
+      "tryIt": "Balance a cart-pole with LQR using scipy.linalg.solve_discrete_are. Increase the starting angle until it fails, then train RL on the same task and compare effort.",
+      "links": [
+        "hamilton-jacobi-bellman-equation",
+        "model-predictive-control",
+        "dynamic-programming",
+        "kalman-filters",
+        "rl-from-control-to-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Underactuated Robotics (Tedrake)",
+          "url": "https://underactuated.mit.edu/",
+          "type": "course"
+        },
+        {
+          "title": "Linear–quadratic regulator",
+          "url": "https://en.wikipedia.org/wiki/Linear–quadratic_regulator",
+          "type": "wikipedia"
+        },
+        {
+          "title": "A Tour of Reinforcement Learning: The View from Continuous Control",
+          "url": "https://arxiv.org/abs/1806.09460",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-predictive-control",
+      "title": "Model predictive control",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1970s",
+      "what": "Model predictive control (MPC) uses a model to plan the next few seconds, applies only the first action, then measures and plans again. Replanning corrects for model error, and the optimiser can respect limits such as maximum torque or a lane boundary.",
+      "why": "It is the main tool when you have a decent model and hard constraints: chemical plants, cars, rockets, legged robots. Choose it over RL when constraints must hold and there is time to solve the problem online.",
+      "deeper": [
+        "MPPI replaces the optimiser with thousands of random rollouts on a GPU, weighted by exponentiated cost. It needs no gradients, so the model may be a neural network or a simulator.",
+        "A short horizon can be unstable or shortsighted. Adding a learned value function as the terminal cost fixes this, and is precisely where MPC and RL meet."
+      ],
+      "tryIt": "Use pytorch_mppi to swing up a pendulum. Reduce the horizon until it fails, then add a value estimate at the end of the horizon to rescue it.",
+      "links": [
+        "model-based-rl",
+        "optimal-control-and-lqr",
+        "constrained-optimization-and-kkt",
+        "world-models",
+        "autonomous-driving"
+      ],
+      "resources": [
+        {
+          "title": "Model predictive control",
+          "url": "https://en.wikipedia.org/wiki/Model_predictive_control",
+          "type": "wikipedia"
+        },
+        {
+          "title": "pytorch_mppi",
+          "url": "https://github.com/UM-ARM-Lab/pytorch_mppi",
+          "type": "code"
+        },
+        {
+          "title": "Temporal Difference Learning for Model Predictive Control",
+          "url": "https://arxiv.org/abs/2203.04955",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hamilton-jacobi-bellman-equation",
+      "title": "Hamilton-Jacobi-Bellman equation",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1950s",
+      "what": "The Hamilton-Jacobi-Bellman (HJB) equation is the Bellman equation in continuous time. It is a partial differential equation whose solution gives the lowest achievable cost from every state and time, and the best action follows from its gradient.",
+      "why": "It links control, physics, finance and generative models. You can rarely solve it directly beyond a handful of dimensions, so LQR, MPC and RL can all be read as ways of approximating it.",
+      "deeper": [
+        "The value function often has kinks where the best strategy switches, so ordinary derivatives do not exist. Viscosity solutions define what a solution means there.",
+        "Sampling from a diffusion model can be written as a stochastic control problem whose HJB equation is solved by a log density. That view underlies some reward fine-tuning methods for image models."
+      ],
+      "tryIt": "Solve the one-dimensional minimum-time problem on a grid: reach zero with |u| ≤ 1. Compare the numerical value with |x| and find the kink.",
+      "links": [
+        "bellman-equations",
+        "partial-differential-equations",
+        "calculus-of-variations",
+        "stochastic-calculus-and-sdes",
+        "optimal-control-and-lqr"
+      ],
+      "resources": [
+        {
+          "title": "Hamilton–Jacobi–Bellman equation",
+          "url": "https://en.wikipedia.org/wiki/Hamilton–Jacobi–Bellman_equation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Underactuated Robotics: dynamic programming",
+          "url": "https://underactuated.mit.edu/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "lyapunov-stability",
+      "title": "Lyapunov stability",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1892",
+      "what": "To prove a system settles down, find an energy-like function that is positive everywhere except the target and always decreases along the motion. If one exists, the system is stable, and you never had to solve the equations of motion.",
+      "why": "It is the standard route to guarantees for nonlinear and learned controllers. It also appears in optimiser analysis, where the loss or a modified energy plays the same role.",
+      "deeper": [
+        "Finding the function is the hard part and there is no general recipe. Sum-of-squares optimisation searches among polynomials, and neural networks can propose candidates that a solver then checks.",
+        "Failing to find one proves nothing. The system may still be stable."
+      ],
+      "tryIt": "For a damped pendulum, try the mechanical energy as the Lyapunov function. Compute its derivative and see why you also need LaSalle's principle to conclude that it stops.",
+      "links": [
+        "control-barrier-functions",
+        "dynamical-systems-and-chaos",
+        "ordinary-differential-equations",
+        "verification-of-neural-networks",
+        "safe-and-constrained-rl"
+      ],
+      "resources": [
+        {
+          "title": "Lyapunov stability",
+          "url": "https://en.wikipedia.org/wiki/Lyapunov_stability",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Underactuated Robotics: Lyapunov analysis",
+          "url": "https://underactuated.mit.edu/lyapunov.html",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "state-estimation",
+      "title": "State estimation",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1960",
+      "what": "State estimation infers what you cannot measure directly, such as velocity or orientation, from noisy sensors and a motion model. The Kalman filter alternates predict and correct steps, weighting each source by its uncertainty. Nonlinear versions include the extended and unscented filters, particle filters and optimisation over a window of recent measurements.",
+      "why": "Controllers assume they know the state, so a bad estimate ruins a good controller. The same tools are used for tracking, navigation, economics and sensor fusion.",
+      "deeper": [
+        "Rotations do not add like vectors. The error-state filter keeps a small error vector around a quaternion or rotation matrix, which avoids most bugs.",
+        "A filter can become overconfident and ignore new data. Check that the prediction errors match the covariance the filter claims."
+      ],
+      "tryIt": "Fuse a phone's gyroscope and accelerometer to estimate tilt, first with a complementary filter, then a Kalman filter. Then double the assumed sensor noise and see what changes.",
+      "links": [
+        "kalman-filters",
+        "sensor-fusion",
+        "slam",
+        "particle-filters",
+        "lie-groups"
+      ],
+      "resources": [
+        {
+          "title": "Kalman and Bayesian Filters in Python",
+          "url": "https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python",
+          "type": "book"
+        },
+        {
+          "title": "A New Approach to Linear Filtering and Prediction Problems",
+          "url": "https://doi.org/10.1115/1.3662552",
+          "type": "paper"
+        },
+        {
+          "title": "Kalman filter",
+          "url": "https://en.wikipedia.org/wiki/Kalman_filter",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "slam",
+      "title": "SLAM",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1986",
+      "what": "Simultaneous localisation and mapping (SLAM) builds a map of an unknown place while working out where the sensor is inside it. Each depends on the other. Modern systems treat it as a graph: poses and landmarks are nodes, measurements are edges, and an optimiser finds the most consistent layout.",
+      "why": "It is used in robots, drones, headsets and vacuum cleaners. Use a mature library for a product. Recent systems replace hand-made features with networks that predict 3D structure directly from images.",
+      "deeper": [
+        "Loop closure, recognising a place you have been before, removes accumulated drift. One wrong closure can fold the whole map, so robust loss functions matter.",
+        "VGGT-SLAM (2025) builds submaps with a feed-forward 3D model and aligns them with a 15-parameter projective transform, because uncalibrated submaps can differ by more than scale, rotation and shift."
+      ],
+      "tryIt": "Run ORB-SLAM3 on a EuRoC sequence, or record a walk that returns to its start, and compare the end-point error with loop closure on and off.",
+      "links": [
+        "state-estimation",
+        "multi-view-geometry",
+        "structure-from-motion",
+        "feed-forward-3d-reconstruction",
+        "sparse-matrices"
+      ],
+      "resources": [
+        {
+          "title": "Past, Present, and Future of Simultaneous Localization And Mapping: Towards the Robust-Perception Age",
+          "url": "https://arxiv.org/abs/1606.05830",
+          "type": "paper"
+        },
+        {
+          "title": "ORB-SLAM3: An Accurate Open-Source Library for Visual, Visual-Inertial and Multi-Map SLAM",
+          "url": "https://arxiv.org/abs/2007.11898",
+          "type": "paper"
+        },
+        {
+          "title": "VGGT-SLAM: Dense RGB SLAM",
+          "url": "https://arxiv.org/abs/2505.12549",
+          "type": "paper"
+        },
+        {
+          "title": "GTSAM factor graph library",
+          "url": "https://github.com/borglab/gtsam",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "motion-planning",
+      "title": "Motion planning",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1996",
+      "what": "Motion planning finds a collision-free path from start to goal. For an arm it searches the space of joint angles, called configuration space, where the whole robot is a single point. Sampling planners such as PRM and RRT connect random valid configurations; trajectory optimisation starts from a rough path and smooths it under constraints.",
+      "why": "It is reliable, explainable and needs no training data, so industrial arms still depend on it. It needs an accurate model of obstacles, which is where learned policies have the edge in clutter.",
+      "deeper": [
+        "Exact planning is PSPACE-hard in the number of joints. Sampling planners are only probabilistically complete: they find a path eventually if one exists, but cannot tell you that none does.",
+        "Plain RRT almost surely does not converge to the shortest path however long you run it. RRT* does, by rewiring the tree."
+      ],
+      "tryIt": "Write RRT in 2D with a narrow gap between two walls. Measure how planning time grows as the gap shrinks, then add goal bias.",
+      "links": [
+        "dijkstra-and-a-star",
+        "solving-a-maze",
+        "inverse-kinematics",
+        "classical-planning-strips-and-pddl",
+        "autonomous-driving"
+      ],
+      "resources": [
+        {
+          "title": "Planning Algorithms (LaValle)",
+          "url": "https://lavalle.pl/planning/",
+          "type": "book"
+        },
+        {
+          "title": "Sampling-based algorithms for optimal motion planning",
+          "url": "https://doi.org/10.1177/0278364911406761",
+          "type": "paper"
+        },
+        {
+          "title": "Open Motion Planning Library",
+          "url": "https://ompl.kavrakilab.org/",
+          "type": "code"
+        },
+        {
+          "title": "cuRobo: Parallelized Collision-Free Minimum-Jerk Robot Motion Generation",
+          "url": "https://arxiv.org/abs/2310.17274",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "inverse-kinematics",
+      "title": "Inverse kinematics",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Forward kinematics computes where a robot's hand is from its joint angles. Inverse kinematics (IK) goes the other way: which joint angles put the hand here? There may be none, a few or infinitely many answers. Some six-joint arms have closed-form solutions; otherwise you iterate with the Jacobian.",
+      "why": "Any robot told to reach a point in space uses it, as do animation and motion capture. Many learned policies output hand poses and leave IK to turn them into joint commands.",
+      "deeper": [
+        "Near a singularity, such as a fully straight arm, the Jacobian loses rank and tiny hand motions demand huge joint speeds. Damped least squares trades a little accuracy for sane speeds.",
+        "With seven or more joints there is spare freedom. Project a secondary goal, such as avoiding joint limits, into the Jacobian's null space."
+      ],
+      "tryIt": "Implement damped least-squares IK for a three-link planar arm. Trace a circle that passes near the edge of its reach with the damping on and off.",
+      "links": [
+        "jacobians-hessians-and-vector-jacobian-products",
+        "pseudoinverse",
+        "newton-and-quasi-newton-methods",
+        "motion-planning",
+        "lie-groups"
+      ],
+      "resources": [
+        {
+          "title": "Modern Robotics (Lynch and Park)",
+          "url": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+          "type": "book"
+        },
+        {
+          "title": "Inverse kinematics",
+          "url": "https://en.wikipedia.org/wiki/Inverse_kinematics",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "robot-learning",
+      "title": "Robot learning",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "what": "Robot learning replaces hand-written robot behaviour with policies trained from data. The main routes are imitation of human demonstrations, reinforcement learning in simulation, reinforcement learning on the real machine, and large pretrained models that are fine-tuned. Walking and flying mostly use simulation; handling objects mostly uses demonstrations.",
+      "why": "Learning helps where the world is hard to model: clutter, cloth, new objects. Classical control still wins on repeatable precision, so good systems often combine both.",
+      "deeper": [
+        "Success rates hide the real gap. A 95% success rate means a failure every 20 attempts, which no factory accepts. Reliability work now often uses real-world RL with human corrections, as in HIL-SERL and π*0.6.",
+        "RECAP, the method behind π*0.6, labels actions as better or worse than expected and conditions the policy on that label. It reported more than doubling throughput on some of the hardest tasks and roughly halving failures."
+      ],
+      "tryIt": "Install LeRobot, train a small policy on a public dataset in simulation, and film ten rollouts. Sort the failures by cause before changing the model.",
+      "links": [
+        "imitation-learning",
+        "diffusion-policy",
+        "vision-language-action-models",
+        "sim-to-real-transfer",
+        "moravecs-paradox",
+        "robot-policy-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "LeRobot documentation",
+          "url": "https://huggingface.co/docs/lerobot/index",
+          "type": "docs"
+        },
+        {
+          "title": "Robotic Manipulation (Tedrake)",
+          "url": "https://manipulation.mit.edu/",
+          "type": "course"
+        },
+        {
+          "title": "Precise and Dexterous Robotic Manipulation via Human-in-the-Loop Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2410.21845",
+          "type": "paper"
+        },
+        {
+          "title": "π*0.6: a VLA That Learns From Experience",
+          "url": "https://arxiv.org/abs/2511.14759",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "vision-language-action-models",
+      "title": "Vision-language-action models",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2023",
+      "what": "A vision-language-action (VLA) model takes camera images and an instruction and outputs robot actions. It usually starts from a pretrained vision-language model, so it already knows what a mug is. RT-2 wrote actions as text tokens. π0 and many others add a separate action expert that generates smooth motion with flow matching.",
+      "why": "VLAs dominate general-purpose robot manipulation because web knowledge transfers to new objects and phrases. They need fine-tuning for a new robot, and dexterity, speed and robustness are still weak points.",
+      "deeper": [
+        "Training the action expert naively harms the language model it sits on. Knowledge insulation protects the backbone from the action expert's updates, which sped up training and kept more of the pretrained knowledge.",
+        "LIBERO-Plus found success falling from 95% to below 30% under modest changes, mostly camera position and starting pose, and that models often ignored the instruction.",
+        "Late 2026 state, all company-reported: Gemini Robotics 2 controls whole humanoids but lists 36% on screwing in a bulb. Physical Intelligence says π1 sustains tasks of about 7 minutes at a 50% progress threshold, against 39 seconds for π0.7."
+      ],
+      "tryIt": "Fine-tune SmolVLA on a LIBERO task with LeRobot. Then move the camera slightly and replace the instruction with nonsense, and record both success rates.",
+      "links": [
+        "world-action-models",
+        "diffusion-policy",
+        "vision-language-models",
+        "flow-matching-and-rectified-flow",
+        "robot-policy-evaluation",
+        "teleoperation-and-robot-data"
+      ],
+      "resources": [
+        {
+          "title": "RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control",
+          "url": "https://arxiv.org/abs/2307.15818",
+          "type": "paper"
+        },
+        {
+          "title": "π0: A Vision-Language-Action Flow Model for General Robot Control",
+          "url": "https://arxiv.org/abs/2410.24164",
+          "type": "paper"
+        },
+        {
+          "title": "Vision-Language-Action Models: A Life-Cycle Survey of Design, Training and Deployment",
+          "url": "https://arxiv.org/abs/2611.18372",
+          "type": "paper"
+        },
+        {
+          "title": "openpi: open models from Physical Intelligence",
+          "url": "https://github.com/Physical-Intelligence/openpi",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "diffusion-policy",
+      "title": "Diffusion policy",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2023",
+      "what": "A diffusion policy generates a short sequence of robot actions by starting from noise and refining it, conditioned on what the robot sees. It is a diffusion model whose output is motion instead of an image. It then executes part of the sequence and plans again.",
+      "why": "Averaging is fatal in imitation: if people go left or right around an obstacle, the mean goes through it. Diffusion represents both options. It reported an average improvement of 46.9% over earlier methods on its benchmark tasks, and flow matching versions are now common in VLAs.",
+      "deeper": [
+        "Predicting a chunk of actions matters as much as diffusion. It keeps motion consistent and hides pauses in the demonstrations, at the cost of reacting late within a chunk.",
+        "Iterative sampling is slow for control. Fixes include fewer sampling steps, distillation to one step and real-time chunking, which computes the next chunk while the current one runs."
+      ],
+      "tryIt": "Run the PushT notebook from the Diffusion Policy project. Compare chunk lengths of 1, 8 and 32, then train a plain regression policy on the same data and watch it average.",
+      "links": [
+        "denoising-diffusion-models",
+        "imitation-learning",
+        "vision-language-action-models",
+        "diffusion-samplers",
+        "mode-collapse"
+      ],
+      "resources": [
+        {
+          "title": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",
+          "url": "https://arxiv.org/abs/2303.04137",
+          "type": "paper"
+        },
+        {
+          "title": "Diffusion Policy project page and notebooks",
+          "url": "https://diffusion-policy.cs.columbia.edu/",
+          "type": "demo"
+        },
+        {
+          "title": "Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware",
+          "url": "https://arxiv.org/abs/2304.13705",
+          "type": "paper"
+        },
+        {
+          "title": "Real-Time Execution of Action Chunking Flow Policies",
+          "url": "https://arxiv.org/abs/2506.07339",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "teleoperation-and-robot-data",
+      "title": "Teleoperation and robot data",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "Robots have no internet of actions to learn from, so people must create the data. Common sources are teleoperation with a leader arm (ALOHA), hand-held grippers with cameras that need no robot (UMI), pooled lab datasets (Open X-Embodiment, DROID) and first-person video of people doing tasks.",
+      "why": "Data collection sets the ceiling for manipulation. Diversity of scenes and objects usually helps more than repeating one setup, so plan the variation before collecting.",
+      "deeper": [
+        "EgoScale (2026) pretrained on 20,854 hours of egocentric human video and found that validation loss fell log-linearly with hours and tracked real robot success. A short stage of aligned human and robot data was still needed.",
+        "Demonstrations contain hesitations and different styles. Two operators who solve a task differently can make a worse dataset than one consistent operator."
+      ],
+      "tryIt": "Record 50 demonstrations of one task in a simulator with a gamepad or phone. Train on 10, 25 and 50, then swap ten of them for demonstrations by a friend.",
+      "links": [
+        "imitation-learning",
+        "vision-language-action-models",
+        "latent-action-models",
+        "scaling-laws",
+        "annotation-and-inter-annotator-agreement"
+      ],
+      "resources": [
+        {
+          "title": "Open X-Embodiment: Robotic Learning Datasets and RT-X Models",
+          "url": "https://arxiv.org/abs/2310.08864",
+          "type": "paper"
+        },
+        {
+          "title": "DROID: A Large-Scale In-The-Wild Robot Manipulation Dataset",
+          "url": "https://arxiv.org/abs/2403.12945",
+          "type": "paper"
+        },
+        {
+          "title": "Universal Manipulation Interface: In-The-Wild Robot Teaching Without In-The-Wild Robots",
+          "url": "https://arxiv.org/abs/2402.10329",
+          "type": "paper"
+        },
+        {
+          "title": "EgoScale: Scaling Dexterous Manipulation with Diverse Egocentric Human Data",
+          "url": "https://arxiv.org/abs/2602.16710",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "autonomous-driving",
+      "title": "Autonomous driving",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "2005",
+      "what": "Self-driving systems sense the road, predict what others will do, plan and control the car. The traditional design has separate modules with clear interfaces. End-to-end designs train one network from sensors to trajectory, and many companies now mix them, with a large model checked by a separate safety layer.",
+      "why": "It is the largest real deployment of learned robotics, and the best case study in rare events, simulation and safety arguments. Waymo said in December 2026 that it was giving over 925,000 rides a week with more than 7,000 vehicles in 15 US cities.",
+      "deeper": [
+        "The long tail decides everything. Waymo reports far fewer injury crashes than human drivers, yet had to recall software in December 2025 because cars passed stopped school buses, and US regulators were still asking in November 2026 whether the fix worked.",
+        "Open-loop scores compare a plan with what a human did. They correlate poorly with closed-loop driving, because the car's own actions change what it sees next."
+      ],
+      "tryIt": "Load a scene from the Waymo Open or nuScenes dataset and write a constant-velocity predictor. Check how often it beats your intuition over 1 second and over 5.",
+      "links": [
+        "motion-planning",
+        "sensor-fusion",
+        "model-predictive-control",
+        "world-models",
+        "self-play-and-league-training",
+        "on-call-and-incidents"
+      ],
+      "resources": [
+        {
+          "title": "Planning-oriented Autonomous Driving",
+          "url": "https://arxiv.org/abs/2212.10156",
+          "type": "paper"
+        },
+        {
+          "title": "Comparison of Waymo Rider-Only Crash Rates by Crash Type to Human Benchmarks at 56.7 Million Miles",
+          "url": "https://arxiv.org/abs/2505.01515",
+          "type": "paper"
+        },
+        {
+          "title": "Waymo: 2026 year in review",
+          "url": "https://waymo.com/blog/2026/12/2026-year-in-review/",
+          "type": "article"
+        },
+        {
+          "title": "openpilot",
+          "url": "https://github.com/commaai/openpilot",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "classical-planning-strips-and-pddl",
+      "title": "Classical planning (STRIPS and PDDL)",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1971",
+      "what": "Classical planning finds a sequence of actions that turns a start state into a goal. Each action lists what must be true before it and what changes after it. STRIPS introduced this form and PDDL (1998) is the standard language for it. Solvers search with heuristics derived automatically from a simplified version of the problem.",
+      "why": "Use it when the rules are known and correctness matters, as in logistics or spacecraft operations: it gives valid plans, and proofs of optimality if you ask. It cannot cope with messy perception or rules nobody has written down.",
+      "deeper": [
+        "The best-known heuristic ignores all negative effects of actions. That relaxed problem is easy to solve and gives surprisingly good guidance.",
+        "Language models were poor planners in 2022, but the gap has narrowed: a study updated in May 2026 found Gemini 3.1 Pro solving 245 of 360 competition tasks against 234 for the best classical planner. Scores drop when names are scrambled, and there is still no guarantee, so validate every plan."
+      ],
+      "tryIt": "Write the river-crossing puzzle in PDDL at editor.planning.domains and solve it. Ask a language model for a plan to the same file and check it with a validator.",
+      "links": [
+        "graph-search-bfs-and-dfs",
+        "sat-and-smt-solvers",
+        "symbolic-ai-and-expert-systems",
+        "agents",
+        "frame-problem"
+      ],
+      "resources": [
+        {
+          "title": "STRIPS: A new approach to the application of theorem proving to problem solving",
+          "url": "https://doi.org/10.1016/0004-3702(71)90010-5",
+          "type": "paper"
+        },
+        {
+          "title": "Planning.wiki: guide to PDDL",
+          "url": "https://planning.wiki/",
+          "type": "docs"
+        },
+        {
+          "title": "Fast Downward planner",
+          "url": "https://github.com/aibasel/downward",
+          "type": "code"
+        },
+        {
+          "title": "Frontier Large Language Models Rival State-of-the-Art Planners",
+          "url": "https://arxiv.org/abs/2511.09378",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "game-theory",
+      "title": "Game theory",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "year": "1928",
+      "what": "Game theory studies decisions whose outcome depends on what others choose. A game lists players, their actions, their information and their payoffs. Von Neumann's 1928 minimax theorem showed that in two-player zero-sum games there is a best mixed strategy with a definite value.",
+      "why": "It explains GANs, self-play, auctions, security and negotiation between agents. The formal model assumes rational players with known payoffs, so treat its predictions about people with care.",
+      "deeper": [
+        "Prisoner's dilemma: each player does better by defecting whatever the other does, yet both end up worse. Repetition can restore cooperation, and in Axelrod's computer tournaments the very short tit-for-tat strategy won.",
+        "Braess's paradox: adding a road can make everyone's journey slower, because each driver optimises alone."
+      ],
+      "tryIt": "Code Axelrod's tournament with six strategies and 5% random mistakes. See how tit-for-tat fares once errors are possible.",
+      "links": [
+        "nash-equilibrium",
+        "mechanism-design-and-auctions",
+        "multi-agent-rl",
+        "minimax-and-alpha-beta",
+        "minimax-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Multiagent Systems (Shoham and Leyton-Brown), free ebook",
+          "url": "https://www.masfoundations.org/download.html",
+          "type": "book"
+        },
+        {
+          "title": "Game theory",
+          "url": "https://en.wikipedia.org/wiki/Game_theory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Networks, Crowds, and Markets (Easley and Kleinberg)",
+          "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "nash-equilibrium",
+      "title": "Nash equilibrium",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1950",
+      "what": "A Nash equilibrium is a set of strategies where no player gains by changing theirs alone. Nash proved that every finite game has at least one if players may randomise. It says what is stable, not what is good or fair.",
+      "why": "In two-player zero-sum games an equilibrium strategy cannot lose on average, which makes it the right target for poker or Go. With more players or mixed interests there may be many equilibria, and playing your part of one guarantees nothing.",
+      "deeper": [
+        "Computing one is PPAD-complete even for two players in general games, so no efficient general algorithm is expected. Zero-sum games reduce to linear programming.",
+        "Correlated equilibria, where a shared signal advises each player, are easier to compute, and simple no-regret learners reach the coarse version of them automatically."
+      ],
+      "tryIt": "Solve rock-paper-scissors as a linear programme, then change the payoff for winning with rock to 2 and see whose probability changes. The answer usually surprises people.",
+      "links": [
+        "game-theory",
+        "linear-programming",
+        "counterfactual-regret-minimization",
+        "online-learning-and-regret",
+        "multi-agent-rl"
+      ],
+      "resources": [
+        {
+          "title": "Equilibrium points in n-person games",
+          "url": "https://doi.org/10.1073/pnas.36.1.48",
+          "type": "paper"
+        },
+        {
+          "title": "Nash equilibrium",
+          "url": "https://en.wikipedia.org/wiki/Nash_equilibrium",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Nobel press release: Harsanyi, Nash and Selten, 1994",
+          "url": "https://www.nobelprize.org/prizes/economic-sciences/1994/press-release/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "mechanism-design-and-auctions",
+      "title": "Mechanism design and auctions",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "1961",
+      "what": "Mechanism design is game theory in reverse: choose the rules so that selfish behaviour leads to a good result. The classic example is Vickrey's sealed-bid auction, where the highest bidder wins but pays the second-highest bid, so bidding your true value is the best strategy.",
+      "why": "It runs online advertising, spectrum sales, kidney exchange and cloud pricing. AI people meet it when agents bid for resources, when raters are paid for honest feedback, and when ads are placed inside generated answers.",
+      "deeper": [
+        "Search ads long used a generalised second-price auction that looks like Vickrey's but is not truthful. Much of display advertising has since moved to first-price auctions, where bidders must shade their bids.",
+        "The revelation principle says you only need to consider mechanisms where telling the truth is optimal. It simplifies proofs but ignores how hard honest reporting can be in practice."
+      ],
+      "tryIt": "Simulate 1,000 first-price and second-price auctions with uniform private values. Check that average revenue matches, then add risk-averse bidders and see it diverge.",
+      "links": [
+        "game-theory",
+        "advertising-systems",
+        "social-choice-theory",
+        "market-microstructure",
+        "multi-objective-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Vickrey auction",
+          "url": "https://en.wikipedia.org/wiki/Vickrey_auction",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Nobel popular background 2020: the quest for the perfect auction",
+          "url": "https://www.nobelprize.org/prizes/economic-sciences/2020/popular-information/",
+          "type": "article"
+        },
+        {
+          "title": "Optimal Auctions through Deep Learning: Advances in Differentiable Economics",
+          "url": "https://arxiv.org/abs/1706.03459",
+          "type": "paper"
+        },
+        {
+          "title": "LLM-Auction: Generative Auction towards LLM-Native Advertising",
+          "url": "https://arxiv.org/abs/2512.10551",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "counterfactual-regret-minimization",
+      "title": "Counterfactual regret minimization",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2007",
+      "what": "Counterfactual regret minimisation (CFR) solves games with hidden information. At each decision point it tracks how much better each action would have done, and plays actions in proportion to their positive regret. Repeating this in self-play, the average strategy approaches a Nash equilibrium in two-player zero-sum games.",
+      "why": "It is the basis of superhuman poker: Libratus beat top professionals heads-up in 2017 and Pluribus did so at six-player tables in 2019. Tree search of the AlphaZero kind fails here, because the value of a position depends on what your opponent believes.",
+      "deeper": [
+        "It is the average strategy that converges, not the latest one. Using the final iterate is a common beginner's mistake.",
+        "Pluribus was trained for a modest cost on CPUs. Its trick at play time was to search only a few moves ahead while assuming opponents might switch between several strategies."
+      ],
+      "tryIt": "Implement CFR for Kuhn poker, which has three cards, in about 80 lines. Check that the first player's average value approaches −1/18.",
+      "links": [
+        "go-poker-and-imperfect-information",
+        "nash-equilibrium",
+        "online-learning-and-regret",
+        "self-play-and-league-training",
+        "partial-observability"
+      ],
+      "resources": [
+        {
+          "title": "Regret Minimization in Games with Incomplete Information",
+          "url": "https://proceedings.neurips.cc/paper/2007/hash/08d98638c6fcd194a4b1e6992063e944-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "Superhuman AI for multiplayer poker",
+          "url": "https://doi.org/10.1126/science.aay2400",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Counterfactual Regret Minimization",
+          "url": "https://arxiv.org/abs/1811.00164",
+          "type": "paper"
+        },
+        {
+          "title": "OpenSpiel",
+          "url": "https://github.com/google-deepmind/open_spiel",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "system-identification",
+      "title": "System identification",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "System identification builds a mathematical model of a machine from its inputs and outputs. It may mean fitting a few physical constants such as mass and friction, a linear black-box model, or a neural network. You then use the model for control or simulation.",
+      "why": "It is the measured alternative to guessing simulator settings, and the oldest form of model learning in RL. A simple physical model with fitted constants often beats a large network when data is scarce.",
+      "deeper": [
+        "The input must excite the system. A robot that sits still, or a controller that holds everything steady, teaches you nothing about its dynamics. This is called persistence of excitation.",
+        "Data recorded under feedback is confounded: the controller reacts to disturbances, so a naive fit can learn the controller's behaviour instead of the plant's."
+      ],
+      "tryIt": "Record a swinging phone or pendulum, fit length and damping by least squares, then use SINDy to discover the equation and compare.",
+      "links": [
+        "model-based-rl",
+        "sim-to-real-transfer",
+        "linear-regression",
+        "symbolic-discovery-of-equations",
+        "experiment-design"
+      ],
+      "resources": [
+        {
+          "title": "System identification",
+          "url": "https://en.wikipedia.org/wiki/System_identification",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Discovering governing equations from data by sparse identification of nonlinear dynamical systems",
+          "url": "https://doi.org/10.1073/pnas.1517384113",
+          "type": "paper"
+        },
+        {
+          "title": "PySINDy",
+          "url": "https://github.com/dynamicslab/pysindy",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "physics-simulators",
+      "title": "Physics simulators",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2012",
+      "what": "A robot simulator steps the equations of motion, detects contacts and computes the forces that stop objects passing through each other. MuJoCo, free and open source since 2022, is the research standard. Isaac Lab and MuJoCo's GPU versions run thousands of scenes at once. Newton, from NVIDIA, Google DeepMind and Disney Research, reached version 1.0 in March 2026.",
+      "why": "The simulator is the training set for locomotion policies, so its approximations become your policy's blind spots. Pick by contact quality, speed and whether you need cameras, cloth or fluids.",
+      "deeper": [
+        "Contact is the weak point. MuJoCo allows slight penetration through soft constraints so the problem stays smooth and invertible. The policy may learn to exploit it.",
+        "Gradients through contact can be useless even when they are correct, since they flip suddenly as objects touch. That is one reason sampling and RL persist."
+      ],
+      "tryIt": "Drop a stack of ten boxes in MuJoCo with time steps of 1, 2 and 10 ms. Note when it explodes, then change the contact softness.",
+      "links": [
+        "sim-to-real-transfer",
+        "massively-parallel-rl",
+        "differentiable-simulation",
+        "time-integration-and-stiffness",
+        "world-models"
+      ],
+      "resources": [
+        {
+          "title": "MuJoCo documentation",
+          "url": "https://mujoco.readthedocs.io/en/stable/overview.html",
+          "type": "docs"
+        },
+        {
+          "title": "Newton physics engine",
+          "url": "https://github.com/newton-physics/newton",
+          "type": "code"
+        },
+        {
+          "title": "Isaac Lab: A GPU-Accelerated Simulation Framework for Multi-Modal Robot Learning",
+          "url": "https://arxiv.org/abs/2511.04831",
+          "type": "paper"
+        },
+        {
+          "title": "MuJoCo Playground",
+          "url": "https://arxiv.org/abs/2502.08844",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "active-inference",
+      "title": "Active inference",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2010s",
+      "what": "Active inference is a theory from neuroscience in which an agent has a model of the world with preferences built in as expected observations. It acts to make its observations match those expectations. The quantity it minimises, expected free energy, splits into a part that seeks preferred outcomes and a part that seeks information.",
+      "why": "It gives a principled reason for curiosity and unifies perception with action. Results on standard benchmarks have been modest, so treat it as a viewpoint with some useful tools, not a replacement for RL.",
+      "deeper": [
+        "Rewards become prior beliefs about what you will observe. Critics ask whether this adds predictions beyond Bayesian RL with an information bonus, and that argument is not settled.",
+        "The exact split of expected free energy depends on how it is defined, and papers use different versions. Check the definition before comparing results."
+      ],
+      "tryIt": "Run the T-maze tutorial in pymdp. The agent should visit the cue before choosing an arm; reduce the cue's reliability and see when it stops bothering.",
+      "links": [
+        "free-energy-principle",
+        "predictive-coding",
+        "variational-inference",
+        "partial-observability",
+        "sparse-rewards-and-curiosity"
+      ],
+      "resources": [
+        {
+          "title": "Active inference: demystified and compared",
+          "url": "https://arxiv.org/abs/1909.10863",
+          "type": "paper"
+        },
+        {
+          "title": "pymdp",
+          "url": "https://github.com/infer-actively/pymdp",
+          "type": "code"
+        },
+        {
+          "title": "Active Inference: The Free Energy Principle in Mind, Brain, and Behavior",
+          "url": "https://direct.mit.edu/books/oa-monograph/5299/Active-InferenceThe-Free-Energy-Principle-in-Mind",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "swarm-robotics",
+      "title": "Swarm robotics",
+      "kind": "field",
+      "priority": "niche",
+      "level": 2,
+      "year": "1987",
+      "what": "Swarm robotics gets useful group behaviour from many simple robots that follow local rules and have no leader. Reynolds's boids showed in 1987 that three rules, keep apart, align and stay together, produce convincing flocks. In 2014 Harvard's Kilobots formed shapes with 1,024 robots.",
+      "why": "Swarms promise robustness, since losing a few members changes little, and suit search, mapping and farming. Designing local rules for a desired global result is still the hard part.",
+      "deeper": [
+        "The hard direction is from global goal to local rule. Options are hand design, evolution, multi-agent RL or graph neural networks, whose message passing matches robots that talk only to neighbours.",
+        "In 2022 a team at Zhejiang University flew ten palm-sized drones through a dense bamboo forest with no external positioning or central computer."
+      ],
+      "tryIt": "Write boids in 60 lines with NumPy. Remove one rule at a time, then add a predator and see whether the flock splits.",
+      "links": [
+        "multi-agent-rl",
+        "message-passing",
+        "particle-swarm-and-ant-colony",
+        "cellular-automata",
+        "artificial-life"
+      ],
+      "resources": [
+        {
+          "title": "Flocks, herds and schools: A distributed behavioral model",
+          "url": "https://doi.org/10.1145/37401.37406",
+          "type": "paper"
+        },
+        {
+          "title": "Programmable self-assembly in a thousand-robot swarm",
+          "url": "https://doi.org/10.1126/science.1254295",
+          "type": "paper"
+        },
+        {
+          "title": "Swarm of micro flying robots in the wild",
+          "url": "https://doi.org/10.1126/scirobotics.abm5954",
+          "type": "paper"
+        },
+        {
+          "title": "Swarm robotics",
+          "url": "https://en.wikipedia.org/wiki/Swarm_robotics",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "drones-and-quadrotor-control",
+      "title": "Drones and quadrotor control",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "A quadrotor has four motors but moves in six dimensions, so it must tilt to go sideways. The usual controller is nested: a fast loop controls rotation rate, a slower one attitude, and the slowest position. Learned policies can replace part or all of this stack and command the motors directly.",
+      "why": "It is an ideal testbed: cheap, unstable, fast and well modelled. Drone racing gave robotics one of its clearest wins over human champions, because simulation is accurate enough for reinforcement learning.",
+      "deeper": [
+        "Quadrotors are differentially flat: position and heading over time determine everything else, including motor commands. Planners can therefore draw smooth curves and compute the controls afterwards.",
+        "Swift beat three champions on one indoor track in 2023 with onboard sensing. In April 2025 TU Delft's drone won against human champions in Abu Dhabi using a single camera and a network that drives the motors. The contest is not over: in the 2026 finale there a human pilot narrowly beat another team's drone."
+      ],
+      "tryIt": "Hover a simulated quadrotor in gym-pybullet-drones with nested PID, add wind, then train PPO on the same task and compare recovery.",
+      "links": [
+        "feedback-control-and-pid",
+        "sim-to-real-transfer",
+        "ppo",
+        "state-estimation",
+        "event-cameras"
+      ],
+      "resources": [
+        {
+          "title": "Champion-level drone racing using deep reinforcement learning",
+          "url": "https://doi.org/10.1038/s41586-023-06419-4",
+          "type": "paper"
+        },
+        {
+          "title": "MonoRace: Winning Champion-Level Drone Racing with Robust Monocular AI",
+          "url": "https://arxiv.org/abs/2601.15222",
+          "type": "paper"
+        },
+        {
+          "title": "gym-pybullet-drones",
+          "url": "https://github.com/utiasDSL/gym-pybullet-drones",
+          "type": "code"
+        },
+        {
+          "title": "PX4 autopilot",
+          "url": "https://github.com/PX4/PX4-Autopilot",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "scheduling-and-queueing-theory",
+      "title": "Scheduling and queueing theory",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "1909",
+      "what": "Queueing theory predicts waiting times when jobs arrive at random and servers are limited. Scheduling decides which job runs where and when. Little's law ties them together: the average number in the system equals arrival rate times average time in the system, whatever the distributions.",
+      "why": "Every model server, GPU cluster, hospital and call centre is a queue. Knowing the basics tells you why latency explodes near full load and how much spare capacity to buy.",
+      "deeper": [
+        "For the simplest queue, waiting time grows like 1/(1 − ρ), where ρ is utilisation. Going from 80% to 95% busy makes waits at least four times longer.",
+        "Shortest job first minimises average delay but starves long jobs. LLM serving faces a twist: nobody knows the output length in advance, so schedulers predict it or preempt."
+      ],
+      "tryIt": "Simulate an inference server with random arrivals and long-tailed output lengths. Plot 99th percentile latency against utilisation and find the knee.",
+      "links": [
+        "continuous-batching",
+        "autoscaling-and-cold-starts",
+        "cluster-schedulers",
+        "capacity-planning",
+        "integer-programming",
+        "latency-metrics"
+      ],
+      "resources": [
+        {
+          "title": "Queueing theory",
+          "url": "https://en.wikipedia.org/wiki/Queueing_theory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "A Proof for the Queuing Formula: L = λW",
+          "url": "https://doi.org/10.1287/opre.9.3.383",
+          "type": "paper"
+        },
+        {
+          "title": "OR-Tools: the job shop problem",
+          "url": "https://developers.google.com/optimization/scheduling/job_shop",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "vehicle-routing",
+      "title": "Vehicle routing",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "1959",
+      "what": "The vehicle routing problem asks how a fleet should visit many customers at the lowest cost, with limits such as capacity, time windows and shifts. It generalises the travelling salesman problem, and small improvements save real money at scale.",
+      "why": "It is the standard example of a combinatorial problem with huge practical value. Start with OR-Tools or PyVRP, which give excellent answers without training. Neural solvers are interesting for speed on many similar instances, but strong heuristics are hard to beat.",
+      "deeper": [
+        "Neural solvers trained on random points often fail on larger sizes or real maps. Compare against HGS or LKH-3 at equal running time, not against a weak baseline.",
+        "In practice the travel-time matrix and forgotten constraints, such as parking or driver breaks, cause more trouble than the optimiser."
+      ],
+      "tryIt": "Solve 100 customers with OR-Tools, PyVRP and a nearest-neighbour rule. Plot cost against seconds, then add time windows.",
+      "links": [
+        "combinatorial-optimization",
+        "logistics-and-supply-chain",
+        "integer-programming",
+        "greedy-algorithms",
+        "graph-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Vehicle routing problem",
+          "url": "https://en.wikipedia.org/wiki/Vehicle_routing_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Hybrid Genetic Search for the CVRP: Open-Source Implementation and SWAP* Neighborhood",
+          "url": "https://arxiv.org/abs/2012.10384",
+          "type": "paper"
+        },
+        {
+          "title": "Attention, Learn to Solve Routing Problems!",
+          "url": "https://arxiv.org/abs/1803.08475",
+          "type": "paper"
+        },
+        {
+          "title": "OR-Tools: vehicle routing",
+          "url": "https://developers.google.com/optimization/routing",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "world-action-models",
+      "title": "World action models",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2026",
+      "what": "A world action model (WAM) is a robot policy built on a video model. It predicts how the scene will change together with the actions that cause it, so its pretraining comes from video of things moving instead of image and text pairs. Some generate the future video at run time; others use only the video model's internal features.",
+      "why": "It is the main rival to vision-language-action models. Supporters argue that video teaches physics that captions do not. DreamZero reported more than twice the generalisation of leading VLAs to new tasks and environments in its own tests.",
+      "deeper": [
+        "Cost is the catch. NVIDIA's June 2026 overview put full video prediction at roughly 590 to 800 ms per action chunk, 3 to 4 times slower than π0.5. DreamZero needed heavy optimisation to run its 14-billion-parameter model at 7 Hz.",
+        "A 2026 robustness study found WAMs strong under visual and language changes, while π0.5 matched them on some tasks when trained on very diverse data. The architecture and the data are hard to separate.",
+        "The names overlap badly. A June 2026 survey exists largely to separate world models, video models, policies and mixtures of them."
+      ],
+      "tryIt": "Read the DreamZero abstract and the robustness study side by side. List which differences between the compared models are architecture, data and parameter count, then say what experiment would isolate the first.",
+      "links": [
+        "vision-language-action-models",
+        "world-models",
+        "video-models-as-simulators",
+        "latent-action-models",
+        "video-generation",
+        "diffusion-policy"
+      ],
+      "resources": [
+        {
+          "title": "World Action Models are Zero-shot Policies",
+          "url": "https://arxiv.org/abs/2602.15922",
+          "type": "paper"
+        },
+        {
+          "title": "Do World Action Models Generalize Better than VLAs? A Robustness Study",
+          "url": "https://arxiv.org/abs/2603.22078",
+          "type": "paper"
+        },
+        {
+          "title": "Pretrained to Imagine, Fine-Tuned to Act: The Rise of World Action Models",
+          "url": "https://developer.nvidia.com/blog/pretrained-to-imagine-fine-tuned-to-act-the-rise-of-world-action-models/",
+          "type": "article"
+        },
+        {
+          "title": "World Action Models: A Survey",
+          "url": "https://arxiv.org/abs/2606.20781",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "legged-and-humanoid-locomotion",
+      "title": "Legged and humanoid locomotion",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2019",
+      "what": "Walking robots must balance while making and breaking contact with the ground. For decades this meant simplified models and careful optimisation of footsteps. Since about 2019, reinforcement learning in parallel simulation has become the standard way to get robust gaits, and humanoids now learn whole-body motion by tracking recorded human movement.",
+      "why": "It is the clearest success of sim-to-real RL. Model-based control is still used where foot placement must be planned precisely, and the two are often combined.",
+      "deeper": [
+        "Motion tracking acts as a general pretraining task. SONIC trained on 100 million frames of motion with about 9,000 GPU hours and found that tracking improved with more data and compute.",
+        "Teacher-student training is common: a teacher sees true friction and terrain in simulation, then a student learns to act from its own sensors and history."
+      ],
+      "tryIt": "Train the Go1 or G1 joystick task in MuJoCo Playground on a free GPU notebook. Remove domain randomisation and test on a slippery floor.",
+      "links": [
+        "sim-to-real-transfer",
+        "massively-parallel-rl",
+        "ppo",
+        "physics-simulators",
+        "pose-estimation"
+      ],
+      "resources": [
+        {
+          "title": "Learning agile and dynamic motor skills for legged robots",
+          "url": "https://doi.org/10.1126/scirobotics.aau5872",
+          "type": "paper"
+        },
+        {
+          "title": "Learning Quadrupedal Locomotion over Challenging Terrain",
+          "url": "https://arxiv.org/abs/2010.11251",
+          "type": "paper"
+        },
+        {
+          "title": "SONIC: Supersizing Motion Tracking for Natural Humanoid Whole-Body Control",
+          "url": "https://arxiv.org/abs/2511.07820",
+          "type": "paper"
+        },
+        {
+          "title": "MuJoCo Playground",
+          "url": "https://playground.mujoco.org/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "dexterous-manipulation-and-touch",
+      "title": "Dexterous manipulation and touch",
+      "kind": "problem",
+      "priority": "should",
+      "level": 4,
+      "year": "2018",
+      "what": "Dexterous manipulation uses fingers to grasp, turn and use objects. It is hard because contacts appear and vanish constantly, a hand has 20 or more joints, and the fingers block the camera's view. Touch sensors, some of which film the deformation of a soft gel, supply what vision misses.",
+      "why": "Most useful work involves contact: plugging in cables, buttoning shirts, opening packets. It is where current general robot models are weakest, so progress here is a good measure of the field.",
+      "deeper": [
+        "OpenAI's hand solved a Rubik's cube in 2019 with randomised simulation. The cube moves were computed by an ordinary solver; the learning was all in the fingers.",
+        "Touch lacks a standard: sensors differ in shape, signal and wear. FTP-1 (2026) pooled about 3,000 hours from 21 sensors to pretrain one tactile policy."
+      ],
+      "tryIt": "Close your eyes and plug in a USB cable. Write down each cue you used, then mark which ones a robot with two cameras and no touch would lack.",
+      "links": [
+        "impedance-and-force-control",
+        "sim-to-real-transfer",
+        "robot-learning",
+        "moravecs-paradox",
+        "rubiks-cube-and-sliding-puzzles"
+      ],
+      "resources": [
+        {
+          "title": "Learning Dexterous In-Hand Manipulation",
+          "url": "https://arxiv.org/abs/1808.00177",
+          "type": "paper"
+        },
+        {
+          "title": "Solving Rubik's Cube with a Robot Hand",
+          "url": "https://arxiv.org/abs/1910.07113",
+          "type": "paper"
+        },
+        {
+          "title": "FTP-1: A Generalist Foundation Tactile Policy Across Tactile Sensors for Contact-Rich Manipulation",
+          "url": "https://arxiv.org/abs/2606.13102",
+          "type": "paper"
+        },
+        {
+          "title": "Robotic Manipulation (Tedrake)",
+          "url": "https://manipulation.mit.edu/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "robot-policy-evaluation",
+      "title": "Evaluating robot policies",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "year": "2025",
+      "what": "Testing a robot policy means running it many times in the real world, which is slow, hard to repeat and easy to bias. Options are controlled trials, simulated benchmarks such as LIBERO, distributed blind comparisons between policies (RoboArena), and predicting outcomes inside a video model.",
+      "why": "Robot papers often rest on 10 or 20 trials per task, too few to separate good from slightly better. Before believing a claim, look for the number of trials, who reset the scene and what was varied.",
+      "deeper": [
+        "With 20 trials, 14 successes and 17 successes are statistically indistinguishable. The 95% interval around 14 of 20 runs from about 48% to 85%.",
+        "Google DeepMind compared a Veo-based simulator with more than 1,600 real trials. Predicted and real success correlated well overall, but the agreement was weakest when unfamiliar objects were introduced."
+      ],
+      "tryIt": "Compute Wilson intervals for the main table of any recent robot paper and count how many claimed improvements overlap.",
+      "links": [
+        "statistical-significance-in-ml",
+        "elo-and-arena-rankings",
+        "benchmark-design",
+        "vision-language-action-models",
+        "confidence-intervals-and-the-bootstrap"
+      ],
+      "resources": [
+        {
+          "title": "RoboArena: Distributed Real-World Evaluation of Generalist Robot Policies",
+          "url": "https://arxiv.org/abs/2506.18123",
+          "type": "paper"
+        },
+        {
+          "title": "LIBERO-Plus: In-depth Robustness Analysis of Vision-Language-Action Models",
+          "url": "https://arxiv.org/abs/2510.13626",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating Gemini Robotics Policies in a Veo World Simulator",
+          "url": "https://arxiv.org/abs/2512.10675",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating Real-World Robot Manipulation Policies in Simulation",
+          "url": "https://arxiv.org/abs/2405.05941",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "impedance-and-force-control",
+      "title": "Impedance and force control",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1985",
+      "what": "A position-controlled robot pushes as hard as it can to reach its target, even if a table or a person is in the way. Impedance control makes the robot behave like a spring and damper around the target, so contact produces a limited, predictable force. Force control regulates the push directly.",
+      "why": "It is needed for polishing, assembly, opening doors and working beside people. Learned policies often sit on top of it, sending targets several times a second while the impedance loop runs near 1 kHz.",
+      "deeper": [
+        "Stiffness is a design choice, not a constant: stiff along the direction of motion and soft across it makes inserting a peg much easier.",
+        "Learning in the action space of impedance targets is usually safer and faster than learning raw torques, because the inner loop handles contact."
+      ],
+      "tryIt": "In MuJoCo, push a two-joint arm into a wall with a stiff position controller and with a soft impedance controller. Plot contact force for both.",
+      "links": [
+        "feedback-control-and-pid",
+        "dexterous-manipulation-and-touch",
+        "inverse-kinematics",
+        "physics-simulators"
+      ],
+      "resources": [
+        {
+          "title": "Impedance Control: An Approach to Manipulation: Part I, Theory",
+          "url": "https://doi.org/10.1115/1.3140702",
+          "type": "paper"
+        },
+        {
+          "title": "Impedance control",
+          "url": "https://en.wikipedia.org/wiki/Impedance_control",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Modern Robotics (Lynch and Park)",
+          "url": "https://hades.mech.northwestern.edu/index.php/Modern_Robotics",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "control-barrier-functions",
+      "title": "Control barrier functions and safety filters",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2014",
+      "what": "A control barrier function describes the safe region as the set where h(x) ≥ 0 and requires that h never falls too quickly near the edge. At each step a small optimisation finds the action closest to the one requested that keeps this true. The result is a safety filter that can wrap any controller, including a neural network.",
+      "why": "It separates performance from safety: let the learned policy try to do the task and let the filter veto. The same pattern, a capable untrusted component watched by a simple trusted one, appears in AI control.",
+      "deeper": [
+        "The guarantee is only as good as the model, the state estimate and the function h. Finding a valid h for a complex robot is the hard step.",
+        "Limited actuators break naive designs: the car may be safe now but unable to brake in time. The function must account for stopping distance."
+      ],
+      "tryIt": "Give a 2D point robot a reckless go-to-goal controller and add a barrier filter around a circular obstacle by solving a quadratic programme at each step.",
+      "links": [
+        "lyapunov-stability",
+        "safe-and-constrained-rl",
+        "ai-control",
+        "constrained-optimization-and-kkt",
+        "guardrails"
+      ],
+      "resources": [
+        {
+          "title": "Control Barrier Functions: Theory and Applications",
+          "url": "https://arxiv.org/abs/1903.11199",
+          "type": "paper"
+        },
+        {
+          "title": "Underactuated Robotics (Tedrake)",
+          "url": "https://underactuated.mit.edu/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "robot-operating-system",
+      "title": "Robot Operating System (ROS 2)",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2007",
+      "what": "Despite its name, ROS is not an operating system. It is a set of libraries and conventions that let robot programs run as separate processes and exchange typed messages, such as images or joint states. ROS 2 is the current generation and adds real-time and security features. It comes with drivers, visualisation, recording and navigation packages.",
+      "why": "Most research robots and many products speak ROS, so it is worth a weekend even if you mainly train models. For a single learned policy on one arm, a lighter library such as LeRobot may be enough.",
+      "deeper": [
+        "Coordinate frames cause a large share of robot bugs. The tf2 library tracks how each frame moves over time; ask for a transform at the image's timestamp, not at the present moment.",
+        "Recorded bag files replay sensor data exactly, which makes them regression tests for perception code."
+      ],
+      "tryIt": "Do the turtlesim tutorial, then record a bag, replay it, and write one node that turns the turtle's position into a velocity command.",
+      "links": [
+        "robot-learning",
+        "state-estimation",
+        "streaming-platforms",
+        "linux-and-shell",
+        "cpp-for-ml"
+      ],
+      "resources": [
+        {
+          "title": "ROS 2 documentation: tutorials",
+          "url": "https://docs.ros.org/en/jazzy/Tutorials.html",
+          "type": "docs"
+        },
+        {
+          "title": "Robot Operating System",
+          "url": "https://en.wikipedia.org/wiki/Robot_Operating_System",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "social-choice-theory",
+      "title": "Social choice theory",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 2,
+      "year": "1951",
+      "what": "Social choice theory studies how to combine many people's preferences into one decision. Its most famous result, Arrow's theorem, says that no ranking method for three or more options can satisfy a short list of reasonable fairness conditions at once.",
+      "why": "RLHF quietly does this: it merges disagreeing raters into one reward. Knowing the theory shows that how you aggregate is a choice with consequences, and that averaging is not neutral. It also applies to combining judges, benchmarks and ensembles.",
+      "deeper": [
+        "Condorcet's paradox: a majority may prefer A to B, B to C and C to A. A single score per answer, as in a standard reward model, cannot represent such a cycle.",
+        "Fitting one Bradley-Terry reward to a mixed population behaves like a Borda count over the options, so the result depends on which alternatives were compared."
+      ],
+      "tryIt": "Collect rankings of four chatbot answers from five friends. Compute the winner by plurality, Borda count and pairwise majority, and see whether they agree.",
+      "links": [
+        "mechanism-design-and-auctions",
+        "reinforcement-learning-from-human-feedback",
+        "preference-data-collection",
+        "elo-and-arena-rankings",
+        "alignment-problem"
+      ],
+      "resources": [
+        {
+          "title": "Arrow's impossibility theorem",
+          "url": "https://en.wikipedia.org/wiki/Arrow's_impossibility_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Condorcet paradox",
+          "url": "https://en.wikipedia.org/wiki/Condorcet_paradox",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Social Choice Should Guide AI Alignment in Dealing with Diverse Human Feedback",
+          "url": "https://arxiv.org/abs/2404.10271",
+          "type": "paper"
+        }
+      ]
+    }
+  ]
+}

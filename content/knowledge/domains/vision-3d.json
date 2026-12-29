@@ -1,0 +1,1734 @@
+{
+  "id": "vision-3d",
+  "title": "Vision & 3D",
+  "group": "Data & modalities",
+  "intro": "Vision turns light into decisions: what is in this picture, where is it, what shape is it, and what happened next. The field has two halves that are finally merging. Geometry, which reasons about cameras and triangulation with known equations, and learning, which fits everything from data. Modern systems are mostly learned, but the geometry explains why they work and when they fail.",
+  "startWith": [
+    "image-formation-and-cameras",
+    "image-classification",
+    "object-detection",
+    "depth-estimation",
+    "multi-view-geometry",
+    "visual-foundation-models"
+  ],
+  "evolution": [
+    {
+      "year": "1963",
+      "event": "Roberts' blocks world thesis",
+      "why": "First attempt to recover 3D structure from a photograph by matching edges to known solids. It only worked on clean polyhedra, which set off decades of work on real images.",
+      "topic": "multi-view-geometry"
+    },
+    {
+      "year": "1980s",
+      "event": "Filters, edges and pyramids",
+      "why": "Canny edges, Gaussian pyramids and optical flow gave reliable low-level tools. They could not say what an object was, since nothing tied pixels to categories.",
+      "topic": "classical-image-processing"
+    },
+    {
+      "year": "1999",
+      "event": "SIFT",
+      "why": "Hand-designed features that survive scale and rotation changes, making matching and stitching work on real photos. They are local, so they do not recognise categories.",
+      "topic": "sift-and-hand-crafted-features"
+    },
+    {
+      "year": "2000s",
+      "event": "Multi-view geometry matures",
+      "why": "Epipolar geometry, bundle adjustment and RANSAC turned photo collections into 3D point clouds. Everything depended on finding correct matches first.",
+      "topic": "structure-from-motion"
+    },
+    {
+      "year": "2012",
+      "event": "AlexNet on ImageNet",
+      "why": "A convolutional network cut the error rate so sharply that hand-designed features were abandoned within two years. It needed large labelled datasets and GPUs.",
+      "topic": "imagenet-moment"
+    },
+    {
+      "year": "2014 to 2017",
+      "event": "R-CNN to Mask R-CNN",
+      "why": "Detection and segmentation became learned too, built on top of classification backbones. The pipelines were complicated, with anchors and non-maximum suppression.",
+      "topic": "object-detection"
+    },
+    {
+      "year": "2020",
+      "event": "DETR and vision transformers",
+      "why": "Transformers replaced hand-built pipeline stages with set prediction and global attention, and scaled with data better than convolutions. They needed more data and longer training.",
+      "topic": "detr"
+    },
+    {
+      "year": "2020 to 2021",
+      "event": "NeRF and CLIP",
+      "why": "NeRF showed a small network can store a whole scene's appearance, and CLIP tied images to language, which made open-vocabulary tasks possible. NeRF was slow and CLIP was coarse about spatial detail.",
+      "topic": "nerf"
+    },
+    {
+      "year": "2023",
+      "event": "Segment Anything and DINOv2",
+      "why": "Promptable segmentation and strong self-supervised features made general-purpose perception components you can use without training. They segment and describe, but do not reason about scenes.",
+      "topic": "segment-anything"
+    },
+    {
+      "year": "2023",
+      "event": "3D Gaussian splatting",
+      "why": "Replaced NeRF's slow ray-marching with millions of coloured blobs rasterised in real time, trading a tidy continuous field for speed and editability.",
+      "topic": "gaussian-splatting"
+    },
+    {
+      "year": "2024 to 2025",
+      "event": "Feed-forward 3D (DUSt3R, VGGT)",
+      "why": "A network takes unposed images and outputs geometry directly, absorbing the entire matching, pose and triangulation pipeline. Accuracy at scale still lags careful optimisation.",
+      "topic": "feed-forward-3d-reconstruction"
+    },
+    {
+      "year": "2025 to 2026",
+      "event": "Concept-promptable and scalable perception",
+      "why": "SAM 3 added text and exemplar prompts for detecting every instance of a concept, and feed-forward 3D models showed predictable scaling with data and size. Open-vocabulary benchmarks remain narrow compared with the real world.",
+      "topic": "open-vocabulary-detection"
+    }
+  ],
+  "openQuestions": [
+    "Will geometry stay a separate module, or be fully absorbed into large feed-forward models that only sometimes respect the equations?",
+    "Why do vision-language models fail on simple spatial and counting questions that any child answers, while scoring well on hard-looking benchmarks?",
+    "What is the right 3D representation for a model to learn: points, meshes, voxels, splats, or something not yet invented?",
+    "Can self-supervised vision features match the usefulness of language supervision without any text at all?",
+    "How should perception systems report what they cannot see, as opposed to guessing confidently?"
+  ],
+  "topics": [
+    {
+      "id": "image-formation-and-cameras",
+      "title": "Image formation and cameras",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1838",
+      "what": "Before any learning, know how a photograph is made. Light from a scene passes through a lens and lands on a sensor grid. The pinhole model says a 3D point maps to a 2D pixel through a projection, scaled by focal length and shifted by the principal point. Real lenses add distortion, and sensors add noise, saturation and a colour filter mosaic.",
+      "why": "Every 3D method depends on these parameters, and most \"mysterious\" failures of vision models are really camera effects: motion blur, rolling shutter, exposure change or a different focal length at test time.",
+      "deeper": [
+        "Intrinsics (focal length, principal point) and extrinsics (rotation, translation) are usually written as a 3×4 projection matrix acting on homogeneous coordinates. Homogeneous coordinates exist so that projection becomes a matrix multiply.",
+        "Rolling shutter sensors expose rows at different times, so a fast-moving object leans. Structure-from-motion on drone video must model this or the reconstruction bends."
+      ],
+      "tryIt": "Calibrate your phone camera with a printed checkerboard and OpenCV, then undistort an image of a brick wall and look at how much the straight lines moved.",
+      "links": [
+        "multi-view-geometry",
+        "camera-isp-and-raw-pipelines",
+        "classical-image-processing",
+        "depth-estimation",
+        "sensor-and-iot-data"
+      ],
+      "resources": [
+        {
+          "title": "Computer Vision: Algorithms and Applications (Szeliski, 2nd ed., free)",
+          "url": "https://szeliski.org/Book/",
+          "type": "book"
+        },
+        {
+          "title": "First Principles of Computer Vision (Nayar)",
+          "url": "https://fpcv.cs.columbia.edu/",
+          "type": "course"
+        },
+        {
+          "title": "Pinhole camera model",
+          "url": "https://en.wikipedia.org/wiki/Pinhole_camera_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "classical-image-processing",
+      "title": "Classical image processing",
+      "kind": "method",
+      "priority": "should",
+      "level": 1,
+      "year": "1960s",
+      "what": "Classical image processing works on pixels with fixed mathematics rather than learned weights: convolution with filters, Gaussian blurring, edge detection, morphological operations, histogram equalisation and image pyramids. The tools come from signal processing applied to a 2D grid.",
+      "why": "They still run inside every learned pipeline as preprocessing, augmentation and postprocessing, and they are often enough on their own for controlled settings such as a factory line. They cannot handle semantics or large appearance variation.",
+      "deeper": [
+        "Downsampling without blurring first causes aliasing: fine stripes turn into coarse false patterns. The same mistake inside neural networks makes them sensitive to a one-pixel shift, which is why anti-aliased pooling helps.",
+        "A Gaussian blur is separable, so a k×k blur costs 2k operations per pixel instead of k². This trick carries over to separable convolutions in networks."
+      ],
+      "tryIt": "Implement Canny edge detection from scratch on one photo, then compare it with cv2.Canny and with the edges a pretrained network's first layer responds to.",
+      "links": [
+        "convolutional-neural-networks",
+        "fourier-analysis",
+        "image-formation-and-cameras",
+        "super-resolution-and-restoration",
+        "wavelets"
+      ],
+      "resources": [
+        {
+          "title": "CS231n notes",
+          "url": "https://cs231n.github.io/",
+          "type": "course"
+        },
+        {
+          "title": "Digital image processing",
+          "url": "https://en.wikipedia.org/wiki/Digital_image_processing",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Making Convolutional Networks Shift-Invariant Again",
+          "url": "https://arxiv.org/abs/1904.11486",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sift-and-hand-crafted-features",
+      "title": "SIFT and hand-crafted features",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1999",
+      "what": "SIFT finds points that look distinctive at some scale, such as corners and blobs, then describes the patch around each one with a histogram of gradient directions. The description barely changes if the image is rotated, scaled, or brightened, so the same physical point can be matched across photos.",
+      "why": "It made panorama stitching, structure-from-motion and object instance recognition work before deep learning, and it is still the default in photogrammetry software. Learned features now beat it on hard cases such as day-to-night matching.",
+      "deeper": [
+        "SIFT's patent expired in March 2020, which is why it returned to the main OpenCV build after years in the \"nonfree\" module.",
+        "HOG, SIFT's cousin, powered pedestrian detection for a decade. The first layers of a trained convolutional network learn edge and blob detectors that look remarkably like these by hand."
+      ],
+      "tryIt": "Match SIFT features between two photos of the same building taken from different angles, then estimate the homography with RANSAC and count inliers.",
+      "links": [
+        "local-feature-matching",
+        "structure-from-motion",
+        "convolutional-neural-networks",
+        "feature-engineering",
+        "image-classification"
+      ],
+      "resources": [
+        {
+          "title": "Distinctive Image Features from Scale-Invariant Keypoints",
+          "url": "https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Scale-invariant feature transform",
+          "url": "https://en.wikipedia.org/wiki/Scale-invariant_feature_transform",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "local-feature-matching",
+      "title": "Local feature matching and place recognition",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "Matching asks which pixel in image A is the same physical point as in image B. Modern pipelines replace hand-designed descriptors with learned ones: SuperPoint finds and describes points, SuperGlue and LightGlue match two sets with attention, and detector-free methods such as LoFTR match dense grids directly. Place recognition is the coarse version: which of a million images shows this place?",
+      "why": "Matching is the hidden layer under SLAM, visual localisation, photogrammetry and augmented reality. Most reconstruction failures are matching failures, not geometry failures.",
+      "deeper": [
+        "Matching should be symmetric and allow non-matches. SuperGlue solved assignment with a differentiable optimal transport layer plus a \"dustbin\" row and column for unmatched points; LightGlue made it adaptive, stopping early on easy pairs.",
+        "The hardest cases are repeated structure (identical windows) and large appearance change (winter versus summer). Both are failures of local uniqueness, not of the matcher's accuracy."
+      ],
+      "tryIt": "Run LightGlue and SIFT on an image pair with a repeating facade. Count wrong matches that survive RANSAC, and look at where they are.",
+      "links": [
+        "sift-and-hand-crafted-features",
+        "structure-from-motion",
+        "slam",
+        "optimal-transport",
+        "cross-modal-retrieval",
+        "feed-forward-3d-reconstruction"
+      ],
+      "resources": [
+        {
+          "title": "SuperPoint: Self-Supervised Interest Point Detection and Description",
+          "url": "https://arxiv.org/abs/1712.07629",
+          "type": "paper"
+        },
+        {
+          "title": "SuperGlue: Learning Feature Matching with Graph Neural Networks",
+          "url": "https://arxiv.org/abs/1911.11763",
+          "type": "paper"
+        },
+        {
+          "title": "LightGlue: Local Feature Matching at Light Speed",
+          "url": "https://arxiv.org/abs/2306.13643",
+          "type": "paper"
+        },
+        {
+          "title": "cvg/LightGlue",
+          "url": "https://github.com/cvg/LightGlue",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "image-classification",
+      "title": "Image classification",
+      "kind": "problem",
+      "priority": "must",
+      "level": 1,
+      "year": "1998",
+      "what": "Image classification assigns one label to a whole image. It is the task that trained the backbones everything else is built on: a network maps pixels to a feature vector, and a linear layer maps that to class scores. Architectures went LeNet, AlexNet, VGG, ResNet, then vision transformers.",
+      "why": "It is the standard benchmark, the usual pretraining task, and the simplest way to learn the whole training loop. Its weakness is that one label per image is a poor description of a scene, which is why detection, segmentation and captioning exist.",
+      "deeper": [
+        "ImageNet top-1 accuracy is not a clean measure of progress. \"Are we done with ImageNet?\" showed many labels are wrong or ambiguous, and ImageNetV2, a fresh test set collected the same way, dropped accuracy by about 11 points for every model.",
+        "Networks trained on ImageNet lean on texture rather than shape: a cat with elephant skin texture is classified as an elephant. Training with stylised images raises shape bias and robustness."
+      ],
+      "tryIt": "Fine-tune a pretrained ResNet-50 and a ViT-B on a 10-class subset of your own photos, then test both on images taken with a different camera.",
+      "links": [
+        "convolutional-neural-networks",
+        "vision-transformer",
+        "imagenet-moment",
+        "transfer-learning-and-fine-tuning",
+        "distribution-shift",
+        "metrics-for-classification"
+      ],
+      "resources": [
+        {
+          "title": "Are we done with ImageNet?",
+          "url": "https://arxiv.org/abs/2006.07159",
+          "type": "paper"
+        },
+        {
+          "title": "Do ImageNet Classifiers Generalize to ImageNet?",
+          "url": "https://arxiv.org/abs/1902.10811",
+          "type": "paper"
+        },
+        {
+          "title": "ImageNet-trained CNNs are biased towards texture; increasing shape bias improves accuracy and robustness",
+          "url": "https://arxiv.org/abs/1811.12231",
+          "type": "paper"
+        },
+        {
+          "title": "CS231n: Deep Learning for Computer Vision",
+          "url": "https://cs231n.github.io/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "imagenet-moment",
+      "title": "ImageNet moment",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "year": "2012",
+      "what": "In 2012, AlexNet won the ImageNet challenge with a top-5 error of about 16 percent, against roughly 26 percent for the best hand-engineered entry. It was a convolutional network trained on two GPUs with ReLU activations, dropout and heavy augmentation. Within two years, almost every entry was a deep network.",
+      "why": "This is the event people mean by \"the deep learning revolution\". The ingredients were a big labelled dataset, GPUs and an old idea that finally had enough of both, which is the pattern that repeated for language in 2020.",
+      "deeper": [
+        "None of the parts were new: convolutional networks date to the 1980s and LeNet-5 read cheques in 1998. The dataset, assembled by Fei-Fei Li's group using crowd workers, was the missing piece, and it came from a group that was told data was not research.",
+        "The benchmark it won was retired as a competition in 2017 because scores had saturated. Hand-labelled top-1 accuracy estimates for humans sit near 95 percent, which models passed years ago, yet they still fail on ordinary photographs taken differently."
+      ],
+      "tryIt": "Read the AlexNet paper and list which of its choices are still standard, which are gone, and which came back later.",
+      "links": [
+        "image-classification",
+        "convolutional-neural-networks",
+        "benchmarks-and-their-decay",
+        "timeline-of-ai",
+        "gpu-generations"
+      ],
+      "resources": [
+        {
+          "title": "ImageNet Classification with Deep Convolutional Neural Networks",
+          "url": "https://proceedings.neurips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "ImageNet Large Scale Visual Recognition Challenge",
+          "url": "https://arxiv.org/abs/1409.0575",
+          "type": "paper"
+        },
+        {
+          "title": "AlexNet",
+          "url": "https://en.wikipedia.org/wiki/AlexNet",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "object-detection",
+      "title": "Object detection",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "2001",
+      "what": "Detection finds every object of interest and puts a box around each with a label. Two-stage detectors such as Faster R-CNN propose regions and then classify them. One-stage detectors such as SSD and RetinaNet predict boxes directly on a grid of anchors. Evaluation uses mean average precision across intersection-over-union thresholds.",
+      "why": "It is the most-deployed vision task after classification: retail, driving, inspection, sports and medical screening all reduce to detection. The main subtlety is that boxes are a set, with no natural order and a variable count.",
+      "deeper": [
+        "Focal loss exists because one-stage detectors see thousands of easy background anchors per image, which drown the gradient from the few objects. It downweights confident predictions.",
+        "COCO mAP averages over IoU 0.5 to 0.95, so half the score is about box tightness rather than finding things. A model that finds every object but fits boxes loosely can score below a model that misses objects."
+      ],
+      "tryIt": "Train a detector on 200 of your own labelled images, then look at every false positive. Most will be labelling mistakes, not model mistakes.",
+      "links": [
+        "yolo-family",
+        "detr",
+        "semantic-and-instance-segmentation",
+        "open-vocabulary-detection",
+        "annotation-and-inter-annotator-agreement",
+        "bev-and-occupancy"
+      ],
+      "resources": [
+        {
+          "title": "Rich feature hierarchies for accurate object detection and semantic segmentation",
+          "url": "https://arxiv.org/abs/1311.2524",
+          "type": "paper"
+        },
+        {
+          "title": "Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks",
+          "url": "https://arxiv.org/abs/1506.01497",
+          "type": "paper"
+        },
+        {
+          "title": "Focal Loss for Dense Object Detection",
+          "url": "https://arxiv.org/abs/1708.02002",
+          "type": "paper"
+        },
+        {
+          "title": "Microsoft COCO: Common Objects in Context",
+          "url": "https://arxiv.org/abs/1405.0312",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "yolo-family",
+      "title": "YOLO family",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "2015",
+      "what": "YOLO (\"You Only Look Once\") predicts all boxes and classes in a single network pass over a grid, which made real-time detection practical. The name now covers a long line of models from different authors and companies, with YOLOv5 and later releases from Ultralytics and numbered versions up to YOLO26.",
+      "why": "It is the default when you need fast detection on your own data, with a mature training and export toolchain. The trade-off is licensing and provenance: versions come from different groups, and several are AGPL-3.0, which requires a commercial licence for closed products.",
+      "deeper": [
+        "Later versions remove non-maximum suppression, the postprocessing step that deletes overlapping boxes, by training with one-to-one label assignment. That makes latency predictable and export simpler.",
+        "Comparisons between YOLO versions are mostly vendor-published on COCO at a chosen input size. Real-time detection transformers such as RF-DETR now match or beat them on COCO, so check an independent benchmark on your own data before choosing."
+      ],
+      "tryIt": "Train YOLO on a small custom dataset, export to ONNX, and measure latency at batch 1 against the published numbers. Then check what licence the weights carry.",
+      "links": [
+        "object-detection",
+        "detr",
+        "model-export-onnx-tensorrt",
+        "edge-deployment",
+        "latency-metrics"
+      ],
+      "resources": [
+        {
+          "title": "You Only Look Once: Unified, Real-Time Object Detection",
+          "url": "https://arxiv.org/abs/1506.02640",
+          "type": "paper"
+        },
+        {
+          "title": "YOLO26: An Analysis of NMS-Free End to End Framework for Real-Time Object Detection",
+          "url": "https://arxiv.org/abs/2601.12882",
+          "type": "paper"
+        },
+        {
+          "title": "RF-DETR: Neural Architecture Search for Real-Time Detection Transformers",
+          "url": "https://arxiv.org/abs/2511.09554",
+          "type": "paper"
+        },
+        {
+          "title": "ultralytics/ultralytics",
+          "url": "https://github.com/ultralytics/ultralytics",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "detr",
+      "title": "DETR",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "DETR treats detection as set prediction. A transformer takes image features and a fixed number of learned \"object queries\", and outputs one box and label per query, including \"no object\". Training matches predictions to ground truth with the Hungarian algorithm, so there are no anchors and no non-maximum suppression.",
+      "why": "It removed the hand-tuned parts of detection pipelines and gave one architecture for detection, segmentation and tracking. The original needed 500 training epochs, which later variants fixed.",
+      "deeper": [
+        "Deformable DETR cut training to about 50 epochs by making each query attend to a few sampled locations instead of the whole feature map, which also fixed small-object performance.",
+        "The bipartite matching makes training unstable early: a query that matched an object one step may match a different one the next. Later models add denoising queries to stabilise it.",
+        "Query count caps recall. With 100 queries you cannot detect 300 objects, which matters for crowds and aerial imagery."
+      ],
+      "tryIt": "Run DETR and Faster R-CNN on crowded images. Compare their failures at high object counts and at small object sizes.",
+      "links": [
+        "object-detection",
+        "transformer",
+        "semantic-and-instance-segmentation",
+        "open-vocabulary-detection",
+        "perceiver"
+      ],
+      "resources": [
+        {
+          "title": "End-to-End Object Detection with Transformers",
+          "url": "https://arxiv.org/abs/2005.12872",
+          "type": "paper"
+        },
+        {
+          "title": "Deformable DETR: Deformable Transformers for End-to-End Object Detection",
+          "url": "https://arxiv.org/abs/2010.04159",
+          "type": "paper"
+        },
+        {
+          "title": "DETRs Beat YOLOs on Real-time Object Detection",
+          "url": "https://arxiv.org/abs/2304.08069",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "semantic-and-instance-segmentation",
+      "title": "Semantic and instance segmentation",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "2014",
+      "what": "Segmentation labels pixels, not boxes. Semantic segmentation gives every pixel a class, with no distinction between two cars. Instance segmentation separates each object. Panoptic segmentation does both: countable objects get instances, and surfaces such as road and sky get classes.",
+      "why": "It is required wherever shape or area matters: medical imaging, satellite mapping, autonomous driving and photo editing. It is also the most expensive task to label, which is why promptable and open-vocabulary approaches took off.",
+      "deeper": [
+        "Fully convolutional networks made this practical by turning classification networks into dense predictors. U-Net added skip connections so that fine boundary detail survives downsampling, and is still the first thing to try on a small biomedical dataset.",
+        "Mean IoU treats every class equally, so a model that nails road and sky and misses pedestrians can score well. Report per-class IoU and look at boundary error separately.",
+        "Mask2Former showed one architecture with masked attention handles all three segmentation tasks, which ended the era of separate specialised designs."
+      ],
+      "tryIt": "Train nnU-Net on a small medical segmentation dataset with no tuning at all, then try to beat it with a custom model. Most people cannot.",
+      "links": [
+        "u-net",
+        "segment-anything",
+        "object-detection",
+        "medical-imaging",
+        "remote-sensing",
+        "slicing-and-fairness-metrics"
+      ],
+      "resources": [
+        {
+          "title": "Fully Convolutional Networks for Semantic Segmentation",
+          "url": "https://arxiv.org/abs/1411.4038",
+          "type": "paper"
+        },
+        {
+          "title": "Mask R-CNN",
+          "url": "https://arxiv.org/abs/1703.06870",
+          "type": "paper"
+        },
+        {
+          "title": "Masked-attention Mask Transformer for Universal Image Segmentation",
+          "url": "https://arxiv.org/abs/2112.01527",
+          "type": "paper"
+        },
+        {
+          "title": "MIC-DKFZ/nnUNet",
+          "url": "https://github.com/MIC-DKFZ/nnUNet",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "segment-anything",
+      "title": "Segment Anything",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2023",
+      "what": "The Segment Anything Model segments whatever you point at. You give a click, a box or a rough mask, and it returns a mask, without any training on your data. SAM 2 extended this to video with a memory of previous frames. SAM 3 added concept prompts: a short noun phrase such as \"yellow school bus\", returning every matching instance.",
+      "why": "It turned segmentation from a task you train into a component you call, and it made annotation much cheaper. It gives no semantics by itself: the original model tells you where something is, not what it is.",
+      "deeper": [
+        "The data engine is the real contribution. Annotators corrected model masks, the model retrained on the result, and the loop ran until 1.1 billion masks existed, most never seen by a human.",
+        "SAM 3 reports zero-shot mask AP of 48.8 on LVIS against 38.5 for the previous best, and separates recognition from localisation with a presence head. SAM 3.1, announced in March 2026, tracks up to 16 objects in one forward pass.",
+        "It is weak on thin structures, transparent objects and ambiguous boundaries, and it returns three masks per click partly because the right answer is often ambiguous."
+      ],
+      "tryIt": "Run SAM on 20 images from your domain with one click per object, and record how often the mask needs fixing. That number decides whether it saves annotation time.",
+      "links": [
+        "semantic-and-instance-segmentation",
+        "open-vocabulary-detection",
+        "tracking",
+        "annotation-and-inter-annotator-agreement",
+        "visual-foundation-models",
+        "medical-imaging"
+      ],
+      "resources": [
+        {
+          "title": "Segment Anything",
+          "url": "https://arxiv.org/abs/2304.02643",
+          "type": "paper"
+        },
+        {
+          "title": "SAM 2: Segment Anything in Images and Videos",
+          "url": "https://arxiv.org/abs/2408.00714",
+          "type": "paper"
+        },
+        {
+          "title": "SAM 3: Segment Anything with Concepts",
+          "url": "https://arxiv.org/abs/2511.16719",
+          "type": "paper"
+        },
+        {
+          "title": "facebookresearch/sam3",
+          "url": "https://github.com/facebookresearch/sam3",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "tracking",
+      "title": "Tracking",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "2016",
+      "what": "Tracking follows objects through a video. The dominant approach, tracking-by-detection, runs a detector on each frame and links boxes over time using motion prediction and appearance. SORT uses a Kalman filter plus box overlap; DeepSORT adds appearance embeddings; ByteTrack keeps low-confidence detections for the association step.",
+      "why": "It is needed anywhere you count or measure behaviour: traffic, retail, sports, cells under a microscope. Identity switches, not missed detections, are usually what breaks downstream analysis.",
+      "deeper": [
+        "ByteTrack's insight was that a low-confidence box is often a real occluded object. Associating those in a second pass improved identity preservation with no new network.",
+        "Point tracking is a different problem: follow a specific surface point through occlusion, not a box. TAP-Vid and CoTracker made it a benchmark task, and it feeds 3D reconstruction of moving scenes.",
+        "MOTA, the standard metric, is dominated by detection errors; HOTA was designed to balance detection and association so that tracking quality is visible."
+      ],
+      "tryIt": "Run ByteTrack on a crowded clip and count identity switches by hand. Then halve the detector confidence threshold and count again.",
+      "links": [
+        "object-detection",
+        "kalman-filters",
+        "optical-flow",
+        "video-understanding",
+        "slam",
+        "feed-forward-3d-reconstruction"
+      ],
+      "resources": [
+        {
+          "title": "Simple Online and Realtime Tracking",
+          "url": "https://arxiv.org/abs/1602.00763",
+          "type": "paper"
+        },
+        {
+          "title": "ByteTrack: Multi-Object Tracking by Associating Every Detection Box",
+          "url": "https://arxiv.org/abs/2110.06864",
+          "type": "paper"
+        },
+        {
+          "title": "TAP-Vid: A Benchmark for Tracking Any Point in a Video",
+          "url": "https://arxiv.org/abs/2211.03726",
+          "type": "paper"
+        },
+        {
+          "title": "facebookresearch/co-tracker",
+          "url": "https://github.com/facebookresearch/co-tracker",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "optical-flow",
+      "title": "Optical flow",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "1981",
+      "what": "Optical flow gives a motion vector for every pixel between two frames: where did this pixel go. Classical methods solve a brightness-constancy equation with a smoothness assumption. Learned methods, from FlowNet to RAFT, predict flow directly, with RAFT iteratively refining flow using a 4D correlation volume of all pixel pairs.",
+      "why": "Flow feeds video compression, frame interpolation, stabilisation, action recognition and anything that needs dense correspondence. It is also the clearest example of a geometric problem that learning solved better.",
+      "deeper": [
+        "The aperture problem: through a small window you can only see motion perpendicular to an edge, not along it. Every method needs an extra assumption, which is why flow is ill-posed at uniform regions and sharp edges.",
+        "Benchmarks are mostly synthetic (FlyingChairs, Sintel) because dense ground-truth flow cannot be labelled by hand. Models therefore inherit whatever the renderer assumed about motion and materials."
+      ],
+      "tryIt": "Compute RAFT flow on a clip, then warp frame 1 by the flow and subtract frame 2. The residual image shows exactly where flow failed.",
+      "links": [
+        "tracking",
+        "video-understanding",
+        "classical-image-processing",
+        "super-resolution-and-restoration",
+        "event-cameras",
+        "neural-compression"
+      ],
+      "resources": [
+        {
+          "title": "FlowNet: Learning Optical Flow with Convolutional Networks",
+          "url": "https://arxiv.org/abs/1504.06852",
+          "type": "paper"
+        },
+        {
+          "title": "RAFT: Recurrent All-Pairs Field Transforms for Optical Flow",
+          "url": "https://arxiv.org/abs/2003.12039",
+          "type": "paper"
+        },
+        {
+          "title": "Optical flow",
+          "url": "https://en.wikipedia.org/wiki/Optical_flow",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "pose-estimation",
+      "title": "Pose estimation",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "2014",
+      "what": "Pose estimation locates body or object keypoints: shoulders, wrists, joints, or the corners of a box. Two-dimensional human pose gives pixel coordinates per joint. Six-degree-of-freedom object pose gives rotation and translation relative to the camera, which is what a robot needs to grasp something.",
+      "why": "It underlies motion capture without suits, sports and clinical gait analysis, sign language, animation and robot manipulation. It is also the usual input to ControlNet-style controllable image generation.",
+      "deeper": [
+        "Bottom-up methods (OpenPose) find all keypoints and then group them into people with part affinity fields, so cost does not grow with crowd size. Top-down methods detect people first and are more accurate but slower in crowds.",
+        "Heatmap regression beats direct coordinate regression because a heatmap keeps spatial structure and handles ambiguity. The cost is quantisation error from the heatmap grid, which needs careful decoding."
+      ],
+      "tryIt": "Run a pose model on video of yourself and plot one joint's trajectory. The jitter you see is why temporal smoothing is standard.",
+      "links": [
+        "human-mesh-recovery",
+        "object-detection",
+        "depth-estimation",
+        "controlnet-and-conditioning",
+        "robot-learning",
+        "biosignals-ecg-and-eeg"
+      ],
+      "resources": [
+        {
+          "title": "OpenPose: Realtime Multi-Person 2D Pose Estimation using Part Affinity Fields",
+          "url": "https://arxiv.org/abs/1812.08008",
+          "type": "paper"
+        },
+        {
+          "title": "ViTPose: Simple Vision Transformer Baselines for Human Pose Estimation",
+          "url": "https://arxiv.org/abs/2204.12484",
+          "type": "paper"
+        },
+        {
+          "title": "Pose (computer vision)",
+          "url": "https://en.wikipedia.org/wiki/Pose_(computer_vision)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "human-mesh-recovery",
+      "title": "Human mesh and body models",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2015",
+      "what": "Instead of keypoints, these methods fit a full 3D body: a parametric model such as SMPL with about 10 shape parameters and 24 joint rotations, deformed to match the image. The output is a posed mesh you can render, retarget to a character, or measure.",
+      "why": "It is how film, games and fitness apps get a body from video, and it gives robots and health research a physical model rather than dots. The parameters also act as a strong prior: the output is always a plausible human.",
+      "deeper": [
+        "Depth is ambiguous from one camera, so fits look right from the input view and wrong from the side. Evaluation therefore uses Procrustes-aligned error, which hides exactly this failure.",
+        "The model's shape space comes from a specific set of scanned bodies, so fits degrade for body types outside it, and most licences restrict commercial use. Check both before building on it."
+      ],
+      "tryIt": "Fit a body model to a photo of yourself with an open implementation, then render from a 90-degree viewpoint. The error you see is the depth ambiguity.",
+      "links": [
+        "pose-estimation",
+        "point-clouds",
+        "differentiable-rendering",
+        "3d-generation",
+        "video-understanding",
+        "fairness-and-bias"
+      ],
+      "resources": [
+        {
+          "title": "SMPL: A Skinned Multi-Person Linear Model",
+          "url": "https://files.is.tue.mpg.de/black/papers/SMPL2015.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "SMPL project page",
+          "url": "https://smpl.is.tue.mpg.de/",
+          "type": "demo"
+        },
+        {
+          "title": "End-to-end Recovery of Human Shape and Pose",
+          "url": "https://arxiv.org/abs/1712.06584",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "depth-estimation",
+      "title": "Depth estimation",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "2014",
+      "what": "Depth estimation predicts distance per pixel. Stereo uses two cameras and matches along epipolar lines, so depth follows from disparity by triangulation. Monocular depth predicts from one image using learned cues: size, texture gradient, occlusion, shading. Modern monocular models such as Depth Anything and MiDaS work zero-shot on any photo.",
+      "why": "It is the cheapest route to 3D, and it feeds robotics, AR, image editing, and the control inputs of generative models. The limit is that one camera cannot resolve absolute scale without an extra assumption.",
+      "deeper": [
+        "Most monocular models predict relative or inverse depth up to an unknown scale and shift. Metric depth needs camera intrinsics or a known reference, which is why \"metric\" variants exist separately.",
+        "MiDaS made zero-shot depth work by mixing many datasets with a scale-and-shift-invariant loss, so inconsistent annotation conventions stop fighting each other. Depth Anything scaled this with 62 million unlabelled images and a teacher-student loop.",
+        "Thin structures, mirrors and glass break monocular depth in ways that look confident. Always check reflective surfaces before deploying."
+      ],
+      "tryIt": "Run Depth Anything on a photo containing a mirror and a window, then back-project to a point cloud and look at it from the side.",
+      "links": [
+        "multi-view-geometry",
+        "image-formation-and-cameras",
+        "feed-forward-3d-reconstruction",
+        "point-clouds",
+        "nerf",
+        "sensor-fusion"
+      ],
+      "resources": [
+        {
+          "title": "Towards Robust Monocular Depth Estimation: Mixing Datasets for Zero-shot Cross-dataset Transfer",
+          "url": "https://arxiv.org/abs/1907.01341",
+          "type": "paper"
+        },
+        {
+          "title": "Depth Anything: Unleashing the Power of Large-Scale Unlabeled Data",
+          "url": "https://arxiv.org/abs/2401.10891",
+          "type": "paper"
+        },
+        {
+          "title": "Depth Anything 3: Recovering the Visual Space from Any Views",
+          "url": "https://arxiv.org/abs/2511.10647",
+          "type": "paper"
+        },
+        {
+          "title": "Depth Map Prediction from a Single Image using a Multi-Scale Deep Network",
+          "url": "https://arxiv.org/abs/1406.2283",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "multi-view-geometry",
+      "title": "Multi-view geometry",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1990s",
+      "what": "Multi-view geometry is the algebra of several cameras looking at one scene. Two views of the same point are related by the epipolar constraint, written with the fundamental matrix: a point in one image must lie on a line in the other. Given correspondences you can recover relative camera pose, and with pose you can triangulate 3D points.",
+      "why": "It is the part of vision that is exactly solvable, and it still sets the ground truth that learned methods are measured against. Understanding it tells you which failures are geometric (degenerate configurations) and which are statistical.",
+      "deeper": [
+        "RANSAC exists because one wrong match destroys a least-squares fit. It samples a minimal set, counts inliers, and repeats. The number of iterations needed grows with the outlier fraction, not the dataset size.",
+        "Two views of a planar scene, or a camera that only rotates, cannot give depth: the geometry is degenerate and the fundamental matrix is not determined. Panorama stitching and reconstruction use different models for this reason."
+      ],
+      "tryIt": "Implement the eight-point algorithm on a hand-matched image pair, draw epipolar lines, and see what happens when you add one wrong match.",
+      "links": [
+        "structure-from-motion",
+        "image-formation-and-cameras",
+        "depth-estimation",
+        "projections-and-least-squares",
+        "randomized-algorithms",
+        "slam"
+      ],
+      "resources": [
+        {
+          "title": "Multiple View Geometry in Computer Vision (Hartley and Zisserman)",
+          "url": "https://www.robots.ox.ac.uk/~vgg/hzbook/",
+          "type": "book"
+        },
+        {
+          "title": "Epipolar geometry",
+          "url": "https://en.wikipedia.org/wiki/Epipolar_geometry",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Random sample consensus",
+          "url": "https://en.wikipedia.org/wiki/Random_sample_consensus",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "structure-from-motion",
+      "title": "Structure from motion",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2006",
+      "what": "Structure-from-motion takes unordered photos of a scene and recovers both the camera positions and a sparse 3D point cloud. The pipeline is: detect features, match them, estimate pairwise geometry, register cameras incrementally, then refine everything by minimising reprojection error. That last step is bundle adjustment, a large sparse nonlinear least-squares problem.",
+      "why": "It is how photogrammetry, cultural-heritage scanning, drone mapping and most NeRF or splatting datasets get their camera poses. COLMAP is the de facto standard and is often the slow step in a 3D pipeline.",
+      "deeper": [
+        "Bundle adjustment is tractable because its Jacobian is block-sparse: cameras and points interact only through their own observations. The Schur complement trick eliminates point variables first, leaving a much smaller camera system.",
+        "Reconstructions drift: small pose errors accumulate along a path and make straight corridors bend. Loop closure, recognising a revisited place, is what fixes it."
+      ],
+      "tryIt": "Run COLMAP on 60 photos you take of one object, then rerun with 20 and see the reconstruction fall apart. That is why capture protocol matters.",
+      "links": [
+        "multi-view-geometry",
+        "local-feature-matching",
+        "feed-forward-3d-reconstruction",
+        "slam",
+        "sparse-matrices",
+        "newton-and-quasi-newton-methods"
+      ],
+      "resources": [
+        {
+          "title": "COLMAP documentation",
+          "url": "https://colmap.github.io/",
+          "type": "docs"
+        },
+        {
+          "title": "Structure-from-Motion Revisited",
+          "url": "https://demuc.de/papers/schoenberger2016sfm.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Structure from motion",
+          "url": "https://en.wikipedia.org/wiki/Structure_from_motion",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "nerf",
+      "title": "NeRF",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2020",
+      "what": "A neural radiance field stores a scene inside a small network: given a 3D position and a viewing direction it returns colour and density. To render a pixel you march a ray, sample points, and integrate colour weighted by how much light each point blocks. Training compares rendered pixels with the photographs and backpropagates through the rendering.",
+      "why": "It changed how people think about 3D: a scene can be the weights of a network rather than a mesh. It produced view synthesis good enough for film and real estate, and started the whole field of learned scene representations.",
+      "deeper": [
+        "Without positional encoding, NeRF produces blurry mush. Networks have a spectral bias towards low frequencies, and mapping coordinates through sines and cosines of many frequencies is what lets them fit sharp detail.",
+        "Original NeRF took a day to train one scene and rendered at seconds per frame. Instant-NGP cut training to seconds with a multiresolution hash grid, moving the capacity from the network into a lookup table.",
+        "NeRF overfits one scene by design: it does not generalise to new scenes, and it needs accurate camera poses, usually from COLMAP. Both limits drove the move to splatting and to feed-forward models."
+      ],
+      "tryIt": "Train a NeRF or Instant-NGP on 50 phone photos of one object in nerfstudio, then remove positional encoding and compare.",
+      "links": [
+        "gaussian-splatting",
+        "implicit-neural-representations",
+        "spectral-bias",
+        "differentiable-rendering",
+        "structure-from-motion",
+        "3d-generation"
+      ],
+      "resources": [
+        {
+          "title": "NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis",
+          "url": "https://arxiv.org/abs/2003.08934",
+          "type": "paper"
+        },
+        {
+          "title": "Instant Neural Graphics Primitives with a Multiresolution Hash Encoding",
+          "url": "https://arxiv.org/abs/2201.05989",
+          "type": "paper"
+        },
+        {
+          "title": "Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains",
+          "url": "https://arxiv.org/abs/2006.10739",
+          "type": "paper"
+        },
+        {
+          "title": "Nerfstudio documentation",
+          "url": "https://docs.nerf.studio/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "gaussian-splatting",
+      "title": "Gaussian splatting",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2023",
+      "what": "Gaussian splatting represents a scene as millions of small 3D Gaussian blobs, each with a position, covariance, opacity and view-dependent colour. Rendering projects them to the image and blends them front to back with a sorted rasteriser, so there is no ray marching. Training optimises the blobs and adds or removes them as needed.",
+      "why": "It gives NeRF-quality novel views at real-time frame rates, which moved radiance fields from research into products: capture apps, surveying, visual effects and robotics simulation. It is also easy to edit, since you can move or delete blobs directly.",
+      "deeper": [
+        "Blobs are not a surface. Extracting a clean mesh needs extra work, and geometry can be wrong in ways that look fine from the training views. Mip-Splatting addressed the aliasing that appears when you zoom in or out.",
+        "Scenes are large: a room can be hundreds of megabytes raw. Compression work cuts this by orders of magnitude, and the glTF KHR_gaussian_splatting extension, ratified in 2026, standardises how splats are stored and shared, with compression left to companion extensions.",
+        "Sorting is per-view and approximate, which causes popping artefacts when the camera moves, a known failure that alpha-blending order cannot fully avoid."
+      ],
+      "tryIt": "Train a splat scene on your own photos with gsplat, then delete the lowest-opacity 50 percent of blobs and compare quality and size.",
+      "links": [
+        "nerf",
+        "point-clouds",
+        "3d-generation",
+        "feed-forward-3d-reconstruction",
+        "differentiable-rendering",
+        "neural-compression"
+      ],
+      "resources": [
+        {
+          "title": "3D Gaussian Splatting for Real-Time Radiance Field Rendering",
+          "url": "https://arxiv.org/abs/2308.04079",
+          "type": "paper"
+        },
+        {
+          "title": "Mip-Splatting: Alias-free 3D Gaussian Splatting",
+          "url": "https://arxiv.org/abs/2311.16493",
+          "type": "paper"
+        },
+        {
+          "title": "graphdeco-inria/gaussian-splatting",
+          "url": "https://github.com/graphdeco-inria/gaussian-splatting",
+          "type": "code"
+        },
+        {
+          "title": "KHR_gaussian_splatting glTF extension",
+          "url": "https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_gaussian_splatting/README.md",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "point-clouds",
+      "title": "Point clouds",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "2016",
+      "what": "A point cloud is an unordered set of 3D points, usually from lidar or depth sensors, sometimes with colour or intensity. Because the set has no order and no grid, standard convolutions do not apply. PointNet solved this with per-point networks followed by a symmetric pooling function, so the output does not depend on point order.",
+      "why": "It is the native format for lidar in driving and surveying, and for 3D scanning in manufacturing and heritage work. Density varies with distance, so a far-away car may be a dozen points and a near kerb thousands.",
+      "deeper": [
+        "PointNet's permutation invariance is max pooling over points, which means a few points determine the output. That makes it robust to missing points and vulnerable to added outliers.",
+        "Serious deployments often voxelise or project to a range image, trading precision for the ability to use convolutions and sparse 3D kernels. Sparse convolution libraries exist exactly for this."
+      ],
+      "tryIt": "Load a lidar frame from an open driving dataset, voxelise it at 5 cm, 20 cm and 1 m, and see at which resolution pedestrians stop being distinguishable.",
+      "links": [
+        "3d-representations",
+        "deep-sets-and-set-transformers",
+        "gaussian-splatting",
+        "sensor-fusion",
+        "autonomous-driving",
+        "set-and-point-cloud-data"
+      ],
+      "resources": [
+        {
+          "title": "PointNet: Deep Learning on Point Sets for 3D Classification and Segmentation",
+          "url": "https://arxiv.org/abs/1612.00593",
+          "type": "paper"
+        },
+        {
+          "title": "PointNet++: Deep Hierarchical Feature Learning on Point Sets in a Metric Space",
+          "url": "https://arxiv.org/abs/1706.02413",
+          "type": "paper"
+        },
+        {
+          "title": "Point Transformer",
+          "url": "https://arxiv.org/abs/2012.09164",
+          "type": "paper"
+        },
+        {
+          "title": "Point cloud",
+          "url": "https://en.wikipedia.org/wiki/Point_cloud",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "3d-representations",
+      "title": "3D representations and their trade-offs",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1980s",
+      "what": "There is no single way to store 3D. Meshes are triangles with vertices, good for rendering and editing. Voxels are a 3D grid, simple but memory-hungry. Point clouds are sets of samples. Signed distance functions give the distance to the nearest surface, so a surface is a level set. Radiance fields and splats store appearance along with shape.",
+      "why": "The representation decides what is easy: meshes are easy to render and hard to generate, SDFs are easy to generate and need marching cubes to render, splats are easy to render and hard to mesh. Nearly every 3D paper is really a choice of representation.",
+      "deeper": [
+        "Occupancy networks and DeepSDF made representations continuous: a network answers \"is this point inside?\" or \"how far to the surface?\", so resolution is no longer fixed by memory.",
+        "Converting between representations loses something each time. Marching cubes on an SDF gives staircase artefacts at thin features, and meshing a splat scene discards view-dependent appearance."
+      ],
+      "tryIt": "Take one mesh, convert it to a voxel grid, an SDF and a point cloud at matched memory budgets, then convert each back to a mesh and compare.",
+      "links": [
+        "point-clouds",
+        "nerf",
+        "gaussian-splatting",
+        "implicit-neural-representations",
+        "mesh-generation",
+        "3d-generation"
+      ],
+      "resources": [
+        {
+          "title": "Occupancy Networks: Learning 3D Reconstruction in Function Space",
+          "url": "https://arxiv.org/abs/1812.03828",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSDF: Learning Continuous Signed Distance Functions for Shape Representation",
+          "url": "https://arxiv.org/abs/1901.05103",
+          "type": "paper"
+        },
+        {
+          "title": "PyTorch3D",
+          "url": "https://pytorch3d.org/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "differentiable-rendering",
+      "title": "Differentiable rendering",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2014",
+      "what": "Rendering turns 3D into pixels. Differentiable rendering makes that process produce gradients, so you can adjust geometry, materials or lighting to match a photograph. Rasterisation is discontinuous at object edges, so methods either soften the edges or handle the discontinuity in the integral directly.",
+      "why": "It is the machinery under NeRF, splatting, inverse graphics and any \"analysis by synthesis\" approach: state a forward model and fit it. It connects vision to graphics and to differentiable simulation in science.",
+      "deeper": [
+        "Path-tracing derivatives need care because the visibility term is discontinuous. Monte Carlo edge sampling and reparameterised integrals are the two main fixes, and getting them wrong gives silently biased gradients.",
+        "Fitting appearance and lighting together is ambiguous: a bright light on a dark surface looks like a dim light on a bright one. Inverse rendering needs priors or multiple lighting conditions to separate them."
+      ],
+      "tryIt": "Use Mitsuba 3 to optimise the albedo of a textured object so that one rendered view matches a target image, then check a second view.",
+      "links": [
+        "nerf",
+        "gaussian-splatting",
+        "differentiable-simulation",
+        "human-mesh-recovery",
+        "optical-flow",
+        "inverse-problems-and-regularization"
+      ],
+      "resources": [
+        {
+          "title": "Mitsuba 3 documentation",
+          "url": "https://mitsuba.readthedocs.io/en/stable/",
+          "type": "docs"
+        },
+        {
+          "title": "Differentiable Monte Carlo Ray Tracing through Edge Sampling",
+          "url": "https://people.csail.mit.edu/tzumao/diffrt/",
+          "type": "paper"
+        },
+        {
+          "title": "OpenDR: An Approximate Differentiable Renderer",
+          "url": "https://files.is.tue.mpg.de/black/papers/OpenDR.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "feed-forward-3d-reconstruction",
+      "title": "Feed-forward 3D reconstruction",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "These models skip the classical pipeline. DUSt3R takes two unposed images and directly outputs point maps in a common frame, which gives correspondence, depth and relative pose at once. VGGT extended this to many views with a transformer that predicts cameras, depth and point maps in a single pass.",
+      "why": "It replaces matching, pose estimation and triangulation with one network, so reconstruction takes seconds instead of hours, and works on image sets where COLMAP fails. It is the clearest case of learning absorbing a classical pipeline.",
+      "deeper": [
+        "The key trick is predicting point maps, a 3D point per pixel in one camera's frame, instead of depth plus pose separately. Correspondence falls out of comparing point maps rather than matching descriptors.",
+        "Scaling is now predictable: a 2026 follow-up reports better accuracy with much more data and memory-efficient attention, using registers to summarise each frame. Streaming and test-time-training variants exist for long sequences, where quadratic attention over all frames is the bottleneck.",
+        "Accuracy still trails careful bundle adjustment on large captures, and most models are trained on static scenes, so moving objects break the single-frame assumption. A common pattern is feed-forward initialisation followed by classical refinement."
+      ],
+      "tryIt": "Run VGGT on 20 casual photos and compare its camera poses with COLMAP's. Then try a scene with a moving person.",
+      "links": [
+        "structure-from-motion",
+        "depth-estimation",
+        "local-feature-matching",
+        "gaussian-splatting",
+        "slam",
+        "visual-foundation-models"
+      ],
+      "resources": [
+        {
+          "title": "DUSt3R: Geometric 3D Vision Made Easy",
+          "url": "https://arxiv.org/abs/2312.14132",
+          "type": "paper"
+        },
+        {
+          "title": "VGGT: Visual Geometry Grounded Transformer",
+          "url": "https://arxiv.org/abs/2503.11651",
+          "type": "paper"
+        },
+        {
+          "title": "VGGT-Ω",
+          "url": "https://arxiv.org/abs/2605.15195",
+          "type": "paper"
+        },
+        {
+          "title": "facebookresearch/vggt",
+          "url": "https://github.com/facebookresearch/vggt",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "medical-imaging",
+      "title": "Medical imaging",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "2012",
+      "what": "Medical imaging covers X-ray, CT, MRI, ultrasound, pathology slides and retinal photographs. Tasks are classification (is there disease), segmentation (outline the organ or lesion), detection, and registration (align two scans). Data is 3D or 4D, labels are scarce and expensive, and class imbalance is extreme.",
+      "why": "It is where vision has the clearest measurable benefit and the strictest evidence bar. The MASAI randomised trial, published in The Lancet in January 2026, found AI-supported mammography screening raised cancer detection and cut interval cancers by about 12 percent while reducing reading workload, with at least one human radiologist still reading.",
+      "deeper": [
+        "Models learn shortcuts: a radiology model can read the hospital from image metadata or a chest-drain marker and predict disease from that, which collapses on new sites. Always split by site and scanner, never at random.",
+        "nnU-Net, which automatically configures preprocessing and a plain U-Net from the dataset properties, still beats most hand-designed architectures. Configuration matters more than architecture here.",
+        "Regulatory approval covers a specific version, inputs and intended use. Retraining on new data is a change that may need re-clearance, which is why deployed medical models update slowly."
+      ],
+      "tryIt": "Train on one public chest X-ray dataset and test on another. The accuracy drop is the honest estimate of what deployment would give.",
+      "links": [
+        "semantic-and-instance-segmentation",
+        "healthcare-and-clinical-ai",
+        "medical-ai-regulation",
+        "distribution-shift",
+        "u-net",
+        "data-leakage"
+      ],
+      "resources": [
+        {
+          "title": "nnU-Net: Self-adapting Framework for U-Net-Based Medical Image Segmentation",
+          "url": "https://arxiv.org/abs/1809.10486",
+          "type": "paper"
+        },
+        {
+          "title": "Interval cancer, sensitivity and specificity in the MASAI trial",
+          "url": "https://doi.org/10.1016/S0140-6736(25)02464-X",
+          "type": "article"
+        },
+        {
+          "title": "Confounding variables can degrade generalization performance of radiological deep learning models",
+          "url": "https://arxiv.org/abs/1807.00431",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "face-recognition",
+      "title": "Face recognition",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "1991",
+      "what": "Face recognition maps a face image to an embedding vector so that two photos of the same person land close together. Training uses losses designed for this: triplet loss in FaceNet, or angular margin losses such as ArcFace that push classes apart on a hypersphere. Verification compares two embeddings, identification searches a gallery.",
+      "why": "It is the most widely deployed and most regulated vision application, present in phones, borders and policing. It is also the standard case study in algorithmic bias and surveillance policy, so the technical and the social sides cannot be separated here.",
+      "deeper": [
+        "NIST's Face Recognition Technology Evaluation measured error rates differing by factors of 10 to 100 across demographic groups in 2019, with the gap depending strongly on the algorithm and the data. Accuracy claims without demographic breakdowns say little.",
+        "ArcFace works by adding an angular margin before the softmax, so embeddings of one identity sit in a tight cone. The same trick appears in retrieval and speaker recognition.",
+        "Many popular training sets were scraped without consent and some have been withdrawn, which affects what you may legally use and publish."
+      ],
+      "tryIt": "Compute embeddings for a small set of faces, plot the distribution of same-person and different-person distances, and pick a threshold. Then look at where the two distributions overlap.",
+      "links": [
+        "biometrics",
+        "fairness-and-bias",
+        "privacy-sensitive-data",
+        "contrastive-learning",
+        "deepfakes-and-misinformation",
+        "ai-regulation"
+      ],
+      "resources": [
+        {
+          "title": "FaceNet: A Unified Embedding for Face Recognition and Clustering",
+          "url": "https://arxiv.org/abs/1503.03832",
+          "type": "paper"
+        },
+        {
+          "title": "ArcFace: Additive Angular Margin Loss for Deep Face Recognition",
+          "url": "https://arxiv.org/abs/1801.07698",
+          "type": "paper"
+        },
+        {
+          "title": "NIST FRVT 1:1 Verification",
+          "url": "https://pages.nist.gov/frvt/html/frvt11.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "ocr",
+      "title": "OCR",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "1974",
+      "what": "Optical character recognition reads text from images. The classical pipeline detects text regions, segments characters and recognises them. Modern systems are either a layout model plus a recognition model, or a single vision-language model that outputs the whole page as structured text, including tables, formulas and reading order.",
+      "why": "Document parsing is the main way paper and PDF archives enter machine learning pipelines, and it is the first step in most retrieval-augmented systems over real company data. Tables, multi-column layouts, handwriting and non-Latin scripts remain the hard cases.",
+      "deeper": [
+        "Reading order, not character accuracy, is where most pipelines fail. A two-column paper read across the columns produces fluent nonsense that no character-level metric catches.",
+        "Benchmarks are saturating and partly mislabelled: top end-to-end models cluster in the low-to-mid 90s on OmniDocBench v1.5, and a 2026 audit of that benchmark reported thousands of annotation errors, so small leaderboard gaps are not meaningful.",
+        "Small specialist models compete with large general ones here: compact document models around a billion parameters match far larger systems, partly because compressing a page into few visual tokens is the real problem."
+      ],
+      "tryIt": "Take ten scanned PDFs with tables and run two OCR systems. Score reading order and table structure by hand, not character accuracy.",
+      "links": [
+        "document-understanding",
+        "text-data",
+        "vision-language-models",
+        "retrieval-augmented-generation",
+        "annotation-and-inter-annotator-agreement",
+        "image-tokenizers"
+      ],
+      "resources": [
+        {
+          "title": "DeepSeek-OCR: Contexts Optical Compression",
+          "url": "https://arxiv.org/abs/2510.18234",
+          "type": "paper"
+        },
+        {
+          "title": "OmniDocBench: Benchmarking Diverse PDF Document Parsing with Comprehensive Annotations",
+          "url": "https://arxiv.org/abs/2412.07626",
+          "type": "paper"
+        },
+        {
+          "title": "PaddleOCR-VL: Boosting Multilingual Document Parsing via a 0.9B Ultra-Compact Vision-Language Model",
+          "url": "https://arxiv.org/abs/2510.14528",
+          "type": "paper"
+        },
+        {
+          "title": "PaddlePaddle/PaddleOCR",
+          "url": "https://github.com/PaddlePaddle/PaddleOCR",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "video-understanding",
+      "title": "Video understanding",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2014",
+      "what": "Video understanding covers action recognition, temporal localisation (when did it happen), and video question answering. The core difficulty is that video is huge and mostly redundant, so the design question is how to spend compute across time: 3D convolutions, two-stream networks with flow, or transformers over spacetime patches.",
+      "why": "It matters for content moderation, sports, surveillance, robotics and as the perception half of world models. It is also where benchmarks are most misleading, because many actions are identifiable from a single frame.",
+      "deeper": [
+        "The classic result is that single-frame baselines do well on Kinetics: you can recognise \"playing guitar\" from one frame. Benchmarks such as Something-Something were built to need real temporal reasoning.",
+        "VideoMAE showed masked autoencoding works better on video than images with very high masking, around 90 to 95 percent, because neighbouring frames are so redundant.",
+        "Long video breaks attention: an hour at 30 frames per second is 108,000 frames. Systems subsample, caption, or build a memory, and each choice decides which questions remain answerable."
+      ],
+      "tryIt": "Take a video action classifier and evaluate it on single random frames. The gap to full-video accuracy tells you how much temporal reasoning the benchmark really needs.",
+      "links": [
+        "v-jepa",
+        "video-models-as-simulators",
+        "masked-autoencoders",
+        "tracking",
+        "visual-question-answering",
+        "long-context"
+      ],
+      "resources": [
+        {
+          "title": "The Kinetics Human Action Video Dataset",
+          "url": "https://arxiv.org/abs/1705.06950",
+          "type": "paper"
+        },
+        {
+          "title": "VideoMAE: Masked Autoencoders are Data-Efficient Learners for Self-Supervised Video Pre-Training",
+          "url": "https://arxiv.org/abs/2203.12602",
+          "type": "paper"
+        },
+        {
+          "title": "V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning",
+          "url": "https://arxiv.org/abs/2506.09985",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "super-resolution-and-restoration",
+      "title": "Super-resolution and restoration",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "2014",
+      "what": "Restoration recovers a clean image from a damaged one: upscaling, denoising, deblurring, removing compression artefacts, or filling holes. SRCNN started the learned era; GAN-based models such as Real-ESRGAN produce sharp textures; diffusion models now do restoration as conditional generation.",
+      "why": "It runs in every phone camera and video platform, and it is the best place to learn the difference between accuracy and perceived quality. Restoration is also an inverse problem, which links it to science and medical imaging.",
+      "deeper": [
+        "The perception-distortion trade-off is a proven limit: lowering mean squared error past a point necessarily makes images look less natural, and the other way round. A model cannot be best on both PSNR and realism.",
+        "Generative restoration invents detail. Upscaled licence plates, faces and text can be confidently wrong, which rules the output out of evidence and most diagnosis, no matter how good it looks.",
+        "Training pairs are usually synthetic degradations, so models fail on real degradations they never saw. Real-ESRGAN's contribution was a more realistic degradation pipeline rather than a new architecture."
+      ],
+      "tryIt": "Upscale a blurry photo with a GAN model and a diffusion model, then zoom into text and faces. Note what each one invented.",
+      "links": [
+        "perceptual-metrics-and-image-quality",
+        "diffusion-priors-for-inverse-problems",
+        "inverse-problems-and-regularization",
+        "camera-isp-and-raw-pipelines",
+        "medical-imaging"
+      ],
+      "resources": [
+        {
+          "title": "Image Super-Resolution Using Deep Convolutional Networks",
+          "url": "https://arxiv.org/abs/1501.00092",
+          "type": "paper"
+        },
+        {
+          "title": "Real-ESRGAN: Training Real-World Blind Super-Resolution with Pure Synthetic Data",
+          "url": "https://arxiv.org/abs/2107.10833",
+          "type": "paper"
+        },
+        {
+          "title": "The Perception-Distortion Tradeoff",
+          "url": "https://arxiv.org/abs/1711.06077",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "perceptual-metrics-and-image-quality",
+      "title": "Perceptual metrics and image quality",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "How do you score an image automatically? PSNR and SSIM compare pixels and structure. LPIPS compares deep network features and matches human judgement much better. No-reference metrics score an image with no ground truth at all. For generated images, distribution metrics such as FID compare sets rather than pairs.",
+      "why": "Every restoration, compression and generation paper rests on one of these numbers, and each has a known failure. Knowing which metric rewards blur and which rewards invented texture tells you how to read a results table.",
+      "deeper": [
+        "LPIPS works with almost any pretrained backbone, which was the paper's surprising finding: perceptual similarity emerges from features trained for classification, not from a carefully designed metric.",
+        "No-reference metrics can be gamed: sharpening an image raises most of them while adding no information. Report a reference metric alongside, and look at crops.",
+        "Metrics disagree with downstream usefulness. A 2026 study of generated retinal images found standard generative metrics did not track how well the images worked as training data."
+      ],
+      "tryIt": "Degrade one image three ways (blur, noise, JPEG) to equal PSNR, then rank them with SSIM, LPIPS and your own eyes. The orderings will differ.",
+      "links": [
+        "super-resolution-and-restoration",
+        "evaluating-generative-models",
+        "metrics-for-generation",
+        "human-evaluation",
+        "neural-compression"
+      ],
+      "resources": [
+        {
+          "title": "The Unreasonable Effectiveness of Deep Features as a Perceptual Metric",
+          "url": "https://arxiv.org/abs/1801.03924",
+          "type": "paper"
+        },
+        {
+          "title": "richzhang/PerceptualSimilarity",
+          "url": "https://github.com/richzhang/PerceptualSimilarity",
+          "type": "code"
+        },
+        {
+          "title": "Structural similarity index measure",
+          "url": "https://en.wikipedia.org/wiki/Structural_similarity_index_measure",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "camera-isp-and-raw-pipelines",
+      "title": "Camera ISP and RAW pipelines",
+      "kind": "practice",
+      "priority": "niche",
+      "level": 3,
+      "year": "2000s",
+      "what": "Between the sensor and the JPEG sits the image signal processor: black level correction, demosaicing the colour filter mosaic, white balance, denoising, tone mapping, sharpening and compression. Computational photography adds burst capture: several short exposures aligned and merged, which is how phone night modes work.",
+      "why": "Training on JPEGs means training on the output of an unknown, nonlinear, per-manufacturer pipeline. For low-light, astronomy, medical and scientific imaging, working from RAW keeps the linear relationship with photon counts that physics expects.",
+      "deeper": [
+        "Sensor noise is signal-dependent: shot noise scales with the square root of the signal. Denoisers trained on constant Gaussian noise are therefore mismatched to real RAW data unless you apply a variance-stabilising transform.",
+        "Burst super-resolution exploits hand shake: tiny sub-pixel shifts between frames carry the extra information needed to fill in the colour mosaic without interpolation.",
+        "JPEG compression plus ISP sharpening creates artefacts that look like real texture, which is one quiet source of domain gap between datasets."
+      ],
+      "tryIt": "Shoot the same scene as RAW and JPEG, develop the RAW yourself with linear processing, and compare how much shadow detail each keeps.",
+      "links": [
+        "image-formation-and-cameras",
+        "classical-image-processing",
+        "super-resolution-and-restoration",
+        "neural-compression",
+        "distribution-shift"
+      ],
+      "resources": [
+        {
+          "title": "Handheld Multi-Frame Super-Resolution",
+          "url": "https://arxiv.org/abs/1905.03277",
+          "type": "paper"
+        },
+        {
+          "title": "Burst photography for high dynamic range and low-light imaging",
+          "url": "https://static.googleusercontent.com/media/hdrplusdata.org/en//hdrplus.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "HDR+ Burst Photography Dataset",
+          "url": "https://www.hdrplusdata.org/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "remote-sensing",
+      "title": "Remote sensing",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "1972",
+      "what": "Remote sensing works with satellite and aerial imagery. The data differs from photographs: many spectral bands beyond red, green and blue, fixed revisit schedules, clouds, and georeferenced coordinates rather than pixels. Tasks include land cover mapping, crop yield, deforestation, flood and damage assessment, and change detection over time.",
+      "why": "It is how climate, agriculture, insurance and disaster response get measurements at planet scale, and the imagery is largely free (Sentinel-2, Landsat), so it is one of the best domains for independent work.",
+      "deeper": [
+        "Change detection must separate real change from seasonal and illumination change. Comparing two dates without controlling for phenology and sun angle produces confident false alarms.",
+        "Earth-observation foundation models now exist: TerraMind and Prithvi are open, AlphaEarth Foundations publishes yearly embedding layers rather than a downloadable model. GEO-Bench-2, revised in 2026, found domain-specific models beat natural-image models on multispectral tasks.",
+        "Labels are sparse and often wrong: a \"forest\" polygon drawn in 2015 may be a field now. Treat label noise and geolocation error as first-class, not as an afterthought."
+      ],
+      "tryIt": "Download a Sentinel-2 tile before and after a flood from Google Earth Engine, compute a water index, and compare with a model's prediction.",
+      "links": [
+        "geospatial-data",
+        "semantic-and-instance-segmentation",
+        "visual-foundation-models",
+        "climate-applications",
+        "distribution-shift",
+        "wildlife-and-conservation"
+      ],
+      "resources": [
+        {
+          "title": "AlphaEarth Foundations: An embedding field model for accurate and efficient global mapping from sparse label data",
+          "url": "https://arxiv.org/abs/2507.22291",
+          "type": "paper"
+        },
+        {
+          "title": "GEO-Bench-2: From Performance to Capability, Rethinking Evaluation in Geospatial AI",
+          "url": "https://arxiv.org/abs/2511.15658",
+          "type": "paper"
+        },
+        {
+          "title": "Google Earth Engine",
+          "url": "https://earthengine.google.com/",
+          "type": "demo"
+        },
+        {
+          "title": "Prithvi-EO-2.0: A Versatile Multi-Temporal Foundation Model for Earth Observation Applications",
+          "url": "https://arxiv.org/abs/2412.02732",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "visual-question-answering",
+      "title": "Visual question answering",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "2015",
+      "what": "Visual question answering asks a model a question about an image and expects an answer in words. It started as a classification task over a fixed answer vocabulary and is now a generation task handled by vision-language models. Benchmarks cover counting, spatial relations, reading text in images, charts and diagrams.",
+      "why": "It is the standard way to measure whether a model understands an image rather than just labels it, and it is how most people now use vision models in practice. The benchmarks are also a case study in how a task can be gamed by language priors.",
+      "deeper": [
+        "The original VQA dataset could be partly answered without looking: \"how many\" was usually \"2\", \"is there\" was usually \"yes\". VQA v2 paired every question with two images giving different answers, which cut the exploit.",
+        "Current vision-language models still fail at questions a child answers: which of two objects is nearer, how many fingers, whether two shapes are the same. \"Eyes Wide Shut?\" traced this to CLIP-style encoders that map visually distinct images to similar embeddings."
+      ],
+      "tryIt": "Build 20 questions about one photo covering counting, left and right, occlusion and small text. Run them on two models and record which categories break.",
+      "links": [
+        "vision-language-models",
+        "vlm-perception-failures",
+        "clip-and-joint-embeddings",
+        "video-understanding",
+        "ocr",
+        "benchmark-design"
+      ],
+      "resources": [
+        {
+          "title": "VQA: Visual Question Answering",
+          "url": "https://arxiv.org/abs/1505.00468",
+          "type": "paper"
+        },
+        {
+          "title": "Making the V in VQA Matter: Elevating the Role of Image Understanding in Visual Question Answering",
+          "url": "https://arxiv.org/abs/1612.00837",
+          "type": "paper"
+        },
+        {
+          "title": "Eyes Wide Shut? Exploring the Visual Shortcomings of Multimodal LLMs",
+          "url": "https://arxiv.org/abs/2401.06209",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "visual-foundation-models",
+      "title": "Visual foundation models",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2021",
+      "what": "A visual foundation model is a large image encoder pretrained once and reused everywhere, usually frozen. Two lineages dominate: language-supervised models such as CLIP and SigLIP, trained on image-text pairs, and self-supervised models such as DINOv2 and DINOv3, trained on images alone with a student-teacher objective.",
+      "why": "They removed the need to train a backbone for most tasks: attach a small head and you have a classifier, detector or depth model. They are also the encoders inside vision-language models and the latent spaces of recent generative models.",
+      "deeper": [
+        "The two families differ in what they give you. Language-supervised features are good for retrieval and zero-shot naming, self-supervised features are better for dense tasks such as segmentation and correspondence, where patch-level detail matters more than nameability.",
+        "No single backbone wins everywhere. \"Battle of the Backbones\" compared many pretrained models across tasks and found the ranking changes by task, with supervised ImageNet models still competitive on some.",
+        "Frozen features carry their training data's biases and blind spots into every downstream model, and you cannot inspect that data for closed models. This is a supply-chain issue, not just a quality one."
+      ],
+      "tryIt": "Freeze CLIP and DINOv2 features for one small dataset, train linear probes on each, and compare on classification and on segmentation.",
+      "links": [
+        "clip-and-joint-embeddings",
+        "dino",
+        "segment-anything",
+        "feed-forward-3d-reconstruction",
+        "transfer-learning-and-fine-tuning",
+        "representation-similarity"
+      ],
+      "resources": [
+        {
+          "title": "Learning Transferable Visual Models From Natural Language Supervision",
+          "url": "https://arxiv.org/abs/2103.00020",
+          "type": "paper"
+        },
+        {
+          "title": "DINOv2: Learning Robust Visual Features without Supervision",
+          "url": "https://arxiv.org/abs/2304.07193",
+          "type": "paper"
+        },
+        {
+          "title": "DINOv3",
+          "url": "https://arxiv.org/abs/2508.10104",
+          "type": "paper"
+        },
+        {
+          "title": "Battle of the Backbones: A Large-Scale Comparison of Pretrained Models across Computer Vision Tasks",
+          "url": "https://arxiv.org/abs/2310.19909",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "open-vocabulary-detection",
+      "title": "Open-vocabulary detection",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2021",
+      "what": "Standard detectors know a fixed list of classes. Open-vocabulary detectors accept any text, so you can ask for \"a dog wearing a hat\" without training on it. They work by aligning region features with text embeddings from a vision-language model: ViLD distils CLIP into a detector, OWL-ViT fine-tunes a CLIP backbone for detection, Grounding DINO fuses text into the detector at several stages.",
+      "why": "It removes the label taxonomy, which is the slowest part of building a detector, and it enables auto-labelling pipelines where one model labels data for a faster specialist model.",
+      "deeper": [
+        "Performance drops sharply outside the vocabulary of the pretraining data. Specialist detectors fine-tuned on a target dataset still beat open-vocabulary models on that dataset, often by a lot.",
+        "Counting and \"all instances of\" queries are the weak point. SAM 3 was designed around this: its presence head separates \"is this concept here\" from \"where is it\", which is what lifted its zero-shot numbers.",
+        "Prompt sensitivity is severe: \"person\" and \"pedestrian\" can give different detections on the same image. Treat the prompt as a hyperparameter and tune it on a validation set."
+      ],
+      "tryIt": "Run Grounding DINO with five phrasings of the same concept on 50 images and measure how much the detection count varies.",
+      "links": [
+        "object-detection",
+        "segment-anything",
+        "clip-and-joint-embeddings",
+        "vision-language-models",
+        "prompt-engineering",
+        "annotation-and-inter-annotator-agreement"
+      ],
+      "resources": [
+        {
+          "title": "Open-vocabulary Object Detection via Vision and Language Knowledge Distillation",
+          "url": "https://arxiv.org/abs/2104.13921",
+          "type": "paper"
+        },
+        {
+          "title": "Simple Open-Vocabulary Object Detection with Vision Transformers",
+          "url": "https://arxiv.org/abs/2205.06230",
+          "type": "paper"
+        },
+        {
+          "title": "Grounding DINO: Marrying DINO with Grounded Pre-Training for Open-Set Object Detection",
+          "url": "https://arxiv.org/abs/2303.05499",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neural-style-transfer-and-deepdream",
+      "title": "Neural style transfer and DeepDream",
+      "kind": "method",
+      "priority": "fun",
+      "level": 2,
+      "year": "2015",
+      "what": "DeepDream maximises the activation of chosen network units by changing the image, which makes the network's preferred patterns appear: eyes, arches, dog faces. Style transfer separates content from style by matching feature activations for content and Gram matrices of features for style, so a photo can be repainted in the manner of a painting.",
+      "why": "These were the first results that showed the public what networks had learned, and they started feature visualisation and interpretability work. Diffusion models do the same job better, but the ideas live on in interpretability and in regularisers.",
+      "deeper": [
+        "The Gram matrix captures which features co-occur while discarding where they occur. That is exactly why it encodes texture and brushwork rather than layout, and it is a neat example of choosing a statistic to throw information away on purpose.",
+        "Optimising an image against a network is adversarial examples with a different objective. The same machinery produces psychedelic art, feature visualisations and attacks."
+      ],
+      "tryIt": "Run DeepDream on a photo at three different layers and see how the patterns go from edges to textures to object parts.",
+      "links": [
+        "adversarial-examples",
+        "saliency-and-attribution",
+        "convolutional-neural-networks",
+        "mechanistic-interpretability",
+        "text-to-image-systems"
+      ],
+      "resources": [
+        {
+          "title": "A Neural Algorithm of Artistic Style",
+          "url": "https://arxiv.org/abs/1508.06576",
+          "type": "paper"
+        },
+        {
+          "title": "Inceptionism: Going Deeper into Neural Networks",
+          "url": "https://research.google/blog/inceptionism-going-deeper-into-neural-networks/",
+          "type": "article"
+        },
+        {
+          "title": "Feature Visualization",
+          "url": "https://distill.pub/2017/feature-visualization/",
+          "type": "article"
+        },
+        {
+          "title": "Neural style transfer",
+          "url": "https://en.wikipedia.org/wiki/Neural_style_transfer",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "event-cameras",
+      "title": "Event cameras",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 3,
+      "year": "2008",
+      "what": "An event camera reports per-pixel brightness changes as they happen rather than whole frames at a fixed rate. Each pixel fires an event with a timestamp and a sign when its log intensity changes by a threshold. The output is a sparse stream, with microsecond timing, very high dynamic range and low power.",
+      "why": "They solve cases ordinary cameras cannot: fast motion without blur, scenes with extreme contrast, and low-power always-on sensing. They are used in high-speed robotics, drones and some space and automotive work.",
+      "deeper": [
+        "There is no absolute brightness, only changes, so a static scene produces nothing. Reconstructing an intensity image from events requires integrating, which accumulates drift.",
+        "Standard networks do not apply to a sparse asynchronous stream. Methods either build event frames or voxel grids, which throws away timing, or use spiking networks, which match the data but are harder to train.",
+        "Data is scarce and sensors differ in thresholds and noise, so models often do not transfer between camera models. Simulators such as ESIM are used to generate training data."
+      ],
+      "tryIt": "Download a public event dataset, render events into frames at 1 ms and 30 ms, and see how motion blur appears as you increase the window.",
+      "links": [
+        "sensor-and-iot-data",
+        "spiking-neural-networks",
+        "optical-flow",
+        "drones-and-quadrotor-control",
+        "edge-deployment"
+      ],
+      "resources": [
+        {
+          "title": "Event-based Vision: A Survey",
+          "url": "https://arxiv.org/abs/1904.08405",
+          "type": "paper"
+        },
+        {
+          "title": "Event-based Vision Resources",
+          "url": "https://github.com/uzh-rpg/event-based_vision_resources",
+          "type": "code"
+        },
+        {
+          "title": "Event camera",
+          "url": "https://en.wikipedia.org/wiki/Event_camera",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "bev-and-occupancy",
+      "title": "Bird's-eye view and occupancy prediction",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "Driving and robotics need a top-down map, not per-camera boxes. BEV methods lift features from several cameras into one bird's-eye-view grid: Lift-Splat-Shoot predicts a depth distribution per pixel and splats features into the grid, while BEVFormer queries the cameras from BEV grid cells using attention over space and time. Occupancy prediction goes further and labels every voxel as free, occupied or unknown, with a class.",
+      "why": "It is the standard perception output for autonomous driving, because planning needs a single consistent space, and it handles objects that no class list covers: debris, animals, an open car door.",
+      "deeper": [
+        "Occupancy grids solve the long-tail problem that detection has: an unknown object still occupies space, so the planner can avoid it without naming it.",
+        "Camera-only BEV depends on depth, which is the weakest part. Range errors show up as objects placed at the wrong distance, so lidar fusion or a strong depth prior is usually needed for safety cases.",
+        "Metrics mislead: voxel IoU is dominated by large free and road regions. Evaluate on the small, safety-critical voxels separately."
+      ],
+      "tryIt": "Run a pretrained BEV model on a nuScenes scene and compare its BEV boxes with the lidar points projected into the same grid.",
+      "links": [
+        "autonomous-driving",
+        "depth-estimation",
+        "point-clouds",
+        "sensor-fusion",
+        "object-detection",
+        "semantic-and-instance-segmentation"
+      ],
+      "resources": [
+        {
+          "title": "Lift, Splat, Shoot: Encoding Images From Arbitrary Camera Rigs by Implicitly Unprojecting to 3D",
+          "url": "https://arxiv.org/abs/2008.05711",
+          "type": "paper"
+        },
+        {
+          "title": "BEVFormer: Learning Bird's-Eye-View Representation from Multi-Camera Images via Spatiotemporal Transformers",
+          "url": "https://arxiv.org/abs/2203.17270",
+          "type": "paper"
+        },
+        {
+          "title": "nuScenes dataset",
+          "url": "https://www.nuscenes.org/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "video-codecs",
+      "title": "Video codecs and standards",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 2,
+      "what": "How video is made small enough to send. A codec stores some full frames, predicts the others by moving blocks of earlier frames, and saves only the corrections. H.264, HEVC and AV1 are common standards built on this idea.",
+      "why": "Nearly all video training data has passed through one, and decoding is often the bottleneck of a video data pipeline. Compression artifacts also leak into models and benchmarks.",
+      "deeper": [
+        "Jumping to a random frame means decoding from the previous full frame. Random clip sampling is therefore far slower than reading in order.",
+        "If real videos and generated ones were saved with different settings, a detector can learn the codec and not the content."
+      ],
+      "tryIt": "Use ffmpeg to encode one clip at three quality settings, then compare file size, decoding time and an object detector's output.",
+      "links": [
+        "video-understanding",
+        "neural-compression",
+        "data-loading-at-scale",
+        "optical-flow",
+        "spurious-correlations"
+      ],
+      "resources": [
+        {
+          "title": "Digital video introduction",
+          "url": "https://github.com/leandromoreira/digital_video_introduction",
+          "type": "code"
+        },
+        {
+          "title": "Video codec",
+          "url": "https://en.wikipedia.org/wiki/Video_codec",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

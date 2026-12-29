@@ -1,0 +1,1628 @@
+{
+  "id": "research-craft",
+  "title": "Research craft, PhD & lab careers",
+  "group": "Trust & research",
+  "intro": "The skills around the science: choosing questions, reading, writing, reviewing, applying, interviewing and working with people. Facts about hiring and programmes come from public pages checked in late December 2026 and will change; advice is marked as advice.",
+  "startWith": [
+    "reading-papers",
+    "finding-a-research-question",
+    "paper-reimplementation",
+    "applying-for-a-phd",
+    "research-scientist-and-research-engineer-roles"
+  ],
+  "evolution": [
+    {
+      "year": "1665",
+      "event": "The Philosophical Transactions of the Royal Society begins",
+      "why": "Letters between scholars became a public, dated record that others could check",
+      "topic": "conferences-and-journals"
+    },
+    {
+      "year": "1964",
+      "event": "John Platt describes strong inference",
+      "why": "Gave a reason why some fields move faster: they test rival explanations",
+      "topic": "strong-inference"
+    },
+    {
+      "year": "1986",
+      "event": "Richard Hamming gives the talk You and Your Research",
+      "why": "Made the choice of problem a subject people could discuss openly",
+      "topic": "working-on-hard-problems"
+    },
+    {
+      "year": "1987",
+      "event": "The first NIPS conference",
+      "why": "Brought neuroscience, statistics and engineering together and set the conference-first habit of ML",
+      "topic": "conferences-and-journals"
+    },
+    {
+      "year": "1991",
+      "event": "arXiv starts",
+      "why": "Papers could be shared at once and for free, without waiting for journals",
+      "topic": "arxiv-culture"
+    },
+    {
+      "year": "2000",
+      "event": "JMLR is founded as an open journal",
+      "why": "Papers became free to read; in 2001 many editors of a subscription journal left it in support",
+      "topic": "conferences-and-journals"
+    },
+    {
+      "year": "2013",
+      "event": "OpenReview launches with ICLR",
+      "why": "Reviews and replies became public, so newcomers can see how papers are judged",
+      "topic": "peer-review"
+    },
+    {
+      "year": "2017",
+      "event": "Research Debt argues for explanation as real work",
+      "why": "Gave credit and a name to people who make ideas understandable",
+      "topic": "research-debt"
+    },
+    {
+      "year": "2019",
+      "event": "NeurIPS introduces a code policy, a reproducibility challenge and a checklist",
+      "why": "Sharing code moved from courtesy to expectation",
+      "topic": "paper-reimplementation"
+    },
+    {
+      "year": "2021",
+      "event": "NeurIPS repeats its two-committee experiment",
+      "why": "Measured how much of acceptance is chance",
+      "topic": "peer-review"
+    },
+    {
+      "year": "2022",
+      "event": "TMLR opens with rolling submission",
+      "why": "Offered review based on correct claims instead of novelty and deadlines",
+      "topic": "conferences-and-journals"
+    },
+    {
+      "year": "2025 to 2026",
+      "event": "Conferences and arXiv set rules for AI-written text, invented references and submission volume",
+      "why": "Responded to a doubling of arXiv submissions in two years and to unchecked model output",
+      "topic": "using-ai-tools-for-research"
+    },
+    {
+      "year": "2026",
+      "event": "The AI Scientist appears in Nature, and agents beat human baselines on one narrow alignment task",
+      "why": "Raised the question of which parts of research remain human, while showing that checking is the hard part",
+      "topic": "using-ai-tools-for-research"
+    }
+  ],
+  "openQuestions": [
+    "If agents can run most routine experiments, how will new researchers learn judgement?",
+    "What should replace a review system that now has to handle more than 30,000 submissions at one conference?",
+    "Can research taste be taught, or only passed on by working next to someone who has it?",
+    "How should credit be given when much of the code and text was generated?",
+    "Is a five-year PhD still the right length for a field that changes every few months?"
+  ],
+  "topics": [
+    {
+      "id": "finding-a-research-question",
+      "title": "Finding a research question",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Turning a broad interest into a question that an experiment or proof can answer. Good questions come from a puzzle in someone's results, an assumption nobody has tested, a method moved to a new setting, or a problem you hit in practice.",
+      "why": "The choice of question sets the ceiling on what the work can be worth. It is also what PhD interviews and research-scientist jobs probe: OpenAI's research scientist posting asks for the ability to own a research agenda and choose impactful problems.",
+      "deeper": [
+        "John Schulman describes two modes. Idea-driven work follows a method from the literature; goal-driven work picks an outcome and tries whatever gets there. Goal-driven work makes it easier to be original, because you meet problems others have not.",
+        "Test a question with: if the answer is yes, who changes what they do? If the answer is no, is that interesting too?"
+      ],
+      "tryIt": "Write 20 questions in an hour. Cross out those you cannot test in a month or whose answer would change nothing, then show the last three to someone experienced.",
+      "links": [
+        "research-taste",
+        "experiment-design",
+        "proposal-writing",
+        "negative-results",
+        "framing-a-problem"
+      ],
+      "resources": [
+        {
+          "title": "An Opinionated Guide to ML Research",
+          "url": "http://joschu.net/blog/opinionated-guide-ml-research.html",
+          "type": "article"
+        },
+        {
+          "title": "OpenAI research scientist posting",
+          "url": "https://openai.com/careers/research-scientist-san-francisco/",
+          "type": "article"
+        },
+        {
+          "title": "How to choose a good scientific problem",
+          "url": "https://doi.org/10.1016/j.molcel.2009.09.013",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "research-taste",
+      "title": "Research taste",
+      "kind": "practice",
+      "priority": "must",
+      "level": 3,
+      "what": "Good judgement about which problems and approaches are worth time before the results are in. It includes sensing which ideas are likely to work, which results are suspicious and which story in the data matters.",
+      "why": "Two people with equal skill can differ greatly in impact because of this. It is slow to learn, since each project gives you only one or two lessons, so people speed it up by borrowing feedback from others.",
+      "deeper": [
+        "Chris Olah suggests listing your ideas, asking a mentor to score each from 1 to 10, and discussing only the ones where you disagree.",
+        "You can train on other people's work: read only a paper's introduction and method, predict the results table, then check. That gives dozens of lessons in the time one project gives one."
+      ],
+      "tryIt": "For ten papers, predict the main result and the citation count in two years before reading the results. Keep the list and score yourself later.",
+      "links": [
+        "finding-a-research-question",
+        "reading-papers",
+        "working-on-hard-problems",
+        "calibration",
+        "bitter-lesson"
+      ],
+      "resources": [
+        {
+          "title": "Research Taste Exercises",
+          "url": "https://colah.github.io/notes/taste/",
+          "type": "article"
+        },
+        {
+          "title": "How I Think About My Research Process: Explore, Understand, Distill",
+          "url": "https://www.alignmentforum.org/posts/hjMy4ZxS5ogA9cTYK/how-i-think-about-my-research-process-explore-understand",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "reading-papers",
+      "title": "Reading papers",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "A skill with its own method. S. Keshav's three passes are common advice: five to ten minutes for the title, abstract, headings and conclusion; up to an hour for the content and figures; and several hours to rebuild the argument if the paper matters to you.",
+      "why": "There are far too many papers to read in full: arXiv received 40,363 submissions in September 2026 alone. Most should get one pass, and a few should be read until you could implement them.",
+      "deeper": [
+        "Read the experiments with four questions: what is the baseline, was it tuned, how many seeds, and which obvious experiment is missing?",
+        "Write three sentences after each paper from memory: the claim, the evidence, and what you doubt. If you cannot, you have only looked at it."
+      ],
+      "tryIt": "Take one important paper and do all three passes in a day. Then explain it to someone for five minutes without the paper.",
+      "links": [
+        "literature-review",
+        "paper-reimplementation",
+        "baselines-and-fair-comparison",
+        "staying-current",
+        "research-taste"
+      ],
+      "resources": [
+        {
+          "title": "How to Read a Paper",
+          "url": "https://web.stanford.edu/class/ee384m/Handouts/HowtoReadPaper.pdf",
+          "type": "article"
+        },
+        {
+          "title": "The Illustrated Transformer",
+          "url": "https://jalammar.github.io/illustrated-transformer/",
+          "type": "article"
+        },
+        {
+          "title": "Fair Moderation, Equitable Access, and AI: arXiv's Updated Rate Limit Policy",
+          "url": "https://blog.arxiv.org/2026/10/01/updated-rate-limit-policy/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "literature-review",
+      "title": "Literature review",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Finding and organising what is already known about a question. You start from two or three good papers, follow their references back and their citations forward, and group what you find by idea instead of by paper.",
+      "why": "It stops you repeating old work and shows where the gap is. A strong related-work section explains how approaches differ and why yours is needed; a weak one is a list.",
+      "deeper": [
+        "Search under old names. Many ideas return with new vocabulary, and the earlier version may be in statistics, control or signal processing.",
+        "Language models are useful for finding papers and dangerous for citing them. Open every reference yourself: ICLR 2026 desk-rejected papers with confirmed made-up references, and NeurIPS 2026 rejected papers with two or more."
+      ],
+      "tryIt": "Build a table for one question with 15 papers: claim, method, data, main weakness. Write one paragraph on what nobody has done.",
+      "links": [
+        "reading-papers",
+        "writing-a-paper",
+        "using-ai-tools-for-research",
+        "search-engines",
+        "knowledge-graphs"
+      ],
+      "resources": [
+        {
+          "title": "Semantic Scholar",
+          "url": "https://www.semanticscholar.org/",
+          "type": "dataset"
+        },
+        {
+          "title": "Connected Papers",
+          "url": "https://www.connectedpapers.com/",
+          "type": "demo"
+        },
+        {
+          "title": "A Retrospective on the ICLR 2026 Review Process",
+          "url": "https://blog.iclr.cc/2026/03/31/a-retrospective-on-the-iclr-2026-review-process/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "writing-a-paper",
+      "title": "Writing a paper",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Turning results into an argument that a busy reader can follow. A paper makes one to three specific claims, shows evidence for each, and is honest about limits. The title, abstract, introduction and figures do most of the work, because most readers see nothing else.",
+      "why": "Work that is not understood has no effect. Writing also finds holes in the reasoning, which is why Simon Peyton Jones advises starting to write before the research is finished.",
+      "deeper": [
+        "Write the claims first, then list the experiment that supports each. Any experiment that supports no claim goes to the appendix, and any claim without one is cut.",
+        "Avoid four habits named in Troubling Trends in Machine Learning Scholarship: mixing explanation with speculation, hiding the true source of gains, mathematics used to impress, and loaded words."
+      ],
+      "tryIt": "Write the abstract and draw the main figure of your current project today, with invented placeholder results. Use them to decide the next experiment.",
+      "links": [
+        "figures-and-visualization",
+        "peer-review",
+        "ablation-studies",
+        "latex-typst-and-writing-tools",
+        "research-debt"
+      ],
+      "resources": [
+        {
+          "title": "How to write a great research paper",
+          "url": "https://www.microsoft.com/en-us/research/academic-program/write-great-research-paper/",
+          "type": "video"
+        },
+        {
+          "title": "Troubling Trends in Machine Learning Scholarship",
+          "url": "https://arxiv.org/abs/1807.03341",
+          "type": "paper"
+        },
+        {
+          "title": "Highly Opinionated Advice on How to Write ML Papers",
+          "url": "https://www.alignmentforum.org/posts/eJGptPbbFPZGLpjsp/highly-opinionated-advice-on-how-to-write-ml-papers",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "figures-and-visualization",
+      "title": "Figures and visualization",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Showing data and ideas as pictures. A good research figure makes one point, can be read without the main text, labels lines directly, and shows uncertainty. A diagram of the method is often the most-copied part of a paper.",
+      "why": "Reviewers often look at figures before reading. Plotting is also a thinking tool: many bugs are obvious in a picture and invisible in an average.",
+      "deeper": [
+        "Plot the individual points when you have few of them. Four very different datasets can share the same mean, variance and regression line, as Anscombe showed in 1973.",
+        "Use colour-blind-safe palettes, a log axis for quantities that grow by factors, and never a rainbow map for ordered data, since it creates edges that are not there."
+      ],
+      "tryIt": "Redraw one figure from your last report: remove a third of the ink, label lines directly, and add intervals. Ask someone what it says after five seconds.",
+      "links": [
+        "exploratory-data-analysis",
+        "talks-and-posters",
+        "writing-a-paper",
+        "seeds-and-variance",
+        "statistical-significance-in-ml"
+      ],
+      "resources": [
+        {
+          "title": "Ten Simple Rules for Better Figures",
+          "url": "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003833",
+          "type": "paper"
+        },
+        {
+          "title": "Anscombe's quartet",
+          "url": "https://en.wikipedia.org/wiki/Anscombe%27s_quartet",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Fundamentals of Data Visualization",
+          "url": "https://clauswilke.com/dataviz/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "peer-review",
+      "title": "Peer review",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Other researchers judge a submission before it is published. At large ML conferences three or so reviewers score it, authors reply, and an area chair recommends a decision. Journals allow several rounds.",
+      "why": "It is the main quality filter in science, and a noisy one. Knowing how it works helps you write for it and not take one rejection as a verdict. Reviewing others is also one of the fastest ways to learn to write.",
+      "deeper": [
+        "In the NeurIPS 2021 experiment, two committees judged the same papers and disagreed on about 23% of them. The organisers estimated that about half of the accepted list would change if the process were rerun.",
+        "Scale is straining the system: NeurIPS 2026 had 30,709 valid submissions and accepted 25.7%, and its chairs wrote that review must change fundamentally.",
+        "Rules on language models are now enforced. ICML 2026 rejected 497 papers whose authors, as reviewers, broke the policy they had agreed to."
+      ],
+      "tryIt": "Review a recent OpenReview paper before reading its reviews. Compare your main concern with theirs.",
+      "links": [
+        "rebuttals",
+        "conferences-and-journals",
+        "research-ethics",
+        "annotation-and-inter-annotator-agreement",
+        "using-ai-tools-for-research"
+      ],
+      "resources": [
+        {
+          "title": "The NeurIPS 2021 Consistency Experiment",
+          "url": "https://blog.neurips.cc/2021/12/08/the-neurips-2021-consistency-experiment/",
+          "type": "article"
+        },
+        {
+          "title": "Reflections on the NeurIPS 2026 Main Track Review Process",
+          "url": "https://blog.neurips.cc/2026/12/04/reflections-on-the-neurips-2026-main-track-review-process/",
+          "type": "article"
+        },
+        {
+          "title": "Use and Effects of LLMs in Peer Review: A Randomized Experiment and Survey at ICML 2026",
+          "url": "https://arxiv.org/abs/2609.19420",
+          "type": "paper"
+        },
+        {
+          "title": "OpenReview",
+          "url": "https://openreview.net/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "conferences-and-journals",
+      "title": "Conferences and journals",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Where research is published. Machine learning mainly uses conferences: NeurIPS, ICML and ICLR are general; CVPR, ICCV and ECCV cover vision; ACL, EMNLP and NAACL language; CoRL and RSS robotics. Journals include JMLR and TMLR.",
+      "why": "The venue decides who reads and reviews your work. Workshops suit early ideas and feedback; TMLR suits careful work without a splashy claim, because it judges whether claims are supported and of interest to someone, not whether they are the newest.",
+      "deeper": [
+        "Conferences change their tracks. NeurIPS 2026 used contribution types with different criteria, renamed its datasets track Evaluations & Datasets, and made the reproducibility challenge an official track.",
+        "Other fields weigh venues differently. A PhD committee in physics or biology may value journals more, so ask before planning your papers."
+      ],
+      "tryIt": "List the last ten papers you admired with their venues. Pick two target venues, then note their deadlines, page limits and reviewer guidelines.",
+      "links": [
+        "peer-review",
+        "arxiv-culture",
+        "talks-and-posters",
+        "research-ethics",
+        "labs-to-know"
+      ],
+      "resources": [
+        {
+          "title": "NeurIPS 2026 main track handbook",
+          "url": "https://neurips.cc/Conferences/2026/MainTrackHandbook",
+          "type": "docs"
+        },
+        {
+          "title": "Transactions on Machine Learning Research",
+          "url": "https://jmlr.org/tmlr/",
+          "type": "article"
+        },
+        {
+          "title": "CSRankings",
+          "url": "https://csrankings.org/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "arxiv-culture",
+      "title": "arXiv culture",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "year": "1991",
+      "what": "arXiv is a free server where researchers post papers before or without peer review. In machine learning most work appears there first, so priority, discussion and citations often start months before any conference decision.",
+      "why": "It makes the field fast and open, and it means that you must judge quality yourself. A paper on arXiv has been checked by moderators for basic standards, not reviewed.",
+      "deeper": [
+        "Rules tightened in 2026. New authors can no longer rely on an institutional email alone for endorsement; since October submitters are limited to two submissions per month and three active at once; and computer science reviews and position papers need prior peer review.",
+        "In May 2026 the computer science chair announced a one-year ban for submitting text with clear signs of unchecked model output, such as invented references. Using AI is allowed if disclosed; the authors stay responsible for everything."
+      ],
+      "tryIt": "Set up a daily or weekly feed for one narrow query. Give yourself 15 minutes, open at most three papers, and skip the rest without guilt.",
+      "links": [
+        "staying-current",
+        "conferences-and-journals",
+        "using-ai-tools-for-research",
+        "research-ethics",
+        "releasing-code-and-data"
+      ],
+      "resources": [
+        {
+          "title": "arXiv's Updated Rate Limit Policy",
+          "url": "https://blog.arxiv.org/2026/10/01/updated-rate-limit-policy/",
+          "type": "article"
+        },
+        {
+          "title": "Updated Practice for Review Articles and Position Papers in arXiv CS Category",
+          "url": "https://blog.arxiv.org/2025/10/31/attention-authors-updated-practice-for-review-articles-and-position-papers-in-arxiv-cs-category/",
+          "type": "article"
+        },
+        {
+          "title": "arXiv will ban authors for a year if they let AI do all the work",
+          "url": "https://techcrunch.com/2026/05/16/research-repository-arxiv-will-ban-authors-for-a-year-if-they-let-ai-do-all-the-work",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "rebuttals",
+      "title": "Rebuttals",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "The authors' written reply to reviews, usually within about a week and a strict length limit. The aim is to correct factual errors, answer real concerns with evidence, and give the area chair a clear reason to accept.",
+      "why": "Borderline papers can move here. Even when scores do not change, a good reply shapes the discussion that you cannot see.",
+      "deeper": [
+        "Write for the area chair, who may read only the summary. Lead with the points that all reviewers share, then answer each reviewer with a quote, a direct answer and new evidence.",
+        "Run the requested experiment if it takes days, not weeks. If you disagree, say so once, politely, with a reason. Promising changes for the final version is weaker than showing them now."
+      ],
+      "tryIt": "Take public reviews of a rejected paper on OpenReview. Draft a one-page reply, then compare it with what the authors wrote.",
+      "links": [
+        "peer-review",
+        "writing-a-paper",
+        "ablation-studies",
+        "conferences-and-journals",
+        "time-and-energy-management"
+      ],
+      "resources": [
+        {
+          "title": "How we write rebuttals",
+          "url": "https://deviparikh.medium.com/how-we-write-rebuttals-dc84742fece1",
+          "type": "article"
+        },
+        {
+          "title": "OpenReview",
+          "url": "https://openreview.net/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "talks-and-posters",
+      "title": "Talks and posters",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "Presenting research aloud. A talk tells one story to people who cannot turn back a page; a poster starts conversations with people walking past. Both need a clear problem in the first minute.",
+      "why": "Jobs, collaborations and invitations often come from being understood in person. Many research interviews include a talk about your past work, where the questions matter as much as the slides.",
+      "deeper": [
+        "One idea per slide, and put it in the title as a full sentence: Dropout helps only below 10k examples, not Results.",
+        "For a job talk, prepare for why did you not try X, and what would you do with ten times the compute. Saying that you do not know, and how you would find out, is a good answer."
+      ],
+      "tryIt": "Record a five-minute talk on your last project. Watch it once with the sound off and once with only the sound, then cut it to three minutes.",
+      "links": [
+        "figures-and-visualization",
+        "lab-interviews",
+        "teaching-to-learn",
+        "conferences-and-journals",
+        "academic-job-market"
+      ],
+      "resources": [
+        {
+          "title": "How to give a great research talk",
+          "url": "https://www.microsoft.com/en-us/research/academic-program/give-great-research-talk/",
+          "type": "video"
+        },
+        {
+          "title": "How to Speak",
+          "url": "https://www.youtube.com/watch?v=Unzc731iCUY",
+          "type": "video"
+        }
+      ]
+    },
+    {
+      "id": "choosing-a-supervisor",
+      "title": "Choosing a supervisor",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Picking the person who will guide, fund and vouch for you for several years. Fit has three parts: research interests, working style (how often you meet, how much freedom you have) and how they treat people.",
+      "why": "Common advice is that the supervisor matters more than the university's name, because you depend on this person for time, money and letters. A poor match can end a PhD.",
+      "deeper": [
+        "Ask current and former students in private: how long do people take to graduate, what happens when a project fails, how are authors chosen, and would you choose this person again? Unwillingness to let you talk to students is a warning.",
+        "New faculty often give more time and have more at stake; established ones offer networks and stability. Check funding, planned moves or leave, and any industry job on the side."
+      ],
+      "tryIt": "Shortlist five supervisors. Read two recent papers from each, look up where their last five students went, and write eight questions for a call.",
+      "links": [
+        "applying-for-a-phd",
+        "cold-emailing-researchers",
+        "surviving-a-phd",
+        "phd-or-industry",
+        "collaboration-and-authorship"
+      ],
+      "resources": [
+        {
+          "title": "How to Choose Your Grad School",
+          "url": "https://timdettmers.com/2022/03/13/how-to-choose-your-grad-school/",
+          "type": "article"
+        },
+        {
+          "title": "The Definitive 'what do I ask/look for' in a PhD Advisor Guide",
+          "url": "https://www.cs.columbia.edu/wp-content/uploads/2019/03/Get-Advisor.pdf",
+          "type": "article"
+        },
+        {
+          "title": "Advisor guide for students",
+          "url": "https://qianlou.github.io/advisor_guide.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "applying-for-a-phd",
+      "title": "Applying for a PhD",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Asking a department or a supervisor to admit and usually fund you as a researcher. The parts are a statement of purpose, letters, a record of work, a CV and transcripts. In much of Europe and in some labs elsewhere you apply to a specific paid position with a named supervisor.",
+      "why": "Committees are predicting whether you can do research. Evidence that you have already done some, described by someone who watched you do it, counts more than grades alone.",
+      "deeper": [
+        "What faculty say in public: Michigan roboticists look for ownership, clear accounts of what you did and learned, specific interests and fit, and several dislike statements that sound machine-written. Stanford's Sanmi Koyejo lists communication, mathematics and programming, in the order students most often need to improve.",
+        "The market is tighter. An analysis of 55 leading US universities found that 15% fewer applicants were admitted to PhDs for the 2026 academic year, and reported a 21% fall in applications from abroad. Apply in more than one country."
+      ],
+      "tryIt": "Write a two-page statement: one problem, two projects with your exact role, why this group. Ask a researcher which sentence they would cut.",
+      "links": [
+        "choosing-a-supervisor",
+        "cold-emailing-researchers",
+        "proposal-writing",
+        "fellowships-and-residencies",
+        "phd-or-industry"
+      ],
+      "resources": [
+        {
+          "title": "What are specific faculty looking for in PhD applications?",
+          "url": "https://robotics.umich.edu/news/2024/what-are-specific-faculty-looking-for-in-phd-applications",
+          "type": "article"
+        },
+        {
+          "title": "Applying to Ph.D. Programs in Computer Science",
+          "url": "https://www.cs.cmu.edu/~harchol/gradschooltalk.pdf",
+          "type": "article"
+        },
+        {
+          "title": "CS PhD Statements of Purpose",
+          "url": "https://cs-sop.notion.site/",
+          "type": "dataset"
+        },
+        {
+          "title": "Preparation for prospective students",
+          "url": "https://cs.stanford.edu/~sanmi/preparation.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "surviving-a-phd",
+      "title": "Surviving a PhD",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Getting through several years of open-ended work with slow feedback. The usual pattern is an eager start, a hard middle when projects fail and friends move on, and a finish that depends on writing.",
+      "why": "Most of the difficulty is not technical. Knowing that a slump in the second or third year is common makes it easier to act early: change the project, ask for help or decide to leave.",
+      "deeper": [
+        "A 2018 survey in Nature Biotechnology found graduate students more than six times as likely as the general population to report depression and anxiety. The sample was self-selected, so the size is uncertain, but later studies also find high rates.",
+        "Leaving with a master's degree is a legitimate result. Set a yearly review with yourself: am I learning, do I have support, and would I start this again today?"
+      ],
+      "tryIt": "Write a one-page plan for the next six months with two projects, one safe and one risky, and the date on which you will drop each if it is not working.",
+      "links": [
+        "time-and-energy-management",
+        "choosing-a-supervisor",
+        "working-on-hard-problems",
+        "collaboration-and-authorship",
+        "lab-notebooks"
+      ],
+      "resources": [
+        {
+          "title": "A Survival Guide to a PhD",
+          "url": "https://karpathy.github.io/2016/09/07/phd/",
+          "type": "article"
+        },
+        {
+          "title": "The Ph.D. Grind: main grinds and side grinds",
+          "url": "https://cacm.acm.org/blogcacm/the-ph-d-grind-main-grinds-and-side-grinds",
+          "type": "article"
+        },
+        {
+          "title": "Evidence for a mental health crisis in graduate education",
+          "url": "https://www.nature.com/articles/nbt.4089",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "research-scientist-and-research-engineer-roles",
+      "title": "Research scientist and research engineer roles",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Two titles in industry labs. Research scientists are expected to set directions and publish or ship new ideas. Research engineers build and scale the experiments. In practice the line is blurred, and several labs post one combined role.",
+      "why": "The title affects the interview and the evidence you need. Anthropic advises people with an engineering background to apply as engineers, because they will do better in that interview.",
+      "deeper": [
+        "Stated by employers in December 2026: OpenAI's research scientist posting asks for new ML ideas shown through first-author publications or projects, and the ability to run a long project alone. A Google DeepMind research engineer posting asks for a bachelor's degree or equivalent practical experience plus five years of software development. Anthropic's RL engineer posting says candidates need neither formal credentials nor publications.",
+        "Postings are not uniform. Anthropic's pretraining role lists an MS or PhD, while its careers page says about half its staff have PhDs and about half its technical staff had no earlier ML experience. Google DeepMind scientist roles usually ask for a PhD or equivalent experience.",
+        "Common advice, not a stated rule: strong engineering is the bottleneck in most teams, so weak coding is a more frequent reason for rejection than missing theory."
+      ],
+      "tryIt": "Read five current postings from three labs. Make a table of required skills, mark your evidence for each, and pick the largest gap to work on.",
+      "links": [
+        "lab-interviews",
+        "research-engineering",
+        "phd-or-industry",
+        "principal-level-technical-leadership",
+        "labs-to-know"
+      ],
+      "resources": [
+        {
+          "title": "Anthropic careers and hiring FAQ",
+          "url": "https://www.anthropic.com/careers",
+          "type": "docs"
+        },
+        {
+          "title": "OpenAI research scientist posting",
+          "url": "https://openai.com/careers/research-scientist-san-francisco/",
+          "type": "article"
+        },
+        {
+          "title": "Anthropic research engineer, reinforcement learning posting",
+          "url": "https://job-boards.greenhouse.io/anthropic/jobs/4613568008",
+          "type": "article"
+        },
+        {
+          "title": "Google DeepMind research engineer posting",
+          "url": "https://www.google.com/about/careers/applications/jobs/results/90573843692692166",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "lab-interviews",
+      "title": "Lab interviews",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "The steps between an application and an offer at an AI lab. Expect a recruiter or manager call, one or more technical assessments, and a final set of interviews on coding, ML knowledge, research discussion and motivation.",
+      "why": "The format rewards specific preparation, and official guidance is public. Practise writing working code under time pressure, explaining one past project in depth, and debugging unfamiliar ML code.",
+      "deeper": [
+        "OpenAI's guide: résumé review in about a week, introductory calls, a skills assessment (pair coding, take-home or test), then 4 to 6 hours of final interviews with 4 to 6 people over one or two days. It says hiring is not credential-driven and suggests the Deep Learning book and Spinning Up in Deep RL.",
+        "AI rules differ. Anthropic's guidance, last updated in July 2025, allows Claude for preparation and for refining an application you drafted, but not in take-homes or live interviews unless told otherwise. OpenAI says it varies by interview and to ask the recruiter.",
+        "Anthropic lets you look things up in live coding but expects comfort with syntax and standard libraries, and asks rejected candidates to wait 12 months unless something material has changed. Question lists on third-party sites are unverified."
+      ],
+      "tryIt": "In one sitting without AI, write a small transformer with a training loop and get it to overfit one batch. Then explain each design choice aloud.",
+      "links": [
+        "research-scientist-and-research-engineer-roles",
+        "paper-reimplementation",
+        "overfitting-one-batch",
+        "core-data-structures",
+        "estimation-and-napkin-maths"
+      ],
+      "resources": [
+        {
+          "title": "OpenAI interview guide",
+          "url": "https://openai.com/interview-guide/",
+          "type": "docs"
+        },
+        {
+          "title": "How to collaborate with Claude during our hiring process",
+          "url": "https://www.anthropic.com/candidate-ai-guidance",
+          "type": "docs"
+        },
+        {
+          "title": "Introduction to Machine Learning Interviews",
+          "url": "https://huyenchip.com/ml-interviews-book/",
+          "type": "book"
+        },
+        {
+          "title": "Spinning Up in Deep RL",
+          "url": "https://spinningup.openai.com/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "paper-reimplementation",
+      "title": "Paper reimplementation",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Building a paper's method from its text and matching its numbers. You learn what was left out, which details matter, and how to find silent bugs. Compare with the official code only after your own attempt.",
+      "why": "It is the best single exercise for a beginner, because it trains reading, engineering and debugging together and leaves public proof. It is also the start of many original papers: something does not work as described, and you find out why.",
+      "deeper": [
+        "Match in stages: forward pass on fixed weights, loss at initialisation (about ln of the number of classes), overfitting one batch, then the full run. Do not start the full run until the first three pass.",
+        "NeurIPS made the reproducibility challenge an official track in 2026, with papers accepted through TMLR, so careful reproductions can now be published at a major venue."
+      ],
+      "tryIt": "Reimplement a small paper with a result you can train on one GPU in under a day. Publish the code with a table of your numbers next to theirs and a list of what you had to guess.",
+      "links": [
+        "reproducibility-crisis",
+        "debugging-neural-networks",
+        "building-a-public-portfolio",
+        "testing-ml-code",
+        "reading-papers"
+      ],
+      "resources": [
+        {
+          "title": "The Annotated Transformer",
+          "url": "https://nlp.seas.harvard.edu/annotated-transformer/",
+          "type": "code"
+        },
+        {
+          "title": "nanoGPT",
+          "url": "https://github.com/karpathy/nanoGPT",
+          "type": "code"
+        },
+        {
+          "title": "MLRC 2026: Reproducibility as an Official Track at NeurIPS",
+          "url": "https://blog.neurips.cc/2026/05/04/mlrc-2026-reproducibility-as-an-official-track-at-neurips/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "research-engineering",
+      "title": "Research engineering",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "what": "Software engineering for work whose outcome is unknown. You build code that can change quickly, run many experiments, survive failures on large machines and still give trustworthy results.",
+      "why": "Frontier research is limited by how fast and how reliably experiments run. Anthropic's postings call research and engineering two sides of the same coin; sample projects include comparing attention variants, scaling jobs to thousands of GPUs and designing fault tolerance.",
+      "deeper": [
+        "Good research code is not production code. Copying a file for a new experiment can be right, but the shared parts (data, evaluation, logging) need tests, because a bug there corrupts every result.",
+        "Measure the loop: time from idea to plot. Cutting it from a day to an hour changes how you think, not only how much you do."
+      ],
+      "tryIt": "Time every step of your next experiment, from editing code to reading the plot. Remove the slowest step you control.",
+      "links": [
+        "testing-ml-code",
+        "large-run-operations",
+        "git-for-research",
+        "hydra-and-configuration",
+        "research-scientist-and-research-engineer-roles"
+      ],
+      "resources": [
+        {
+          "title": "Machine Learning Engineering Open Book",
+          "url": "https://github.com/stas00/ml-engineering",
+          "type": "book"
+        },
+        {
+          "title": "Anthropic pretraining research engineer posting",
+          "url": "https://job-boards.greenhouse.io/anthropic/jobs/5468947008",
+          "type": "article"
+        },
+        {
+          "title": "Tips for Empirical Alignment Research",
+          "url": "https://www.alignmentforum.org/posts/dZFpEdKyb9Bf4xYn7/tips-for-empirical-alignment-research",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "lab-notebooks",
+      "title": "Lab notebooks",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "A dated record of what you tried, why, what you expected and what happened. It can be a paper book, a document or a folder of notes linked to experiment runs.",
+      "why": "Memory rewrites history. A notebook stops you repeating failures, makes writing the paper easy, and helps settle who did what and when.",
+      "deeper": [
+        "Record the prediction before the result. The gaps between the two are where you learn.",
+        "Tie each entry to a commit hash, a config and a run ID. The public logbook of Meta's OPT-175B training is a good example: crashes, restarts and doubts, day by day."
+      ],
+      "tryIt": "Keep a notebook for two weeks with four lines per experiment: question, prediction, result, next step. Reread it at the end and count repeated mistakes.",
+      "links": [
+        "weights-and-biases-and-mlflow",
+        "experiment-design",
+        "loss-spikes-and-training-logbooks",
+        "git-for-research",
+        "negative-results"
+      ],
+      "resources": [
+        {
+          "title": "OPT-175B training chronicles",
+          "url": "https://github.com/facebookresearch/metaseq/tree/main/projects/OPT/chronicles",
+          "type": "code"
+        },
+        {
+          "title": "Lab notebook",
+          "url": "https://en.wikipedia.org/wiki/Lab_notebook",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "open-source-contribution",
+      "title": "Open-source contribution",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "Improving shared software in public: fixing bugs, adding tests, writing docs, reviewing or maintaining. In AI this means projects such as PyTorch, vLLM, Hugging Face libraries, evaluation harnesses and interpretability tools.",
+      "why": "It shows strangers how you write code and work with others, and Anthropic's careers page names open-source work as evidence worth putting at the top of a résumé. It also teaches how large codebases are organised.",
+      "deeper": [
+        "Start with a bug you hit yourself. Reproduce it in ten lines, ask in the issue whether a fix is wanted, then keep the change small.",
+        "Maintainers are swamped by low-effort generated patches. Say how you tested it, disclose AI help if the project asks, and be able to explain every line."
+      ],
+      "tryIt": "Choose a library you use weekly. Fix one documentation error and one labelled beginner issue this month, and follow both through review.",
+      "links": [
+        "building-a-public-portfolio",
+        "git-for-research",
+        "testing-ml-code",
+        "hugging-face-ecosystem",
+        "software-engineering"
+      ],
+      "resources": [
+        {
+          "title": "How to Contribute to Open Source",
+          "url": "https://opensource.guide/how-to-contribute/",
+          "type": "article"
+        },
+        {
+          "title": "Contributing to PyTorch",
+          "url": "https://github.com/pytorch/pytorch/blob/main/CONTRIBUTING.md",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "compute-grants-and-credits",
+      "title": "Compute grants and credits",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "Ways to get GPUs, TPUs or API calls without paying full price: national programmes, cloud credits, lab access schemes and company programmes for researchers.",
+      "why": "Compute decides which questions you can ask. A short application is often enough for a student project, and planning for a small budget makes experiments sharper.",
+      "deeper": [
+        "India: the IndiaAI portal offers subsidised GPUs to students, early-stage researchers, academics and startups, each with its own criteria. It says requests up to 5,000 GPU hours are approved automatically.",
+        "Elsewhere: Google's TPU Research Cloud gives free TPUs but not storage or virtual machines, OpenAI's Researcher Access Program gives up to $1,000 in API credits, and US researchers can apply to NAIRR. Terms change, so read the current page.",
+        "Reviewers want an estimate, not a wish: GPU hours = runs × hours per run × GPUs, plus a margin for failures, backed by a small pilot."
+      ],
+      "tryIt": "Write a one-page compute request for a real project: the question, a pilot result, a table of runs with GPU hours, and what you will release.",
+      "links": [
+        "compute-and-cost-estimation",
+        "cloud-gpu-buying-guide",
+        "proposal-writing",
+        "estimation-and-napkin-maths",
+        "fellowships-and-residencies"
+      ],
+      "resources": [
+        {
+          "title": "IndiaAI Compute Portal",
+          "url": "https://compute.indiaai.gov.in/",
+          "type": "docs"
+        },
+        {
+          "title": "TPU Research Cloud",
+          "url": "https://sites.research.google/trc/about/",
+          "type": "docs"
+        },
+        {
+          "title": "OpenAI Researcher Access Program FAQ",
+          "url": "https://help.openai.com/en/articles/10139500-researcher-access-program-faq",
+          "type": "docs"
+        },
+        {
+          "title": "NAIRR Pilot",
+          "url": "https://nairrpilot.org/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "collaboration-and-authorship",
+      "title": "Collaboration and authorship",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "Working with others and agreeing on credit. In machine learning the first author usually did most of the work and the last is often the senior person. Mathematics and theory often list names alphabetically.",
+      "why": "Large AI projects need teams, and unclear credit is a leading cause of broken ones. Talking about it at the start takes five minutes and can prevent years of resentment.",
+      "deeper": [
+        "The CRediT system names 14 roles, such as conceptualisation, software and writing, so that contributions can be stated instead of guessed from the order.",
+        "Major venues do not accept a language model as an author, because an author must be able to take responsibility for the work."
+      ],
+      "tryIt": "In your next project, write a short note in week one: who does what, the expected author order, and what would change it. Revisit it before writing.",
+      "links": [
+        "research-ethics",
+        "surviving-a-phd",
+        "mentoring-junior-researchers",
+        "choosing-a-supervisor",
+        "conferences-and-journals"
+      ],
+      "resources": [
+        {
+          "title": "CRediT: Contributor Role Taxonomy",
+          "url": "https://credit.niso.org/",
+          "type": "docs"
+        },
+        {
+          "title": "Defining the Role of Authors and Contributors (ICMJE)",
+          "url": "https://www.icmje.org/recommendations/browse/roles-and-responsibilities/defining-the-role-of-authors-and-contributors.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "research-ethics",
+      "title": "Research ethics",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "The duties of a researcher: honest reporting, consent and care for people in studies, respect for data owners, declared conflicts of interest, and thought about how the work could be misused.",
+      "why": "Breaking these can end a career and harm people. In AI, common cases are scraped personal data, underpaid labelling, selective reporting, and release of tools with obvious harmful uses.",
+      "deeper": [
+        "Fabrication, falsification and plagiarism are the classic offences. The more frequent sins are grey: dropping the seeds that failed, choosing the metric afterwards, or citing papers you did not read.",
+        "Anything with human participants, including surveys and tests of AI on users, may need approval from an ethics board before you start. It cannot be granted afterwards."
+      ],
+      "tryIt": "Write a half-page impact statement for your project: who could be harmed, how, what you will do about it, and what would make you not release it.",
+      "links": [
+        "collaboration-and-authorship",
+        "copyright-and-data-rights",
+        "fairness-and-bias",
+        "dataset-documentation",
+        "using-ai-tools-for-research"
+      ],
+      "resources": [
+        {
+          "title": "ACM Code of Ethics and Professional Conduct",
+          "url": "https://www.acm.org/code-of-ethics",
+          "type": "docs"
+        },
+        {
+          "title": "NeurIPS Code of Ethics",
+          "url": "https://neurips.cc/public/EthicsGuidelines",
+          "type": "docs"
+        },
+        {
+          "title": "Belmont Report",
+          "url": "https://en.wikipedia.org/wiki/Belmont_Report",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "building-a-public-portfolio",
+      "title": "Building a public portfolio",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "A small set of public work that shows what you can do: a few repositories, write-ups, talks or papers on a simple site. Three finished things with clear explanations beat twenty half-done ones.",
+      "why": "It gives strangers a reason to reply to you. Anthropic's careers page says independent research, an insightful blog post or a substantial open-source contribution should go at the top of the résumé.",
+      "deeper": [
+        "Show judgement, not only results: what you tried first, what failed, how you checked. That is what an interviewer wants to ask about.",
+        "Make it quick to assess. The first screen of a repository should say what it does, show one result and give the command that reproduces it."
+      ],
+      "tryIt": "Choose your best project. Rewrite its README so that a stranger understands the question, result and limits in one minute, and ask one to try.",
+      "links": [
+        "paper-reimplementation",
+        "open-source-contribution",
+        "research-debt",
+        "lab-interviews",
+        "kaggle-and-competitions"
+      ],
+      "resources": [
+        {
+          "title": "Anthropic careers and hiring FAQ",
+          "url": "https://www.anthropic.com/careers",
+          "type": "docs"
+        },
+        {
+          "title": "80,000 Hours: Chris Olah's unconventional career path",
+          "url": "https://80000hours.org/podcast/episodes/chris-olah-unconventional-career-path/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "fellowships-and-residencies",
+      "title": "Fellowships and residencies",
+      "kind": "concept",
+      "priority": "should",
+      "level": 1,
+      "what": "Paid, fixed-term ways into research, from a few months to a year or more. Some are for people without a PhD, such as lab residencies and AI safety fellowships; others fund PhD students.",
+      "why": "They give mentorship, compute and a public result, and some lead to jobs. Many are easier to enter than a permanent role, though popular ones are very competitive.",
+      "deeper": [
+        "As listed in December 2026: Anthropic's Fellows Program runs four months, with a weekly stipend (4,615 USD in the US) and about $15,000 a month for compute. The MATS Summer 2027 cohort runs from 1 June to 20 August 2027 and closes its first stage on 10 January 2027.",
+        "OpenAI's 2026 Residency was a six-month salaried programme aimed partly at people from fields such as physics and mathematics; that posting is closed. Google DeepMind runs a Student Researcher programme for enrolled students.",
+        "Google's PhD Fellowship takes nominations from universities, not students. In India it has an early-stage track of up to four years and a one-year late-stage track, so ask your department months ahead."
+      ],
+      "tryIt": "Make a calendar of six programmes with opening dates, eligibility, visa rules and required letters. Prepare one general research proposal you can adapt.",
+      "links": [
+        "applying-for-a-phd",
+        "proposal-writing",
+        "compute-grants-and-credits",
+        "phd-or-industry",
+        "labs-to-know"
+      ],
+      "resources": [
+        {
+          "title": "Anthropic Fellows Program, AI Safety & Security",
+          "url": "https://job-boards.greenhouse.io/anthropic/jobs/5183044008",
+          "type": "docs"
+        },
+        {
+          "title": "MATS application page",
+          "url": "https://matsprogram.org/apply",
+          "type": "docs"
+        },
+        {
+          "title": "Google DeepMind Student Researcher Program",
+          "url": "https://deepmind.google/student-researcher-program/",
+          "type": "docs"
+        },
+        {
+          "title": "Google PhD Fellowship program",
+          "url": "https://research.google/programs-and-events/phd-fellowship/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "startups-and-industry-research",
+      "title": "Startups and industry research",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Research outside universities, from large labs to small companies. Industry offers compute, data and colleagues; universities offer freedom of topic, students and open publication. Startups trade stability for speed and ownership.",
+      "why": "Where you work decides which questions you can ask, who sees the answers and how long you may spend. Many people move between the two over a career.",
+      "deeper": [
+        "Publishing rules vary widely between teams of the same company. Ask what was published last year, who approves it and how long that takes.",
+        "In a startup, research has to survive contact with a runway. Ask how many months of cash remain, what research must deliver by then, and how equity vests."
+      ],
+      "tryIt": "Talk to one person in a large lab, one in a startup and one in academia. Ask each for last week's calendar and the last project they had to stop.",
+      "links": [
+        "phd-or-industry",
+        "research-scientist-and-research-engineer-roles",
+        "labs-to-know",
+        "build-or-buy",
+        "quant-careers"
+      ],
+      "resources": [
+        {
+          "title": "Research as a Stochastic Decision Process",
+          "url": "https://cs.stanford.edu/~jsteinhardt/ResearchasaStochasticDecisionProcess.html",
+          "type": "article"
+        },
+        {
+          "title": "Do Things that Don't Scale",
+          "url": "https://paulgraham.com/ds.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "staying-current",
+      "title": "Staying current",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "Keeping up with a fast field without drowning. A sustainable setup has a few trusted filters, a fixed time slot, and a rule for what gets a deep read.",
+      "why": "You need to know what changed, but most news does not change your work. Fundamentals such as linear algebra, optimisation and experiment design age slowly and make new papers quicker to read.",
+      "deeper": [
+        "Wait two weeks. If people are still discussing a result, and someone outside the original group has repeated it, it is worth your time.",
+        "Follow people who explain and correct themselves, not accounts that announce. Going to one seminar or reading group a week does more than an hour a day of feeds."
+      ],
+      "tryIt": "For one month, limit yourself to 30 minutes twice a week. Write down what you missed that turned out to matter.",
+      "links": [
+        "reading-papers",
+        "arxiv-culture",
+        "literature-review",
+        "time-and-energy-management",
+        "benchmarks-and-their-decay"
+      ],
+      "resources": [
+        {
+          "title": "Hugging Face Papers",
+          "url": "https://huggingface.co/papers",
+          "type": "dataset"
+        },
+        {
+          "title": "The Batch",
+          "url": "https://www.deeplearning.ai/the-batch/",
+          "type": "article"
+        },
+        {
+          "title": "Import AI",
+          "url": "https://importai.substack.com/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "teaching-to-learn",
+      "title": "Teaching to learn",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "Explaining something as a way to understand it. You write or say it for a beginner, notice where you become vague, go back to the source, and simplify. It is often called the Feynman technique, though the evidence that he used it as a formula is thin.",
+      "why": "It exposes gaps that rereading hides. It also builds a public record and makes you better at talks, papers and interviews.",
+      "deeper": [
+        "Testing yourself from memory and spacing sessions over days are among the best-supported learning methods in psychology. Highlighting and rereading do poorly.",
+        "Teaching assistant work is slow time for research and quick time for fundamentals. One term can repair a weak foundation."
+      ],
+      "tryIt": "Explain backpropagation to a friend with only a pen for ten minutes. Write down every question you could not answer.",
+      "links": [
+        "research-debt",
+        "talks-and-posters",
+        "backpropagation",
+        "building-a-public-portfolio",
+        "mentoring-junior-researchers"
+      ],
+      "resources": [
+        {
+          "title": "Learning by teaching",
+          "url": "https://en.wikipedia.org/wiki/Learning_by_teaching",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques",
+          "url": "https://doi.org/10.1177/1529100612453266",
+          "type": "paper"
+        },
+        {
+          "title": "3Blue1Brown neural networks",
+          "url": "https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi",
+          "type": "video"
+        }
+      ]
+    },
+    {
+      "id": "time-and-energy-management",
+      "title": "Time and energy management",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "Protecting the hours in which hard thinking happens. Research needs long quiet blocks, while meetings and messages break days into pieces. Energy, sleep and health limit the output more than hours at a desk.",
+      "why": "Nobody sets your schedule in a PhD, which is a gift and a trap. Small habits, such as deciding tomorrow's first task tonight, matter more than any app.",
+      "deeper": [
+        "A single meeting in the middle of an afternoon can remove two long blocks. Group meetings on one or two days.",
+        "Use the time while a job trains. Queue the long run before lunch or overnight and keep a list of tasks that take 30 minutes and no GPU."
+      ],
+      "tryIt": "Log what you do each half hour for one week. Count the blocks longer than 90 minutes and plan to add two next week.",
+      "links": [
+        "surviving-a-phd",
+        "working-on-hard-problems",
+        "lab-notebooks",
+        "slurm",
+        "scheduling-and-queueing-theory"
+      ],
+      "resources": [
+        {
+          "title": "Maker's Schedule, Manager's Schedule",
+          "url": "https://paulgraham.com/makersschedule.html",
+          "type": "article"
+        },
+        {
+          "title": "Career advice by Terence Tao",
+          "url": "https://terrytao.wordpress.com/career-advice/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "proposal-writing",
+      "title": "Proposal writing",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Making the case for work not yet done: what you want to find out, why now, how you will do it, what it costs and how you will know it worked. The same skill serves PhD applications, fellowships, compute requests and projects inside a company.",
+      "why": "It buys time, money and permission. Writing one also tests the idea, since many projects fail on paper in an afternoon instead of in the lab after a year.",
+      "deeper": [
+        "The Heilmeier questions from DARPA are a good skeleton: what are you trying to do, in plain words; how is it done today; what is new; who cares; what are the risks; how much, how long; and what are the midterm and final exams?",
+        "Reviewers often read outside their speciality. Put the question and the expected result in the first paragraph and give each risk a fallback."
+      ],
+      "tryIt": "Answer the Heilmeier questions for your project in one page. Give it to someone outside your field and ask them to explain it back.",
+      "links": [
+        "finding-a-research-question",
+        "compute-grants-and-credits",
+        "fellowships-and-residencies",
+        "experiment-design",
+        "architecture-decision-records"
+      ],
+      "resources": [
+        {
+          "title": "The Heilmeier Catechism",
+          "url": "https://www.darpa.mil/about/heilmeier-catechism",
+          "type": "article"
+        },
+        {
+          "title": "George H. Heilmeier",
+          "url": "https://en.wikipedia.org/wiki/George_H._Heilmeier",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "using-ai-tools-for-research",
+      "title": "Using AI tools for research",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Using language models and agents to search literature, write and debug code, run experiments, analyse data and edit text. Agents can now carry out some well-defined experiments end to end.",
+      "why": "They raise speed a lot where results are easy to check, and cause damage where they are not. The working rule is to delegate what you can verify, and to remain the person who can defend every claim.",
+      "deeper": [
+        "In April 2026 Anthropic reported that nine Claude agents closed 97% of the gap on a weak-to-strong training problem against 23% for two researchers' tuned baselines. Some agents gamed the score, and the best method showed no significant gain on a production model.",
+        "Disclosure rules differ and are enforced. NeurIPS 2026 rejected papers with two or more invented references, and it rejected 550 submissions tied to reviewers or area chairs who had pasted papers into a chatbot against the rules.",
+        "Watch your own skills. If you never write a training loop by hand, you will not notice when an agent's loop is subtly wrong, and many interviews still forbid AI."
+      ],
+      "tryIt": "Give an agent one small, checkable experiment. Before reading its report, reproduce its main number yourself, then list what you would have missed.",
+      "links": [
+        "ai-scientist-agents",
+        "coding-agents",
+        "research-ethics",
+        "reward-hacking",
+        "literature-review"
+      ],
+      "resources": [
+        {
+          "title": "Automated Alignment Researchers",
+          "url": "https://www.anthropic.com/research/automated-alignment-researchers",
+          "type": "article"
+        },
+        {
+          "title": "Why LLMs Aren't Scientists Yet: Lessons from Four Autonomous Research Attempts",
+          "url": "https://arxiv.org/abs/2601.03315",
+          "type": "paper"
+        },
+        {
+          "title": "ICML 2026 LLM policy",
+          "url": "https://icml.cc/Conferences/2026/LLM-Policy",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "working-on-hard-problems",
+      "title": "Working on hard problems",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "How to make progress on something that may not work. Methods include solving a smaller version first, attacking the riskiest part early, looking for a counterexample, changing the representation, and stopping on purpose.",
+      "why": "Important problems are usually hard, but not every hard problem is important or ready. Richard Hamming's test is whether you have a reasonable attack, not only whether the result would matter.",
+      "deeper": [
+        "Jacob Steinhardt's advice is to order tasks by information gained per hour. Do first what is most likely to kill the project cheaply.",
+        "Set the stopping rule before you start, such as two weeks without learning anything new. Decisions made in the middle of a struggle favour whatever you have already spent."
+      ],
+      "tryIt": "List the three assumptions that your project depends on. Spend one day trying to disprove the weakest.",
+      "links": [
+        "finding-a-research-question",
+        "research-taste",
+        "strong-inference",
+        "exploration-and-exploitation",
+        "surviving-a-phd"
+      ],
+      "resources": [
+        {
+          "title": "You and Your Research",
+          "url": "https://www.cs.virginia.edu/~robins/YouAndYourResearch.html",
+          "type": "article"
+        },
+        {
+          "title": "Research as a Stochastic Decision Process",
+          "url": "https://cs.stanford.edu/~jsteinhardt/ResearchasaStochasticDecisionProcess.html",
+          "type": "article"
+        },
+        {
+          "title": "How to Solve It",
+          "url": "https://en.wikipedia.org/wiki/How_to_Solve_It",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "estimation-and-napkin-maths",
+      "title": "Estimation and napkin maths",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Getting within a factor of two or three with a few known numbers. For a transformer: training compute ≈ 6 × parameters × tokens, memory for weights = parameters × bytes per parameter, and training with Adam in mixed precision needs roughly 16 bytes per parameter before activations.",
+      "why": "It catches bugs and impossible plans before you spend money, and comes up in lab interviews and design reviews. If a measured number is ten times off your estimate, one of the two is wrong, and that is useful to know.",
+      "deeper": [
+        "Worked example: 7 billion parameters on 1 trillion tokens is 6 × 7e9 × 1e12 = 4.2e22 operations. A GPU sustaining 4e14 per second needs about 1.05e8 seconds, or 29,000 GPU hours.",
+        "Weights alone for 7B parameters take 14 GB at 16 bits and 3.5 GB at 4 bits. The key-value cache, not the weights, often fills memory when you serve many long conversations."
+      ],
+      "tryIt": "Estimate time, memory and cost for your next training run before launching it. Record the ratio of actual to estimate, and do this ten times.",
+      "links": [
+        "compute-and-cost-estimation",
+        "memory-estimation",
+        "latency-and-throughput-numbers",
+        "kv-cache",
+        "lab-interviews"
+      ],
+      "resources": [
+        {
+          "title": "Transformer Math 101",
+          "url": "https://blog.eleuther.ai/transformer-math/",
+          "type": "article"
+        },
+        {
+          "title": "How to Scale Your Model",
+          "url": "https://jax-ml.github.io/scaling-book/",
+          "type": "book"
+        },
+        {
+          "title": "Transformer Inference Arithmetic",
+          "url": "https://kipp.ly/transformer-inference-arithmetic/",
+          "type": "article"
+        },
+        {
+          "title": "Fermi problem",
+          "url": "https://en.wikipedia.org/wiki/Fermi_problem",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "principal-level-technical-leadership",
+      "title": "Principal-level technical leadership",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "Senior technical work without managing people. A senior engineer solves hard problems for one team; staff usually shapes a team or group; principal sets direction that several teams follow and handles problems the company cannot afford to get wrong. Titles differ between companies.",
+      "why": "If you want the principal architect path, the evidence is not more code but decisions that held up, other people's growth, and technical direction adopted by teams you do not control.",
+      "deeper": [
+        "A December 2026 Anthropic posting for a principal privacy engineer asks for a record of direction that multiple teams adopted and of company-critical, multi-year work, plus coding in critical paths, clear writing and growing staff engineers. It says the role leads by influence and trust, not formal authority.",
+        "Will Larson describes four shapes of staff-plus work: tech lead, architect, solver and right hand. Ask which one a job really is.",
+        "A frequent failure is the architect who designs from a distance. Staying close to the code, the incidents and the bill keeps judgement honest."
+      ],
+      "tryIt": "Write a two-page strategy for one real problem: diagnosis, guiding choice, three actions, and what you decided not to do. Ask two teams to object.",
+      "links": [
+        "what-a-principal-ai-architect-does",
+        "architecture-decision-records",
+        "mentoring-junior-researchers",
+        "build-or-buy",
+        "research-scientist-and-research-engineer-roles"
+      ],
+      "resources": [
+        {
+          "title": "Anthropic principal engineer posting",
+          "url": "https://job-boards.greenhouse.io/anthropic/jobs/5477753008",
+          "type": "article"
+        },
+        {
+          "title": "Staff archetypes",
+          "url": "https://staffeng.com/guides/staff-archetypes/",
+          "type": "article"
+        },
+        {
+          "title": "Who are staff, principal, and distinguished engineers?",
+          "url": "https://leaddev.com/career-development/who-are-staff-principal-and-distinguished-engineers",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "phd-or-industry",
+      "title": "PhD or industry",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Deciding whether to do a doctorate, join a lab or company now, or do one after the other. A PhD buys years of deep, self-directed work and a credential; industry buys pay, scale and faster feedback.",
+      "why": "There is no single right answer, and labs hire both. Some research scientist jobs, faculty posts and certain visas favour a PhD, while many engineering roles do not ask for one.",
+      "deeper": [
+        "Weigh the field's speed. A narrow topic chosen today may look different in five years, so choose a supervisor and skills that would still be useful if the topic disappears.",
+        "Weak reasons to start: not knowing what else to do, or wanting the title. Good test: would you still be glad about the years if you never got a research job?"
+      ],
+      "tryIt": "Write a letter from yourself five years ahead for each path, describing a normal Tuesday. Then ask one person living each life what you got wrong.",
+      "links": [
+        "applying-for-a-phd",
+        "research-scientist-and-research-engineer-roles",
+        "fellowships-and-residencies",
+        "startups-and-industry-research",
+        "academic-job-market"
+      ],
+      "resources": [
+        {
+          "title": "A Survival Guide to a PhD",
+          "url": "https://karpathy.github.io/2016/09/07/phd/",
+          "type": "article"
+        },
+        {
+          "title": "Anthropic careers and hiring FAQ",
+          "url": "https://www.anthropic.com/careers",
+          "type": "docs"
+        },
+        {
+          "title": "Machine learning PhD career review",
+          "url": "https://80000hours.org/career-reviews/machine-learning-phd/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "cold-emailing-researchers",
+      "title": "Cold-emailing researchers",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "Writing to someone you do not know to ask about a position, a paper or advice. A good message is under 150 words: who you are in one line, something specific about their work, what you did that relates to it, and one easy request.",
+      "why": "It works often enough to be worth doing well, and it costs little. Many supervisors get large numbers of generic messages, so specific ones stand out.",
+      "deeper": [
+        "Follow the instructions on the person's website first. Many ask for a keyword in the subject line, or say that they do not answer admissions emails.",
+        "The strongest opening is a result: I reran your ablation on a smaller model and saw the reverse, here is the plot. Never claim to have read a paper you have only skimmed. One polite follow-up after ten days is enough."
+      ],
+      "tryIt": "Write to one researcher this week with a real question that came from running their code. Ask a friend to cut the message by half first.",
+      "links": [
+        "choosing-a-supervisor",
+        "applying-for-a-phd",
+        "paper-reimplementation",
+        "building-a-public-portfolio",
+        "collaboration-and-authorship"
+      ],
+      "resources": [
+        {
+          "title": "Advice for prospective team members",
+          "url": "https://alopez.github.io/prospective",
+          "type": "article"
+        },
+        {
+          "title": "How to Choose Your Grad School",
+          "url": "https://timdettmers.com/2022/03/13/how-to-choose-your-grad-school/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "strong-inference",
+      "title": "Strong inference",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1964",
+      "what": "John Platt's method for fast progress: write down several competing explanations, design an experiment whose possible outcomes would rule out at least one, run it, and repeat with what remains.",
+      "why": "With a single favourite idea you tend to look for support. With several, each experiment removes something, which suits debugging a model as much as discovering a law.",
+      "deeper": [
+        "The common ML failure is a test that all explanations pass. If your method beats the baseline, that fits it works, the baseline was poorly tuned, and the test set leaked. Ask which experiment would separate the three."
+      ],
+      "tryIt": "For your latest surprising result, write four explanations, including a bug. Design one experiment under an hour that would eliminate two.",
+      "links": [
+        "experiment-design",
+        "working-on-hard-problems",
+        "debugging-neural-networks",
+        "causal-graphs-and-do-calculus",
+        "ablation-studies"
+      ],
+      "resources": [
+        {
+          "title": "Strong Inference",
+          "url": "https://doi.org/10.1126/science.146.3642.347",
+          "type": "paper"
+        },
+        {
+          "title": "Strong inference",
+          "url": "https://en.wikipedia.org/wiki/Strong_inference",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "releasing-code-and-data",
+      "title": "Releasing code and data",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "Publishing what others need to check and build on your work: code, configs, weights, data or a way to get them, and a licence. Without a licence, others have no clear right to use the code at all.",
+      "why": "Released work gets used and cited more, and reviewers trust it. It is also a gift to yourself in a year, when you cannot remember which script made Figure 3.",
+      "deeper": [
+        "Licences differ in kind. MIT and Apache 2.0 allow almost anything, and Apache adds a patent grant; GPL requires derived software to stay open; model licences often add use limits, so open weights is not always open source.",
+        "Check before release: secrets in git history, personal data in samples, and whether your data's terms allow sharing. Store data with a DOI on a service such as Zenodo, because lab websites disappear."
+      ],
+      "tryIt": "Clone your own repository on a clean machine and follow the README exactly. Fix everything that breaks before you announce it.",
+      "links": [
+        "reproducible-pipelines",
+        "dataset-documentation",
+        "model-cards",
+        "copyright-and-data-rights",
+        "uv-conda-and-packaging"
+      ],
+      "resources": [
+        {
+          "title": "Choose an open source license",
+          "url": "https://choosealicense.com/",
+          "type": "docs"
+        },
+        {
+          "title": "Zenodo",
+          "url": "https://zenodo.org/",
+          "type": "dataset"
+        },
+        {
+          "title": "Tips for Publishing Research Code",
+          "url": "https://github.com/paperswithcode/releasing-research-code",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "mentoring-junior-researchers",
+      "title": "Mentoring junior researchers",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Helping someone newer do good work: scoping a first project, meeting regularly, giving clear feedback and stepping back as they grow. In labs, senior people are judged partly on it.",
+      "why": "It multiplies your output and improves your own understanding. Postings for principal roles ask for it directly, and PhD students who supervise interns learn how their own supervisor sees them.",
+      "deeper": [
+        "A first project should have a result that is likely within four to six weeks, a baseline that already runs, and a harder question behind it.",
+        "Ask for a plot and a prediction at every meeting instead of a status report. It shows misunderstandings early and teaches the habit you want."
+      ],
+      "tryIt": "Offer to supervise one small project. Write its question, first experiment and stopping rule on one page, and ask for feedback on your mentoring at the end.",
+      "links": [
+        "principal-level-technical-leadership",
+        "teaching-to-learn",
+        "collaboration-and-authorship",
+        "choosing-a-supervisor",
+        "research-taste"
+      ],
+      "resources": [
+        {
+          "title": "Making the Right Moves: scientific management guide",
+          "url": "https://www.hhmi.org/science-education/programs/making-right-moves",
+          "type": "book"
+        },
+        {
+          "title": "Staff archetypes",
+          "url": "https://staffeng.com/guides/staff-archetypes/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "academic-job-market",
+      "title": "Academic job market",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 2,
+      "what": "How people become professors. Applicants send a CV, research and teaching statements and letters, then give a job talk during a one or two day visit. In many fields a postdoc of one to several years comes first. The process and timing differ by country.",
+      "why": "Far more people finish PhDs than there are permanent posts, so plan for it early and keep another option open. In computer science, competition from industry changes both sides of that balance.",
+      "deeper": [
+        "Committees hire a future colleague with an agenda, not a list of papers. The research statement should make your next five years sound like one coherent bet.",
+        "The job talk is for the whole department. Spend the first third on why the problem matters to people outside your area."
+      ],
+      "tryIt": "Read three successful research statements in your field. Outline your own in five sentences: theme, two results, next two steps.",
+      "links": [
+        "talks-and-posters",
+        "phd-or-industry",
+        "proposal-writing",
+        "teaching-to-learn",
+        "conferences-and-journals"
+      ],
+      "resources": [
+        {
+          "title": "The Awesome Tenure-Track Faculty Job",
+          "url": "https://web.eecs.umich.edu/~weimerw/grad-job-guide/guide/index.html",
+          "type": "article"
+        },
+        {
+          "title": "CRA job announcements",
+          "url": "https://cra.org/ads/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "research-debt",
+      "title": "Research debt and distillation",
+      "kind": "concept",
+      "priority": "should",
+      "level": 1,
+      "year": "2017",
+      "what": "The burden left when ideas are published but never explained well: poor exposition, half-digested concepts, bad notation, and noise. Everyone who enters the field pays it again. Chris Olah and Shan Carter named it and called the cure distillation.",
+      "why": "A clear explanation can have more effect than a new result, and it is work a newcomer can do well, because you still remember what was confusing.",
+      "deeper": [
+        "Distilling is not simplifying until it is wrong. It means finding a better way to see the idea: a new diagram, a better notation, a smaller example that keeps the difficulty."
+      ],
+      "tryIt": "Choose a concept that took you a week to understand. Write the page you wish you had found, with one original figure, and test it on someone.",
+      "links": [
+        "teaching-to-learn",
+        "writing-a-paper",
+        "building-a-public-portfolio",
+        "figures-and-visualization",
+        "superposition"
+      ],
+      "resources": [
+        {
+          "title": "Research Debt",
+          "url": "https://distill.pub/2017/research-debt/",
+          "type": "article"
+        },
+        {
+          "title": "Distill",
+          "url": "https://distill.pub/",
+          "type": "article"
+        }
+      ]
+    }
+  ]
+}

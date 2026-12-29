@@ -1,0 +1,1856 @@
+{
+  "id": "generative-models",
+  "title": "Generative models",
+  "group": "Generative models & representations",
+  "intro": "Generative models learn a data distribution well enough to draw new samples from it: images, video, molecules, weather states or text. The field keeps trading between four wishes: good samples, full coverage of the data, a usable likelihood, and fast sampling. Knowing which wish each family gives up is the quickest way to understand why diffusion won images and why people are now trying to get it back to one step.",
+  "startWith": [
+    "autoencoders",
+    "variational-autoencoders",
+    "generative-adversarial-networks",
+    "denoising-diffusion-models",
+    "flow-matching-and-rectified-flow",
+    "evaluating-generative-models"
+  ],
+  "evolution": [
+    {
+      "year": "2006",
+      "event": "Hinton and Salakhutdinov train deep autoencoders",
+      "why": "Showed a deep network could compress data better than PCA. It broke at generation: a random code usually decodes to nonsense because nothing shapes the latent space.",
+      "topic": "autoencoders"
+    },
+    {
+      "year": "2013",
+      "event": "Variational autoencoder",
+      "why": "Fixed the empty latent space by training an encoder to match a prior, with a likelihood bound to optimise. It broke sharpness: samples were blurry and the latent could be ignored.",
+      "topic": "variational-autoencoders"
+    },
+    {
+      "year": "2014",
+      "event": "Generative adversarial networks",
+      "why": "Replaced the likelihood with a learned critic, which gave sharp images in one pass. It broke training stability and coverage, and gave no likelihood.",
+      "topic": "generative-adversarial-networks"
+    },
+    {
+      "year": "2014 to 2018",
+      "event": "NICE, Real NVP and Glow",
+      "why": "Invertible networks gave exact likelihoods and exact inversion. The price was restricted layers, no dimensionality reduction and very large models.",
+      "topic": "normalizing-flows"
+    },
+    {
+      "year": "2016",
+      "event": "PixelRNN and PixelCNN",
+      "why": "Predicting one pixel at a time gave strong likelihoods and stable training. Sampling needed one network call per pixel.",
+      "topic": "autoregressive-models"
+    },
+    {
+      "year": "2017",
+      "event": "Wasserstein GAN and VQ-VAE",
+      "why": "WGAN gave GANs a loss that still has a gradient when distributions do not overlap. VQ-VAE turned images into discrete tokens that a sequence model can learn.",
+      "topic": "wasserstein-gan"
+    },
+    {
+      "year": "2019 to 2020",
+      "event": "Score networks and DDPM",
+      "why": "Learning to remove noise kept the simple regression loss of autoencoders and the coverage of likelihood models, with GAN-level quality. It broke speed: about 1,000 network calls per sample.",
+      "topic": "denoising-diffusion-models"
+    },
+    {
+      "year": "2020 to 2021",
+      "event": "DDIM, score SDEs and guidance",
+      "why": "One theory joined scores and diffusion, and an ODE view cut steps to tens. Guidance bought prompt fidelity by giving up diversity.",
+      "topic": "score-sdes-and-probability-flow-odes"
+    },
+    {
+      "year": "2021 to 2022",
+      "event": "Latent diffusion and Stable Diffusion",
+      "why": "Running diffusion in a compressed latent made high resolution affordable and put open weights on home GPUs. Quality became capped by the autoencoder.",
+      "topic": "latent-and-stable-diffusion"
+    },
+    {
+      "year": "2022",
+      "event": "Flow matching and rectified flow",
+      "why": "Replaced the noising-process derivation with direct regression onto a velocity field and straighter paths. Learned paths still curve, so one step is still not enough.",
+      "topic": "flow-matching-and-rectified-flow"
+    },
+    {
+      "year": "2023 to 2024",
+      "event": "Diffusion transformers, consistency models and distillation",
+      "why": "Transformers replaced U-Nets and scaled predictably, while distillation cut sampling to one to four steps. Distillation usually needs a teacher and can lose diversity.",
+      "topic": "diffusion-transformers"
+    },
+    {
+      "year": "2025",
+      "event": "MeanFlow and large masked diffusion language models",
+      "why": "MeanFlow trained a one-step image model from scratch by learning average velocity. LLaDA showed masked diffusion could be trained as an 8B language model.",
+      "topic": "one-step-generators-and-drifting"
+    },
+    {
+      "year": "2026",
+      "event": "Drifting models",
+      "why": "Moved the iteration from sampling time to training time: the generator's output distribution is pushed towards the data as training runs. Later work showed this is score matching on smoothed distributions when the kernel is Gaussian.",
+      "topic": "one-step-generators-and-drifting"
+    }
+  ],
+  "openQuestions": [
+    "Why do diffusion models generalise at all, when the exact minimiser of their training loss only reproduces the training set?",
+    "Will one-step models match many-step models on open-ended text-to-image and video, or only on class-conditional ImageNet?",
+    "Should high-resolution generation keep a separately trained autoencoder, use a pretrained representation encoder, or work straight on pixels?",
+    "What should replace FID now that differences between top models are within the noise of retraining?",
+    "Can diffusion language models match autoregressive models on quality at equal compute, or is their advantage only latency?",
+    "Can any watermark survive a motivated attacker who can regenerate the content with another model?"
+  ],
+  "topics": [
+    {
+      "id": "autoencoders",
+      "title": "Autoencoders",
+      "kind": "model",
+      "priority": "must",
+      "level": 1,
+      "year": "1986",
+      "what": "An autoencoder is a network trained to copy its input to its output through a narrow middle layer, called the bottleneck. The encoder compresses the input to a short code and the decoder rebuilds it. Because the code is small, the network has to find the main structure in the data instead of memorising each value.",
+      "why": "It is the base for VAEs, latent diffusion and sparse autoencoders, and is used directly for compression and anomaly detection. It is not a generative model by itself: a random code usually decodes to garbage because nothing controls how codes are spread out.",
+      "deeper": [
+        "With linear layers and squared error, the best autoencoder spans the same subspace as PCA. The nonlinearity is what buys anything beyond PCA.",
+        "Reconstruction error is a weak anomaly score. A flexible autoencoder can rebuild anomalies well, so always test on real anomalies."
+      ],
+      "tryIt": "Train a linear autoencoder with a 32-dimensional code on MNIST and compare its error with 32-component PCA. Then add hidden layers and see how much the error drops.",
+      "links": [
+        "principal-component-analysis",
+        "denoising-autoencoders",
+        "variational-autoencoders",
+        "sparse-autoencoders-for-features",
+        "anomaly-detection"
+      ],
+      "resources": [
+        {
+          "title": "Autoencoder",
+          "url": "https://en.wikipedia.org/wiki/Autoencoder",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Deep Learning, chapter 14: Autoencoders",
+          "url": "https://www.deeplearningbook.org/contents/autoencoders.html",
+          "type": "book"
+        },
+        {
+          "title": "Reducing the Dimensionality of Data with Neural Networks",
+          "url": "https://www.cs.toronto.edu/~hinton/absps/science_som.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "denoising-autoencoders",
+      "title": "Denoising autoencoders",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "2008",
+      "what": "A denoising autoencoder gets a corrupted input, such as an image with noise or missing pixels, and must output the clean version. It cannot win by copying, so it has to learn what real data looks like. With small Gaussian noise, the direction it moves a point in is an estimate of the score, the gradient of the log density.",
+      "why": "This one idea sits under masked language modelling, masked image modelling and diffusion. A diffusion model is a denoising autoencoder trained at many noise levels with the level given as an input.",
+      "deeper": [
+        "Pascal Vincent showed in 2011 that denoising with Gaussian noise is equivalent to score matching on the noise-smoothed density. Tweedie's formula says it directly: E[x | x̃] = x̃ + σ²∇log p(x̃)."
+      ],
+      "tryIt": "Train a small network to denoise 2D points from two moons at one noise level. Plot (output − input)/σ² as arrows and check that they point towards the moons.",
+      "links": [
+        "autoencoders",
+        "score-matching",
+        "denoising-diffusion-models",
+        "masked-autoencoders",
+        "bert-and-masked-language-modelling"
+      ],
+      "resources": [
+        {
+          "title": "Extracting and Composing Robust Features with Denoising Autoencoders",
+          "url": "https://www.cs.toronto.edu/~larocheh/publications/icml-2008-denoising-autoencoders.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "A Connection Between Score Matching and Denoising Autoencoders",
+          "url": "https://www.iro.umontreal.ca/~vincentp/Publications/smdae_techreport.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "variational-autoencoders",
+      "title": "Variational autoencoders",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2013",
+      "what": "A VAE is an autoencoder whose encoder outputs a distribution over codes, usually a Gaussian with a mean and variance for each input. Training rewards good reconstruction and penalises codes that stray from a fixed prior such as N(0, I). After training you can sample a code from the prior and decode it into new data.",
+      "why": "It fixed the empty latent space of plain autoencoders and gave a principled bound on the likelihood, the ELBO. Its images are blurry, so today it mostly serves as the compressor in front of a diffusion model, or as a latent-variable model in science.",
+      "deeper": [
+        "ELBO = E[log p(x|z)] − KL(q(z|x) ‖ p(z)). The gap to the true log-likelihood is KL(q(z|x) ‖ p(z|x)), so a poor encoder makes the bound loose.",
+        "Blur comes largely from the Gaussian decoder: squared error averages over plausible outputs. The latent autoencoder in Stable Diffusion adds perceptual and adversarial losses and uses only a tiny KL weight, so its latent is not close to N(0, I)."
+      ],
+      "tryIt": "Implement a VAE on MNIST with a 2D latent, decode a grid of codes, then sweep the KL weight from 0.1 to 10 and watch reconstruction trade against sample quality.",
+      "links": [
+        "autoencoders",
+        "posterior-collapse",
+        "variational-inference",
+        "reparameterization-trick",
+        "latent-and-stable-diffusion",
+        "kl-divergence-and-f-divergences"
+      ],
+      "resources": [
+        {
+          "title": "Auto-Encoding Variational Bayes",
+          "url": "https://arxiv.org/abs/1312.6114",
+          "type": "paper"
+        },
+        {
+          "title": "An Introduction to Variational Autoencoders",
+          "url": "https://arxiv.org/abs/1906.02691",
+          "type": "paper"
+        },
+        {
+          "title": "From Autoencoder to Beta-VAE",
+          "url": "https://lilianweng.github.io/posts/2018-08-12-vae/",
+          "type": "article"
+        },
+        {
+          "title": "Variational autoencoder",
+          "url": "https://en.wikipedia.org/wiki/Variational_autoencoder",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "posterior-collapse",
+      "title": "Posterior collapse",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2015",
+      "what": "Posterior collapse is when a VAE learns to ignore its latent code. The encoder outputs the prior for every input, the KL term drops to zero, and a strong decoder models the data alone. The loss looks fine while the representation is empty.",
+      "why": "It appears whenever the decoder is expressive, such as an autoregressive text or pixel model. If you wanted a representation, the model has failed even though its likelihood may be good.",
+      "deeper": [
+        "Common fixes are KL annealing, free bits (no penalty below a set number of nats), a weaker decoder, or extra encoder updates early on. Track the KL per latent dimension, not just the total, to see which dimensions are dead.",
+        "A discrete bottleneck such as VQ-VAE removes this failure because its KL term is constant, but it brings its own collapse: unused codebook entries."
+      ],
+      "tryIt": "Train a VAE with an LSTM decoder on short sentences, log the KL term, then add KL annealing over 10,000 steps and compare.",
+      "links": [
+        "variational-autoencoders",
+        "vq-vae-and-discrete-latents",
+        "autoregressive-models",
+        "collapse-in-self-supervised-learning",
+        "mutual-information"
+      ],
+      "resources": [
+        {
+          "title": "Generating Sentences from a Continuous Space",
+          "url": "https://arxiv.org/abs/1511.06349",
+          "type": "paper"
+        },
+        {
+          "title": "Lagging Inference Networks and Posterior Collapse in Variational Autoencoders",
+          "url": "https://arxiv.org/abs/1901.05534",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "vq-vae-and-discrete-latents",
+      "title": "VQ-VAE and discrete latents",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "2017",
+      "what": "A VQ-VAE replaces each continuous code vector with its nearest entry in a learned codebook. An image becomes a small grid of integers, much like a sentence of tokens. A second model, usually a transformer, then learns the distribution of those integers.",
+      "why": "It let language-model machinery work on images, audio and video. The first DALL-E, neural audio codecs and many multimodal models rest on it. Diffusion latents are usually continuous instead, because quantising throws information away.",
+      "deeper": [
+        "The nearest-entry lookup has no gradient, so training copies the decoder gradient straight to the encoder (the straight-through estimator).",
+        "Codebook collapse, where only a fraction of the entries are used, is the usual failure. Fixes include exponential moving average updates, restarting dead codes, and lookup-free schemes such as finite scalar quantisation."
+      ],
+      "tryIt": "Train a small VQ-VAE on CIFAR-10 with 512 codes and log codebook perplexity. Then replace the codebook with finite scalar quantisation and compare usage.",
+      "links": [
+        "image-tokenizers",
+        "straight-through-estimator",
+        "posterior-collapse",
+        "neural-audio-codecs",
+        "autoregressive-models",
+        "product-quantization"
+      ],
+      "resources": [
+        {
+          "title": "Neural Discrete Representation Learning",
+          "url": "https://arxiv.org/abs/1711.00937",
+          "type": "paper"
+        },
+        {
+          "title": "Generating Diverse High-Fidelity Images with VQ-VAE-2",
+          "url": "https://arxiv.org/abs/1906.00446",
+          "type": "paper"
+        },
+        {
+          "title": "Finite Scalar Quantization: VQ-VAE Made Simple",
+          "url": "https://arxiv.org/abs/2309.15505",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "generative-adversarial-networks",
+      "title": "Generative adversarial networks",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2014",
+      "what": "A GAN trains two networks against each other. The generator turns random noise into a sample, and the discriminator tries to tell generated samples from real ones. The generator improves by following the discriminator's gradient.",
+      "why": "GANs gave the first sharp photorealistic images and still sample in one pass, so they remain useful for super-resolution, vocoders and as a loss term in autoencoders and distillation. Diffusion replaced them for general image generation because it trains more reliably and covers more of the data.",
+      "deeper": [
+        "With an optimal discriminator the original loss minimises the Jensen-Shannon divergence. In practice people maximise log D(G(z)) instead, because the original generator loss has almost no gradient when the discriminator wins.",
+        "R3GAN (2025) argued that much of the instability came from old losses and architectures: a relativistic loss with gradient penalties on real and fake data allowed a simple modern design without the usual tricks."
+      ],
+      "tryIt": "Train a DCGAN on 64×64 faces. Plot both losses, then make the discriminator much larger and watch what happens to the generator.",
+      "links": [
+        "mode-collapse",
+        "wasserstein-gan",
+        "stylegan",
+        "minimax-optimization",
+        "nash-equilibrium",
+        "denoising-diffusion-models"
+      ],
+      "resources": [
+        {
+          "title": "Generative Adversarial Networks",
+          "url": "https://arxiv.org/abs/1406.2661",
+          "type": "paper"
+        },
+        {
+          "title": "Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks",
+          "url": "https://arxiv.org/abs/1511.06434",
+          "type": "paper"
+        },
+        {
+          "title": "The GAN is dead; long live the GAN! A Modern GAN Baseline",
+          "url": "https://arxiv.org/abs/2501.05441",
+          "type": "paper"
+        },
+        {
+          "title": "Generative adversarial network",
+          "url": "https://en.wikipedia.org/wiki/Generative_adversarial_network",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "image-to-image-translation",
+      "title": "Image-to-image translation (pix2pix, CycleGAN)",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2016",
+      "what": "These models turn one kind of image into another: sketch to photo, day to night, satellite photo to map. Pix2pix learns from matched pairs with a conditional GAN. CycleGAN needs no pairs: it trains two translators and requires that going there and back returns the original image.",
+      "why": "It made conditional generation a general tool and is still used in medical imaging, simulation-to-real transfer and stain normalisation. ControlNet and image-editing diffusion models now cover most creative uses.",
+      "deeper": [
+        "CycleGAN can cheat. It hides information about the source image in faint high-frequency patterns so it can reconstruct it later, which means a perfect cycle does not prove a faithful translation.",
+        "In medical images, distribution-matching losses can add or remove tumours to match the target domain's statistics. Do not read clinical meaning into translated images."
+      ],
+      "tryIt": "Run a pretrained CycleGAN horse-to-zebra model, add tiny noise to the zebra before translating back, and see how far the reconstruction degrades.",
+      "links": [
+        "generative-adversarial-networks",
+        "controlnet-and-conditioning",
+        "image-editing-and-inversion",
+        "sim-to-real-transfer",
+        "medical-imaging"
+      ],
+      "resources": [
+        {
+          "title": "Image-to-Image Translation with Conditional Adversarial Networks",
+          "url": "https://arxiv.org/abs/1611.07004",
+          "type": "paper"
+        },
+        {
+          "title": "Unpaired Image-to-Image Translation using Cycle-Consistent Adversarial Networks",
+          "url": "https://arxiv.org/abs/1703.10593",
+          "type": "paper"
+        },
+        {
+          "title": "CycleGAN, a Master of Steganography",
+          "url": "https://arxiv.org/abs/1712.02950",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "mode-collapse",
+      "title": "Mode collapse",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "2014",
+      "what": "Mode collapse is when a generator produces only a few kinds of output, or the same output for many different noise inputs. The samples may each look excellent. The problem is what is missing.",
+      "why": "It is the classic GAN failure and it returns in one-step distillation and in reward-tuned diffusion models. Always check diversity as well as quality.",
+      "deeper": [
+        "GAN training alternates updates, so the generator can chase the discriminator's current blind spot instead of covering the data. Minibatch discrimination and unrolled updates were early fixes.",
+        "Precision and recall for generative models separate the two failures: low recall with high precision is the signature of dropped modes. FID mixes them into one number."
+      ],
+      "tryIt": "Train a GAN on a ring of eight 2D Gaussians and count how many the generator covers over time. Repeat with a WGAN with gradient penalty and with a small diffusion model.",
+      "links": [
+        "generative-adversarial-networks",
+        "wasserstein-gan",
+        "evaluating-generative-models",
+        "consistency-models-and-distillation",
+        "reward-hacking"
+      ],
+      "resources": [
+        {
+          "title": "Improved Techniques for Training GANs",
+          "url": "https://arxiv.org/abs/1606.03498",
+          "type": "paper"
+        },
+        {
+          "title": "Unrolled Generative Adversarial Networks",
+          "url": "https://arxiv.org/abs/1611.02163",
+          "type": "paper"
+        },
+        {
+          "title": "Mode collapse",
+          "url": "https://en.wikipedia.org/wiki/Mode_collapse",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "wasserstein-gan",
+      "title": "Wasserstein GAN",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "WGAN replaces the GAN's real-or-fake classifier with a critic that estimates the Wasserstein distance, the least work needed to move one distribution onto the other. That distance changes smoothly even when the two distributions do not overlap, so the generator still gets a useful gradient.",
+      "why": "It explained why GAN training stalls and gave a loss that tracks sample quality. Its lasting gifts are the gradient penalty and the habit of thinking about generation as transport.",
+      "deeper": [
+        "The critic must be 1-Lipschitz. The original weight clipping was called \"a clearly terrible way\" to enforce it by its own authors; the gradient penalty version replaced it.",
+        "A large 2017 comparison found that with enough hyperparameter tuning, most GAN losses reached similar scores. The practical win was stability more than final quality."
+      ],
+      "tryIt": "For two point masses at 0 and θ, compute the Jensen-Shannon and Wasserstein distances as θ goes to 0. Plot both and explain which one a gradient method can use.",
+      "links": [
+        "optimal-transport",
+        "generative-adversarial-networks",
+        "mode-collapse",
+        "kl-divergence-and-f-divergences",
+        "schroedinger-bridges"
+      ],
+      "resources": [
+        {
+          "title": "Wasserstein GAN",
+          "url": "https://arxiv.org/abs/1701.07875",
+          "type": "paper"
+        },
+        {
+          "title": "Improved Training of Wasserstein GANs",
+          "url": "https://arxiv.org/abs/1704.00028",
+          "type": "paper"
+        },
+        {
+          "title": "Are GANs Created Equal? A Large-Scale Study",
+          "url": "https://arxiv.org/abs/1711.10337",
+          "type": "paper"
+        },
+        {
+          "title": "Wasserstein GAN and the Kantorovich-Rubinstein Duality",
+          "url": "https://vincentherrmann.github.io/blog/wasserstein/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "stylegan",
+      "title": "StyleGAN",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "StyleGAN first maps the noise vector through a small network to an intermediate style vector, then uses that style to modulate every layer of the generator. Early layers set pose and shape, late layers set colour and texture. The result was the photorealistic faces people met on \"This Person Does Not Exist\".",
+      "why": "Its latent space is still one of the best for controlled editing: moving along a direction can change age or smile. It works best on narrow, aligned domains such as faces, and struggles with diverse scenes.",
+      "deeper": [
+        "StyleGAN2 traced blob-shaped artefacts to instance normalisation and removed them with weight demodulation. StyleGAN3 fixed texture that stuck to pixel coordinates by treating features as continuous signals and preventing aliasing. Neural operator papers later used the same signal-processing argument."
+      ],
+      "tryIt": "Load a pretrained StyleGAN2 face model, mix the styles of two seeds at different layers, and note which layers control pose and which control colour.",
+      "links": [
+        "generative-adversarial-networks",
+        "disentanglement",
+        "image-editing-and-inversion",
+        "fourier-neural-operator",
+        "deepfakes-and-misinformation"
+      ],
+      "resources": [
+        {
+          "title": "A Style-Based Generator Architecture for Generative Adversarial Networks",
+          "url": "https://arxiv.org/abs/1812.04948",
+          "type": "paper"
+        },
+        {
+          "title": "Analyzing and Improving the Image Quality of StyleGAN",
+          "url": "https://arxiv.org/abs/1912.04958",
+          "type": "paper"
+        },
+        {
+          "title": "Alias-Free Generative Adversarial Networks",
+          "url": "https://arxiv.org/abs/2106.12423",
+          "type": "paper"
+        },
+        {
+          "title": "NVlabs/stylegan3",
+          "url": "https://github.com/NVlabs/stylegan3",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "normalizing-flows",
+      "title": "Normalizing flows",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2014",
+      "what": "A normalizing flow is an invertible network that maps simple noise to data. Because every step can be undone and its volume change computed, you get the exact probability of any data point. You also get exact encoding and decoding with no information lost.",
+      "why": "Use flows when you need densities, not just samples: simulation-based inference, lattice physics, variational posteriors and importance sampling. For images they fell behind, because invertibility forbids a bottleneck and limits the layers you can use.",
+      "deeper": [
+        "The formula is log p(x) = log p(z) + log|det ∂z/∂x|. Coupling layers make the Jacobian triangular so the determinant is just a product.",
+        "High likelihood does not mean \"looks like the training data\". Flows trained on CIFAR-10 gave higher likelihood to SVHN digits, which broke a popular idea for out-of-distribution detection.",
+        "TarFlow (2024) stacked autoregressive transformers into a flow and showed that the family had been written off too early for image generation."
+      ],
+      "tryIt": "Write a four-layer Real NVP for the two-moons dataset, check that decode(encode(x)) equals x, and plot the learned density.",
+      "links": [
+        "neural-odes",
+        "flow-matching-and-rectified-flow",
+        "simulation-based-inference",
+        "jacobians-hessians-and-vector-jacobian-products",
+        "maximum-likelihood-and-map"
+      ],
+      "resources": [
+        {
+          "title": "Normalizing Flows for Probabilistic Modeling and Inference",
+          "url": "https://arxiv.org/abs/1912.02762",
+          "type": "paper"
+        },
+        {
+          "title": "Density estimation using Real NVP",
+          "url": "https://arxiv.org/abs/1605.08803",
+          "type": "paper"
+        },
+        {
+          "title": "Do Deep Generative Models Know What They Don't Know?",
+          "url": "https://arxiv.org/abs/1810.09136",
+          "type": "paper"
+        },
+        {
+          "title": "Normalizing Flows are Capable Generative Models",
+          "url": "https://arxiv.org/abs/2412.06329",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "autoregressive-models",
+      "title": "Autoregressive models",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2016",
+      "what": "An autoregressive model breaks a sample into a sequence and predicts each piece from the ones before it. The probability of the whole sample is the product of the predictions. Language models work this way, and so did PixelRNN and WaveNet for pixels and audio.",
+      "why": "Training is a stable classification problem with an exact likelihood, and it shares all the infrastructure of LLMs. The cost is slow sequential sampling and the need to pick an order, which is natural for text and arbitrary for images.",
+      "deeper": [
+        "Errors feed back: the model trains on real prefixes but samples from its own. This mismatch is called exposure bias.",
+        "VAR changed the order from \"next pixel\" to \"next resolution\", predicting a whole coarse token map, then a finer one. That cut the number of steps to about ten and was named a best paper at NeurIPS 2024."
+      ],
+      "tryIt": "Train a tiny PixelCNN on binarised MNIST, then complete the bottom half of digits. Time the sampling and compare with a one-pass GAN.",
+      "links": [
+        "gpt-lineage",
+        "diffusion-language-models",
+        "image-tokenizers",
+        "any-to-any-models",
+        "kv-cache"
+      ],
+      "resources": [
+        {
+          "title": "Pixel Recurrent Neural Networks",
+          "url": "https://arxiv.org/abs/1601.06759",
+          "type": "paper"
+        },
+        {
+          "title": "Conditional Image Generation with PixelCNN Decoders",
+          "url": "https://arxiv.org/abs/1606.05328",
+          "type": "paper"
+        },
+        {
+          "title": "Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction",
+          "url": "https://arxiv.org/abs/2404.02905",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "energy-based-models",
+      "title": "Energy-based models",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "1985",
+      "what": "An energy-based model gives each input a single number, its energy, with low energy for likely data. Probability is exp(−energy) divided by a normalising constant that sums over every possible input. That constant is almost never computable, so training has to avoid it.",
+      "why": "It is the most flexible way to define a distribution, since any network with one output will do, and energies can be added to combine constraints. The difficulty is sampling: training usually needs Markov chain steps at every update.",
+      "deeper": [
+        "The likelihood gradient has two parts: push energy down on real data and up on model samples. Contrastive divergence starts the chain at real data so that a few steps are enough.",
+        "The gradient of log p removes the normalising constant, since ∇log Z = 0. That one line is why score matching and diffusion work."
+      ],
+      "tryIt": "Fit an energy network to 2D data with Langevin sampling. Plot the energy surface, then shorten the chains and see where false low-energy regions appear.",
+      "links": [
+        "boltzmann-machines",
+        "score-matching",
+        "mcmc-and-hamiltonian-monte-carlo",
+        "energy-based-view-of-learning",
+        "hopfield-networks"
+      ],
+      "resources": [
+        {
+          "title": "How to Train Your Energy-Based Models",
+          "url": "https://arxiv.org/abs/2101.03288",
+          "type": "paper"
+        },
+        {
+          "title": "Implicit Generation and Generalization in Energy-Based Models",
+          "url": "https://arxiv.org/abs/1903.08689",
+          "type": "paper"
+        },
+        {
+          "title": "Energy-based model",
+          "url": "https://en.wikipedia.org/wiki/Energy-based_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "score-matching",
+      "title": "Score matching",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2005",
+      "what": "The score is the gradient of the log density: an arrow at every point that says which way data becomes more likely. Score matching trains a network to output that arrow without ever computing a normalising constant. Once you have the arrows you can sample by following them with a little added noise.",
+      "why": "It is the mathematical core of diffusion models. It also applies wherever you know a density only up to a constant, as in physics and Bayesian inference.",
+      "deeper": [
+        "Hyvärinen's original objective needs the trace of a Jacobian, which is expensive in high dimensions. Denoising score matching avoids it by regressing onto the noise you added; sliced score matching uses random projections.",
+        "Score estimates are poor where there is no data, so chains started far away get lost. Song and Ermon's fix was to learn scores at many noise levels, which leads straight to diffusion."
+      ],
+      "tryIt": "Learn the score of a two-Gaussian mixture by denoising at a single small noise level, sample with Langevin dynamics from far away, and see why several noise levels are needed.",
+      "links": [
+        "energy-based-models",
+        "denoising-autoencoders",
+        "score-sdes-and-probability-flow-odes",
+        "fisher-information",
+        "denoising-diffusion-models"
+      ],
+      "resources": [
+        {
+          "title": "Estimation of Non-Normalized Statistical Models by Score Matching",
+          "url": "https://www.jmlr.org/papers/v6/hyvarinen05a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Generative Modeling by Estimating Gradients of the Data Distribution",
+          "url": "https://arxiv.org/abs/1907.05600",
+          "type": "paper"
+        },
+        {
+          "title": "Sliced Score Matching: A Scalable Approach to Density and Score Estimation",
+          "url": "https://arxiv.org/abs/1905.07088",
+          "type": "paper"
+        },
+        {
+          "title": "Generative Modeling by Estimating Gradients of the Data Distribution",
+          "url": "https://yang-song.net/blog/2021/score/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "denoising-diffusion-models",
+      "title": "Denoising diffusion models",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2015",
+      "what": "A diffusion model gradually adds noise to data until nothing is left, then trains a network to undo the noise one small step at a time. To generate, start from pure noise and apply the network repeatedly. Training is plain regression: given a noisy sample and its noise level, predict the noise.",
+      "why": "It fixed GAN instability and dropped modes while matching their quality, and it is the base of most image, video, audio and molecule generators. Its main cost is that sampling needs many network calls.",
+      "deeper": [
+        "You can jump to any noise level directly: x_t = α_t·x₀ + σ_t·ε. So training never simulates the chain, it just picks a random t.",
+        "Predicting the noise, the clean image or the velocity are the same up to a rescaling, but they weight noise levels differently. That weighting has a large effect on quality.",
+        "The first paper (2015) came from ideas in non-equilibrium thermodynamics and drew little attention until DDPM simplified the loss in 2020."
+      ],
+      "tryIt": "Implement DDPM on 2D points in under 100 lines. Then sample with 1,000, 50 and 5 steps and plot what goes wrong.",
+      "links": [
+        "score-matching",
+        "variational-autoencoders",
+        "diffusion-samplers",
+        "noise-schedules-and-prediction-targets",
+        "u-net",
+        "stochastic-calculus-and-sdes"
+      ],
+      "resources": [
+        {
+          "title": "Deep Unsupervised Learning using Nonequilibrium Thermodynamics",
+          "url": "https://arxiv.org/abs/1503.03585",
+          "type": "paper"
+        },
+        {
+          "title": "Denoising Diffusion Probabilistic Models",
+          "url": "https://arxiv.org/abs/2006.11239",
+          "type": "paper"
+        },
+        {
+          "title": "What are Diffusion Models?",
+          "url": "https://lilianweng.github.io/posts/2021-07-11-diffusion-models/",
+          "type": "article"
+        },
+        {
+          "title": "The Principles of Diffusion Models",
+          "url": "https://arxiv.org/abs/2510.21890",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "noise-schedules-and-prediction-targets",
+      "title": "Noise schedules and prediction targets",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "A diffusion model has two quiet design choices. The noise schedule and timestep sampling decide how much training goes to each noise level. The prediction target decides what the network outputs: the noise ε, the clean data x₀, or the velocity v, a mix of the two.",
+      "why": "These choices often matter more than the architecture. A schedule tuned for 64×64 images fails at 1024×1024, because averaging nearby pixels cancels noise and a large image is still readable at a noise level that hides a small one.",
+      "deeper": [
+        "Predicting ε is unstable near pure noise, where recovering x₀ means dividing by a tiny signal level. Predicting v behaves well at both ends.",
+        "\"Back to Basics\" (JiT, 2025) argued from the manifold hypothesis that x₀ is the easier target in high dimensions, since clean images lie near a low-dimensional surface and noise does not. That let plain transformers with large patches work directly on pixels.",
+        "Many Stable Diffusion releases never trained at truly zero signal, so they could not make very dark or very bright images. Rescaling the schedule to end at pure noise fixes it."
+      ],
+      "tryIt": "Train the same small model on 2D data embedded in 128 dimensions with ε, v and x₀ prediction, and compare as you shrink the hidden width.",
+      "links": [
+        "denoising-diffusion-models",
+        "flow-matching-and-rectified-flow",
+        "manifold-hypothesis",
+        "choosing-the-right-loss-and-metric",
+        "diffusion-transformers"
+      ],
+      "resources": [
+        {
+          "title": "Elucidating the Design Space of Diffusion-Based Generative Models",
+          "url": "https://arxiv.org/abs/2206.00364",
+          "type": "paper"
+        },
+        {
+          "title": "Back to Basics: Let Denoising Generative Models Denoise",
+          "url": "https://arxiv.org/abs/2511.13720",
+          "type": "paper"
+        },
+        {
+          "title": "Common Diffusion Noise Schedules and Sample Steps are Flawed",
+          "url": "https://arxiv.org/abs/2305.08891",
+          "type": "paper"
+        },
+        {
+          "title": "Efficient Diffusion Training via Min-SNR Weighting Strategy",
+          "url": "https://arxiv.org/abs/2303.09556",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "score-sdes-and-probability-flow-odes",
+      "title": "Score SDEs and probability-flow ODEs",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "Adding noise in tiny steps becomes, in the limit, a stochastic differential equation (SDE). It can be run backwards in time if you know the score at each noise level. There is also a deterministic equation, the probability-flow ODE, whose trajectories have the same distribution at every time.",
+      "why": "This view joined score networks and DDPM and turned sampling into numerical integration, so decades of solver theory apply. The ODE also gives exact inversion of an image to noise and a likelihood estimate.",
+      "deeper": [
+        "Reverse SDE: dx = [f − g²∇log p_t] dt + g dw̄. Probability-flow ODE: dx = [f − ½g²∇log p_t] dt. Halving one coefficient removes the noise.",
+        "The SDE and ODE agree only if the score is exact. With a learned score, the added noise in the SDE corrects accumulated errors, while the ODE is faster at low step counts."
+      ],
+      "tryIt": "Take a known Gaussian mixture, whose score is exact, and integrate both equations with Euler steps. Compare histograms at 10, 50 and 500 steps.",
+      "links": [
+        "stochastic-calculus-and-sdes",
+        "ordinary-differential-equations",
+        "diffusion-samplers",
+        "score-matching",
+        "time-integration-and-stiffness",
+        "neural-odes"
+      ],
+      "resources": [
+        {
+          "title": "Score-Based Generative Modeling through Stochastic Differential Equations",
+          "url": "https://arxiv.org/abs/2011.13456",
+          "type": "paper"
+        },
+        {
+          "title": "Generative Modeling by Estimating Gradients of the Data Distribution",
+          "url": "https://yang-song.net/blog/2021/score/",
+          "type": "article"
+        },
+        {
+          "title": "yang-song/score_sde_pytorch",
+          "url": "https://github.com/yang-song/score_sde_pytorch",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "diffusion-samplers",
+      "title": "Diffusion samplers",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "A sampler is the numerical recipe that turns a trained diffusion model into images. DDPM's original sampler takes about 1,000 small random steps. DDIM, Heun and DPM-Solver treat the problem as an ODE and reach similar quality in roughly 10 to 50 steps without retraining.",
+      "why": "Changing the sampler is the cheapest speed-up available. Below about five steps, better solvers stop helping and you need distillation or a one-step model.",
+      "deeper": [
+        "The ODE is semi-linear: its linear part can be solved exactly, leaving only the network term to approximate. That is the trick behind DPM-Solver and exponential integrators.",
+        "Where you place the steps matters as much as solver order. Spend more steps at low noise, where fine detail forms and the trajectory bends."
+      ],
+      "tryIt": "With a pretrained model in Hugging Face diffusers, fix the seed and compare DDIM, Euler and DPM-Solver++ at 5, 10, 20 and 50 steps.",
+      "links": [
+        "score-sdes-and-probability-flow-odes",
+        "time-integration-and-stiffness",
+        "consistency-models-and-distillation",
+        "diffusion-inference-speedups",
+        "classifier-free-guidance"
+      ],
+      "resources": [
+        {
+          "title": "Denoising Diffusion Implicit Models",
+          "url": "https://arxiv.org/abs/2010.02502",
+          "type": "paper"
+        },
+        {
+          "title": "DPM-Solver: A Fast ODE Solver for Diffusion Probabilistic Model Sampling in Around 10 Steps",
+          "url": "https://arxiv.org/abs/2206.00927",
+          "type": "paper"
+        },
+        {
+          "title": "Elucidating the Design Space of Diffusion-Based Generative Models",
+          "url": "https://arxiv.org/abs/2206.00364",
+          "type": "paper"
+        },
+        {
+          "title": "Diffusers schedulers",
+          "url": "https://huggingface.co/docs/diffusers/api/schedulers/overview",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "classifier-free-guidance",
+      "title": "Classifier-free guidance",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "Guidance makes a conditional diffusion model follow its prompt more strongly. The model is trained both with and without the condition by dropping it at random. At sampling time you extrapolate: take the unconditional prediction and move past the conditional one by a factor w.",
+      "why": "Nearly every text-to-image system depends on it; without it, prompts are followed loosely. It doubles the cost per step and trades away diversity.",
+      "deeper": [
+        "ε̂ = ε(x) + w·(ε(x,c) − ε(x)). With w = 1 this is ordinary conditional sampling. Papers disagree on whether \"no guidance\" is 0 or 1, so check the convention before comparing numbers.",
+        "High w gives oversaturated colours and repeated compositions. Applying guidance only at middle noise levels improves both quality and diversity.",
+        "The guided field is not the score of any noised version of a simple \"sharpened\" distribution, so the common explanation of CFG is only a heuristic."
+      ],
+      "tryIt": "Generate 16 images of one prompt at guidance 1, 3, 7 and 15 with the same seeds. Rank them for prompt match and count distinct compositions.",
+      "links": [
+        "denoising-diffusion-models",
+        "latent-and-stable-diffusion",
+        "softmax-and-temperature",
+        "evaluating-generative-models",
+        "reward-hacking"
+      ],
+      "resources": [
+        {
+          "title": "Classifier-Free Diffusion Guidance",
+          "url": "https://arxiv.org/abs/2207.12598",
+          "type": "paper"
+        },
+        {
+          "title": "Applying Guidance in a Limited Interval Improves Sample and Distribution Quality in Diffusion Models",
+          "url": "https://arxiv.org/abs/2404.07724",
+          "type": "paper"
+        },
+        {
+          "title": "Classifier-Free Guidance is a Predictor-Corrector",
+          "url": "https://arxiv.org/abs/2408.09000",
+          "type": "paper"
+        },
+        {
+          "title": "Guidance: a cheat code for diffusion models",
+          "url": "https://sander.ai/2022/05/26/guidance.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "latent-and-stable-diffusion",
+      "title": "Latent and stable diffusion",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2021",
+      "what": "Latent diffusion first compresses an image with an autoencoder, runs diffusion in that smaller space, then decodes. A 512×512 image becomes a 64×64 grid with four channels in Stable Diffusion. Text enters through cross-attention.",
+      "why": "It cut the cost of high-resolution generation enough to run on a home GPU, and the open weights released in August 2022 created an ecosystem of fine-tunes, adapters and tools. It replaced pixel-space cascades for most uses.",
+      "deeper": [
+        "The autoencoder caps quality. Small text and faces failed in early versions partly because four channels per 8×8 patch lose too much; Stable Diffusion 3 moved to 16 channels.",
+        "Forgetting the latent scaling factor (0.18215 in the first versions) gives washed-out or broken images and is a classic bug when reimplementing.",
+        "Representation autoencoders (2025) swap the VAE encoder for a frozen vision encoder such as DINOv2 or SigLIP, so diffusion runs in a space that already carries meaning."
+      ],
+      "tryIt": "Encode and decode ten photos with a Stable Diffusion VAE and no diffusion at all. The damage you see is the best that model can ever do.",
+      "links": [
+        "variational-autoencoders",
+        "diffusion-transformers",
+        "image-tokenizers",
+        "controlnet-and-conditioning",
+        "clip-and-joint-embeddings",
+        "representation-autoencoders-and-alignment"
+      ],
+      "resources": [
+        {
+          "title": "High-Resolution Image Synthesis with Latent Diffusion Models",
+          "url": "https://arxiv.org/abs/2112.10752",
+          "type": "paper"
+        },
+        {
+          "title": "SDXL: Improving Latent Diffusion Models for High-Resolution Image Synthesis",
+          "url": "https://arxiv.org/abs/2307.01952",
+          "type": "paper"
+        },
+        {
+          "title": "CompVis/latent-diffusion",
+          "url": "https://github.com/CompVis/latent-diffusion",
+          "type": "code"
+        },
+        {
+          "title": "Stable Diffusion",
+          "url": "https://en.wikipedia.org/wiki/Stable_Diffusion",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "text-to-image-systems",
+      "title": "Text-to-image systems",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "2021",
+      "what": "A text-to-image system is more than a diffusion model. It joins a text encoder, a generator, an autoencoder or upscaler, a captioning model that rewrites training labels, safety filters and often a language model that expands the prompt. The line runs from DALL-E and Imagen to Stable Diffusion, FLUX and models built into multimodal assistants.",
+      "why": "Most visible progress came from the parts around the generator: better captions, stronger text encoders and cleaner data. That is the lesson to carry to other systems.",
+      "deeper": [
+        "Imagen found that scaling the frozen text encoder improved results more than scaling the image model. DALL-E 3's report found that training on detailed synthetic captions was the main fix for ignored prompts.",
+        "Two designs now compete: standalone diffusion transformers, and models that generate images natively inside a multimodal language model. Closed vendors rarely publish which they use, so treat blog claims about their architecture with care."
+      ],
+      "tryIt": "Pick a prompt with counting, a spatial relation and quoted text. Try it on three systems and record which part each gets wrong.",
+      "links": [
+        "latent-and-stable-diffusion",
+        "diffusion-transformers",
+        "any-to-any-models",
+        "synthetic-data",
+        "clip-and-joint-embeddings",
+        "copyright-and-data-rights"
+      ],
+      "resources": [
+        {
+          "title": "Zero-Shot Text-to-Image Generation",
+          "url": "https://arxiv.org/abs/2102.12092",
+          "type": "paper"
+        },
+        {
+          "title": "Photorealistic Text-to-Image Diffusion Models with Deep Language Understanding",
+          "url": "https://arxiv.org/abs/2205.11487",
+          "type": "paper"
+        },
+        {
+          "title": "Qwen-Image Technical Report",
+          "url": "https://arxiv.org/abs/2508.02324",
+          "type": "paper"
+        },
+        {
+          "title": "Improving Image Generation with Better Captions",
+          "url": "https://cdn.openai.com/papers/dall-e-3.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "diffusion-transformers",
+      "title": "Diffusion transformers",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2022",
+      "what": "A diffusion transformer (DiT) replaces the U-Net inside a diffusion model with a plain transformer. The latent image is cut into patches and treated as tokens. The noise level and class or prompt steer each block through learned scales and shifts.",
+      "why": "It scaled smoothly with compute, which U-Nets did less predictably, and it can treat images, video and text as one token sequence. Stable Diffusion 3, FLUX and most video models use it.",
+      "deeper": [
+        "adaLN-Zero sets each block's output scale to zero at the start, so the network begins as the identity. The paper found this beat cross-attention for class conditioning.",
+        "Halving the patch size quadruples the tokens and the cost. In DiT, sample quality tracked total compute much better than parameter count.",
+        "MMDiT (Stable Diffusion 3) gives text and image tokens separate weights but one shared attention, so the text representation also changes with depth."
+      ],
+      "tryIt": "Read the DiT repository's models.py, then count FLOPs for patch sizes 2, 4 and 8 and check them against the paper's scaling plot.",
+      "links": [
+        "vision-transformer",
+        "latent-and-stable-diffusion",
+        "flow-matching-and-rectified-flow",
+        "scaling-laws",
+        "representation-autoencoders-and-alignment",
+        "diffusion-policy"
+      ],
+      "resources": [
+        {
+          "title": "Scalable Diffusion Models with Transformers",
+          "url": "https://arxiv.org/abs/2212.09748",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling Rectified Flow Transformers for High-Resolution Image Synthesis",
+          "url": "https://arxiv.org/abs/2403.03206",
+          "type": "paper"
+        },
+        {
+          "title": "SiT: Exploring Flow and Diffusion-based Generative Models with Scalable Interpolant Transformers",
+          "url": "https://arxiv.org/abs/2401.08740",
+          "type": "paper"
+        },
+        {
+          "title": "facebookresearch/DiT",
+          "url": "https://github.com/facebookresearch/DiT",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "representation-autoencoders-and-alignment",
+      "title": "Representation alignment and representation autoencoders",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2024",
+      "what": "Generative and self-supervised vision models grew up apart. Representation alignment (REPA) adds a loss that pulls a diffusion transformer's inner features towards those of a pretrained encoder such as DINOv2. Representation autoencoders (RAE) go further and run diffusion inside that encoder's feature space.",
+      "why": "Both speed up training a lot, which suggests that much of a diffusion model's training time goes into learning to see. They are a live test of whether understanding and generation want the same representation.",
+      "deeper": [
+        "High-dimensional latents break the usual recipe: the noise schedule must shift with dimension and the network must be at least as wide as the latent token.",
+        "The help does not transfer everywhere. A 2026 study reported that REPA can hurt pixel-space transformers as training goes on, though it helps latent ones."
+      ],
+      "tryIt": "Take a small SiT on ImageNet-100 latents, add a REPA loss to one middle layer, and compare FID at equal steps.",
+      "links": [
+        "diffusion-transformers",
+        "dino",
+        "platonic-representation-hypothesis",
+        "latent-and-stable-diffusion",
+        "image-tokenizers"
+      ],
+      "resources": [
+        {
+          "title": "Representation Alignment for Generation: Training Diffusion Transformers Is Easier Than You Think",
+          "url": "https://arxiv.org/abs/2410.06940",
+          "type": "paper"
+        },
+        {
+          "title": "Diffusion Transformers with Representation Autoencoders",
+          "url": "https://arxiv.org/abs/2510.11690",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling Text-to-Image Diffusion Transformers with Representation Autoencoders",
+          "url": "https://arxiv.org/abs/2601.16208",
+          "type": "paper"
+        },
+        {
+          "title": "Representation Alignment for Just Image Transformers is not Easier than You Think",
+          "url": "https://arxiv.org/abs/2603.14366",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "flow-matching-and-rectified-flow",
+      "title": "Flow matching and rectified flow",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2022",
+      "what": "Flow matching learns a velocity field that carries noise to data along an ODE. Draw a noise point and a data point, take the straight line between them, and train the network to predict its direction. Generation means starting at noise and following the learned velocity.",
+      "why": "It gives diffusion quality with a simpler derivation, any starting distribution and paths that need fewer steps. Stable Diffusion 3, FLUX and many robotics and biology models train this way.",
+      "deeper": [
+        "x_t = (1−t)·x₀ + t·x₁ with target x₁ − x₀. For Gaussian noise this is the same family as diffusion with a different schedule and weighting, not a separate theory.",
+        "The training lines are straight, but many lines cross at each point and the network learns their average. So the actual sampling paths curve. Rectified flow's \"reflow\" retrains on the model's own noise-data pairs to straighten them.",
+        "Sampling t uniformly is not ideal. Stable Diffusion 3 found that favouring middle times, with a logit-normal distribution, worked better."
+      ],
+      "tryIt": "Train flow matching from a Gaussian to two moons and plot trajectories. Then do one round of reflow and compare one-step samples.",
+      "links": [
+        "score-sdes-and-probability-flow-odes",
+        "optimal-transport",
+        "neural-odes",
+        "one-step-generators-and-drifting",
+        "normalizing-flows",
+        "diffusion-policy"
+      ],
+      "resources": [
+        {
+          "title": "Flow Matching for Generative Modeling",
+          "url": "https://arxiv.org/abs/2210.02747",
+          "type": "paper"
+        },
+        {
+          "title": "Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow",
+          "url": "https://arxiv.org/abs/2209.03003",
+          "type": "paper"
+        },
+        {
+          "title": "Flow Matching Guide and Code",
+          "url": "https://arxiv.org/abs/2412.06264",
+          "type": "paper"
+        },
+        {
+          "title": "Stochastic Interpolants: A Unifying Framework for Flows and Diffusions",
+          "url": "https://arxiv.org/abs/2303.08797",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "consistency-models-and-distillation",
+      "title": "Consistency models and distillation",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "These methods compress many sampling steps into one to four. Progressive distillation trains a student to match two teacher steps with one, repeatedly. A consistency model learns to map any point on a noise-to-data path to the same end point. Distribution matching distillation instead makes the student's output distribution match the teacher's.",
+      "why": "This is how real-time image generation is usually shipped. You keep the big teacher for quality and serve a fast student.",
+      "deeper": [
+        "Trajectory methods keep the teacher's noise-to-image mapping but tend to blur. Distribution and adversarial methods look sharper but can lose diversity, the old GAN trade-off.",
+        "Consistency training without a teacher is sensitive to how time steps are spaced. Later work anneals from an ordinary diffusion loss towards the consistency loss.",
+        "Few-step students usually have guidance baked in, so changing the guidance scale at inference may do nothing or break them."
+      ],
+      "tryIt": "Compare a distilled few-step model with its teacher on 50 prompts. Score quality by eye, then measure diversity as mean LPIPS distance between seeds.",
+      "links": [
+        "diffusion-samplers",
+        "knowledge-distillation",
+        "one-step-generators-and-drifting",
+        "mode-collapse",
+        "diffusion-inference-speedups"
+      ],
+      "resources": [
+        {
+          "title": "Consistency Models",
+          "url": "https://arxiv.org/abs/2303.01469",
+          "type": "paper"
+        },
+        {
+          "title": "Progressive Distillation for Fast Sampling of Diffusion Models",
+          "url": "https://arxiv.org/abs/2202.00512",
+          "type": "paper"
+        },
+        {
+          "title": "One-step Diffusion with Distribution Matching Distillation",
+          "url": "https://arxiv.org/abs/2311.18828",
+          "type": "paper"
+        },
+        {
+          "title": "Adversarial Diffusion Distillation",
+          "url": "https://arxiv.org/abs/2311.17042",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "one-step-generators-and-drifting",
+      "title": "One-step generators and drifting",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2025",
+      "what": "These models generate in a single network call without needing a distilled teacher. MeanFlow learns the average velocity over a time interval instead of the velocity at an instant, so one step can cover the whole path. Drifting models drop the path altogether and move the generator's output distribution towards the data during training.",
+      "why": "They close a loop: GANs were one-step but unstable, diffusion was stable but slow, and this work wants both. On ImageNet 256×256 the authors report one-step FID of 1.72 for improved MeanFlow and 1.54 for Drifting, close to multi-step models.",
+      "deeper": [
+        "MeanFlow uses an identity linking average velocity u and instantaneous velocity v: u = v − (t−r)·du/dt. The derivative is a Jacobian-vector product, computed cheaply with forward-mode autodiff.",
+        "Drifting moves each sample towards nearby real data and away from nearby generated samples, measured in a pretrained feature space. Two 2026 papers show that with a Gaussian kernel this is exactly the score difference between smoothed distributions.",
+        "Beware of the benchmark. Class-conditional ImageNet FID is computed on features related to those used in training, and one-step results on open-ended text prompts are less established."
+      ],
+      "tryIt": "Implement MeanFlow on 2D data with torch.func.jvp and compare one-step samples with one-step flow matching.",
+      "links": [
+        "flow-matching-and-rectified-flow",
+        "consistency-models-and-distillation",
+        "generative-adversarial-networks",
+        "score-matching",
+        "jacobians-hessians-and-vector-jacobian-products",
+        "kernel-methods"
+      ],
+      "resources": [
+        {
+          "title": "Mean Flows for One-step Generative Modeling",
+          "url": "https://arxiv.org/abs/2505.13447",
+          "type": "paper"
+        },
+        {
+          "title": "Improved Mean Flows: On the Challenges of Fastforward Generative Models",
+          "url": "https://arxiv.org/abs/2512.02012",
+          "type": "paper"
+        },
+        {
+          "title": "Generative Modeling via Drifting",
+          "url": "https://arxiv.org/abs/2602.04770",
+          "type": "paper"
+        },
+        {
+          "title": "A Unified View of Score-Based and Drifting Models",
+          "url": "https://arxiv.org/abs/2603.07514",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "controlnet-and-conditioning",
+      "title": "ControlNet and conditioning",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "ControlNet adds spatial control to a finished text-to-image model. It copies the encoder half of the network, feeds the copy an edge map, pose skeleton or depth map, and adds its outputs back into the frozen original. Training touches only the copy.",
+      "why": "Text is a poor way to say where things go. ControlNet made diffusion usable for design and showed how to add an input to a large model without damaging it.",
+      "deeper": [
+        "The copy connects through convolutions whose weights start at zero, so at step one the model behaves exactly as before. The same zero-start idea appears in LoRA and adaLN-Zero.",
+        "The authors describe \"sudden convergence\": the model ignores the control for thousands of steps and then starts following it abruptly. Do not stop training too early."
+      ],
+      "tryIt": "Run a Canny-edge ControlNet on a photo with three different prompts, then lower the control weight until the structure breaks.",
+      "links": [
+        "latent-and-stable-diffusion",
+        "lora-and-parameter-efficient-fine-tuning",
+        "image-editing-and-inversion",
+        "depth-estimation",
+        "pose-estimation"
+      ],
+      "resources": [
+        {
+          "title": "Adding Conditional Control to Text-to-Image Diffusion Models",
+          "url": "https://arxiv.org/abs/2302.05543",
+          "type": "paper"
+        },
+        {
+          "title": "T2I-Adapter: Learning Adapters to Dig out More Controllable Ability for Text-to-Image Diffusion Models",
+          "url": "https://arxiv.org/abs/2302.08453",
+          "type": "paper"
+        },
+        {
+          "title": "IP-Adapter: Text Compatible Image Prompt Adapter for Text-to-Image Diffusion Models",
+          "url": "https://arxiv.org/abs/2308.06721",
+          "type": "paper"
+        },
+        {
+          "title": "lllyasviel/ControlNet",
+          "url": "https://github.com/lllyasviel/ControlNet",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "personalization-dreambooth-textual-inversion",
+      "title": "Personalization (DreamBooth, textual inversion)",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2022",
+      "what": "Personalisation teaches a text-to-image model one new subject, such as your dog, from three to five photos. Textual inversion learns only a new word embedding and leaves the model alone. DreamBooth fine-tunes the model and ties the subject to a rare token.",
+      "why": "It turned a general model into a personal one and made small shareable LoRA files popular. It also made non-consensual likenesses easy, which is a real harm to plan for.",
+      "deeper": [
+        "DreamBooth adds a prior-preservation loss: it keeps training on the model's own images of the general class so that \"dog\" does not come to mean only your dog.",
+        "Overfitting shows up as the subject always appearing in the pose or background of the training photos. Vary backgrounds and stop early."
+      ],
+      "tryIt": "Train a DreamBooth LoRA on five photos of an object. Compare checkpoints at 200, 800 and 2,000 steps for likeness and prompt following.",
+      "links": [
+        "latent-and-stable-diffusion",
+        "lora-and-parameter-efficient-fine-tuning",
+        "small-data",
+        "deepfakes-and-misinformation",
+        "continual-learning-and-forgetting"
+      ],
+      "resources": [
+        {
+          "title": "An Image is Worth One Word: Personalizing Text-to-Image Generation using Textual Inversion",
+          "url": "https://arxiv.org/abs/2208.01618",
+          "type": "paper"
+        },
+        {
+          "title": "DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation",
+          "url": "https://arxiv.org/abs/2208.12242",
+          "type": "paper"
+        },
+        {
+          "title": "DreamBooth training with Diffusers",
+          "url": "https://huggingface.co/docs/diffusers/training/dreambooth",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "diffusion-reward-tuning",
+      "title": "Reward tuning of diffusion and flow models",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2023",
+      "what": "After pretraining, a generator can be tuned towards what people prefer, just as language models are. DDPO treats each denoising step as an action and applies policy gradients. Diffusion-DPO learns from pairs of preferred and rejected images. Flow-GRPO brings the online RL recipe from reasoning models to flow matching.",
+      "why": "It improves text rendering, object counting and aesthetics that the likelihood loss does not target. The same tools can steer molecule or protein generators towards a measured property.",
+      "deeper": [
+        "Deterministic ODE sampling gives RL nothing to explore. Flow-GRPO converts the ODE to an SDE with matching marginals so each step has a probability.",
+        "Reward hacking is easy to see here: images drift to one glossy style, or get large legible text where none was wanted. Watch diversity as the reward climbs."
+      ],
+      "tryIt": "Fine-tune a small diffusion model with DDPO on a silly reward such as JPEG file size, and look at what it invents.",
+      "links": [
+        "grpo-and-rl-with-verifiable-rewards",
+        "direct-preference-optimization",
+        "reward-hacking",
+        "denoising-diffusion-models",
+        "flow-matching-and-rectified-flow",
+        "mode-collapse"
+      ],
+      "resources": [
+        {
+          "title": "Training Diffusion Models with Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2305.13301",
+          "type": "paper"
+        },
+        {
+          "title": "Diffusion Model Alignment Using Direct Preference Optimization",
+          "url": "https://arxiv.org/abs/2311.12908",
+          "type": "paper"
+        },
+        {
+          "title": "Flow-GRPO: Training Flow Matching Models via Online RL",
+          "url": "https://arxiv.org/abs/2505.05470",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "diffusion-priors-for-inverse-problems",
+      "title": "Diffusion priors for inverse problems",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "An inverse problem asks for the cause given a partial, noisy measurement: a sharp image from a blurry one, or a full flow field from a few sensors. A diffusion model trained on typical answers can act as the prior. During sampling, each step is also nudged to agree with the measurement.",
+      "why": "One trained prior can serve many measurement setups without retraining, which is why it is spreading in MRI, seismic imaging and weather data assimilation. It suits anyone combining generative models with physics.",
+      "deeper": [
+        "Diffusion posterior sampling replaces an intractable term, p(y | x_t), with p(y | x̂₀(x_t)). This is an approximation, so the samples are not true posterior samples and their spread should not be read as calibrated uncertainty.",
+        "A sharp, plausible reconstruction can be wrong in exactly the region without data. Compare against a case with a known posterior, such as a Gaussian prior, before trusting it."
+      ],
+      "tryIt": "Train a diffusion model on MNIST and use it to fill in missing pixels. Generate 50 completions for an ambiguous digit and see whether the spread looks right.",
+      "links": [
+        "inverse-problems-and-regularization",
+        "data-assimilation",
+        "simulation-based-inference",
+        "super-resolution-and-restoration",
+        "bayesian-inference",
+        "score-matching"
+      ],
+      "resources": [
+        {
+          "title": "Diffusion Posterior Sampling for General Noisy Inverse Problems",
+          "url": "https://arxiv.org/abs/2209.14687",
+          "type": "paper"
+        },
+        {
+          "title": "Score-based Data Assimilation",
+          "url": "https://arxiv.org/abs/2306.10574",
+          "type": "paper"
+        },
+        {
+          "title": "A Survey on Diffusion Models for Inverse Problems",
+          "url": "https://arxiv.org/abs/2410.00083",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "discrete-and-masked-diffusion",
+      "title": "Discrete and masked diffusion",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2021",
+      "what": "Images are continuous, so you can add Gaussian noise. Text is a sequence of symbols, so corruption means replacing tokens: usually with a mask token, sometimes with random tokens. A masked diffusion model learns to fill in masked positions and generates by unmasking a few positions at a time, in any order.",
+      "why": "It gives parallel generation and lets the model revise earlier choices, unlike left-to-right decoding. It underlies MaskGIT for images, protein and DNA generators, and diffusion language models.",
+      "deeper": [
+        "With absorbing-state masking, the training loss reduces to a weighted sum of masked-prediction losses, so a masked diffusion model is close to BERT trained at every masking rate with a particular weighting.",
+        "Which positions to unmask, and how many per step, is the real design question. Confidence-ordered unmasking works well but makes the model behave more like an autoregressive one at low step counts.",
+        "Score entropy (SEDD) generalises score matching to discrete spaces by learning ratios of probabilities between neighbouring sequences, since there is no gradient to take."
+      ],
+      "tryIt": "Train a small masked diffusion model on text8 and sample with 1, 8 and 64 unmasking steps. Measure how much quality depends on the order you pick.",
+      "links": [
+        "bert-and-masked-language-modelling",
+        "diffusion-language-models",
+        "image-tokenizers",
+        "protein-language-models-and-design",
+        "autoregressive-models"
+      ],
+      "resources": [
+        {
+          "title": "Structured Denoising Diffusion Models in Discrete State-Spaces",
+          "url": "https://arxiv.org/abs/2107.03006",
+          "type": "paper"
+        },
+        {
+          "title": "MaskGIT: Masked Generative Image Transformer",
+          "url": "https://arxiv.org/abs/2202.04200",
+          "type": "paper"
+        },
+        {
+          "title": "Discrete Diffusion Modeling by Estimating the Ratios of the Data Distribution",
+          "url": "https://arxiv.org/abs/2310.16834",
+          "type": "paper"
+        },
+        {
+          "title": "Simple and Effective Masked Diffusion Language Models",
+          "url": "https://arxiv.org/abs/2406.07524",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "diffusion-language-models",
+      "title": "Diffusion language models",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "A diffusion language model generates text by repeatedly refining a whole sequence instead of appending one token at a time. Most current ones use masked (absorbing-state) diffusion over tokens; \"block diffusion\" splits the sequence into blocks, generating inside a block in parallel and across blocks in order.",
+      "why": "The attraction is latency and hardware use: generating many tokens per forward pass fits GPUs better than one token at a time, and lets the model fix earlier tokens. Commercial systems report around 1,000 tokens per second, which is several times the usual autoregressive rate at similar size.",
+      "deeper": [
+        "LLaDA (2025) showed the approach trains at 8B parameters with results near a similar-sized autoregressive model. It is the usual open starting point; several labs released open-weight diffusion language models during 2026.",
+        "Theory gives a mixed verdict: a 2025 analysis argues these models can be much faster on text where tokens are nearly independent, but need about as many steps as tokens for reasoning chains where each step depends on the last.",
+        "The KV cache does not apply directly, because tokens keep changing. Block diffusion exists largely to recover caching across blocks."
+      ],
+      "tryIt": "Run an open diffusion language model and an autoregressive model of similar size on the same prompts. Compare tokens per second, and watch for tokens that change during generation.",
+      "links": [
+        "discrete-and-masked-diffusion",
+        "gpt-lineage",
+        "kv-cache",
+        "prefill-and-decode",
+        "latency-metrics",
+        "chain-of-thought"
+      ],
+      "resources": [
+        {
+          "title": "Large Language Diffusion Models",
+          "url": "https://arxiv.org/abs/2502.09992",
+          "type": "paper"
+        },
+        {
+          "title": "Block Diffusion: Interpolating Between Autoregressive and Diffusion Language Models",
+          "url": "https://arxiv.org/abs/2503.09573",
+          "type": "paper"
+        },
+        {
+          "title": "Theoretical Benefit and Limitation of Diffusion Language Model",
+          "url": "https://arxiv.org/abs/2502.09622",
+          "type": "paper"
+        },
+        {
+          "title": "How To Build A Modern Diffusion Language Model",
+          "url": "https://arxiv.org/abs/2610.33391",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "schroedinger-bridges",
+      "title": "Schroedinger bridges",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "1931",
+      "what": "Diffusion models go from a fixed Gaussian to data. A Schrödinger bridge asks a more general question: among all noisy processes that start at one given distribution and end at another, which is closest to a reference process? The answer gives the most likely way the first distribution could have turned into the second.",
+      "why": "It matters when both ends are real data, not noise: unpaired image translation, single-cell trajectories between time points, or one weather state to another. It is also the cleanest link between diffusion and optimal transport.",
+      "deeper": [
+        "The standard solver, iterative proportional fitting (Sinkhorn's algorithm in continuous form), alternates forward and backward fits. Each iteration trains a network, and errors from early iterations accumulate.",
+        "As the reference noise goes to zero, the bridge converges to the optimal-transport map; a small entropy term is what keeps it computable.",
+        "Diffusion Schrödinger Bridge Matching reframes the iteration as repeated bridge matching, which avoids simulating full trajectories and made the method practical."
+      ],
+      "tryIt": "Solve a discrete Schrödinger bridge between two small point clouds with Sinkhorn iterations and watch the coupling sharpen as the entropy weight falls.",
+      "links": [
+        "optimal-transport",
+        "flow-matching-and-rectified-flow",
+        "stochastic-calculus-and-sdes",
+        "single-cell-biology",
+        "wasserstein-gan"
+      ],
+      "resources": [
+        {
+          "title": "Diffusion Schrödinger Bridge with Applications to Score-Based Generative Modeling",
+          "url": "https://arxiv.org/abs/2106.01357",
+          "type": "paper"
+        },
+        {
+          "title": "Diffusion Schrödinger Bridge Matching",
+          "url": "https://arxiv.org/abs/2303.16852",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "video-generation",
+      "title": "Video generation",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2022",
+      "what": "Video models generate a sequence of frames that must be consistent in time as well as plausible in each frame. Most use a diffusion transformer over spacetime patches of a compressed video latent, with the autoencoder compressing time as well as space. Clips are typically a few seconds, extended by conditioning on the previous clip.",
+      "why": "It is the most compute-hungry part of generative modelling and a testbed for whether generative models learn physics. The same models are being retargeted as world models for robotics and planning.",
+      "deeper": [
+        "Long videos drift: small errors feed back through the conditioning. Diffusion forcing and self forcing give each frame its own noise level and train on the model's own outputs, which is the video version of fixing exposure bias.",
+        "Judging videos is hard. FVD is widely used and widely criticised, and human preference remains the main measure, so vendor comparisons should be read carefully.",
+        "The field moves fast and commercially. OpenAI announced in March 2026 that it would shut down its Sora app and API, while open-weight families such as Wan and LTX-2 kept releasing; expect specific model claims in this area to date quickly."
+      ],
+      "tryIt": "Generate the same prompt at 2 and 8 seconds with an open video model. Count artefacts: objects changing identity, broken contact, and physics that fails only on the second attempt.",
+      "links": [
+        "diffusion-transformers",
+        "video-models-as-simulators",
+        "world-models",
+        "video-understanding",
+        "neural-audio-codecs",
+        "evaluating-generative-models"
+      ],
+      "resources": [
+        {
+          "title": "Video Diffusion Models",
+          "url": "https://arxiv.org/abs/2204.03458",
+          "type": "paper"
+        },
+        {
+          "title": "Stable Video Diffusion: Scaling Latent Video Diffusion Models to Large Datasets",
+          "url": "https://arxiv.org/abs/2311.15127",
+          "type": "paper"
+        },
+        {
+          "title": "Wan: Open and Advanced Large-Scale Video Generative Models",
+          "url": "https://arxiv.org/abs/2503.20314",
+          "type": "paper"
+        },
+        {
+          "title": "Self Forcing: Bridging the Train-Test Gap in Autoregressive Video Diffusion",
+          "url": "https://arxiv.org/abs/2506.08009",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "3d-generation",
+      "title": "3D generation",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "3D generation makes shapes, materials and scenes. The first approach, score distillation (DreamFusion), optimised a NeRF so that its renderings looked right to a 2D text-to-image model. The approach that now dominates trains a generative model directly on 3D data, usually a sparse voxel or latent representation decoded to a mesh with materials.",
+      "why": "Games, film, robotics simulation and manufacturing all want assets, and 3D supply is the bottleneck. It is also where generative models meet rendering and geometry.",
+      "deeper": [
+        "Score distillation's classic failure is the Janus problem: a face on every side, because each view is scored independently by a model that likes faces.",
+        "Direct 3D models took off once representations handled real assets: open surfaces, non-manifold geometry and physically based materials, not just watertight meshes with baked colour.",
+        "Generated meshes are often unusable downstream: dense triangle soup, no UVs, no sensible parts. Retopology and part structure are open problems."
+      ],
+      "tryIt": "Generate one object with an open image-to-3D model, import the mesh into Blender, and check triangle count, UVs and whether it is watertight.",
+      "links": [
+        "nerf",
+        "gaussian-splatting",
+        "point-clouds",
+        "latent-and-stable-diffusion",
+        "feed-forward-3d-reconstruction",
+        "physics-simulators"
+      ],
+      "resources": [
+        {
+          "title": "DreamFusion: Text-to-3D using 2D Diffusion",
+          "url": "https://arxiv.org/abs/2209.14988",
+          "type": "paper"
+        },
+        {
+          "title": "Structured 3D Latents for Scalable and Versatile 3D Generation",
+          "url": "https://arxiv.org/abs/2412.01506",
+          "type": "paper"
+        },
+        {
+          "title": "Native and Compact Structured Latents for 3D Generation",
+          "url": "https://arxiv.org/abs/2512.14692",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "evaluating-generative-models",
+      "title": "Evaluating generative models",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "year": "2016",
+      "what": "There is no single right score for a generator. FID compares the mean and covariance of a pretrained network's features for real and generated images. Precision and recall split quality from coverage. For text-conditioned models, CLIP-style scores and benchmarks such as GenEval test whether the prompt was followed. Human comparisons remain the final arbiter.",
+      "why": "Most reported progress in this field is progress on these numbers, so knowing their failure modes tells you which claims to trust.",
+      "deeper": [
+        "FID is biased by sample count: it falls as you generate more images, so 10k and 50k numbers are not comparable. Always say how many samples and which reference statistics you used.",
+        "FID depends on the Inception network's features, which were trained on ImageNet classes and miss much of what people care about. CMMD and DINOv2-based distances were proposed as replacements.",
+        "A 2026 study of several hundred trained models found FID varies more from the training seed than from the sampling seed, with a coefficient of variation of roughly 1 to 2 percent. Gaps smaller than that are noise."
+      ],
+      "tryIt": "Compute FID for one model at 1k, 10k and 50k samples, and across three sampling seeds. Write down the spread before you trust any reported gap.",
+      "links": [
+        "metrics-for-generation",
+        "mode-collapse",
+        "benchmarks-and-their-decay",
+        "human-evaluation",
+        "seeds-and-variance",
+        "classifier-free-guidance"
+      ],
+      "resources": [
+        {
+          "title": "GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium",
+          "url": "https://arxiv.org/abs/1706.08500",
+          "type": "paper"
+        },
+        {
+          "title": "Improved Precision and Recall Metric for Assessing Generative Models",
+          "url": "https://arxiv.org/abs/1904.06991",
+          "type": "paper"
+        },
+        {
+          "title": "Rethinking FID: Towards a Better Evaluation Metric for Image Generation",
+          "url": "https://arxiv.org/abs/2401.09603",
+          "type": "paper"
+        },
+        {
+          "title": "The FID Lottery: Quantifying Hidden Randomness in Generative-Model Evaluation",
+          "url": "https://arxiv.org/abs/2606.20536",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "watermarking-and-provenance",
+      "title": "Watermarking and provenance",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "Watermarking hides a detectable signal in generated content. For text, the usual method biases the sampling of each token using a hash of the previous ones, so a detector can test for the bias without the model. For images, a network embeds a pattern that survives cropping and compression. Provenance standards such as C2PA instead attach signed metadata saying how a file was made.",
+      "why": "Regulators now ask for it. The EU AI Act's Article 50 obligations became applicable on 2 August 2026, and the Commission's Code of Practice, finalised in June 2026, expects more than one layer of machine-readable marking for most cases.",
+      "deeper": [
+        "Text watermarks weaken under paraphrasing and translation, and short outputs carry too little signal. The published Code of Practice does not require watermarking free-form text under about 200 tokens.",
+        "Metadata is easy to strip, so provenance and watermarking are complements: metadata says what a file is, a watermark survives having that metadata removed.",
+        "Google reported applying image watermarking to over ten billion generated images, while stating that adversarial robustness remains unsolved. Treat \"robust\" as \"robust to ordinary editing\", not to an attacker."
+      ],
+      "tryIt": "Watermark a paragraph with an open implementation, then paraphrase it with another model and see how far the detector's confidence falls.",
+      "links": [
+        "deepfakes-and-misinformation",
+        "ai-regulation",
+        "copyright-and-data-rights",
+        "model-cards",
+        "neural-compression"
+      ],
+      "resources": [
+        {
+          "title": "A Watermark for Large Language Models",
+          "url": "https://arxiv.org/abs/2301.10226",
+          "type": "paper"
+        },
+        {
+          "title": "Tree-Ring Watermarks: Fingerprints for Diffusion Images that are Invisible and Robust",
+          "url": "https://arxiv.org/abs/2305.20030",
+          "type": "paper"
+        },
+        {
+          "title": "SynthID-Image: Image watermarking at internet scale",
+          "url": "https://arxiv.org/abs/2510.09263",
+          "type": "paper"
+        },
+        {
+          "title": "C2PA specification",
+          "url": "https://c2pa.org/specifications/specifications/2.2/index.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "image-tokenizers",
+      "title": "Image tokenizers",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "A tokenizer turns an image into a short code that a generative model works on: a grid of integers for autoregressive models, or a continuous latent for diffusion. VQGAN added perceptual and adversarial losses to VQ-VAE so the decoder produces sharp images. Later work cut the token count hard, down to 32 tokens per image in one case.",
+      "why": "The tokenizer sets the ceiling for everything above it, and the cost of generation scales with token count. It is the quiet reason some models cannot render text or small faces.",
+      "deeper": [
+        "There is a known trade: codes that reconstruct best are not the ones a generator learns most easily. Benchmarks such as VTBench report that continuous latents preserve detail and text better than discrete tokens at similar size.",
+        "Finite scalar quantisation drops the codebook entirely, rounding each of a few channels to a small set of values. It avoids codebook collapse and gets similar results with much simpler code.",
+        "Reconstruction PSNR hides what matters. Judge a tokenizer by round-tripping text, faces and fine texture, which is where users notice damage."
+      ],
+      "tryIt": "Round-trip 20 images through two tokenizers at the same compression and compare crops of printed text and eyes.",
+      "links": [
+        "vq-vae-and-discrete-latents",
+        "latent-and-stable-diffusion",
+        "autoregressive-models",
+        "neural-compression",
+        "representation-autoencoders-and-alignment",
+        "product-quantization"
+      ],
+      "resources": [
+        {
+          "title": "Taming Transformers for High-Resolution Image Synthesis",
+          "url": "https://arxiv.org/abs/2012.09841",
+          "type": "paper"
+        },
+        {
+          "title": "An Image is Worth 32 Tokens for Reconstruction and Generation",
+          "url": "https://arxiv.org/abs/2406.07550",
+          "type": "paper"
+        },
+        {
+          "title": "VTBench: Evaluating Visual Tokenizers for Autoregressive Image Generation",
+          "url": "https://arxiv.org/abs/2505.13439",
+          "type": "paper"
+        },
+        {
+          "title": "Finite Scalar Quantization: VQ-VAE Made Simple",
+          "url": "https://arxiv.org/abs/2309.15505",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neural-compression",
+      "title": "Neural compression",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "2016",
+      "what": "Learned compression trains an encoder, a quantiser and an entropy model together to minimise rate plus distortion. The entropy model predicts the next symbol so that arithmetic coding can store likely symbols in fewer bits. Generative decoders can go further: at very low rates they synthesise plausible detail instead of blurring.",
+      "why": "It is the clearest applied link between generative modelling and information theory, and it is now standardised: JPEG AI was published as ISO/IEC 6048-1 in 2025, the first international image coding standard built on end-to-end learning.",
+      "deeper": [
+        "The whole field is rate-distortion theory with learned transforms, and the usual loss, rate + λ·distortion, is its Lagrangian. A VAE's ELBO is the same equation in different clothes.",
+        "Generative decoding breaks a reader's assumptions: the output is plausible, not faithful. Reconstructed numbers or faces may be confidently wrong, which rules it out for evidence and most medical use.",
+        "Deployment, not quality, is the obstacle: decoders need a neural accelerator, must give bit-exact results on every device, and must stay decodable for decades."
+      ],
+      "tryIt": "Compress ten photos at matched file sizes with JPEG, AVIF and a learned codec from CompressAI, then compare the crops rather than the PSNR numbers.",
+      "links": [
+        "rate-distortion-theory",
+        "arithmetic-coding",
+        "variational-autoencoders",
+        "image-tokenizers",
+        "minimum-description-length-and-kolmogorov-complexity"
+      ],
+      "resources": [
+        {
+          "title": "End-to-end Optimized Image Compression",
+          "url": "https://arxiv.org/abs/1611.01704",
+          "type": "paper"
+        },
+        {
+          "title": "Variational image compression with a scale hyperprior",
+          "url": "https://arxiv.org/abs/1802.01436",
+          "type": "paper"
+        },
+        {
+          "title": "High-Fidelity Generative Image Compression",
+          "url": "https://arxiv.org/abs/2006.09965",
+          "type": "paper"
+        },
+        {
+          "title": "Overview of JPEG AI",
+          "url": "https://jpeg.org/jpegai/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "image-editing-and-inversion",
+      "title": "Image editing and inversion",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2021",
+      "what": "Editing with a generative model means changing one thing and keeping the rest. Inversion finds the noise that would reproduce a given image, so you can regenerate it with a changed prompt. Attention-based methods such as Prompt-to-Prompt reuse the original attention maps so layout survives. Instruction models are trained directly on (image, instruction, result) triples.",
+      "why": "This is what most people actually want from these models. It is also where the gap between a demo and a usable tool is widest.",
+      "deeper": [
+        "Deterministic inversion drifts when guidance is high: the forward and reverse paths diverge. Null-text inversion fixes this by optimising the unconditional embedding per image rather than changing the model.",
+        "InstructPix2Pix built its training data from Prompt-to-Prompt edits, so a weak method generated the data that trained a stronger one. That recipe reappears across the field.",
+        "Current in-context editing models take the source image as extra tokens and avoid inversion altogether, which keeps identity better over repeated edits."
+      ],
+      "tryIt": "Take one photo and apply five sequential edits with an editing model. Measure identity drift by comparing the first and last images with a face or CLIP embedding.",
+      "links": [
+        "controlnet-and-conditioning",
+        "latent-and-stable-diffusion",
+        "personalization-dreambooth-textual-inversion",
+        "diffusion-samplers",
+        "image-to-image-translation",
+        "super-resolution-and-restoration"
+      ],
+      "resources": [
+        {
+          "title": "Prompt-to-Prompt Image Editing with Cross Attention Control",
+          "url": "https://arxiv.org/abs/2208.01626",
+          "type": "paper"
+        },
+        {
+          "title": "Null-text Inversion for Editing Real Images using Guided Diffusion Models",
+          "url": "https://arxiv.org/abs/2211.09794",
+          "type": "paper"
+        },
+        {
+          "title": "InstructPix2Pix: Learning to Follow Image Editing Instructions",
+          "url": "https://arxiv.org/abs/2211.09800",
+          "type": "paper"
+        },
+        {
+          "title": "FLUX.1 Kontext: Flow Matching for In-Context Image Generation and Editing in Latent Space",
+          "url": "https://arxiv.org/abs/2506.15742",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "why-diffusion-generalizes",
+      "title": "Why diffusion models generalise (and when they memorise)",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "The exact minimiser of the diffusion training loss is the empirical score, which can only reproduce the training images. Real models produce new images instead. So generalisation here comes from what the network cannot fit, not from the objective.",
+      "why": "It joins three practical questions: why these models work at all, when they memorise, and what copyright exposure a release carries. It is one of the clearest cases where an inductive bias is doing the real work.",
+      "deeper": [
+        "Two networks trained on disjoint halves of a large dataset learn nearly the same score function, which shows the learned density is a property of the data and architecture, not the particular samples.",
+        "Trained denoisers shrink coefficients in bases adapted to the image: oscillating harmonic structures along contours and in flat regions. That bias matches natural images and not noise.",
+        "A 2025 analysis found two timescales: good samples appear early, memorisation sets in later, and the memorisation time grows with dataset size. Early stopping is therefore a real defence.",
+        "Memorisation is measurable. Carlini and colleagues extracted training images from Stable Diffusion, mostly ones duplicated in the training data, which makes deduplication the first mitigation."
+      ],
+      "tryIt": "Train diffusion models on 100, 1,000 and 10,000 images and find each sample's nearest training neighbour. Watch the nearest-neighbour distance collapse as the dataset shrinks.",
+      "links": [
+        "denoising-diffusion-models",
+        "memorization",
+        "spectral-bias",
+        "implicit-regularization",
+        "copyright-and-data-rights",
+        "deduplication-and-data-filtering"
+      ],
+      "resources": [
+        {
+          "title": "Generalization in diffusion models arises from geometry-adaptive harmonic representations",
+          "url": "https://arxiv.org/abs/2310.02557",
+          "type": "paper"
+        },
+        {
+          "title": "Why Diffusion Models Don't Memorize: The Role of Implicit Dynamical Regularization in Training",
+          "url": "https://arxiv.org/abs/2505.17638",
+          "type": "paper"
+        },
+        {
+          "title": "Extracting Training Data from Diffusion Models",
+          "url": "https://arxiv.org/abs/2301.13188",
+          "type": "paper"
+        }
+      ]
+    }
+  ]
+}

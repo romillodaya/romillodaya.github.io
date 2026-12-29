@@ -1,0 +1,1609 @@
+{
+  "id": "distributed-training",
+  "title": "Training at scale",
+  "group": "Systems & scale",
+  "intro": "This area is about training models that are too large or too slow for one GPU: how to split the work, estimate cost, survive failures and keep every device busy. It matters because most scaling ideas are limited by memory, communication or reliability before they are limited by theory. Learn the plain training loop and the napkin sums first.",
+  "startWith": [
+    "training-loop-anatomy",
+    "data-parallelism",
+    "memory-estimation",
+    "collective-communication"
+  ],
+  "evolution": [
+    {
+      "year": "2011",
+      "event": "HOGWILD! runs SGD without locks",
+      "why": "It showed that threads can overwrite each other's sparse updates and still converge, so waiting was optional.",
+      "topic": "parameter-servers"
+    },
+    {
+      "year": "2012",
+      "event": "DistBelief trains with parameter servers",
+      "why": "Models outgrew one machine. Central servers let thousands of CPU cores share one model, at the price of stale gradients.",
+      "topic": "parameter-servers"
+    },
+    {
+      "year": "2016",
+      "event": "Sublinear-memory training",
+      "why": "Recomputing activations let deeper networks fit without buying more memory.",
+      "topic": "gradient-checkpointing"
+    },
+    {
+      "year": "2017",
+      "event": "Ring all-reduce, Horovod and ImageNet in one hour",
+      "why": "Synchronous training removed the server bottleneck and stale gradients. Learning-rate warmup made huge batches work.",
+      "topic": "data-parallelism"
+    },
+    {
+      "year": "2017",
+      "event": "Mixed precision training",
+      "why": "Half-precision arithmetic with FP32 master weights nearly halved memory and used the new tensor cores.",
+      "topic": "mixed-precision-training"
+    },
+    {
+      "year": "2018",
+      "event": "GPipe and PipeDream",
+      "why": "Models too large for one device could be cut by layers, with microbatches keeping the stages busy.",
+      "topic": "pipeline-parallelism"
+    },
+    {
+      "year": "2019",
+      "event": "Megatron-LM and ZeRO",
+      "why": "Megatron split single layers across GPUs. ZeRO removed duplicate optimizer state, so data parallelism could hold far larger models.",
+      "topic": "zero-and-fsdp"
+    },
+    {
+      "year": "2020",
+      "event": "GShard scales sparse experts",
+      "why": "Sending tokens to experts on other devices let parameter count grow much faster than compute.",
+      "topic": "expert-parallelism"
+    },
+    {
+      "year": "2022",
+      "event": "Chinchilla and µP change planning",
+      "why": "Chinchilla showed models were undertrained for their size. µP let teams tune on small models and transfer the settings.",
+      "topic": "hyperparameter-transfer-across-scale"
+    },
+    {
+      "year": "2023",
+      "event": "DiLoCo and FSDP in PyTorch",
+      "why": "FSDP put sharded training into the standard framework. DiLoCo cut communication so that distant clusters could cooperate.",
+      "topic": "asynchronous-and-decentralized-training"
+    },
+    {
+      "year": "2024",
+      "event": "Reports from runs above 10,000 GPUs",
+      "why": "MegaScale and Llama 3 showed that failures, not only speed, decide how long a run takes. DeepSeek-V3 showed FP8 training at large scale.",
+      "topic": "goodput-and-fault-tolerance"
+    },
+    {
+      "year": "2025",
+      "event": "RL infrastructure and Muon at scale",
+      "why": "Reasoning models made generation part of training, and matrix optimizers forced sharding schemes to adapt.",
+      "topic": "rl-training-infrastructure"
+    },
+    {
+      "year": "2026",
+      "event": "4-bit pretraining and failure-tolerant sites",
+      "why": "Nemotron 3 models were trained in NVFP4, and Decoupled DiLoCo let sites keep training when others failed.",
+      "topic": "low-precision-training-fp8-and-below"
+    }
+  ],
+  "openQuestions": [
+    "Can loosely connected or volunteer clusters ever match a single-site frontier run on quality per unit of compute?",
+    "How low can training precision go before the savings are lost to extra steps, larger models or instability?",
+    "How should an asynchronous RL system trade fresher weights against idle GPUs, and can theory predict the right lag?",
+    "Can a compiler or an agent choose a better parallel plan than an experienced engineer for a new model and network?",
+    "How do we detect a GPU that computes wrong answers only for certain data, without repeating all the work?"
+  ],
+  "topics": [
+    {
+      "id": "training-loop-anatomy",
+      "title": "Training loop anatomy",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "One training step loads a batch, runs the forward pass, computes the loss, runs the backward pass, clips gradients, updates weights and advances the learning-rate schedule. Around it sit evaluation, logging, checkpointing and error handling. At scale each of these becomes its own subsystem.",
+      "why": "Almost every scaling technique changes one line of this loop, so knowing it cold tells you where each technique fits. It is also a common interview exercise.",
+      "deeper": [
+        "Order matters: with mixed-precision loss scaling, gradients must be unscaled before clipping. Forgetting zero_grad silently turns every run into gradient accumulation.",
+        "Reading loss.item() every step forces the CPU to wait for the GPU. Log it every few steps instead."
+      ],
+      "tryIt": "Write a complete loop for a small GPT from memory in under 100 lines, with warmup, clipping, evaluation and resume from checkpoint. Check that a resumed run matches an uninterrupted one.",
+      "links": [
+        "backpropagation",
+        "data-parallelism",
+        "gradient-clipping",
+        "overfitting-one-batch",
+        "checkpointing-strategies"
+      ],
+      "resources": [
+        {
+          "title": "nanoGPT",
+          "url": "https://github.com/karpathy/nanoGPT",
+          "type": "code"
+        },
+        {
+          "title": "Let's reproduce GPT-2 (124M)",
+          "url": "https://www.youtube.com/watch?v=l8pRSuU81PU",
+          "type": "video"
+        },
+        {
+          "title": "nanochat",
+          "url": "https://github.com/karpathy/nanochat",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "data-parallelism",
+      "title": "Data parallelism",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "Every GPU holds a full copy of the model and processes a different slice of the batch. After the backward pass the gradients are averaged with an all-reduce, so all copies apply the same update. It is the simplest and most common form of parallel training.",
+      "why": "Start here: it scales well until the model no longer fits on one device or the global batch gets too large to help. Then combine it with FSDP, tensor or pipeline parallelism.",
+      "deeper": [
+        "PyTorch's DistributedDataParallel overlaps communication with the backward pass by sending gradients in buckets as they become ready.",
+        "Two traps: forgetting to reshuffle the distributed sampler each epoch, and batch norm seeing only the local slice. If one rank gets an extra batch, the others hang waiting for it."
+      ],
+      "tryIt": "Train a small model on 1 and 2 processes (the CPU gloo backend works) with the same global batch. Confirm the losses agree up to rounding.",
+      "links": [
+        "collective-communication",
+        "zero-and-fsdp",
+        "batch-size-scaling",
+        "gradient-accumulation",
+        "distributed-and-federated-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Getting Started with Distributed Data Parallel",
+          "url": "https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html",
+          "type": "docs"
+        },
+        {
+          "title": "PyTorch DDP design note",
+          "url": "https://docs.pytorch.org/docs/main/notes/ddp.html",
+          "type": "docs"
+        },
+        {
+          "title": "The Ultra-Scale Playbook: Training LLMs on GPU Clusters",
+          "url": "https://nanotron-ultrascale-playbook.static.hf.space/index.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "collective-communication",
+      "title": "Collective communication",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Collectives are communication patterns that a whole group of devices performs together. All-reduce sums a tensor and gives everyone the result; all-gather collects shards; reduce-scatter sums and splits; all-to-all exchanges a different piece with each peer. NCCL is NVIDIA's library for them, and RCCL is AMD's.",
+      "why": "Every parallelism method is defined by which collective it needs. If you can cost the collective, you can predict whether the method will scale.",
+      "deeper": [
+        "Napkin: for B bytes and per-GPU bandwidth W, a ring all-reduce takes about 2B/W, and all-gather or reduce-scatter about B/W, ignoring latency. Averaging 14 GB of gradients at 50 GB/s takes about 0.56 s.",
+        "Small messages are dominated by latency, so libraries switch algorithms (ring, tree, in-network reduction with SHARP). At more than 100,000 GPUs Meta wrote its own library, NCCLX, and reported 12% lower steady-state step latency for Llama 4."
+      ],
+      "tryIt": "Implement ring all-reduce with Python processes and queues. Count the bytes each worker sends and check it is 2(N−1)/N times the tensor size.",
+      "links": [
+        "data-parallelism",
+        "networking-topology",
+        "interconnects-nvlink-infiniband-ethernet",
+        "stragglers-and-hang-debugging",
+        "distributed-systems-basics"
+      ],
+      "resources": [
+        {
+          "title": "NCCL documentation",
+          "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "Bringing HPC Techniques to Deep Learning (ring all-reduce)",
+          "url": "https://andrew.gibiansky.com/blog/machine-learning/baidu-allreduce/",
+          "type": "article"
+        },
+        {
+          "title": "How to Think About GPUs: networking section",
+          "url": "https://jax-ml.github.io/scaling-book/gpus/",
+          "type": "book"
+        },
+        {
+          "title": "Collective Communication for 100k+ GPUs",
+          "url": "https://arxiv.org/abs/2510.20171",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "tensor-parallelism",
+      "title": "Tensor parallelism",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2019",
+      "what": "Tensor parallelism splits individual weight matrices across devices, so each GPU computes part of every layer. One matrix is split by columns and the next by rows, which leaves a single all-reduce after the pair. Megatron-LM made this the standard recipe for transformers.",
+      "why": "It lets a layer exceed one GPU and lowers latency, but it communicates in every layer. Keep it inside the fast NVLink domain.",
+      "deeper": [
+        "A transformer block needs two such all-reduces in the forward pass and two in the backward pass, one each for attention and MLP. Head count must divide evenly by the number of GPUs.",
+        "Dropout and initialisation need care: ranks must share random states for replicated parts and differ for split parts."
+      ],
+      "tryIt": "Split one two-layer MLP across two processes by hand, columns first and rows second. Verify the output and gradients match the unsplit version.",
+      "links": [
+        "megatron-and-deepspeed",
+        "pipeline-parallelism",
+        "device-meshes-and-sharding",
+        "collective-communication",
+        "transformer"
+      ],
+      "resources": [
+        {
+          "title": "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism",
+          "url": "https://arxiv.org/abs/1909.08053",
+          "type": "paper"
+        },
+        {
+          "title": "How to Parallelize a Transformer for Training",
+          "url": "https://jax-ml.github.io/scaling-book/training/",
+          "type": "book"
+        },
+        {
+          "title": "Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM",
+          "url": "https://arxiv.org/abs/2104.04473",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "pipeline-parallelism",
+      "title": "Pipeline parallelism",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2018",
+      "what": "Pipeline parallelism gives each device a consecutive group of layers and passes activations along like an assembly line. The batch is cut into microbatches so several stages can work at once. Devices still sit idle while the pipeline fills and drains, which is called the bubble.",
+      "why": "It sends little data, so it suits slow links between nodes. The costs are bubbles, uneven stages and complicated code; many teams prefer FSDP until they are forced here.",
+      "deeper": [
+        "Napkin: with p stages and m microbatches, the simple schedule wastes a fraction (p−1)/(m+p−1) of the time. With 8 stages and 32 microbatches that is 18%.",
+        "Zero Bubble scheduling splits the backward pass into input-gradient and weight-gradient parts to fill the gaps. The authors report up to 23% more throughput than the usual 1F1B schedule at similar memory."
+      ],
+      "tryIt": "Draw the schedule of 4 stages and 8 microbatches on graph paper, forward and backward. Count the idle cells and compare with the formula.",
+      "links": [
+        "tensor-parallelism",
+        "zero-and-fsdp",
+        "megatron-and-deepspeed",
+        "gradient-accumulation"
+      ],
+      "resources": [
+        {
+          "title": "GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism",
+          "url": "https://arxiv.org/abs/1811.06965",
+          "type": "paper"
+        },
+        {
+          "title": "PipeDream: Fast and Efficient Pipeline Parallel DNN Training",
+          "url": "https://arxiv.org/abs/1806.03377",
+          "type": "paper"
+        },
+        {
+          "title": "Zero Bubble Pipeline Parallelism",
+          "url": "https://arxiv.org/abs/2401.10241",
+          "type": "paper"
+        },
+        {
+          "title": "The Ultra-Scale Playbook: Training LLMs on GPU Clusters",
+          "url": "https://nanotron-ultrascale-playbook.static.hf.space/index.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "zero-and-fsdp",
+      "title": "ZeRO and FSDP",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2019",
+      "what": "In plain data parallelism every GPU stores the same optimizer state, gradients and weights. ZeRO removes that waste by giving each GPU only a shard: stage 1 shards optimizer state, stage 2 adds gradients, stage 3 adds the weights. FSDP is PyTorch's version of the same idea.",
+      "why": "It fits large models without rewriting them, so it is the default first step beyond DDP. In exchange, stage 3 must gather each layer's weights just before using them.",
+      "deeper": [
+        "Per-GPU memory for state is roughly 16 bytes per parameter divided by the number of GPUs, plus the layers currently gathered and the activations, which ZeRO does not shrink.",
+        "Old tutorials use the FullyShardedDataParallel wrapper. The newer fully_shard API (FSDP2) shards per parameter and works better with other forms of parallelism."
+      ],
+      "tryIt": "Take the PyTorch FSDP tutorial, train a small transformer on 2 GPUs, and compare peak memory with DDP. Predict both numbers first.",
+      "links": [
+        "data-parallelism",
+        "memory-estimation",
+        "megatron-and-deepspeed",
+        "training-memory-offload",
+        "pytorch"
+      ],
+      "resources": [
+        {
+          "title": "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models",
+          "url": "https://arxiv.org/abs/1910.02054",
+          "type": "paper"
+        },
+        {
+          "title": "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel",
+          "url": "https://arxiv.org/abs/2304.11277",
+          "type": "paper"
+        },
+        {
+          "title": "Getting Started with Fully Sharded Data Parallel (FSDP2)",
+          "url": "https://docs.pytorch.org/tutorials/intermediate/FSDP_tutorial.html",
+          "type": "docs"
+        },
+        {
+          "title": "DeepSpeed ZeRO tutorial",
+          "url": "https://www.deepspeed.ai/tutorials/zero/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "expert-parallelism",
+      "title": "Expert parallelism",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2020",
+      "what": "In a mixture-of-experts model each token uses only a few experts, so the experts can live on different devices. Tokens are sent to their experts with an all-to-all exchange, processed, and sent back with another. Every other part of the model can still use data or tensor parallelism.",
+      "why": "It is what makes trillion-parameter sparse models trainable. Its weak points are all-to-all traffic and uneven load when some experts are popular.",
+      "deeper": [
+        "Early systems gave each expert a fixed capacity and dropped overflow tokens. MegaBlocks recast the layer as block-sparse matrix multiplication so nothing needs dropping.",
+        "The slowest GPU sets the pace, so one overloaded expert slows every device. Balancing losses or bias terms are there for speed as well as quality."
+      ],
+      "tryIt": "Simulate routing 10,000 tokens to 64 experts with random, then skewed popularity. Plot the maximum load over the mean: that ratio is your slowdown.",
+      "links": [
+        "mixture-of-experts",
+        "training-moe-models",
+        "multi-gpu-inference-and-wide-expert-parallelism",
+        "collective-communication",
+        "rack-scale-systems"
+      ],
+      "resources": [
+        {
+          "title": "GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding",
+          "url": "https://arxiv.org/abs/2006.16668",
+          "type": "paper"
+        },
+        {
+          "title": "MegaBlocks: Efficient Sparse Training with Mixture-of-Experts",
+          "url": "https://arxiv.org/abs/2211.15841",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-V3 Technical Report",
+          "url": "https://arxiv.org/abs/2412.19437",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sequence-and-context-parallelism",
+      "title": "Sequence and context parallelism",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2021",
+      "what": "These methods split one long sequence across devices so its activations and attention fit in memory. Ring Attention passes key and value blocks around a ring while each device computes its part. DeepSpeed-Ulysses instead uses an all-to-all to switch from splitting by position to splitting by attention head.",
+      "why": "You need it for long-context and video training, where one sample can overflow a GPU. For ordinary lengths it only adds communication.",
+      "deeper": [
+        "The names are overloaded. Megatron's 'sequence parallelism' only shards layer norms and dropouts within a tensor-parallel group; its 'context parallelism' is the ring-style method.",
+        "Ulysses cannot use more devices than there are attention heads. With causal masks, naive ring splits leave some devices with less work, so implementations interleave the chunks."
+      ],
+      "tryIt": "For a 1M-token sequence with hidden size 4,096 in BF16, compute the memory of one activation tensor (about 8 GB). Then estimate how many you store per layer.",
+      "links": [
+        "long-context",
+        "flashattention",
+        "tensor-parallelism",
+        "long-context-serving",
+        "video-generation"
+      ],
+      "resources": [
+        {
+          "title": "Ring Attention with Blockwise Transformers for Near-Infinite Context",
+          "url": "https://arxiv.org/abs/2310.01889",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models",
+          "url": "https://arxiv.org/abs/2309.14509",
+          "type": "paper"
+        },
+        {
+          "title": "USP: A Unified Sequence Parallelism Approach for Long Context Generative AI",
+          "url": "https://arxiv.org/abs/2405.07719",
+          "type": "paper"
+        },
+        {
+          "title": "Sequence Parallelism: Long Sequence Training from System Perspective",
+          "url": "https://arxiv.org/abs/2105.13120",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "gradient-checkpointing",
+      "title": "Gradient checkpointing",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2016",
+      "what": "The backward pass needs activations saved during the forward pass, and these often dominate memory. Gradient checkpointing saves only some and recomputes the rest when needed. It has nothing to do with saving the model to disk.",
+      "why": "It is usually the first fix when a training step runs out of memory. You pay with extra compute, up to about one more forward pass, or roughly a third more time in theory.",
+      "deeper": [
+        "Selective recomputation is better than all-or-nothing: save the outputs of expensive matmuls and recompute cheap operations. Korthikanti and colleagues showed most of the full-recompute cost is unnecessary.",
+        "Recomputation must reproduce the same randomness, so dropout states are saved and restored. Skipping that silently gives wrong gradients."
+      ],
+      "tryIt": "Turn on torch.utils.checkpoint for a small transformer's blocks. Record peak memory and step time with none, all and every second block checkpointed.",
+      "links": [
+        "memory-estimation",
+        "out-of-memory-debugging",
+        "backpropagation",
+        "gradient-accumulation",
+        "automatic-differentiation"
+      ],
+      "resources": [
+        {
+          "title": "Training Deep Nets with Sublinear Memory Cost",
+          "url": "https://arxiv.org/abs/1604.06174",
+          "type": "paper"
+        },
+        {
+          "title": "Reducing Activation Recomputation in Large Transformer Models",
+          "url": "https://arxiv.org/abs/2205.05198",
+          "type": "paper"
+        },
+        {
+          "title": "torch.utils.checkpoint",
+          "url": "https://docs.pytorch.org/docs/main/checkpoint.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "gradient-accumulation",
+      "title": "Gradient accumulation",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "what": "Run several small batches, add up their gradients, and only then update the weights. The result matches one large batch while using the memory of a small one. It takes proportionally longer, because the batches run one after another.",
+      "why": "It is the easy way to reach a target batch size on limited hardware. It does not help if the model itself does not fit.",
+      "deeper": [
+        "Divide each loss by the number of steps. With variable-length text, divide by the total token count across the whole accumulated batch instead, because averaging the averages weights short batches too heavily.",
+        "In DDP, wrap the non-final backward passes in no_sync(), or you pay for an all-reduce every time."
+      ],
+      "tryIt": "Compare gradients from one batch of 32 with four accumulated batches of 8. Then add batch norm and see the match break.",
+      "links": [
+        "batch-size-scaling",
+        "training-loop-anatomy",
+        "data-parallelism",
+        "out-of-memory-debugging"
+      ],
+      "resources": [
+        {
+          "title": "PyTorch DDP design note",
+          "url": "https://docs.pytorch.org/docs/main/notes/ddp.html",
+          "type": "docs"
+        },
+        {
+          "title": "PyTorch Performance Tuning Guide",
+          "url": "https://docs.pytorch.org/tutorials/recipes/recipes/tuning_guide.html",
+          "type": "docs"
+        },
+        {
+          "title": "The Ultra-Scale Playbook: Training LLMs on GPU Clusters",
+          "url": "https://nanotron-ultrascale-playbook.static.hf.space/index.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "mixed-precision-training",
+      "title": "Mixed-precision training",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2017",
+      "what": "Do the heavy matrix work in a 16-bit format while keeping a 32-bit master copy of the weights and sensitive operations in FP32. FP16 also needs loss scaling: multiply the loss by a large number so small gradients do not become zero. BF16 usually avoids that.",
+      "why": "It roughly halves activation memory and unlocks the tensor cores' speed, with almost no loss in quality. BF16 is the normal default on modern GPUs.",
+      "deeper": [
+        "The master copy matters because an update can be thousands of times smaller than the weight, and 16-bit formats round it away to nothing.",
+        "Calling model.half() is not the same as autocast. It also converts the weights and normalisation layers, which often breaks training."
+      ],
+      "tryIt": "Train a small model in FP32, FP16 without loss scaling, FP16 with it, and BF16. Plot the losses and log how many gradients are exactly zero.",
+      "links": [
+        "mixed-precision-formats",
+        "low-precision-training-fp8-and-below",
+        "floating-point-arithmetic",
+        "numerical-stability-and-conditioning"
+      ],
+      "resources": [
+        {
+          "title": "Mixed Precision Training",
+          "url": "https://arxiv.org/abs/1710.03740",
+          "type": "paper"
+        },
+        {
+          "title": "PyTorch Automatic Mixed Precision",
+          "url": "https://docs.pytorch.org/docs/main/amp.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "low-precision-training-fp8-and-below",
+      "title": "Low-precision training (FP8 and below)",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "Training now goes below 16 bits: FP8 on Hopper-era GPUs, and 4-bit block formats such as NVFP4 on Blackwell and Rubin. Only the matrix multiplications use the small format. Weights are updated in higher precision, and sensitive layers stay wider.",
+      "why": "It can nearly double throughput again, which matters when a run costs millions. It is harder to stabilise than BF16, so budget time for ablations.",
+      "deeper": [
+        "DeepSeek-V3 trained with FP8 using fine-grained scaling and 32-bit accumulation, a prominent open demonstration at that scale.",
+        "NVIDIA's NVFP4 paper pretrained a 12B hybrid model on 10 trillion tokens and matched its FP8 baseline. The recipe needed random Hadamard transforms, stochastic rounding and a few layers at higher precision."
+      ],
+      "tryIt": "Simulate low precision: round a small model's matmul inputs to E4M3 values in PyTorch and train. Compare one scale per tensor with one scale per 16 values.",
+      "links": [
+        "mixed-precision-formats",
+        "fp8-int4-and-extreme-low-bit",
+        "outliers-and-rotations-in-quantization",
+        "tensor-cores-and-matrix-units"
+      ],
+      "resources": [
+        {
+          "title": "Pretraining Large Language Models with NVFP4",
+          "url": "https://arxiv.org/abs/2509.25149",
+          "type": "paper"
+        },
+        {
+          "title": "FP8 Formats for Deep Learning",
+          "url": "https://arxiv.org/abs/2209.05433",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-V3 Technical Report",
+          "url": "https://arxiv.org/abs/2412.19437",
+          "type": "paper"
+        },
+        {
+          "title": "NVIDIA Nemotron 3: Efficient and Open Intelligence",
+          "url": "https://arxiv.org/abs/2512.20856",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "memory-estimation",
+      "title": "Memory estimation",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Training memory has four parts: weights, gradients, optimizer state and activations. The first three scale with parameter count, the last with batch size and sequence length. You can estimate all four on paper before renting a GPU.",
+      "why": "It tells you which technique to use: sharding for the first three, checkpointing for activations. It is a standard interview question.",
+      "deeper": [
+        "Napkin, AdamW in mixed precision with FP32 master weights: 4 (weights) + 4 (gradients) + 8 (two moments) = 16 bytes per parameter, plus 2 for a BF16 working copy. A 7B model needs about 112 to 126 GB before activations.",
+        "Inference needs far less: parameters × bytes each, plus KV cache, plus overhead (EleutherAI suggests allowing up to 20%). The same 7B model is 14 GB in BF16."
+      ],
+      "tryIt": "Predict peak training memory for a 124M GPT-2 at batch 32 and length 1,024. Measure with torch.cuda.max_memory_allocated and explain the gap.",
+      "links": [
+        "out-of-memory-debugging",
+        "zero-and-fsdp",
+        "gradient-checkpointing",
+        "kv-cache",
+        "compute-and-cost-estimation"
+      ],
+      "resources": [
+        {
+          "title": "Transformer Math 101",
+          "url": "https://blog.eleuther.ai/transformer-math/",
+          "type": "article"
+        },
+        {
+          "title": "How to Parallelize a Transformer for Training",
+          "url": "https://jax-ml.github.io/scaling-book/training/",
+          "type": "book"
+        },
+        {
+          "title": "Understanding GPU Memory 1: Visualizing All Allocations over Time",
+          "url": "https://pytorch.org/blog/understanding-gpu-memory-1/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "compute-and-cost-estimation",
+      "title": "Compute and cost estimation",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Training a dense transformer takes about 6 × N × D floating-point operations, where N is parameters and D is training tokens. Divide by real throughput (peak × utilisation × number of GPUs) to get time, then multiply by the hourly price. For mixture-of-experts models use the active parameters.",
+      "why": "It lets you judge in two minutes whether an idea is a weekend, a grant or a company. Always state utilisation and price, because both change the answer several-fold.",
+      "deeper": [
+        "Worked example: 70B parameters × 15T tokens gives 6.3×10²⁴ FLOPs. At 40% of an H100's 990 TFLOP/s that is about 4.4M GPU-hours, or roughly $20M at Lambda's 8-GPU on-demand price of $4.59 (29 December 2026).",
+        "Headline costs usually cover only the final run. DeepSeek-V3's $5.6M was 2.788M H800-hours at an assumed $2, and the authors say it excludes earlier research and ablations."
+      ],
+      "tryIt": "Estimate GPU-hours for Llama 3 405B on 15.6T tokens with your own utilisation guess. Compare with the report's 16K GPUs and 54-day snapshot.",
+      "links": [
+        "mfu-and-scaling-efficiency",
+        "chinchilla-scaling",
+        "cloud-gpu-buying-guide",
+        "cost-engineering",
+        "capacity-planning"
+      ],
+      "resources": [
+        {
+          "title": "Scaling Laws for Neural Language Models",
+          "url": "https://arxiv.org/abs/2001.08361",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-V3 Technical Report",
+          "url": "https://arxiv.org/abs/2412.19437",
+          "type": "paper"
+        },
+        {
+          "title": "Transformer Math 101",
+          "url": "https://blog.eleuther.ai/transformer-math/",
+          "type": "article"
+        },
+        {
+          "title": "How much does it cost to train frontier AI models?",
+          "url": "https://epoch.ai/blog/how-much-does-it-cost-to-train-frontier-ai-models",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "goodput-and-fault-tolerance",
+      "title": "Goodput and fault tolerance",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "what": "Goodput is the share of time a cluster spends on training progress that is kept. Failures, restarts, slow machines and repeated work since the last checkpoint all reduce it. Fault tolerance means detecting problems fast, replacing hardware and resuming with little lost.",
+      "why": "Hardware failure is routine at scale. A job of 10,000 GPUs stops when any one of them fails, unless you design otherwise.",
+      "deeper": [
+        "Llama 3 405B's report counted 419 unexpected interruptions in a 54-day snapshot, about one every three hours. Around 78% were attributed to hardware, yet effective training time stayed above 90%.",
+        "Napkin: if one GPU fails on average every 50,000 hours, a 16,000-GPU job is interrupted about every 3 hours."
+      ],
+      "tryIt": "Simulate a run with random failures. Vary restart time, checkpoint interval and spare machines, and see which one improves goodput most.",
+      "links": [
+        "checkpointing-strategies",
+        "large-run-operations",
+        "determinism-and-silent-data-corruption",
+        "stragglers-and-hang-debugging",
+        "on-call-and-incidents"
+      ],
+      "resources": [
+        {
+          "title": "The Llama 3 Herd of Models",
+          "url": "https://arxiv.org/abs/2407.21783",
+          "type": "paper"
+        },
+        {
+          "title": "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs",
+          "url": "https://arxiv.org/abs/2402.15627",
+          "type": "paper"
+        },
+        {
+          "title": "Goodput metric as a measure of ML productivity",
+          "url": "https://cloud.google.com/blog/products/ai-machine-learning/goodput-metric-as-measure-of-ml-productivity",
+          "type": "article"
+        },
+        {
+          "title": "torchft",
+          "url": "https://github.com/meta-pytorch/torchft",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "checkpointing-strategies",
+      "title": "Checkpointing strategies",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "A checkpoint saves everything needed to continue: weights, optimizer state, schedule step, random states and data-loader position. Large runs save sharded files in parallel and copy to storage in the background while training continues. Some keep recent copies in other machines' memory for quick recovery.",
+      "why": "Save too rarely and you repeat hours of work; too often and you waste time writing. A checkpoint you have never restored is not a backup.",
+      "deeper": [
+        "Young's classic approximation for the best interval is √(2 × save time × mean time between failures). A 1-minute pause and a failure every 3 hours suggests saving about every 19 minutes.",
+        "Forgetting the data-loader state repeats or skips data after every restart. Changing GPU count needs a format that can be resharded, such as PyTorch Distributed Checkpoint."
+      ],
+      "tryIt": "Kill a small training run at a random step, resume, and compare the loss curve with an uninterrupted run. Fix whatever makes them differ.",
+      "links": [
+        "goodput-and-fault-tolerance",
+        "training-loop-anatomy",
+        "data-loading-at-scale",
+        "zero-and-fsdp"
+      ],
+      "resources": [
+        {
+          "title": "Getting Started with Distributed Checkpoint (DCP)",
+          "url": "https://docs.pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html",
+          "type": "docs"
+        },
+        {
+          "title": "GEMINI: Fast Failure Recovery in Distributed Training with In-Memory Checkpoints",
+          "url": "https://www.cs.rice.edu/~eugeneng/papers/SOSP23.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Check-N-Run: A Checkpointing System for Training Deep Learning Recommendation Models",
+          "url": "https://arxiv.org/abs/2010.08679",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cluster-schedulers",
+      "title": "Cluster schedulers",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "what": "A scheduler decides which job runs on which machines and when. Slurm, from supercomputing, queues batch jobs and is common in universities and labs. Kubernetes was built for services and gains batch features from add-ons such as Kueue, while SkyPilot finds capacity across clouds.",
+      "why": "You will submit jobs to one of these from the first week of a PhD. Distributed training needs gang scheduling: all workers start together or none do.",
+      "deeper": [
+        "Topology matters. Eight nodes under one switch can train faster than eight scattered nodes, so check how your scheduler describes placement.",
+        "Short, checkpointed jobs often start sooner because Slurm can backfill them into gaps. An honest time limit is a queueing strategy."
+      ],
+      "tryIt": "Write an sbatch script that requests 2 nodes, launches torchrun and requeues itself when preempted. If you have no cluster, read a published one and annotate every line.",
+      "links": [
+        "slurm",
+        "kubernetes",
+        "networking-topology",
+        "gpu-sharing-mig-and-mps",
+        "ray"
+      ],
+      "resources": [
+        {
+          "title": "Slurm overview",
+          "url": "https://slurm.schedmd.com/overview.html",
+          "type": "docs"
+        },
+        {
+          "title": "Kueue documentation",
+          "url": "https://kueue.sigs.k8s.io/",
+          "type": "docs"
+        },
+        {
+          "title": "SkyPilot documentation",
+          "url": "https://docs.skypilot.co/en/latest/docs/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "Slurm Workload Manager",
+          "url": "https://en.wikipedia.org/wiki/Slurm_Workload_Manager",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "data-loading-at-scale",
+      "title": "Data loading at scale",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "The input pipeline must read, decode, shuffle and batch data faster than the GPUs use it. Large datasets are packed into shards read in order, with shuffling done across shards and inside a memory buffer. Each worker must see different data and be able to resume.",
+      "why": "A starved GPU costs the same as a busy one. Millions of tiny files on network storage is the usual culprit.",
+      "deeper": [
+        "Text is light: 16,000 GPUs each using 5,000 tokens/s at 2 bytes per token need only 160 MB/s. Images and video can need thousands of times more, so decoding becomes the limit.",
+        "Buffer shuffling is not a true shuffle. If shards are sorted by source, batches will be too, and the loss will show waves."
+      ],
+      "tryIt": "Benchmark your loader alone, with no model. Then train on random tensors already on the GPU: the difference in speed is what the input pipeline costs you.",
+      "links": [
+        "cpu-side-performance",
+        "pretraining-data-pipelines",
+        "checkpointing-strategies",
+        "cuda-streams-and-async-execution",
+        "etl-and-orchestration"
+      ],
+      "resources": [
+        {
+          "title": "WebDataset",
+          "url": "https://github.com/webdataset/webdataset",
+          "type": "code"
+        },
+        {
+          "title": "MosaicML Streaming",
+          "url": "https://docs.mosaicml.com/projects/streaming/en/stable/",
+          "type": "docs"
+        },
+        {
+          "title": "3FS: Fire-Flyer File System",
+          "url": "https://github.com/deepseek-ai/3FS",
+          "type": "code"
+        },
+        {
+          "title": "Grain",
+          "url": "https://github.com/google/grain",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "asynchronous-and-decentralized-training",
+      "title": "Asynchronous and decentralized training",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "Synchronous training makes every device wait at every step. The alternatives let groups train alone for many steps and then merge, as in local SGD and DiLoCo, or apply updates without waiting at all. This allows training across data centres or over the ordinary internet.",
+      "why": "It could tolerate failures and pool scattered hardware. The risk is worse optimisation from stale or diverging copies, and the largest public runs are still far smaller than frontier ones.",
+      "deeper": [
+        "DiLoCo runs an inner optimizer locally for hundreds of steps, then treats the average change as a gradient for an outer optimizer. Decoupled DiLoCo (April 2026) reports 0.84 Gbit/s between sites, against 198 for ordinary data parallelism.",
+        "Covenant-72B (March 2026) let anyone join a 72B pretraining run of about 1.1T tokens. Epoch AI estimated in late 2025 that decentralised runs used around 1,000 times less compute than frontier ones."
+      ],
+      "tryIt": "Train 4 copies of a small model that average weights every 1, 10 and 100 steps. Compare loss against total steps and against bytes sent.",
+      "links": [
+        "distributed-and-federated-optimization",
+        "federated-learning",
+        "gradient-compression",
+        "parameter-servers",
+        "goodput-and-fault-tolerance"
+      ],
+      "resources": [
+        {
+          "title": "DiLoCo: Distributed Low-Communication Training of Language Models",
+          "url": "https://arxiv.org/abs/2311.08105",
+          "type": "paper"
+        },
+        {
+          "title": "Decoupled DiLoCo for Resilient Distributed Pre-training",
+          "url": "https://arxiv.org/abs/2604.21428",
+          "type": "paper"
+        },
+        {
+          "title": "Covenant-72B: Pre-Training a 72B LLM with Trustless Peers Over-the-Internet",
+          "url": "https://arxiv.org/abs/2603.08163",
+          "type": "paper"
+        },
+        {
+          "title": "How far can decentralized training over the internet scale?",
+          "url": "https://epoch.ai/gradient-updates/how-far-can-decentralized-training-over-the-internet-scale",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "megatron-and-deepspeed",
+      "title": "Megatron and DeepSpeed",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2019",
+      "what": "Megatron-LM is NVIDIA's library for training transformers with tensor, pipeline, expert and context parallelism. DeepSpeed is a Microsoft-born library best known for ZeRO sharding and offload. Many labs use Megatron Core, a fork of it, or their own stack built on the same ideas.",
+      "why": "They hold years of hard-won performance work. Pick TorchTitan or nanotron if you want readable PyTorch, Megatron for top NVIDIA throughput, and MaxText-style JAX code for TPUs.",
+      "deeper": [
+        "Their settings interact, and a wrong combination may run at half speed without an error. Reproduce a published throughput number before changing anything.",
+        "Hugging Face's Picotron implements the same kinds of parallelism in small files meant for teaching."
+      ],
+      "tryIt": "Read Picotron's tensor-parallel and pipeline files, then find the matching code in Megatron Core. List three things the real version handles that the small one skips.",
+      "links": [
+        "tensor-parallelism",
+        "zero-and-fsdp",
+        "pipeline-parallelism",
+        "pytorch",
+        "hugging-face-ecosystem"
+      ],
+      "resources": [
+        {
+          "title": "Megatron-LM and Megatron Core",
+          "url": "https://github.com/NVIDIA/Megatron-LM",
+          "type": "code"
+        },
+        {
+          "title": "DeepSpeed",
+          "url": "https://github.com/deepspeedai/DeepSpeed",
+          "type": "code"
+        },
+        {
+          "title": "TorchTitan",
+          "url": "https://github.com/pytorch/torchtitan",
+          "type": "code"
+        },
+        {
+          "title": "Picotron",
+          "url": "https://github.com/huggingface/picotron",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "hyperparameter-transfer-across-scale",
+      "title": "Hyperparameter transfer across scale",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "You cannot tune the learning rate on a run that costs millions, so you tune small models and transfer. Maximal update parametrization (µP) rescales initialisation and per-layer learning rates with width so the best settings stay nearly constant. The alternative is to fit trends across a ladder of model sizes and extrapolate.",
+      "why": "It turns one risky guess into a set of cheap experiments. It covers width well; depth, batch size, data and training length need extra care.",
+      "deeper": [
+        "The original paper tuned a 13M-parameter model and transferred to a 350M BERT-large, beating published numbers.",
+        "Implementation bugs are the main danger. The coordinate check catches them: activation sizes should stay flat as you widen the model over the first few steps."
+      ],
+      "tryIt": "Train MLPs of width 128, 512 and 2,048 with standard and µP scaling. Plot loss against learning rate for each and see whether the minima line up.",
+      "links": [
+        "hyperparameter-tuning",
+        "scaling-laws",
+        "weight-initialization",
+        "batch-size-scaling"
+      ],
+      "resources": [
+        {
+          "title": "Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer",
+          "url": "https://arxiv.org/abs/2203.03466",
+          "type": "paper"
+        },
+        {
+          "title": "The Practitioner's Guide to the Maximal Update Parameterization",
+          "url": "https://blog.eleuther.ai/mutransfer/",
+          "type": "article"
+        },
+        {
+          "title": "mup",
+          "url": "https://github.com/microsoft/mup",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "large-run-operations",
+      "title": "Large-run operations",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "A large training run is operated like a live service. People watch loss, gradient norms, throughput and hardware health around the clock, with written rules for when to roll back. Published logbooks from OPT-175B and BLOOM show what this feels like.",
+      "why": "Most of the difficulty of a big run is decisions under uncertainty, not equations. The logbooks are among the best free teaching material in the field.",
+      "deeper": [
+        "Decide in advance what a loss spike means: wait, skip data, lower the learning rate or restart from an earlier checkpoint. Changing several things at once makes the cause unknowable.",
+        "De-risk with small runs that use the exact production code, data order and precision. Many failures come from the one component that was never tested together with the rest."
+      ],
+      "tryIt": "Read one week of the OPT-175B logbook. Classify each incident as hardware, software, data or optimisation, and write the alert that would have caught it.",
+      "links": [
+        "loss-spikes-and-training-logbooks",
+        "goodput-and-fault-tolerance",
+        "on-call-and-incidents",
+        "observability",
+        "power-cooling-and-data-centres"
+      ],
+      "resources": [
+        {
+          "title": "OPT-175B training chronicles",
+          "url": "https://github.com/facebookresearch/metaseq/tree/main/projects/OPT/chronicles",
+          "type": "article"
+        },
+        {
+          "title": "BLOOM 176B training chronicles",
+          "url": "https://github.com/bigscience-workshop/bigscience/blob/master/train/tr11-176B-ml/chronicles.md",
+          "type": "article"
+        },
+        {
+          "title": "The Smol Training Playbook",
+          "url": "https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook",
+          "type": "book"
+        },
+        {
+          "title": "Machine Learning Engineering Open Book",
+          "url": "https://github.com/stas00/ml-engineering",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "training-efficiency-speedruns",
+      "title": "Training efficiency speedruns",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "2024",
+      "what": "A speedrun fixes the target quality and hardware and asks who can train fastest. The best known is modded-nanogpt: reach a set GPT-2-level validation loss on 8 H100s. It began from a 45-minute baseline in May 2024, and the record listed in August 2026 was 39.9 seconds.",
+      "why": "It is a public laboratory for optimizers, architectures and kernels, and it launched Muon. A win may not carry over to larger models, so treat records as hypotheses.",
+      "deeper": [
+        "Rules decide everything. Records must be checked for statistical significance, since a lucky seed can look like progress.",
+        "MLPerf Training is the industrial version, with audited rules and vendor-tuned submissions."
+      ],
+      "tryIt": "Read the record table in the modded-nanogpt README. Pick one record, remove its change, and measure how much time it was really worth.",
+      "links": [
+        "muon-and-shampoo",
+        "gpt-lineage",
+        "seeds-and-variance",
+        "kaggle-and-competitions",
+        "compute-and-cost-estimation"
+      ],
+      "resources": [
+        {
+          "title": "modded-nanogpt",
+          "url": "https://github.com/KellerJordan/modded-nanogpt",
+          "type": "code"
+        },
+        {
+          "title": "NanoGPT speedrun record time",
+          "url": "https://epoch.ai/data/nanogpt-speedrun-record-time",
+          "type": "dataset"
+        },
+        {
+          "title": "The Automated LLM Speedrunning Benchmark: Reproducing NanoGPT Improvements",
+          "url": "https://arxiv.org/abs/2506.22419",
+          "type": "paper"
+        },
+        {
+          "title": "MLPerf Training Benchmark",
+          "url": "https://arxiv.org/abs/1910.01500",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "networking-topology",
+      "title": "Networking topology",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "Topology is how switches and links connect the machines. A fat tree adds switch layers so any pair can talk at full speed; a torus links each chip only to neighbours; rail-optimised designs connect GPU number k of every server to the same switch. Each trades cost against flexibility.",
+      "why": "Training traffic is regular, so you can save money by matching the network to the collectives you use. Get it wrong and distant pairs share a congested link.",
+      "deeper": [
+        "The rail-only proposal removes the top switch layer and cuts network cost by 38 to 77% in its authors' analysis. All-to-all traffic for mixture-of-experts then costs 8 to 11% more.",
+        "Average bandwidth hides trouble. A few flows hashed onto the same link can slow an entire job, which is why newer transports spray packets over many paths."
+      ],
+      "tryIt": "Draw 16 servers with 8 GPUs each as a rail-optimised network. Trace a ring all-reduce that never crosses the top layer, then try the same for an all-to-all.",
+      "links": [
+        "interconnects-nvlink-infiniband-ethernet",
+        "collective-communication",
+        "optical-interconnects",
+        "tpus-and-systolic-arrays",
+        "telecom-networks"
+      ],
+      "resources": [
+        {
+          "title": "Fat tree",
+          "url": "https://en.wikipedia.org/wiki/Fat_tree",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Rail-only: A Low-Cost High-Performance Network for Training LLMs with Trillion Parameters",
+          "url": "https://arxiv.org/abs/2307.12169",
+          "type": "paper"
+        },
+        {
+          "title": "TPU v4: An Optically Reconfigurable Supercomputer for Machine Learning with Hardware Support for Embeddings",
+          "url": "https://arxiv.org/abs/2304.01433",
+          "type": "paper"
+        },
+        {
+          "title": "100,000 H100 Clusters: Power, Network Topology, Ethernet vs InfiniBand, Reliability",
+          "url": "https://newsletter.semianalysis.com/p/100000-h100-clusters-power-network",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "rl-training-infrastructure",
+      "title": "RL training infrastructure",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "what": "Reinforcement learning on language models mixes two workloads: generating many responses, which is inference, and updating weights, which is training. The system must also run environments or graders and copy new weights to the generators. Asynchronous designs let these overlap instead of taking turns.",
+      "why": "Generation usually dominates the time, so a faster trainer alone does little. Use a synchronous setup for small, clean experiments and an asynchronous one when slow rollouts leave GPUs idle.",
+      "deeper": [
+        "Asynchrony means some samples come from slightly old weights. Systems limit the allowed lag or correct for it with importance weights.",
+        "Trainer and generator can disagree on token probabilities because they use different kernels or precision. That mismatch quietly turns on-policy RL into off-policy RL."
+      ],
+      "tryIt": "Run a small GRPO example in verl or prime-rl. Measure seconds spent generating, grading, training and syncing weights, then say which you would fix first.",
+      "links": [
+        "grpo-and-rl-with-verifiable-rewards",
+        "rl-environments-for-language-models",
+        "nondeterminism-in-inference",
+        "continuous-batching",
+        "ray"
+      ],
+      "resources": [
+        {
+          "title": "HybridFlow: A Flexible and Efficient RLHF Framework",
+          "url": "https://arxiv.org/abs/2409.19256",
+          "type": "paper"
+        },
+        {
+          "title": "AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning",
+          "url": "https://arxiv.org/abs/2505.24298",
+          "type": "paper"
+        },
+        {
+          "title": "Keep the Tokens Flowing: Lessons from 16 Open-Source RL Libraries",
+          "url": "https://huggingface.co/blog/async-rl-training-landscape",
+          "type": "article"
+        },
+        {
+          "title": "prime-rl",
+          "url": "https://github.com/PrimeIntellect-ai/prime-rl",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "batch-size-scaling",
+      "title": "Batch size scaling",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "what": "Larger batches give less noisy gradients and use more GPUs in parallel. Up to a critical batch size, doubling the batch nearly halves the steps needed. Beyond it, extra samples are mostly wasted.",
+      "why": "It sets the limit of plain data parallelism. It also tells you when to spend extra GPUs on a bigger model or more experiments instead.",
+      "deeper": [
+        "The gradient noise scale estimates the critical size from the variance of gradients. It grows during training, so later stages tolerate larger batches.",
+        "The usual rules are to scale the learning rate linearly for SGD (with warmup) and by the square root for Adam-style optimizers. They are starting points and fail past the critical size."
+      ],
+      "tryIt": "Train a small model to a fixed loss at batch sizes 32 to 4,096, tuning the learning rate each time. Plot steps against batch size and find the bend.",
+      "links": [
+        "batch-size-and-gradient-noise",
+        "data-parallelism",
+        "stochastic-gradient-descent",
+        "hyperparameter-transfer-across-scale"
+      ],
+      "resources": [
+        {
+          "title": "An Empirical Model of Large-Batch Training",
+          "url": "https://arxiv.org/abs/1812.06162",
+          "type": "paper"
+        },
+        {
+          "title": "Accurate, Large Minibatch SGD: Training ImageNet in 1 Hour",
+          "url": "https://arxiv.org/abs/1706.02677",
+          "type": "paper"
+        },
+        {
+          "title": "Large Batch Optimization for Deep Learning: Training BERT in 76 minutes",
+          "url": "https://arxiv.org/abs/1904.00962",
+          "type": "paper"
+        },
+        {
+          "title": "Don't Decay the Learning Rate, Increase the Batch Size",
+          "url": "https://arxiv.org/abs/1711.00489",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "determinism-and-silent-data-corruption",
+      "title": "Determinism and silent data corruption",
+      "kind": "problem",
+      "priority": "niche",
+      "level": 4,
+      "what": "Two runs with the same seed can differ, because floating-point addition is not associative and parallel hardware changes the order. Silent data corruption is worse: a faulty chip returns a wrong answer with no error. At large scale, both need tooling.",
+      "why": "Without repeatability you cannot tell a bug from noise or a bad GPU. Full determinism costs speed, so many teams make it a switch for debugging.",
+      "deeper": [
+        "Google engineers reported a few 'mercurial' cores per several thousand machines. Llama 3's report attributed 6 of 419 unexpected interruptions to silent data corruption.",
+        "ByteDance's 2026 work found faulty devices that pass generic stress tests and fail only on particular data, so replaying the suspicious step on another machine is a better test. Memory can also be attacked: GPUHammer flipped bits in a GPU's GDDR6 with a Rowhammer attack."
+      ],
+      "tryIt": "Run the same training script twice with torch.use_deterministic_algorithms(True) and without it. Compare weights bit by bit and note the slowdown.",
+      "links": [
+        "floating-point-arithmetic",
+        "nondeterminism-in-inference",
+        "goodput-and-fault-tolerance",
+        "reproducibility-crisis",
+        "security-of-ml-systems"
+      ],
+      "resources": [
+        {
+          "title": "Cores that don't count",
+          "url": "https://sigops.org/s/conferences/hotos/2021/papers/hotos21-s01-hochschild.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Silent Data Corruptions at Scale",
+          "url": "https://arxiv.org/abs/2102.11245",
+          "type": "paper"
+        },
+        {
+          "title": "Exploring Silent Data Corruption as a Reliability Challenge in LLM Training",
+          "url": "https://arxiv.org/abs/2604.00726",
+          "type": "paper"
+        },
+        {
+          "title": "GPUHammer: Rowhammer Attacks on GPU Memories are Practical",
+          "url": "https://arxiv.org/abs/2507.08166",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "carbon-and-energy-cost",
+      "title": "Carbon and energy cost",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Energy use is roughly GPU count × power × hours × data-centre overhead. Multiply by the grid's carbon intensity to get emissions. A full account adds manufacturing the hardware, failed experiments, and years of serving the model.",
+      "why": "You may need these figures for papers, grants or policy, and they expose waste. Location and hardware often matter more than small model changes.",
+      "deeper": [
+        "BLOOM's authors estimated 24.7 tonnes of CO₂-equivalent from training electricity, and 50.5 tonnes including manufacturing and idle use. Few models have been reported this carefully.",
+        "Google reported 0.24 Wh for a median Gemini text prompt in August 2025. The same prompt is 0.10 Wh if you count only active accelerators, so check the boundary before comparing numbers."
+      ],
+      "tryIt": "Run CodeCarbon or Zeus on one of your training jobs. Recalculate the emissions for two countries' grids and compare with a train journey.",
+      "links": [
+        "power-cooling-and-data-centres",
+        "climate-applications",
+        "energy-and-smart-grids",
+        "compute-and-cost-estimation",
+        "inference-economics"
+      ],
+      "resources": [
+        {
+          "title": "Carbon Emissions and Large Neural Network Training",
+          "url": "https://arxiv.org/abs/2104.10350",
+          "type": "paper"
+        },
+        {
+          "title": "Estimating the Carbon Footprint of BLOOM, a 176B Parameter Language Model",
+          "url": "https://arxiv.org/abs/2211.02001",
+          "type": "paper"
+        },
+        {
+          "title": "Measuring the environmental impact of delivering AI at Google Scale",
+          "url": "https://arxiv.org/abs/2508.15734",
+          "type": "paper"
+        },
+        {
+          "title": "Zeus: deep learning energy measurement and optimization",
+          "url": "https://github.com/ml-energy/zeus",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "training-moe-models",
+      "title": "Training MoE models",
+      "kind": "practice",
+      "priority": "should",
+      "level": 4,
+      "what": "Training a mixture-of-experts model adds three problems to normal training: routers can collapse onto a few experts, load becomes uneven across GPUs, and communication grows. Recipes combine shared experts, balancing terms and careful placement. Memory is set by all experts, while compute is set by the few active ones.",
+      "why": "Many leading open models are sparse, so this knowledge is now mainstream. For small models or simple serving, a dense model is often easier and as good.",
+      "deeper": [
+        "DeepSeek-V3 balances load mainly by nudging a per-expert bias instead of a large auxiliary loss, which had hurt quality. Watch per-expert load and dead experts from the first step.",
+        "The gap between total and active size is large: DeepSeek-V4-Pro is listed at 1.6T total and 49B active parameters."
+      ],
+      "tryIt": "Add a 4-expert layer with top-1 routing to a tiny GPT. Log how many tokens each expert receives, with and without a balancing loss.",
+      "links": [
+        "mixture-of-experts",
+        "expert-parallelism",
+        "rack-scale-systems",
+        "open-weight-model-families",
+        "distributed-muon-and-optimizer-state"
+      ],
+      "resources": [
+        {
+          "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",
+          "url": "https://arxiv.org/abs/2101.03961",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models",
+          "url": "https://arxiv.org/abs/2401.06066",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-V3 Technical Report",
+          "url": "https://arxiv.org/abs/2412.19437",
+          "type": "paper"
+        },
+        {
+          "title": "Mixture of Experts Explained",
+          "url": "https://huggingface.co/blog/moe",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "cloud-gpu-buying-guide",
+      "title": "Cloud GPU buying guide",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "You can rent GPUs by the second, by the hour, as interruptible spot machines or on long contracts. Compare cost per finished job, not per hour: a faster GPU at twice the price can be cheaper. Then check network, storage, data-transfer fees and how soon capacity is available.",
+      "why": "Compute is likely to be your largest research bill. For prototypes use a small on-demand card; for long steady work, compare contracts, university clusters and academic grants.",
+      "deeper": [
+        "On-demand prices per GPU-hour checked on 29 December 2026: Runpod listed H100 SXM at $4.39, H200 $5.29, B200 $8.99 and RTX 4090 $0.89; Lambda listed 8× H100 at $4.59 each.",
+        "Old hardware does not always get cheaper. SemiAnalysis's one-year H100 contract index rose from $1.70 in October 2025 to $2.35 in March 2026 as demand outran supply."
+      ],
+      "tryIt": "Time 100 steps of your real job on two GPU types. Compute dollars per million tokens or per epoch for each, including setup and idle time.",
+      "links": [
+        "compute-and-cost-estimation",
+        "gpu-generations",
+        "cost-engineering",
+        "build-or-buy",
+        "capacity-planning"
+      ],
+      "resources": [
+        {
+          "title": "Runpod pricing",
+          "url": "https://www.runpod.io/pricing",
+          "type": "docs"
+        },
+        {
+          "title": "Lambda pricing",
+          "url": "https://lambda.ai/pricing",
+          "type": "docs"
+        },
+        {
+          "title": "GetDeploying GPU price comparison",
+          "url": "https://getdeploying.com/gpus",
+          "type": "demo"
+        },
+        {
+          "title": "The Great GPU Shortage: Rental Capacity and the H100 1 Year Rental Price Index",
+          "url": "https://newsletter.semianalysis.com/p/the-great-gpu-shortage-rental-capacity",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "device-meshes-and-sharding",
+      "title": "Device meshes, SPMD and automatic sharding",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2021",
+      "what": "Arrange your devices as a grid with named axes, such as data × model, then say which tensor dimension is split along which axis. The same program runs on every device (SPMD), and a compiler inserts the communication. JAX with GSPMD or Shardy works this way, and PyTorch has DTensor.",
+      "why": "It replaces hand-written parallel layers with a few annotations and unifies data, tensor and expert parallelism. You still need to understand the costs, because a careless annotation inserts expensive all-gathers.",
+      "deeper": [
+        "Alpa went further and searched for a parallel plan automatically, using integer programming inside operators and dynamic programming across pipeline stages. Many large runs still use human-chosen plans.",
+        "When a sharded program is slow, read the compiled output and look for collectives you did not expect."
+      ],
+      "tryIt": "Work through the sharding chapter of How To Scale Your Model. Then use 8 simulated CPU devices in JAX to shard a matmul three ways and inspect the collectives.",
+      "links": [
+        "jax",
+        "xla",
+        "tensor-parallelism",
+        "einsum-notation",
+        "mlir-and-compiler-stacks"
+      ],
+      "resources": [
+        {
+          "title": "Sharded Matrices and How to Multiply Them",
+          "url": "https://jax-ml.github.io/scaling-book/sharding/",
+          "type": "book"
+        },
+        {
+          "title": "GSPMD: General and Scalable Parallelization for ML Computation Graphs",
+          "url": "https://arxiv.org/abs/2105.04663",
+          "type": "paper"
+        },
+        {
+          "title": "Alpa: Automating Inter- and Intra-Operator Parallelism for Distributed Deep Learning",
+          "url": "https://arxiv.org/abs/2201.12023",
+          "type": "paper"
+        },
+        {
+          "title": "Shardy",
+          "url": "https://openxla.org/shardy",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "distributed-muon-and-optimizer-state",
+      "title": "Sharding matrix optimizers",
+      "kind": "problem",
+      "priority": "niche",
+      "level": 4,
+      "year": "2025",
+      "what": "Adam updates each number independently, so its state can be cut anywhere. Muon and Shampoo treat a weight as a whole matrix and need operations such as orthogonalisation, which clash with sharded weights. Systems either gather whole matrices on one device or redesign the maths.",
+      "why": "Muon is used in large runs such as Moonlight and DeepSeek-V4, so optimizer choice is now a systems question. Check that your sharding library supports it before planning a run.",
+      "deeper": [
+        "Dion replaces Muon's iteration with a low-rank power iteration that works directly on sharded weights. An option is to give each GPU ownership of some whole matrices, which balances badly when layer sizes differ.",
+        "Splitting a matrix and orthogonalising the pieces gives a different optimizer, not a faster version of the same one."
+      ],
+      "tryIt": "Orthogonalise a 512×512 matrix whole, then as four 256×256 blocks. Compare singular values of the results to see why the split version is not equivalent.",
+      "links": [
+        "muon-and-shampoo",
+        "zero-and-fsdp",
+        "singular-value-decomposition",
+        "tensor-parallelism"
+      ],
+      "resources": [
+        {
+          "title": "Muon is Scalable for LLM Training",
+          "url": "https://arxiv.org/abs/2502.16982",
+          "type": "paper"
+        },
+        {
+          "title": "Dion: Distributed Orthonormalized Updates",
+          "url": "https://arxiv.org/abs/2504.05295",
+          "type": "paper"
+        },
+        {
+          "title": "Muon: An optimizer for hidden layers in neural networks",
+          "url": "https://kellerjordan.github.io/posts/muon/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "stragglers-and-hang-debugging",
+      "title": "Stragglers, hangs and distributed debugging",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "A straggler is one slow worker that delays everyone; a hang is a collective that never finishes because some rank did not join. Both look the same from outside: GPUs busy, no progress. The cure is per-rank timing, timeouts and a record of the last collectives each rank started.",
+      "why": "You will meet a hang within weeks of starting multi-GPU work. Knowing the first three commands to run saves days.",
+      "deeper": [
+        "Common causes: ranks taking different code branches, uneven batch counts, one rank crashing quietly, or rank 0 saving a file while others move on. GPUs spin while waiting, so utilisation reads 100%.",
+        "PyTorch's Flight Recorder keeps a ring buffer of recent collectives and can dump it on timeout. Comparing ranks shows who is missing."
+      ],
+      "tryIt": "Make a two-process script where rank 1 skips one all_reduce. Diagnose it with py-spy dump and Flight Recorder as if you did not know the cause.",
+      "links": [
+        "collective-communication",
+        "debuggers-and-profilers",
+        "goodput-and-fault-tolerance",
+        "observability"
+      ],
+      "resources": [
+        {
+          "title": "Flight Recorder for Debugging Stuck Jobs",
+          "url": "https://docs.pytorch.org/tutorials/unstable/flight_recorder_tutorial.html",
+          "type": "docs"
+        },
+        {
+          "title": "NCCL environment variables",
+          "url": "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html",
+          "type": "docs"
+        },
+        {
+          "title": "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs",
+          "url": "https://arxiv.org/abs/2402.15627",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "gradient-compression",
+      "title": "Gradient compression",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2017",
+      "what": "Send a smaller version of the gradient: only the largest entries, fewer bits, or a low-rank approximation. Error feedback stores what was left out and adds it to the next step, so nothing is lost for good. Deep Gradient Compression reported that 99.9% of exchanged gradients were redundant in its experiments.",
+      "why": "It helps on slow links, such as between regions or volunteers. Inside a fast cluster the compression work and the harm to convergence often cancel the gain.",
+      "deeper": [
+        "Sparse gradients do not combine neatly in an all-reduce, because each worker keeps different entries. PowerSGD's low-rank factors can be summed directly, which is why it survived in practice."
+      ],
+      "tryIt": "Add top-1% sparsification to a small data-parallel run, with and without error feedback. Compare the final losses.",
+      "links": [
+        "collective-communication",
+        "asynchronous-and-decentralized-training",
+        "low-rank-approximation",
+        "quantization-basics",
+        "rate-distortion-theory"
+      ],
+      "resources": [
+        {
+          "title": "Deep Gradient Compression: Reducing the Communication Bandwidth for Distributed Training",
+          "url": "https://arxiv.org/abs/1712.01887",
+          "type": "paper"
+        },
+        {
+          "title": "PowerSGD: Practical Low-Rank Gradient Compression for Distributed Optimization",
+          "url": "https://arxiv.org/abs/1905.13727",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "mfu-and-scaling-efficiency",
+      "title": "MFU and scaling efficiency",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "year": "2022",
+      "what": "Model FLOPs utilisation (MFU) is the useful arithmetic your model needs per second divided by the hardware's peak. It ignores recomputed work, so it cannot be flattered by wasted effort. Scaling efficiency asks a related question: does doubling the GPUs double the throughput?",
+      "why": "It is the common yardstick for comparing training stacks, and it turns 'slow' into a number to investigate. GPU utilisation from nvidia-smi does not measure this.",
+      "deeper": [
+        "Reference points: MegaScale reported 55.2% MFU for a 175B model on 12,288 GPUs. GSPMD reported 50 to 62% utilisation on up to 2,048 TPU cores.",
+        "Check the peak used. MFU against FP8 or 'with sparsity' FLOPS will look far worse than against dense BF16 for the same run."
+      ],
+      "tryIt": "Compute MFU for your own training run: 6 × parameters × tokens per second ÷ dense peak FLOP/s. If it is under 20%, profile one step and find the largest loss.",
+      "links": [
+        "compute-and-cost-estimation",
+        "gpu-profiling",
+        "memory-bandwidth-and-the-roofline-model",
+        "goodput-and-fault-tolerance"
+      ],
+      "resources": [
+        {
+          "title": "PaLM: Scaling Language Modeling with Pathways",
+          "url": "https://arxiv.org/abs/2204.02311",
+          "type": "paper"
+        },
+        {
+          "title": "MegaScale: Scaling Large Language Model Training to More Than 10,000 GPUs",
+          "url": "https://arxiv.org/abs/2402.15627",
+          "type": "paper"
+        },
+        {
+          "title": "How To Scale Your Model",
+          "url": "https://jax-ml.github.io/scaling-book/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "training-memory-offload",
+      "title": "Offloading training state to CPU and disk",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2021",
+      "what": "When GPU memory runs out, keep optimizer state, gradients or even weights in CPU memory or on an SSD and move them in when needed. ZeRO-Offload also runs the optimizer on the CPU. ZeRO-Infinity extends the idea to disk.",
+      "why": "It lets one workstation fine-tune models that should not fit. It is slow over PCIe, so prefer LoRA, QLoRA or more GPUs when you can.",
+      "deeper": [
+        "The best candidates are things used once per step, such as optimizer state. Activations are used soon after they are made, so offloading them needs careful prefetching.",
+        "Tightly linked CPU and GPU packages, such as NVIDIA's Grace and Vera systems, make this far cheaper than ordinary PCIe."
+      ],
+      "tryIt": "Estimate the step-time cost of moving 56 GB of Adam state for a 7B model each way over a 50 GB/s link (about 2.2 s in total). Compare with your compute time per step.",
+      "links": [
+        "zero-and-fsdp",
+        "memory-hierarchy",
+        "qlora",
+        "lora-and-parameter-efficient-fine-tuning",
+        "kv-cache-offloading-and-tiers"
+      ],
+      "resources": [
+        {
+          "title": "ZeRO-Offload: Democratizing Billion-Scale Model Training",
+          "url": "https://arxiv.org/abs/2101.06840",
+          "type": "paper"
+        },
+        {
+          "title": "ZeRO-Infinity: Breaking the GPU Memory Wall for Extreme Scale Deep Learning",
+          "url": "https://arxiv.org/abs/2104.07857",
+          "type": "paper"
+        },
+        {
+          "title": "GaLore: Memory-Efficient LLM Training by Gradient Low-Rank Projection",
+          "url": "https://arxiv.org/abs/2403.03507",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "parameter-servers",
+      "title": "Parameter servers and how they lost",
+      "kind": "story",
+      "priority": "fun",
+      "level": 2,
+      "year": "2012",
+      "what": "Around 2012 to 2016, large-scale training used parameter servers: central machines held the weights, and workers sent gradients and fetched updates whenever they were ready. Google's DistBelief trained this way across thousands of CPU cores. Ring all-reduce on GPUs then replaced it for most deep learning.",
+      "why": "It explains odd corners of old TensorFlow code and why asynchronous ideas keep returning. The design still suits recommendation models with huge sparse embedding tables.",
+      "deeper": [
+        "Two things ended its reign: servers became network bottlenecks, and stale gradients hurt accuracy enough that synchronous training with more GPUs won.",
+        "HOGWILD! showed that threads can even update shared weights without locks when updates are sparse."
+      ],
+      "tryIt": "Simulate asynchronous SGD on a quadratic with a gradient delay of 0, 5 and 20 steps. Find how the largest stable learning rate shrinks.",
+      "links": [
+        "asynchronous-and-decentralized-training",
+        "collective-communication",
+        "framework-evolution",
+        "stochastic-gradient-descent",
+        "embeddings"
+      ],
+      "resources": [
+        {
+          "title": "Large Scale Distributed Deep Networks",
+          "url": "https://papers.nips.cc/paper_files/paper/2012/hash/6aca97005c68f1206823815f66102863-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling Distributed Machine Learning with the Parameter Server",
+          "url": "https://www.usenix.org/conference/osdi14/technical-sessions/presentation/li_mu",
+          "type": "paper"
+        },
+        {
+          "title": "HOGWILD!: A Lock-Free Approach to Parallelizing Stochastic Gradient Descent",
+          "url": "https://arxiv.org/abs/1106.5730",
+          "type": "paper"
+        }
+      ]
+    }
+  ]
+}

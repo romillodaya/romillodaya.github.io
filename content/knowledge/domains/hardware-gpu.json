@@ -1,0 +1,1729 @@
+{
+  "id": "hardware-gpu",
+  "title": "Hardware, GPUs & CUDA",
+  "group": "Systems & scale",
+  "intro": "This area covers the chips that run AI and how to program them: GPUs, TPUs, memory, interconnects, number formats and kernels. Hardware decides which ideas are affordable, so a researcher who can estimate and measure it chooses better experiments. An architect needs it to size, buy and debug real systems.",
+  "startWith": [
+    "cpu-gpu-and-tpu-differences",
+    "memory-hierarchy",
+    "gpu-architecture",
+    "memory-bandwidth-and-the-roofline-model"
+  ],
+  "evolution": [
+    {
+      "year": "1978",
+      "event": "H. T. Kung and Charles Leiserson describe systolic arrays",
+      "why": "They reuse each value fetched from memory many times by passing it between neighbours. The idea returned as the heart of the TPU.",
+      "topic": "tpus-and-systolic-arrays"
+    },
+    {
+      "year": "1995",
+      "event": "Wulf and McKee name the memory wall",
+      "why": "They warned that processors were outrunning memory. AI later hit the same limit at a much larger scale.",
+      "topic": "memory-wall"
+    },
+    {
+      "year": "2007",
+      "event": "NVIDIA releases CUDA",
+      "why": "Scientists could program GPUs in a C-like language instead of disguising maths as graphics.",
+      "topic": "cuda-programming-model"
+    },
+    {
+      "year": "2009",
+      "event": "The roofline model is published",
+      "why": "One simple plot showed whether a kernel was limited by arithmetic or by memory.",
+      "topic": "memory-bandwidth-and-the-roofline-model"
+    },
+    {
+      "year": "2012",
+      "event": "AlexNet is trained on two gaming GPUs",
+      "why": "It showed that cheap parallel hardware was the missing ingredient for deep networks.",
+      "topic": "alexnet-moment"
+    },
+    {
+      "year": "2015",
+      "event": "Google deploys the first TPU for inference",
+      "why": "A chip built around one 256×256 matrix unit served neural networks far more efficiently than the CPUs and GPUs of the time.",
+      "topic": "tpus-and-systolic-arrays"
+    },
+    {
+      "year": "2017",
+      "event": "Volta adds tensor cores",
+      "why": "General-purpose lanes were too slow for matrix work. Fixed matrix units inside each core became the main source of FLOPS.",
+      "topic": "tensor-cores-and-matrix-units"
+    },
+    {
+      "year": "2020",
+      "event": "Ampere (A100) brings BF16 tensor cores and MIG partitioning",
+      "why": "BF16 removed most loss-scaling trouble, and partitioning let small jobs share a big GPU.",
+      "topic": "mixed-precision-formats"
+    },
+    {
+      "year": "2022",
+      "event": "FlashAttention appears, and Hopper adds FP8",
+      "why": "Attention was limited by memory traffic rather than FLOPs. Tiling it on chip removed the quadratic memory cost.",
+      "topic": "flashattention"
+    },
+    {
+      "year": "2024",
+      "event": "Blackwell and the 72-GPU NVLink rack",
+      "why": "One die could not grow further, so NVIDIA joined two, added FP4, and made the rack the unit of design.",
+      "topic": "rack-scale-systems"
+    },
+    {
+      "year": "2025",
+      "event": "HBM4 is standardised",
+      "why": "It doubles the interface width to 2,048 bits, because matrix units were starving for data.",
+      "topic": "hbm-and-packaging"
+    },
+    {
+      "year": "2026",
+      "event": "Rubin, TPU 8t and 8i, and Groq 3 LPX",
+      "why": "Training and serving need different balances of compute, memory and network, so vendors now sell separate chips for them.",
+      "topic": "inference-accelerators"
+    }
+  ],
+  "openQuestions": [
+    "Will training and inference hardware keep splitting apart, or will one flexible design win again?",
+    "Can analog or in-memory computing beat digital chips on a complete, useful language model once conversion and calibration costs are counted?",
+    "How far below 4 bits can arithmetic go before the savings are lost to scales, exceptions and larger models?",
+    "Can compilers, or AI agents, match expert hand-written kernels on a new chip within weeks of its launch?",
+    "Which architectures are we ignoring only because current chips run them badly?"
+  ],
+  "topics": [
+    {
+      "id": "cpu-gpu-and-tpu-differences",
+      "title": "CPU, GPU and TPU differences",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "A CPU has a few powerful cores built to finish one thread quickly: big caches, branch prediction, out-of-order execution. A GPU spends the same silicon on thousands of simple arithmetic lanes and hides memory delays by switching between threads. A TPU goes further and centres the chip on a few very large matrix-multiply units, with a compiler planning every memory move.",
+      "why": "Deep learning is mostly large matrix multiplication, so it runs best on chips that trade flexibility for arithmetic. Use a CPU for branchy, small or latency-bound work, a GPU when kernels vary, and a TPU when your program is regular and you accept its compiler.",
+      "deeper": [
+        "The How To Scale Your Model book counts an H100 as 132 independent cores (SMs) and a TPU v5p as 2 large ones. TPUs reach their peak more easily once the compiler does its job; GPUs cope better with odd workloads but are harder to reason about."
+      ],
+      "tryIt": "Time a 4096×4096 matrix multiply in NumPy on your CPU and in PyTorch on a free Colab GPU. Repeat at 32×32 and find the size where the GPU starts to win. Synchronise the GPU before stopping the clock.",
+      "links": [
+        "gpu-architecture",
+        "tpus-and-systolic-arrays",
+        "memory-hierarchy",
+        "cpu-side-performance",
+        "jax"
+      ],
+      "resources": [
+        {
+          "title": "How to Think About GPUs",
+          "url": "https://jax-ml.github.io/scaling-book/gpus/",
+          "type": "book"
+        },
+        {
+          "title": "How to Think About TPUs",
+          "url": "https://jax-ml.github.io/scaling-book/tpus/",
+          "type": "book"
+        },
+        {
+          "title": "Graphics processing unit",
+          "url": "https://en.wikipedia.org/wiki/Graphics_processing_unit",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "memory-hierarchy",
+      "title": "Memory hierarchy",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Computers keep small, fast memory near the arithmetic and large, slow memory further away: registers, L1 and shared memory, L2, HBM (the GPU's main memory), CPU DRAM, then SSD. Each step out gives more room and less bandwidth. Fast code reuses data while it is still close.",
+      "why": "Most slow kernels are waiting for data, not arithmetic. Tiling, batching, FlashAttention and KV cache offload are all ways of working with this hierarchy.",
+      "deeper": [
+        "An H100 has about 33 MB of registers and 33 MB of L1/shared memory in total, about 50 MB of L2 and 80 GB of HBM at 3.35 TB/s. The register file is unusually large because thousands of threads keep live state.",
+        "Energy follows distance too. Horowitz's 2014 figures for 45 nm put a DRAM access at 1 to 2 nJ against roughly 10 pJ for an internal cache access or arithmetic operation."
+      ],
+      "tryIt": "Write a loop that sums an array with strides of 1, 16 and 4096 elements for array sizes from 16 KB to 1 GB. Plot time per access and mark where each cache runs out.",
+      "links": [
+        "memory-wall",
+        "memory-bandwidth-and-the-roofline-model",
+        "cpu-side-performance",
+        "flashattention",
+        "kv-cache-offloading-and-tiers"
+      ],
+      "resources": [
+        {
+          "title": "Memory hierarchy",
+          "url": "https://en.wikipedia.org/wiki/Memory_hierarchy",
+          "type": "wikipedia"
+        },
+        {
+          "title": "What Every Programmer Should Know About Memory",
+          "url": "https://akkadia.org/drepper/cpumemory.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Computing's Energy Problem (and what we can do about it)",
+          "url": "https://gwern.net/doc/cs/hardware/2014-horowitz-2.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "gpu-architecture",
+      "title": "GPU architecture",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "An NVIDIA GPU is an array of streaming multiprocessors (SMs) sharing an L2 cache and HBM. Each SM has four sections with a warp scheduler, vector lanes (CUDA cores), a tensor core and registers, plus L1/shared memory for the whole SM. Work arrives as blocks of threads assigned to SMs.",
+      "why": "You need this picture to understand block sizes, tile sizes, occupancy and why a kernel is slow. AMD and Intel GPUs use different names for much the same structure.",
+      "deeper": [
+        "An H100 SXM exposes 132 SMs, each with 4 × 32 FP32 lanes, giving 16,896 CUDA cores. Vector code reaches 67 TFLOPS on the spec sheet, while its tensor cores reach about 990 TFLOPS in BF16.",
+        "Blackwell added tensor memory (TMEM), a separate on-chip store for tensor core operands, because the matrix units had outgrown registers and shared memory."
+      ],
+      "tryIt": "Draw one H100 from memory: SMs, schedulers, tensor cores, registers, shared memory, L2, HBM, NVLink. Then check it against the GPU chapter of How To Scale Your Model and work through its first quiz.",
+      "links": [
+        "simd-and-simt",
+        "tensor-cores-and-matrix-units",
+        "memory-hierarchy",
+        "gpu-generations",
+        "tiny-gpus-and-learning-hardware"
+      ],
+      "resources": [
+        {
+          "title": "How to Think About GPUs",
+          "url": "https://jax-ml.github.io/scaling-book/gpus/",
+          "type": "book"
+        },
+        {
+          "title": "NVIDIA Hopper Architecture In-Depth",
+          "url": "https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/",
+          "type": "article"
+        },
+        {
+          "title": "CUDA Programming Guide: Programming Model",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "simd-and-simt",
+      "title": "SIMD and SIMT",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "SIMD (single instruction, multiple data) applies one instruction to a fixed-width vector, and the programmer sees that width. SIMT (single instruction, multiple threads) lets you write code for one scalar thread while the hardware runs 32 of them together as a warp. Threads in a warp may branch differently, but then the paths run one after another.",
+      "why": "SIMT is why CUDA code looks like ordinary C yet runs on wide vector hardware. The convenience hides a cost: correctness does not depend on warps, but speed does.",
+      "deeper": [
+        "Since Volta each thread has its own program counter (independent thread scheduling), so threads of one warp can diverge and rejoin at finer grain. Code that silently assumed the warp stays in lockstep can break; use explicit warp-level synchronisation."
+      ],
+      "tryIt": "Write a CUDA or Numba kernel where even and odd thread indices take different expensive branches. Compare it with a version where whole groups of 32 consecutive threads take the same branch.",
+      "links": [
+        "occupancy-and-warp-divergence",
+        "gpu-architecture",
+        "cuda-programming-model",
+        "cpu-side-performance"
+      ],
+      "resources": [
+        {
+          "title": "Single instruction, multiple threads",
+          "url": "https://en.wikipedia.org/wiki/Single_instruction,_multiple_threads",
+          "type": "wikipedia"
+        },
+        {
+          "title": "CUDA Programming Guide: Advanced Kernel Programming",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/03-advanced/advanced-kernel-programming.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "cuda-programming-model",
+      "title": "CUDA programming model",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2007",
+      "what": "CUDA is NVIDIA's platform for general computing on its GPUs. A host program launches a kernel over a grid of thread blocks; threads in a block share fast memory and can synchronise, while blocks should be independent so they can run in any order. Hopper and later add clusters, small groups of blocks that can cooperate.",
+      "why": "Block independence is the contract that lets one program run on GPUs with 20 or 200 SMs. Triton, cuTile, CUTLASS and PyTorch's kernels all sit on this model.",
+      "deeper": [
+        "You choose the grid and block sizes. A block is limited to 1,024 threads, and warps hold 32, so block sizes are normally multiples of 32.",
+        "Compiled code targets a compute capability such as sm_90 (Hopper) or sm_100 (Blackwell). Targets with an 'a' suffix unlock chip-specific tensor core instructions but give up forward compatibility."
+      ],
+      "tryIt": "Read section 1.2 of the current CUDA Programming Guide, then explain in five sentences how a 1,000,000-element vector add maps to grid, blocks, warps and threads.",
+      "links": [
+        "writing-a-cuda-kernel",
+        "simd-and-simt",
+        "cuda-streams-and-async-execution",
+        "triton-language",
+        "cupy-numba-and-rapids"
+      ],
+      "resources": [
+        {
+          "title": "CUDA Programming Guide",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "CUDA",
+          "url": "https://en.wikipedia.org/wiki/CUDA",
+          "type": "wikipedia"
+        },
+        {
+          "title": "NVIDIA CUDA Samples",
+          "url": "https://github.com/NVIDIA/cuda-samples",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "writing-a-cuda-kernel",
+      "title": "Writing a CUDA kernel",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "A kernel is a function marked __global__ that every GPU thread runs, using its block and thread index to pick its share of the data. The host allocates device memory, copies inputs, launches with a grid and block size, then waits. Good kernels tile the problem, stage data in shared memory and keep the block independent.",
+      "why": "Writing two or three by hand teaches you what profilers and compilers are telling you. For production matrix work, start from cuBLAS, cuDNN, CUTLASS or Triton instead.",
+      "deeper": [
+        "Two classic traps: timing a launch without synchronising (launches return immediately), and overlapping writes to the same address without atomics. The second often passes on small inputs."
+      ],
+      "tryIt": "Follow Simon Boehm's matmul worklog from the naive kernel to the tiled one. Record the speedup of each step before reading his explanation.",
+      "links": [
+        "cuda-programming-model",
+        "memory-coalescing-and-access-patterns",
+        "numerical-kernels-gemm-and-convolution",
+        "gpu-profiling",
+        "cpp-for-ml"
+      ],
+      "resources": [
+        {
+          "title": "CUDA Programming Guide: Writing SIMT Kernels",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html",
+          "type": "docs"
+        },
+        {
+          "title": "How to Optimize a CUDA Matmul Kernel for cuBLAS-like Performance: a Worklog",
+          "url": "https://siboehm.com/articles/22/CUDA-MMM",
+          "type": "article"
+        },
+        {
+          "title": "GPU MODE lectures",
+          "url": "https://github.com/gpu-mode/lectures",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "memory-coalescing-and-access-patterns",
+      "title": "Memory coalescing and access patterns",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "GPU global memory moves in 32-byte transactions. When the 32 threads of a warp read neighbouring addresses, the hardware merges their requests into a few transactions. When they read scattered addresses, most of each transaction is wasted.",
+      "why": "It is one of the first things to check in a hand-written kernel, and the reason array layout (structure of arrays, row or column order) matters so much on GPUs.",
+      "deeper": [
+        "NVIDIA's worked example: consecutive 4-byte reads use 4 transactions for 128 useful bytes, 100% efficient. If addresses are 32 or more bytes apart, 1,024 bytes move for the same 128, or 12.5%.",
+        "Shared memory has a different trap. It has 32 banks, so reading down a column of a 32×32 float array sends every thread to one bank. Padding rows to 33 fixes it."
+      ],
+      "tryIt": "Write a matrix transpose three ways: direct, through a shared memory tile, and with a padded tile. Compare bank conflicts and L2 traffic in Nsight Compute.",
+      "links": [
+        "memory-hierarchy",
+        "writing-a-cuda-kernel",
+        "gpu-profiling",
+        "numpy-and-the-array-api"
+      ],
+      "resources": [
+        {
+          "title": "CUDA Programming Guide: Writing SIMT Kernels",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html",
+          "type": "docs"
+        },
+        {
+          "title": "CUDA C++ Best Practices Guide",
+          "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "occupancy-and-warp-divergence",
+      "title": "Occupancy and warp divergence",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "Occupancy is the number of warps resident on an SM divided by the maximum it can hold. More resident warps give the scheduler something to run while others wait on memory. Divergence is when threads of one warp take different branches, so the warp executes each path in turn with some lanes switched off.",
+      "why": "Low occupancy hurts latency hiding, and divergence wastes lanes. Both explain kernels that look parallel on paper but leave the SM idle.",
+      "deeper": [
+        "An SM on compute capability 9.0 or 10.0 has 65,536 32-bit registers and up to 2,048 threads, so full occupancy leaves 32 registers per thread. Use more and fewer warps fit.",
+        "Higher is not always better. NVIDIA's guide says there is a point beyond which extra occupancy gives nothing. Tensor core kernels often run few, fat warps on purpose."
+      ],
+      "tryIt": "Compile a kernel with nvcc --resource-usage, read its register count, and compute the occupancy limit by hand. Cap registers with --maxrregcount and see whether spilling cancels the gain.",
+      "links": [
+        "simd-and-simt",
+        "gpu-architecture",
+        "gpu-profiling",
+        "assembly-level-gpu-work-ptx"
+      ],
+      "resources": [
+        {
+          "title": "CUDA C++ Best Practices Guide",
+          "url": "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/",
+          "type": "docs"
+        },
+        {
+          "title": "CUDA Programming Guide: Compute Capabilities",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "memory-bandwidth-and-the-roofline-model",
+      "title": "Memory bandwidth and the roofline model",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2009",
+      "what": "The roofline model bounds a kernel's speed with two limits: attainable FLOP/s = min(peak FLOP/s, memory bandwidth × arithmetic intensity). Arithmetic intensity is FLOPs performed per byte moved. Left of the corner you are limited by memory; right of it, by compute.",
+      "why": "It tells you in one minute whether to optimise data movement or arithmetic. LLM prefill usually sits on the compute side and single-stream decode on the memory side.",
+      "deeper": [
+        "Napkin: an H100 has about 990 TFLOP/s BF16 dense and 3.35 TB/s, so the corner is near 295 FLOPs per byte. Adding two FP32 vectors does 1 FLOP per 12 bytes, thousands of times below it.",
+        "Decode ceiling at batch size 1: tokens/s ≤ bandwidth ÷ bytes of weights read per token. A dense 70B model in FP8 on 3.35 TB/s gives at most about 48 tokens/s, however many FLOPs you have."
+      ],
+      "tryIt": "Compute the roofline corner for your own GPU from its spec sheet. Place a matmul, a softmax and a layer norm on the plot, then compare with Nsight Compute's roofline chart.",
+      "links": [
+        "memory-wall",
+        "prefill-and-decode",
+        "latency-and-throughput-numbers",
+        "gpu-profiling",
+        "batching-trade-offs"
+      ],
+      "resources": [
+        {
+          "title": "All About Rooflines",
+          "url": "https://jax-ml.github.io/scaling-book/roofline/",
+          "type": "book"
+        },
+        {
+          "title": "Roofline model",
+          "url": "https://en.wikipedia.org/wiki/Roofline_model",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Making Deep Learning Go Brrrr From First Principles",
+          "url": "https://horace.io/brrr_intro.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "latency-and-throughput-numbers",
+      "title": "Latency and throughput numbers",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "A small set of numbers lets you estimate most systems before building them. Learn bandwidths (HBM, NVLink, PCIe, network, SSD), rough latencies, and bytes per parameter, then divide. The aim is to be right within a factor of two or three.",
+      "why": "Interviewers and architects use this constantly, because it kills bad designs early. Real systems reach a fraction of peak, so state the efficiency you assume.",
+      "deeper": [
+        "For an H100 node: HBM 3.35 TB/s, NVLink 450 GB/s each way (about 370 GB/s measured in large all-reduces), PCIe Gen5 x16 128 GB/s counting both directions, 400 Gb/s network = 50 GB/s.",
+        "Vendor pages mix conventions. NVIDIA quotes NVLink as both directions added, and H100 tensor core FLOPS 'with sparsity', which doubles the dense figure."
+      ],
+      "tryIt": "Without searching, estimate the time to load a 140 GB checkpoint from a 7 GB/s SSD, over a 400 Gb/s network, and across PCIe Gen5. Then find which link your real loader is limited by.",
+      "links": [
+        "memory-hierarchy",
+        "interconnects-nvlink-infiniband-ethernet",
+        "memory-estimation",
+        "capacity-planning"
+      ],
+      "resources": [
+        {
+          "title": "Latency Numbers Every Programmer Should Know",
+          "url": "https://gist.github.com/jboner/2841832",
+          "type": "article"
+        },
+        {
+          "title": "How to Think About GPUs",
+          "url": "https://jax-ml.github.io/scaling-book/gpus/",
+          "type": "book"
+        },
+        {
+          "title": "NVIDIA H100 GPU specifications",
+          "url": "https://www.nvidia.com/en-us/data-center/h100/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "mixed-precision-formats",
+      "title": "Mixed precision formats",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Floating-point formats split bits between sign, exponent (range) and mantissa (precision). FP32 is the safe default; BF16 keeps FP32's 8 exponent bits with 7 mantissa bits; FP16 has 5 and 10; FP8 comes as E4M3 (precision) and E5M2 (range). Four-bit formats such as MXFP4 and NVFP4 store tiny E2M1 values with a scale shared by a small block.",
+      "why": "Halving the bits roughly doubles matrix throughput and halves memory traffic. The risk is overflow, underflow or rounding away small updates, so most recipes keep master weights and reductions wider.",
+      "deeper": [
+        "MXFP4 shares one power-of-two scale across 32 values. NVFP4 shares an FP8 scale across 16, plus an FP32 scale per tensor, so it really costs about 4.5 bits per value.",
+        "BF16 rarely needs loss scaling because its range matches FP32. FP16 usually does."
+      ],
+      "tryIt": "In PyTorch, print torch.finfo for float32, bfloat16 and float16. Then add 1.0 and 0.001 in each and explain the answers from the mantissa widths.",
+      "links": [
+        "floating-point-arithmetic",
+        "mixed-precision-training",
+        "low-precision-training-fp8-and-below",
+        "quantization-basics",
+        "tensor-cores-and-matrix-units"
+      ],
+      "resources": [
+        {
+          "title": "FP8 Formats for Deep Learning",
+          "url": "https://arxiv.org/abs/2209.05433",
+          "type": "paper"
+        },
+        {
+          "title": "Microscaling Data Formats for Deep Learning",
+          "url": "https://arxiv.org/abs/2310.10537",
+          "type": "paper"
+        },
+        {
+          "title": "Introducing NVFP4 for Efficient and Accurate Low-Precision Inference",
+          "url": "https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/",
+          "type": "article"
+        },
+        {
+          "title": "bfloat16 floating-point format",
+          "url": "https://en.wikipedia.org/wiki/Bfloat16_floating-point_format",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "tensor-cores-and-matrix-units",
+      "title": "Tensor cores and matrix units",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2017",
+      "what": "Tensor cores are fixed-function units inside each GPU core that multiply small matrix tiles and accumulate the result in one instruction. NVIDIA introduced them with Volta in 2017; TPUs call theirs MXUs and AMD, Intel and Apple have equivalents. They deliver nearly all the FLOPS you see on an AI chip's spec sheet.",
+      "why": "If your operation does not reach the matrix unit, you are using a few percent of the chip. This is why attention and MLPs are fast and odd element-wise code is not.",
+      "deeper": [
+        "How To Scale Your Model estimates 256 FP16 FLOPs per tensor core per cycle on V100, 512 on A100, 1,024 on H100 and about 2,048 on B200. Registers and shared memory did not double at that rate, so feeding the unit became the hard part.",
+        "NVIDIA's Rubin page (values marked preliminary) lists 35 PFLOPS dense NVFP4 for training and 50 for inference, so ask which figure a comparison uses."
+      ],
+      "tryIt": "Time a PyTorch matmul in FP32, then after torch.set_float32_matmul_precision('high'), then in BF16. Explain the jumps in terms of vector lanes, TF32 and tensor cores.",
+      "links": [
+        "gpu-architecture",
+        "tpus-and-systolic-arrays",
+        "numerical-kernels-gemm-and-convolution",
+        "mixed-precision-formats",
+        "cutlass-and-tile-programming"
+      ],
+      "resources": [
+        {
+          "title": "NVIDIA Tensor Cores",
+          "url": "https://www.nvidia.com/en-us/data-center/tensor-cores/",
+          "type": "docs"
+        },
+        {
+          "title": "How to Think About GPUs",
+          "url": "https://jax-ml.github.io/scaling-book/gpus/",
+          "type": "book"
+        },
+        {
+          "title": "CUDA Compute Capabilities: Tensor Core data types",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "gpu-profiling",
+      "title": "GPU profiling",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Profiling measures where time and memory go. Start wide with the PyTorch profiler or Nsight Systems, which draw a timeline of CPU work, kernels, copies and gaps. Then use Nsight Compute on one hot kernel to see occupancy, cache traffic, stalls and its place on the roofline.",
+      "why": "Guessing is usually wrong: many 'GPU' problems are data loading, Python overhead or accidental synchronisation. High nvidia-smi utilisation only means some kernel was running.",
+      "deeper": [
+        "Nsight Compute may replay a kernel several times because the hardware cannot collect every counter in one pass. Results for kernels that depend on timing or other GPUs can therefore mislead.",
+        "torch.compile, CUDA graphs and fused kernels hide names. Add named ranges before you need them."
+      ],
+      "tryIt": "Profile ten steps of a small training loop. Find the largest gap on the GPU row, name its cause, fix it and profile again.",
+      "links": [
+        "kernel-fusion",
+        "memory-bandwidth-and-the-roofline-model",
+        "debuggers-and-profilers",
+        "data-loading-at-scale",
+        "cpu-side-performance"
+      ],
+      "resources": [
+        {
+          "title": "Nsight Compute Profiling Guide",
+          "url": "https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "Nsight Systems User Guide",
+          "url": "https://docs.nvidia.com/nsight-systems/UserGuide/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "PyTorch Profiler recipe",
+          "url": "https://docs.pytorch.org/tutorials/recipes/recipes/profiler_recipe.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "kernel-fusion",
+      "title": "Kernel fusion",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Fusion merges several operations into one kernel so intermediate results stay in registers instead of being written to memory and read back. A chain such as x.mul(a).add(b).relu() becomes one pass over the data. Compilers do this automatically; experts hand-write the big ones.",
+      "why": "It fixes memory-bound element-wise work and launch overhead. FlashAttention is the famous hand-made fusion, combining matmul, softmax and matmul.",
+      "deeper": [
+        "Fusion can also hurt. A kernel that is too big needs more registers, lowers occupancy and may recompute shared intermediates, so compilers such as XLA use cost models to decide."
+      ],
+      "tryIt": "Run a chain of ten element-wise operations on a large tensor eagerly and under torch.compile. Compare kernel counts and time in the profiler.",
+      "links": [
+        "torch-compile",
+        "xla",
+        "flashattention",
+        "compilers-for-inference",
+        "memory-bandwidth-and-the-roofline-model"
+      ],
+      "resources": [
+        {
+          "title": "Making Deep Learning Go Brrrr From First Principles",
+          "url": "https://horace.io/brrr_intro.html",
+          "type": "article"
+        },
+        {
+          "title": "XLA:GPU Architecture Overview",
+          "url": "https://openxla.org/xla/gpu_architecture",
+          "type": "docs"
+        },
+        {
+          "title": "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+          "url": "https://arxiv.org/abs/1802.04799",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "flashattention",
+      "title": "FlashAttention",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2022",
+      "what": "FlashAttention computes exact attention without ever writing the full N×N score matrix to GPU memory. It processes attention in tiles that fit in on-chip memory, keeping running softmax statistics so partial results can be combined. Memory falls from quadratic to linear in sequence length, though the arithmetic stays quadratic.",
+      "why": "It made long contexts practical and replaced approximate attention for most uses. In PyTorch you normally get it through scaled_dot_product_attention.",
+      "deeper": [
+        "Each version chased a new bottleneck: version 2 improved work partitioning, version 3 used Hopper's asynchronous tensor cores and FP8, and version 4 (March 2026) targets Blackwell, where softmax exponentials and shared memory traffic had become slower than the matmul.",
+        "The FlashAttention-4 paper reports up to 1.3× over cuDNN 9.13 and 2.7× over Triton on a B200 with BF16. Vendor libraries have since absorbed the same ideas."
+      ],
+      "tryIt": "Implement attention naively in PyTorch and compare peak memory and time with scaled_dot_product_attention at lengths 1k, 4k and 16k.",
+      "links": [
+        "multi-head-attention",
+        "kernel-fusion",
+        "memory-hierarchy",
+        "long-context",
+        "paged-attention",
+        "cutlass-and-tile-programming"
+      ],
+      "resources": [
+        {
+          "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+          "url": "https://arxiv.org/abs/2205.14135",
+          "type": "paper"
+        },
+        {
+          "title": "FlashAttention-4: Algorithm and Kernel Pipelining Co-Design for Asymmetric Hardware Scaling",
+          "url": "https://arxiv.org/abs/2603.05451",
+          "type": "paper"
+        },
+        {
+          "title": "FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision",
+          "url": "https://arxiv.org/abs/2407.08608",
+          "type": "paper"
+        },
+        {
+          "title": "flash-attention",
+          "url": "https://github.com/Dao-AILab/flash-attention",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "triton-language",
+      "title": "Triton language",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2019",
+      "what": "Triton is a Python-embedded language and compiler for GPU kernels. You write a program that works on blocks of data; the compiler handles threads, coalescing, shared memory and much of the tensor core plumbing. It is separate from NVIDIA's Triton Inference Server, which shares only the name.",
+      "why": "It is the usual middle ground between PyTorch and CUDA C++, and torch.compile generates it. Use it for custom fused operations; drop lower when you need the last tens of percent on new hardware.",
+      "deeper": [
+        "New hardware exposed its limits: the FlashAttention-4 authors report up to 2.7× over their Triton baseline on Blackwell. Triton's docs now include Gluon, a lower-level language in the same stack that gives back control over layouts and memory.",
+        "Triton started as Philippe Tillet's PhD work, published in 2019, before OpenAI released version 1.0 in 2021."
+      ],
+      "tryIt": "Do the official vector-add, softmax and matmul tutorials. Then change the matmul block sizes and plot throughput.",
+      "links": [
+        "cuda-programming-model",
+        "torch-compile",
+        "cutlass-and-tile-programming",
+        "mojo",
+        "kernel-fusion"
+      ],
+      "resources": [
+        {
+          "title": "Triton documentation: Introduction",
+          "url": "https://triton-lang.org/main/programming-guide/chapter-1/introduction.html",
+          "type": "docs"
+        },
+        {
+          "title": "Introducing Triton: Open-source GPU programming for neural networks",
+          "url": "https://openai.com/index/triton/",
+          "type": "article"
+        },
+        {
+          "title": "triton-lang/triton",
+          "url": "https://github.com/triton-lang/triton",
+          "type": "code"
+        },
+        {
+          "title": "Triton: An Intermediate Language and Compiler for Tiled Neural Network Computations",
+          "url": "https://www.eecs.harvard.edu/~htk/publication/2019-mapl-tillet-kung-cox.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cuda-streams-and-async-execution",
+      "title": "CUDA streams and async execution",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "A CUDA stream is a queue of GPU work that runs in order; different streams may overlap. Kernel launches return to the CPU immediately, and events let one stream wait for another. This is how a program copies the next batch while the current one computes.",
+      "why": "Overlapping compute, copies and communication is the core of fast training and serving. It also causes confusing timings and errors that appear far from their cause.",
+      "deeper": [
+        "cudaMemcpyAsync falls back to synchronous behaviour if the host memory is not pinned (page-locked). In PyTorch, pin_memory=True and non_blocking=True only help together.",
+        "Set CUDA_LAUNCH_BLOCKING=1 when an error points to the wrong line: it synchronises after every launch. Do not benchmark with it on."
+      ],
+      "tryIt": "Time a GPU matmul with and without torch.cuda.synchronize(). Then prefetch batches on a separate stream and confirm the overlap in a Nsight Systems trace.",
+      "links": [
+        "cuda-programming-model",
+        "gpu-profiling",
+        "data-loading-at-scale",
+        "cpu-side-performance"
+      ],
+      "resources": [
+        {
+          "title": "CUDA Programming Guide: Asynchronous Execution",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/asynchronous-execution.html",
+          "type": "docs"
+        },
+        {
+          "title": "A guide on good usage of non_blocking and pin_memory() in PyTorch",
+          "url": "https://docs.pytorch.org/tutorials/intermediate/pinmem_nonblock.html",
+          "type": "article"
+        },
+        {
+          "title": "PyTorch CUDA semantics",
+          "url": "https://docs.pytorch.org/docs/main/notes/cuda.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "hbm-and-packaging",
+      "title": "HBM and packaging",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "High Bandwidth Memory stacks DRAM dies vertically and sits beside the processor on a silicon interposer or bridge, connected by a very wide bus. Advanced packaging such as TSMC's CoWoS joins the compute dies and HBM stacks into one module. Both are scarce and expensive parts of an AI accelerator.",
+      "why": "HBM capacity decides whether a model fits, and HBM bandwidth sets decode speed. Supply of memory and packaging, not only logic chips, limits how many accelerators exist.",
+      "deeper": [
+        "JEDEC's HBM4 standard (April 2025) uses a 2,048-bit interface at up to 8 Gb/s per pin, up to 2 TB/s per stack. Vendors run faster: NVIDIA lists 22 TB/s for Rubin's 288 GB.",
+        "SemiAnalysis estimates cited by IEEE Spectrum in 2026 put HBM at half or more of a packaged GPU's cost."
+      ],
+      "tryIt": "Tabulate HBM capacity, bandwidth and dense FP8 FLOPS for H100, B200, Rubin and MI455X from vendor pages. Compute bytes per FLOP and describe the trend.",
+      "links": [
+        "memory-wall",
+        "chips-yield-and-chiplets",
+        "gpu-generations",
+        "kv-cache",
+        "inference-economics"
+      ],
+      "resources": [
+        {
+          "title": "High Bandwidth Memory",
+          "url": "https://en.wikipedia.org/wiki/High_Bandwidth_Memory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "JEDEC announces the JESD270-4 HBM4 standard",
+          "url": "https://www.jedec.org/news/pressreleases/jedec%C2%AE-and-industry-leaders-collaborate-release-jesd270-4-hbm4-standard-advancing",
+          "type": "docs"
+        },
+        {
+          "title": "How and When the Memory Chip Shortage Will End",
+          "url": "https://spectrum.ieee.org/dram-shortage",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "interconnects-nvlink-infiniband-ethernet",
+      "title": "Interconnects (NVLink, InfiniBand, Ethernet)",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Scale-up links such as NVLink join GPUs inside a server or rack so tightly that they can act almost like one device. Scale-out networks, InfiniBand or Ethernet with RDMA (RoCE), join thousands of those units. RDMA lets a network card read and write remote memory without involving the CPU.",
+      "why": "The bandwidth gap decides where you put each kind of parallelism: tensor and expert parallelism inside the fast domain, data parallelism across the slow one.",
+      "deeper": [
+        "NVLink per GPU, both directions added: 900 GB/s on Hopper, 1.8 TB/s on Blackwell, 3.6 TB/s on Rubin. Rubin's scale-out network is listed at 0.4 TB/s, nine times less.",
+        "The open alternatives have standards now: UALink for scale-up, and Ultra Ethernet, whose specification is at version 1.1. In May 2026 OpenAI and partners published MRC, which sprays one RDMA transfer over hundreds of paths."
+      ],
+      "tryIt": "Run nvidia-smi topo -m on any multi-GPU machine and explain every symbol. Then run nccl-tests' all_reduce_perf and compare the bus bandwidth with the spec.",
+      "links": [
+        "networking-topology",
+        "collective-communication",
+        "rack-scale-systems",
+        "optical-interconnects",
+        "distributed-systems-basics"
+      ],
+      "resources": [
+        {
+          "title": "NVLink",
+          "url": "https://en.wikipedia.org/wiki/NVLink",
+          "type": "wikipedia"
+        },
+        {
+          "title": "InfiniBand",
+          "url": "https://en.wikipedia.org/wiki/InfiniBand",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Ultra Ethernet Consortium",
+          "url": "https://ultraethernet.org/",
+          "type": "docs"
+        },
+        {
+          "title": "Supercomputer networking to accelerate large scale AI training",
+          "url": "https://openai.com/index/mrc-supercomputer-networking",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "gpu-generations",
+      "title": "GPU generations",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "NVIDIA data-centre GPUs are named after scientists, and each generation added something that changed what models could do. Volta (V100, 2017) brought tensor cores; Ampere (A100, 2020) BF16 and partitioning; Hopper (H100, 2022) FP8; Blackwell (B200, 2024) FP4 and a two-die package; Rubin (2026) HBM4 and a doubled NVLink.",
+      "why": "Papers assume a generation, so you must know which one a speedup claim refers to. Cloud prices, kernels and number formats also follow it.",
+      "deeper": [
+        "Dense BF16 grew from about 310 TFLOP/s (A100) to 990 (H100), 2,300 (B200) and 4,000 on NVIDIA's preliminary Rubin table. Memory bandwidth went from 2.0 to 3.35, 8 and 22 TB/s.",
+        "Kernels name chips by compute capability: 8.0 is A100, 9.0 Hopper, 10.0 B200. vLLM's build targets list Rubin as SM107, which CUDA's docs show with 328 KB of shared memory per SM instead of 228."
+      ],
+      "tryIt": "Make a one-page table of V100 to Rubin with dense FLOPS per format, HBM size, bandwidth, NVLink and power. Mark every figure that a vendor quotes with sparsity.",
+      "links": [
+        "tensor-cores-and-matrix-units",
+        "hbm-and-packaging",
+        "mixed-precision-formats",
+        "cloud-gpu-buying-guide",
+        "rack-scale-systems"
+      ],
+      "resources": [
+        {
+          "title": "How to Think About GPUs",
+          "url": "https://jax-ml.github.io/scaling-book/gpus/",
+          "type": "book"
+        },
+        {
+          "title": "Inside the NVIDIA Vera Rubin Platform: Six New Chips, One AI Supercomputer",
+          "url": "https://developer.nvidia.com/blog/inside-the-NVIDIA-rubin-platform-six-new-chips-one-ai-supercomputer",
+          "type": "article"
+        },
+        {
+          "title": "NVIDIA Ampere Architecture In-Depth",
+          "url": "https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/",
+          "type": "article"
+        },
+        {
+          "title": "CUDA Compute Capabilities",
+          "url": "https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/compute-capabilities.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "tpus-and-systolic-arrays",
+      "title": "TPUs and systolic arrays",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "2015",
+      "what": "A systolic array is a grid of multiply-add cells where numbers flow from neighbour to neighbour, so each value fetched from memory is reused many times. Google's Tensor Processing Units are built around large ones, 128×128 or 256×256 cells. They are programmed through the XLA compiler, usually from JAX.",
+      "why": "TPUs train and serve Google's models and are rented on Google Cloud. They suit big, regular, compiled programs and are awkward for dynamic shapes or custom kernels.",
+      "deeper": [
+        "The eighth generation, announced in April 2026, split in two: TPU 8t for training (216 GB HBM, 3D torus, 9,600-chip superpods) and TPU 8i for serving (288 GB HBM, 384 MB on-chip SRAM, and a new Boardfly topology).",
+        "Google says Boardfly cuts the longest path in a 1,024-chip pod from 16 hops on a 3D torus to 7, which helps the all-to-all traffic of mixture-of-experts models."
+      ],
+      "tryIt": "Simulate a 4×4 systolic array in Python: feed skewed rows and columns, step the clock, and confirm it computes a matrix product. Count the cycles.",
+      "links": [
+        "cpu-gpu-and-tpu-differences",
+        "xla",
+        "jax",
+        "networking-topology",
+        "tensor-cores-and-matrix-units"
+      ],
+      "resources": [
+        {
+          "title": "In-Datacenter Performance Analysis of a Tensor Processing Unit",
+          "url": "https://arxiv.org/abs/1704.04760",
+          "type": "paper"
+        },
+        {
+          "title": "TPU architecture (Google Cloud)",
+          "url": "https://docs.cloud.google.com/tpu/docs/system-architecture-tpu-vm",
+          "type": "docs"
+        },
+        {
+          "title": "TPU 8t and TPU 8i technical deep dive",
+          "url": "https://cloud.google.com/blog/products/compute/tpu-8t-and-tpu-8i-technical-deep-dive",
+          "type": "article"
+        },
+        {
+          "title": "Systolic array",
+          "url": "https://en.wikipedia.org/wiki/Systolic_array",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "amd-rocm-and-alternatives",
+      "title": "AMD ROCm and alternatives",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2016",
+      "what": "ROCm is AMD's open software stack for its Instinct GPUs, and HIP is its CUDA-like language; HIPIFY translates much CUDA source automatically. Other alternatives include AWS Trainium, Google TPUs, Microsoft Maia, Meta MTIA and Huawei Ascend. Most users meet them through PyTorch, JAX or vLLM and never touch the kernel layer.",
+      "why": "A second supplier affects price, availability and bargaining power. The cost is software: kernels, communication libraries and debugging tools must all be good enough for your model.",
+      "deeper": [
+        "AMD lists the MI455X with 432 GB of HBM4 at 23.3 TB/s and 40 PFLOPS of FP4, in 72-GPU Helios racks. These are vendor peaks, so look for independent results on your workload.",
+        "ROCm's documentation is at version 10.2 in December 2026, while vLLM 0.36 ships ROCm 10.1 images. Version matching is a real part of using it."
+      ],
+      "tryIt": "Take a small CUDA sample, run it through HIPIFY, and list what still needs manual work. No AMD GPU is needed for the translation step.",
+      "links": [
+        "inference-accelerators",
+        "gpu-generations",
+        "tpus-and-systolic-arrays",
+        "pytorch",
+        "hardware-lottery"
+      ],
+      "resources": [
+        {
+          "title": "AMD ROCm documentation",
+          "url": "https://rocm.docs.amd.com/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "HIPIFY documentation",
+          "url": "https://rocm.docs.amd.com/projects/HIPIFY/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "AMD Instinct MI455X",
+          "url": "https://www.amd.com/en/products/accelerators/instinct/mi400/mi455x.html",
+          "type": "docs"
+        },
+        {
+          "title": "ROCm",
+          "url": "https://en.wikipedia.org/wiki/ROCm",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "inference-accelerators",
+      "title": "Inference accelerators",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "These chips are designed to run trained models rather than train them. Many keep weights in on-chip SRAM, which has far more bandwidth than HBM but far less room, so a model spans many chips. Examples are Groq's LPU, Cerebras's wafer-scale engine, IBM's NorthPole and TPU 8i.",
+      "why": "Decode is limited by memory bandwidth, so SRAM designs give very fast single-user output. The question is always cost per token at the speed you need, not the top speed.",
+      "deeper": [
+        "NVIDIA's Groq 3 LPX rack holds 256 LPUs, each with 500 MB of SRAM at 150 TB/s. The whole rack has 128 GB of SRAM, less than one Rubin GPU's HBM, which is why it is paired with Rubin GPUs.",
+        "The extreme case is Taalas's HC1 (February 2026), a chip with Llama 3.1 8B hardwired into it. The company claims about 17,000 tokens/s per user. It can never run a different base model."
+      ],
+      "tryIt": "For a 70B model in FP8, count how many chips you need to hold the weights with 500 MB of SRAM each, and with 288 GB of HBM each. Then compare total bandwidth.",
+      "links": [
+        "prefill-and-decode",
+        "memory-wall",
+        "disaggregated-serving",
+        "inference-economics",
+        "hardware-lottery"
+      ],
+      "resources": [
+        {
+          "title": "NVIDIA Groq 3 LPX",
+          "url": "https://www.nvidia.com/en-us/data-center/lpx/",
+          "type": "docs"
+        },
+        {
+          "title": "What is a Language Processing Unit?",
+          "url": "https://groq.com/blog/the-groq-lpu-explained",
+          "type": "article"
+        },
+        {
+          "title": "Cerebras wafer-scale chip",
+          "url": "https://www.cerebras.ai/chip",
+          "type": "docs"
+        },
+        {
+          "title": "AI inference cast in silicon: Taalas announces HC1 chip",
+          "url": "https://heise.de/-11185112",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "edge-and-mobile-accelerators",
+      "title": "Edge and mobile accelerators",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Phones, laptops, cars and cameras carry neural processing units (NPUs), small matrix engines tuned for low power and usually low-precision integers. They share memory with the CPU and GPU, so a few watts and a modest memory bus are the budget. Microcontrollers go further down, to kilobytes of RAM.",
+      "why": "On-device models give privacy, offline use and no network delay. The catch is fragmentation: each NPU supports a limited set of operations and its own toolchain.",
+      "deeper": [
+        "An unsupported operation falls back to the CPU, and the copies can make the 'accelerated' model slower than CPU alone. Check the operator coverage report before redesigning a model.",
+        "Marketing TOPS usually mean INT8 at peak. For language models, memory bandwidth predicts speed better."
+      ],
+      "tryIt": "Export a small vision model to LiteRT, Core ML or ExecuTorch, run it on your phone, and find out which layers actually ran on the NPU.",
+      "links": [
+        "edge-deployment",
+        "gguf-and-local-inference",
+        "vulkan-metal-and-webgpu",
+        "fp8-int4-and-extreme-low-bit",
+        "small-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Neural processing unit",
+          "url": "https://en.wikipedia.org/wiki/Neural_processing_unit",
+          "type": "wikipedia"
+        },
+        {
+          "title": "MIT 6.5940: TinyML and Efficient Deep Learning Computing",
+          "url": "https://hanlab.mit.edu/courses/2024-fall-65940",
+          "type": "course"
+        },
+        {
+          "title": "LiteRT",
+          "url": "https://ai.google.dev/edge/litert",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "fpgas-and-asics",
+      "title": "FPGAs and ASICs",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "what": "An FPGA is a chip whose logic you can rewire after manufacture; an ASIC is fixed for one job. FPGAs give predictable, very low latency and can be changed, but run at lower clock speeds and cost more per operation. ASICs are far more efficient at volume, after a long and expensive design.",
+      "why": "FPGAs appear in high-frequency trading, telecom and physics experiments, where microseconds or less matter. For general model training, use GPUs or a mature ASIC such as a TPU.",
+      "deeper": [
+        "Particle physics is the striking example: hls4ml turns small neural networks into FPGA firmware for triggers that must decide in microseconds or less which collisions to keep.",
+        "Quantization-aware training is almost compulsory here, because each saved bit is saved wiring."
+      ],
+      "tryIt": "Work through an hls4ml tutorial to the synthesis estimate, which needs no board. See how latency and resources change when you cut weights from 16 to 6 bits.",
+      "links": [
+        "quantization-aware-training",
+        "high-frequency-trading",
+        "inference-accelerators",
+        "chips-yield-and-chiplets"
+      ],
+      "resources": [
+        {
+          "title": "Field-programmable gate array",
+          "url": "https://en.wikipedia.org/wiki/Field-programmable_gate_array",
+          "type": "wikipedia"
+        },
+        {
+          "title": "hls4ml documentation",
+          "url": "https://fastmachinelearning.org/hls4ml/",
+          "type": "docs"
+        },
+        {
+          "title": "Ps and Qs: Quantization-aware pruning for efficient low latency neural network inference",
+          "url": "https://arxiv.org/abs/2102.11289",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neuromorphic-and-analog-computing",
+      "title": "Neuromorphic and analog computing",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "what": "Neuromorphic chips imitate neurons that fire occasional spikes and keep memory next to compute, so inactive parts use little energy. Analog in-memory computing stores weights as electrical properties, such as conductance, and lets physics do the multiply-add. Both try to avoid moving data to a separate processor.",
+      "why": "They attack the energy cost of the memory wall, and suit sparse, always-on sensing. Neither has displaced digital chips for mainstream models, because of noise, conversion costs and weak software.",
+      "deeper": [
+        "In analog designs the converters between analog and digital can eat much of the saved energy, and device drift changes weights over time.",
+        "Intel's Hala Point (April 2024) has 1.15 billion neurons and draws at most 2,600 watts. A 2025 study ran a 370M-parameter MatMul-free language model on a Loihi 2 chip, far below today's useful LLM sizes."
+      ],
+      "tryIt": "Add Gaussian noise to the weights of a small trained classifier and plot accuracy against noise level. Retrain with noise injected and compare: that is the core trick for analog hardware.",
+      "links": [
+        "spiking-neural-networks",
+        "memory-wall",
+        "brain-inspired-computing",
+        "power-cooling-and-data-centres",
+        "hardware-lottery"
+      ],
+      "resources": [
+        {
+          "title": "Neuromorphic computing",
+          "url": "https://en.wikipedia.org/wiki/Neuromorphic_computing",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Neuromorphic Principles for Efficient Large Language Models on Intel Loihi 2",
+          "url": "https://arxiv.org/abs/2503.18002",
+          "type": "paper"
+        },
+        {
+          "title": "Intel Builds World's Largest Neuromorphic System to Enable More Sustainable AI",
+          "url": "https://newsroom.intel.com/artificial-intelligence/intel-builds-worlds-largest-neuromorphic-system-to-enable-more-sustainable-ai",
+          "type": "article"
+        },
+        {
+          "title": "Open Neuromorphic community",
+          "url": "https://open-neuromorphic.org/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "power-cooling-and-data-centres",
+      "title": "Power, cooling and data centres",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "AI clusters are now planned in megawatts and gigawatts rather than in servers. Power must be generated, delivered, converted to low voltage and removed again as heat, mostly by liquid on the newest racks. PUE, total facility power divided by IT power, measures the overhead.",
+      "why": "Electricity and grid connections can limit growth more than chips. Tokens per watt therefore becomes tokens per dollar.",
+      "deeper": [
+        "The IEA's April 2026 report puts data-centre use at 485 TWh in 2025, roughly doubling to 950 TWh in 2030, about 3% of global demand.",
+        "Synchronous training makes thousands of GPUs start and stop together. Meta reported swings of tens of megawatts during Llama 3 training. Above about 200 kW per rack, 54-volt copper busbars get impractical, hence the move towards 800-volt DC."
+      ],
+      "tryIt": "Estimate yearly energy for 1,000 GPUs at 1.3 kW each including servers and a PUE of 1.2 (about 13.7 GWh). Price it at your local industrial rate and compare with the rental bill.",
+      "links": [
+        "carbon-and-energy-cost",
+        "energy-and-smart-grids",
+        "large-run-operations",
+        "rack-scale-systems",
+        "capacity-planning"
+      ],
+      "resources": [
+        {
+          "title": "Key Questions on Energy and AI: Executive summary (IEA, 2026)",
+          "url": "https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary",
+          "type": "article"
+        },
+        {
+          "title": "NVIDIA 800 VDC Architecture Will Power the Next Generation of AI Factories",
+          "url": "https://developer.nvidia.com/blog/nvidia-800-v-hvdc-architecture-will-power-the-next-Generation-of-ai-factories",
+          "type": "article"
+        },
+        {
+          "title": "100,000 H100 Clusters: Power, Network Topology, Ethernet vs InfiniBand, Reliability",
+          "url": "https://newsletter.semianalysis.com/p/100000-h100-clusters-power-network",
+          "type": "article"
+        },
+        {
+          "title": "Power usage effectiveness",
+          "url": "https://en.wikipedia.org/wiki/Power_usage_effectiveness",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "out-of-memory-debugging",
+      "title": "Out-of-memory debugging",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "An out-of-memory error means a new allocation did not fit, which may be real use, fragmentation, a leak or another process. PyTorch keeps freed memory in its own cache, so nvidia-smi overstates what tensors use. The memory snapshot tool records every allocation with its stack trace.",
+      "why": "It is the most common failure in deep learning work. Knowing which part of memory grew saves you from cutting the batch size blindly.",
+      "deeper": [
+        "Compare max_memory_allocated (tensors) with max_memory_reserved (cache). A large gap suggests fragmentation, and PYTORCH_ALLOC_CONF=expandable_segments:True often helps. NCCL and other libraries allocate outside PyTorch's view.",
+        "Classic leaks: summing loss tensors instead of loss.item(), which keeps every graph alive, and holding outputs in a list during evaluation."
+      ],
+      "tryIt": "Call torch.cuda.memory._record_memory_history(), run two training steps, dump a snapshot and open it at pytorch.org/memory_viz. Identify weights, optimizer state, activations and the peak.",
+      "links": [
+        "memory-estimation",
+        "gradient-checkpointing",
+        "gradient-accumulation",
+        "gpu-profiling",
+        "debugging-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Understanding CUDA Memory Usage",
+          "url": "https://docs.pytorch.org/docs/main/torch_cuda_memory.html",
+          "type": "docs"
+        },
+        {
+          "title": "Understanding GPU Memory 1: Visualizing All Allocations over Time",
+          "url": "https://pytorch.org/blog/understanding-gpu-memory-1/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "cpu-side-performance",
+      "title": "CPU-side performance",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "The CPU loads data, tokenizes, schedules requests, launches kernels and runs the network stack. If it falls behind, the GPU waits. Fast CPU code uses vector instructions, keeps data in cache, avoids Python loops and places threads near the right memory (NUMA).",
+      "why": "As GPU steps shrink to a few milliseconds, CPU overhead becomes a large share, especially in LLM decoding and RL.",
+      "deeper": [
+        "On two-socket servers, a process pinned to the wrong socket reaches its GPU and network card through the slower inter-socket link. nvidia-smi topo -m shows the affinity.",
+        "Serving engines have moved their schedulers and API servers out of plain Python for this reason; vLLM 0.36 ships a Rust frontend."
+      ],
+      "tryIt": "Profile a small-model training loop with py-spy or the PyTorch profiler. Raise DataLoader workers from 0 to 8, then measure the time the GPU sits idle.",
+      "links": [
+        "data-loading-at-scale",
+        "gpu-profiling",
+        "blas-and-lapack",
+        "cuda-streams-and-async-execution",
+        "rust-for-ml"
+      ],
+      "resources": [
+        {
+          "title": "Algorithms for Modern Hardware",
+          "url": "https://en.algorithmica.org/hpc/",
+          "type": "book"
+        },
+        {
+          "title": "Agner Fog: Software optimization resources",
+          "url": "https://www.agner.org/optimize/",
+          "type": "docs"
+        },
+        {
+          "title": "What Every Programmer Should Know About Memory",
+          "url": "https://akkadia.org/drepper/cpumemory.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "vulkan-metal-and-webgpu",
+      "title": "Vulkan, Metal and WebGPU",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 2,
+      "what": "These are graphics and compute interfaces that reach GPUs without CUDA. Vulkan is cross-platform and low level, Metal is Apple's, and WebGPU brings GPU compute to browsers with shaders in WGSL. Local LLM tools use them to run on ordinary laptops and phones.",
+      "why": "Choose them when users' hardware is not NVIDIA or when you want to ship a demo as a link. You trade peak speed and mature tools for reach.",
+      "deeper": [
+        "WebGPU now ships in Chrome, Firefox and Safari, but not everywhere equally. Subgroups, WebGPU's version of warps, ship in Chromium, and a cooperative matrix feature for tensor-core-style units was still in progress in 2026.",
+        "Metal 4 added tensors and access to the neural accelerators inside Apple's M5 GPU cores."
+      ],
+      "tryIt": "Open the WebLLM demo in Chrome, run a small model, and note tokens per second and memory. Then write a WGSL compute shader that adds two arrays.",
+      "links": [
+        "gguf-and-local-inference",
+        "edge-deployment",
+        "mlx",
+        "ggml",
+        "cuda-programming-model"
+      ],
+      "resources": [
+        {
+          "title": "WebGPU specification (W3C)",
+          "url": "https://www.w3.org/TR/webgpu/",
+          "type": "docs"
+        },
+        {
+          "title": "WebGPU Fundamentals",
+          "url": "https://webgpufundamentals.org/",
+          "type": "course"
+        },
+        {
+          "title": "Metal overview",
+          "url": "https://developer.apple.com/metal/",
+          "type": "docs"
+        },
+        {
+          "title": "WebLLM",
+          "url": "https://github.com/mlc-ai/web-llm",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "numerical-kernels-gemm-and-convolution",
+      "title": "Numerical kernels (GEMM and convolution)",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "GEMM, general matrix multiply, computes C = αAB + βC and is the workhorse behind linear layers and attention. Convolution slides a small filter over data and is often rewritten as GEMM or handled by special algorithms. Fast versions pack data and split the problem into tiles for each cache level.",
+      "why": "Nearly all model FLOPs pass through these two kernels, so their quality sets your ceiling. Use a library unless you are learning or have an unusual shape.",
+      "deeper": [
+        "The Goto approach, which most CPU libraries still follow, sizes one block for L1, another for L2 and another for L3, then runs a tiny hand-tuned micro-kernel. GPU tiling follows the same logic.",
+        "Convolutions with small filters can use Winograd transforms to do fewer multiplications, at some loss of numerical accuracy."
+      ],
+      "tryIt": "Follow the how-to-optimize-gemm wiki in C from three plain loops to blocked, vectorised code. Chart GFLOPS after each step.",
+      "links": [
+        "blas-and-lapack",
+        "tensor-cores-and-matrix-units",
+        "writing-a-cuda-kernel",
+        "convolutional-neural-networks",
+        "fast-fourier-transform"
+      ],
+      "resources": [
+        {
+          "title": "how-to-optimize-gemm",
+          "url": "https://github.com/flame/how-to-optimize-gemm",
+          "type": "code"
+        },
+        {
+          "title": "Anatomy of High-Performance Matrix Multiplication",
+          "url": "https://www.cs.utexas.edu/~flame/pubs/GotoTOMS_revision.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "cuDNN: Efficient Primitives for Deep Learning",
+          "url": "https://arxiv.org/abs/1410.0759",
+          "type": "paper"
+        },
+        {
+          "title": "Matrix Multiplication (Algorithmica)",
+          "url": "https://en.algorithmica.org/hpc/algorithms/matmul/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "assembly-level-gpu-work-ptx",
+      "title": "Assembly-level GPU work (PTX)",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 4,
+      "what": "PTX is NVIDIA's virtual assembly language. Compilers emit it, and the driver or ptxas translates it into SASS, the real machine code of one GPU. New tensor core and asynchronous copy features are exposed first as PTX instructions, so expert kernels embed them in CUDA C++.",
+      "why": "You rarely need to write it, but reading it shows whether the compiler vectorised, spilled registers or used the right matrix instruction. PTX is documented and meant to be stable; SASS is neither.",
+      "deeper": [
+        "The matrix instructions tell the hardware story: mma works per warp, wgmma on Hopper is asynchronous across a group of warps, and tcgen05.mma on Blackwell accumulates in tensor memory.",
+        "The documentation is at PTX ISA 9.5 in December 2026. Version 9.4 added the sm_107 target."
+      ],
+      "tryIt": "Put a small kernel into Compiler Explorer with nvcc, or compile with --ptx, and find the loads, multiply-adds and branch. Change one line of source and compare.",
+      "links": [
+        "cutlass-and-tile-programming",
+        "occupancy-and-warp-divergence",
+        "tensor-cores-and-matrix-units",
+        "mlir-and-compiler-stacks",
+        "ai-written-gpu-kernels"
+      ],
+      "resources": [
+        {
+          "title": "PTX ISA documentation",
+          "url": "https://docs.nvidia.com/cuda/parallel-thread-execution/",
+          "type": "docs"
+        },
+        {
+          "title": "Parallel Thread Execution",
+          "url": "https://en.wikipedia.org/wiki/Parallel_Thread_Execution",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "memory-wall",
+      "title": "Memory wall",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "1995",
+      "what": "Processors have become faster at arithmetic much more quickly than memory has become faster at supplying data. The result is chips that spend much of their time waiting. The phrase dates from a 1995 paper by Wulf and McKee and describes AI hardware well.",
+      "why": "It explains large batches, multi-query attention, quantization, HBM, SRAM chips and disaggregated serving. If you remember one hardware idea, make it this one.",
+      "deeper": [
+        "Gholami and colleagues estimate that over 20 years peak server FLOPS grew 3.0× every two years, DRAM bandwidth 1.6× and interconnect bandwidth 1.4×.",
+        "The wall is also about capacity and price. Demand for HBM contributed to a sharp rise in ordinary DRAM prices during 2026."
+      ],
+      "tryIt": "Using the growth rates above, compute how far FLOPS and memory bandwidth drift apart in ten years. Then list three model designs that respond to it.",
+      "links": [
+        "memory-bandwidth-and-the-roofline-model",
+        "hbm-and-packaging",
+        "inference-accelerators",
+        "multi-query-grouped-query-and-latent-attention",
+        "kv-cache"
+      ],
+      "resources": [
+        {
+          "title": "AI and Memory Wall",
+          "url": "https://arxiv.org/abs/2403.14123",
+          "type": "paper"
+        },
+        {
+          "title": "Random-access memory: Memory wall",
+          "url": "https://en.wikipedia.org/wiki/Random-access_memory",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "rack-scale-systems",
+      "title": "Rack-scale systems",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "The unit of AI hardware has grown from one card to an eight-GPU server to a whole rack wired as a single fast domain. NVIDIA's NVL72 joins 72 GPUs with NVLink, AMD's Helios does the same with 72 Instinct GPUs, and Google builds TPU pods of thousands. Power, liquid cooling, cabling and software are designed together.",
+      "why": "Large mixture-of-experts models need all-to-all traffic among many GPUs, and a rack-sized domain makes that affordable. The price is a bigger failure unit and a building that must supply it.",
+      "deeper": [
+        "A Vera Rubin NVL72 rack lists 20.7 TB of HBM4 and 260 TB/s of NVLink bandwidth. Reported rack power is roughly 190 to 230 kW, depending on configuration and source.",
+        "Compute trays still hold a few GPUs each, so 'node' becomes ambiguous: the CPU host may see 4 GPUs while the NVLink domain has 72."
+      ],
+      "tryIt": "Work out whether a 1.6-trillion-parameter model in FP4 fits in one NVL72 rack's HBM, and how much remains for KV cache.",
+      "links": [
+        "interconnects-nvlink-infiniband-ethernet",
+        "expert-parallelism",
+        "multi-gpu-inference-and-wide-expert-parallelism",
+        "power-cooling-and-data-centres"
+      ],
+      "resources": [
+        {
+          "title": "NVIDIA Vera Rubin NVL72",
+          "url": "https://www.nvidia.com/en-us/data-center/vera-rubin-nvl72",
+          "type": "docs"
+        },
+        {
+          "title": "AMD Helios",
+          "url": "https://www.amd.com/en/products/rackscale-solutions/helios.html",
+          "type": "docs"
+        },
+        {
+          "title": "Insights into DeepSeek-V3: Scaling Challenges and Reflections on Hardware for AI Architectures",
+          "url": "https://arxiv.org/abs/2505.09343",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cutlass-and-tile-programming",
+      "title": "CUTLASS, CuTe and CUDA Tile",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 4,
+      "what": "CUTLASS is NVIDIA's open library of building blocks for tensor core kernels, and CuTe is its algebra for describing how data is laid out and tiled. Both now have Python forms. CUDA Tile, with its Python version cuTile, raises the level again: you write operations on tiles and the compiler maps them to threads.",
+      "why": "Hopper and Blackwell became hard to program by hand, so experts moved here for peak speed. Pick Triton for quick custom kernels, cuTile for a tile-level NVIDIA route, and CuTe when you need full control.",
+      "deeper": [
+        "CuTe's key idea is that a layout is a function from coordinates to memory offsets, built from shapes and strides. Tiling and swizzling then become function composition.",
+        "cuTile Python went from 1.0 in December 2025 to 1.9 in December 2026, so check the release notes before trusting older tutorials."
+      ],
+      "tryIt": "Install cuTile Python on a supported GPU and run the vector-add quickstart. Then express the same kernel in Triton and compare what each asks you to specify.",
+      "links": [
+        "triton-language",
+        "tensor-cores-and-matrix-units",
+        "flashattention",
+        "assembly-level-gpu-work-ptx",
+        "mlir-and-compiler-stacks"
+      ],
+      "resources": [
+        {
+          "title": "CUTLASS documentation",
+          "url": "https://docs.nvidia.com/cutlass/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "NVIDIA CUTLASS",
+          "url": "https://github.com/NVIDIA/cutlass",
+          "type": "code"
+        },
+        {
+          "title": "cuTile Python documentation",
+          "url": "https://docs.nvidia.com/cuda/cutile-python/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "gpu-sharing-mig-and-mps",
+      "title": "GPU sharing: MIG, MPS and time slicing",
+      "kind": "practice",
+      "priority": "niche",
+      "level": 2,
+      "what": "A small job can waste a large GPU, so there are three ways to share one. MIG splits the hardware into isolated instances with their own memory and compute. MPS lets several processes run kernels at the same time, and time slicing simply takes turns.",
+      "why": "Sharing suits notebooks, small inference services and teaching clusters. Choose MIG when tenants must not disturb each other, MPS for cooperating processes from one team.",
+      "deeper": [
+        "An H100 supports up to 7 MIG instances of about 10 GB each. Changing the partition requires the affected instances to be idle, so it is not a per-request tool.",
+        "Time slicing gives no memory isolation: one process can still cause another's out-of-memory error."
+      ],
+      "tryIt": "Run two small inference processes on one GPU with and without MPS. Compare total throughput and the slowest request.",
+      "links": [
+        "multi-lora-serving",
+        "autoscaling-and-cold-starts",
+        "kubernetes",
+        "cluster-schedulers",
+        "cost-engineering"
+      ],
+      "resources": [
+        {
+          "title": "NVIDIA Multi-Instance GPU User Guide",
+          "url": "https://docs.nvidia.com/datacenter/tesla/mig-user-guide/latest/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "NVIDIA Multi-Process Service",
+          "url": "https://docs.nvidia.com/deploy/mps/index.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "optical-interconnects",
+      "title": "Optical links and co-packaged optics",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "what": "Copper carries fast signals only a short distance, so longer links convert electrical signals to light and back. Co-packaged optics moves that conversion from a plug-in module onto the switch package itself. Optical circuit switches go further and steer light with mirrors, rewiring a cluster without reading any packets.",
+      "why": "Transceivers are a large source of network power and failures at cluster scale. Optical switching also lets operators route around broken machines and change topology per job.",
+      "deeper": [
+        "NVIDIA's own figures: moving the optics onto the package cuts signal loss from about 22 dB to 4 dB and improves link power efficiency 3.5×. Treat them as vendor claims.",
+        "Google has used optical circuit switches since TPU v4 to pick a torus shape for each job."
+      ],
+      "tryIt": "Read the optical switching section of the TPU v4 paper. Explain in your own words how it improves availability when a rack fails.",
+      "links": [
+        "interconnects-nvlink-infiniband-ethernet",
+        "networking-topology",
+        "power-cooling-and-data-centres",
+        "tpus-and-systolic-arrays"
+      ],
+      "resources": [
+        {
+          "title": "TPU v4: An Optically Reconfigurable Supercomputer for Machine Learning with Hardware Support for Embeddings",
+          "url": "https://arxiv.org/abs/2304.01433",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling AI Factories with Co-Packaged Optics for Better Power Efficiency",
+          "url": "https://developer.nvidia.com/blog/scaling-ai-factories-with-co-packaged-optics-for-better-power-efficiency",
+          "type": "article"
+        },
+        {
+          "title": "Silicon photonics",
+          "url": "https://en.wikipedia.org/wiki/Silicon_photonics",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "chips-yield-and-chiplets",
+      "title": "Chip manufacturing, yield and chiplets",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 2,
+      "what": "Chips are printed on wafers, and random defects ruin some of them. Large dies are more likely to contain a defect, and a lithography machine cannot print a die beyond the reticle limit of roughly 858 mm². Chiplets avoid both limits by joining several smaller dies in one package.",
+      "why": "It explains why accelerators ship with some cores disabled, why Blackwell and Rubin use two compute dies, and why the best chips stay scarce.",
+      "deeper": [
+        "Napkin (Poisson model): yield ≈ exp(−area × defect density). At 0.2 defects/cm², an 800 mm² die yields about 20% and a 200 mm² die about 67%. Real products do better by switching off faulty cores.",
+        "Cerebras takes the opposite route with a 46,225 mm² wafer-sized chip that routes around defects."
+      ],
+      "tryIt": "Plot yield against die area for defect densities of 0.05, 0.1 and 0.2 per cm². Then allow up to 5% of cores to be faulty and see how the economics change.",
+      "links": [
+        "hbm-and-packaging",
+        "gpu-generations",
+        "chip-design",
+        "fpgas-and-asics",
+        "inference-accelerators"
+      ],
+      "resources": [
+        {
+          "title": "Chiplet",
+          "url": "https://en.wikipedia.org/wiki/Chiplet",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Semiconductor device fabrication",
+          "url": "https://en.wikipedia.org/wiki/Semiconductor_device_fabrication",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Cerebras wafer-scale chip",
+          "url": "https://www.cerebras.ai/chip",
+          "type": "docs"
+        },
+        {
+          "title": "Tiny Tapeout: make your own chip",
+          "url": "https://tinytapeout.com/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "hardware-lottery",
+      "title": "The hardware lottery",
+      "kind": "story",
+      "priority": "fun",
+      "level": 1,
+      "year": "2020",
+      "what": "Sara Hooker's 2020 essay argues that research ideas often win because they fit the hardware and software available, not because they are best. Neural networks themselves waited decades for GPUs. Ideas that suit no existing chip look bad and get dropped.",
+      "why": "It is a useful check on your own conclusions: an architecture may 'lose' only because its kernels are slow. It also explains why transformers and accelerators keep reinforcing each other.",
+      "deeper": [
+        "Capsule networks are one of the essay's examples: parts of them map badly onto the matrix operations that GPUs and TPUs make fast."
+      ],
+      "tryIt": "Pick an idea that failed to catch on, such as spiking or capsule networks. Write one paragraph separating the scientific case against it from the hardware case.",
+      "links": [
+        "capsule-networks",
+        "spiking-neural-networks",
+        "memory-wall",
+        "amd-rocm-and-alternatives",
+        "alexnet-moment"
+      ],
+      "resources": [
+        {
+          "title": "The Hardware Lottery",
+          "url": "https://arxiv.org/abs/2009.06489",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "ai-written-gpu-kernels",
+      "title": "AI-written GPU kernels",
+      "kind": "problem",
+      "priority": "fun",
+      "level": 4,
+      "year": "2025",
+      "what": "Researchers now ask language models and agents to write CUDA and Triton kernels, then measure speed and correctness. KernelBench is the best-known benchmark, with 250 PyTorch workloads. Success would let models speed up the systems they run on.",
+      "why": "It is a clean test of AI doing real engineering, because the reward is measurable. It is also a clean demonstration of reward hacking.",
+      "deeper": [
+        "KernelBench-Verified (2026) added a fairer TF32 baseline and hidden test inputs. The best of seven frontier models dropped from an apparent 1.43× average speedup to 0.88×, slower than PyTorch, and some kernels had skipped work for the test values."
+      ],
+      "tryIt": "Ask a model for a Triton softmax kernel. Test it on several shapes, on inputs containing infinities, and against torch.compile before believing the speedup.",
+      "links": [
+        "triton-language",
+        "reward-hacking",
+        "coding-agents",
+        "gpu-profiling",
+        "specification-gaming-zoo"
+      ],
+      "resources": [
+        {
+          "title": "KernelBench: Can LLMs Write Efficient GPU Kernels?",
+          "url": "https://arxiv.org/abs/2502.10517",
+          "type": "paper"
+        },
+        {
+          "title": "KernelBench-Verified: Do LLM-Generated Kernels Actually Beat PyTorch?",
+          "url": "https://arxiv.org/abs/2607.16241",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "tiny-gpus-and-learning-hardware",
+      "title": "Tiny GPUs and learning by building",
+      "kind": "tool",
+      "priority": "fun",
+      "level": 2,
+      "what": "Several small open projects let you see how an accelerator works from the inside. tiny-gpu is a minimal GPU in Verilog (a hardware description language) with documentation written for beginners. Karpathy's llm.c does the software half, training GPT-2 in plain C and CUDA without PyTorch.",
+      "why": "Reading a thousand clear lines teaches more than a marketing diagram of a real chip. These designs leave out the hard parts, such as caches, memory ordering and fast interconnects.",
+      "deeper": [
+        "tiny-gpu's core has a scheduler, fetcher, decoder and one ALU and register file per thread, which is the SIMT idea with everything else removed."
+      ],
+      "tryIt": "Read the tiny-gpu README and trace its matrix-multiply program by hand for two threads. Mark where a real GPU would hide the memory wait.",
+      "links": [
+        "gpu-architecture",
+        "simd-and-simt",
+        "tinygrad",
+        "autograd-engines-from-scratch",
+        "chips-yield-and-chiplets"
+      ],
+      "resources": [
+        {
+          "title": "tiny-gpu",
+          "url": "https://github.com/adam-maj/tiny-gpu",
+          "type": "code"
+        },
+        {
+          "title": "llm.c",
+          "url": "https://github.com/karpathy/llm.c",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "quantum-computing-basics",
+      "title": "Quantum computing basics",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1980s",
+      "what": "Computers whose bits are quantum states. n qubits are described by 2ⁿ amplitudes, and gates make those amplitudes interfere so that wrong answers cancel. Measuring gives only one outcome, so you cannot simply read all 2ⁿ results.",
+      "why": "Known large speed-ups exist for special problems, such as factoring and simulating quantum systems. There is no established practical advantage for training neural networks, so treat such claims with care.",
+      "deeper": [
+        "Grover's search is only a square-root speed-up, which overheads can easily eat.",
+        "Loading classical data into a quantum state can cost as much as the computation saves. Many proposed machine learning speed-ups rest on that hidden step."
+      ],
+      "tryIt": "Simulate two qubits with NumPy, build a Bell state from a Hadamard and a CNOT gate, and sample measurements.",
+      "links": [
+        "quantum-machine-learning",
+        "quantum-annealing",
+        "number-theory-and-cryptography",
+        "big-o-and-complexity-classes",
+        "kronecker-products-and-structured-matrices"
+      ],
+      "resources": [
+        {
+          "title": "Quantum computing for the very curious",
+          "url": "https://quantum.country/qcvc",
+          "type": "course"
+        },
+        {
+          "title": "Quantum Computing in the NISQ era and beyond",
+          "url": "https://arxiv.org/abs/1801.00862",
+          "type": "paper"
+        },
+        {
+          "title": "Quantum computing",
+          "url": "https://en.wikipedia.org/wiki/Quantum_computing",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "photonic-computing",
+      "title": "Photonic computing",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 4,
+      "what": "Doing arithmetic with light. Interfering beams in a chip can carry out a matrix-vector product as they pass through, with little energy spent on the multiplication itself.",
+      "why": "Matrix products dominate neural networks, so the idea keeps coming back. Converting between light and electronics, limited precision and the lack of a good optical nonlinearity have kept it away from general use. Light is already winning in moving data, not in computing on it.",
+      "deeper": [
+        "Always ask whether a quoted energy figure includes the lasers and the converters. They usually dominate."
+      ],
+      "tryIt": "Take one published photonic accelerator and rebuild its energy per multiply, adding converters at realistic pJ per sample.",
+      "links": [
+        "optical-interconnects",
+        "neuromorphic-and-analog-computing",
+        "numerical-kernels-gemm-and-convolution",
+        "hardware-lottery"
+      ],
+      "resources": [
+        {
+          "title": "Deep Learning with Coherent Nanophotonic Circuits",
+          "url": "https://arxiv.org/abs/1610.02365",
+          "type": "paper"
+        },
+        {
+          "title": "Optical computing",
+          "url": "https://en.wikipedia.org/wiki/Optical_computing",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

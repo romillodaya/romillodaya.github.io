@@ -1,0 +1,1869 @@
+{
+  "id": "mlops-system-design",
+  "title": "MLOps, data engineering & system design",
+  "group": "Systems & scale",
+  "intro": "Everything around the model that makes it useful and keeps it working: data pipelines, deployment, monitoring, cost, security and the decisions that hold it together. This is where research becomes a product, and where an architect spends most of the day.",
+  "startWith": [
+    "ml-system-design",
+    "ml-lifecycle",
+    "training-serving-skew",
+    "technical-debt-in-ml",
+    "reference-architectures"
+  ],
+  "evolution": [
+    {
+      "year": "2004",
+      "event": "Google's MapReduce paper",
+      "why": "Let ordinary programmers process huge data on cheap machines, with failures handled by the system",
+      "topic": "distributed-systems-basics"
+    },
+    {
+      "year": "2011",
+      "event": "Kafka is open-sourced; Nygard describes decision records",
+      "why": "Kafka replaced tangled point-to-point pipelines with one replayable log. Decision records kept the reasons for a design",
+      "topic": "streaming-platforms"
+    },
+    {
+      "year": "2014",
+      "event": "Kubernetes is announced; Airflow starts at Airbnb",
+      "why": "Machines and scheduled jobs became things you declare in code instead of managing by hand",
+      "topic": "kubernetes"
+    },
+    {
+      "year": "2015",
+      "event": "Hidden Technical Debt in Machine Learning Systems",
+      "why": "Named the real cost of ML in production and showed that the model is a small part of the system",
+      "topic": "technical-debt-in-ml"
+    },
+    {
+      "year": "2016",
+      "event": "Google publishes the Site Reliability Engineering book",
+      "why": "Gave teams a shared way to set reliability targets and learn from failure",
+      "topic": "slos-and-error-budgets"
+    },
+    {
+      "year": "2017",
+      "event": "Uber describes Michelangelo; Google publishes the ML Test Score",
+      "why": "Showed a full platform with shared features, and gave a checklist for production readiness",
+      "topic": "ml-platforms-and-platform-teams"
+    },
+    {
+      "year": "2018",
+      "event": "MLflow is released",
+      "why": "Brought experiment tracking and model packaging to teams without their own platform",
+      "topic": "model-registry"
+    },
+    {
+      "year": "2019",
+      "event": "Continuous Delivery for Machine Learning",
+      "why": "Extended automated releases from code to data and models",
+      "topic": "ci-cd-for-ml"
+    },
+    {
+      "year": "2021",
+      "event": "The lakehouse paper",
+      "why": "Joined cheap lake storage with warehouse tables, so analytics and training could share one copy",
+      "topic": "data-warehouses-and-lakes"
+    },
+    {
+      "year": "2023",
+      "event": "vLLM's PagedAttention and the first LLM platforms",
+      "why": "Cut wasted GPU memory in serving, and moved the focus to prompts, traces and evaluation",
+      "topic": "llm-gateways-and-llmops"
+    },
+    {
+      "year": "2025",
+      "event": "Anthropic's postmortem of three quality bugs",
+      "why": "Showed publicly that serving bugs can lower model quality without crashing, and that evaluations can miss it",
+      "topic": "on-call-and-incidents"
+    },
+    {
+      "year": "2026",
+      "event": "LiteLLM packages are compromised; Databricks, IBM and others absorb data tools",
+      "why": "Made supply-chain security and exit plans everyday design topics",
+      "topic": "security-of-ml-systems"
+    },
+    {
+      "year": "2026",
+      "event": "llm-d joins the CNCF sandbox; Kubernetes 1.38 brings workload-aware scheduling to beta",
+      "why": "Moved cache-aware model serving and all-or-nothing job placement into shared open infrastructure",
+      "topic": "reference-architectures"
+    }
+  ],
+  "openQuestions": [
+    "How do you detect that a language model's answers got worse, quickly and without labels?",
+    "What does a safe release process look like for agents, when shadow mode cannot take real actions?",
+    "Can personal data be removed from a trained model in a way that a regulator can check?",
+    "Will gateways and agent platforms settle on open standards, or will each vendor keep its own?",
+    "How much of an architect's design and review work can coding agents take over, and what is left?"
+  ],
+  "topics": [
+    {
+      "id": "what-a-principal-ai-architect-does",
+      "title": "What a principal AI architect does",
+      "kind": "people",
+      "priority": "must",
+      "level": 3,
+      "what": "A principal AI architect decides how AI systems in an organization should be built, and makes sure those decisions hold up over years. The work is choosing where a model is needed at all, drawing the boundaries between data, models and products, setting quality, latency and cost targets, and getting teams to agree. They write a lot, prototype the risky parts, and train few models themselves.",
+      "why": "If you aim for this role, know that the output is good decisions and not code volume. The same skills help a researcher propose a project, defend a budget, or judge whether a result can become a product.",
+      "deeper": [
+        "Decision 1, use a model or not. Start with the cost of a wrong answer and whether errors can be noticed and undone. Rules, search or a small classifier often win. Prompting, retrieval, fine-tuning and pretraining are then tried in rising order of cost.",
+        "Decision 2, what to own. Own your data, evaluation sets and interfaces, because they last. Rent what changes fast, such as models and GPUs, behind an interface you control. Write down what leaving a vendor would cost before you sign.",
+        "Decision 3, which way to lean on the standard trade-offs: quality against latency and cost, freshness against stability, one shared platform against team freedom, autonomy of an agent against the damage it can do. The job is to say which side this product needs and why.",
+        "Decision 4, one-way or two-way door. Model choice behind a gateway is easy to reverse, so decide quickly. Data schemas, tenant isolation, the embedding model of a huge index and public API contracts are hard to reverse, so slow down there.",
+        "Documents they write: a design document for each large system (context, goals and non-goals, design, alternatives rejected, risks), short architecture decision records, an evaluation plan with launch thresholds, a capacity and cost model, a threat model, a migration plan with a way back, and a one-page strategy that says what the organization will not do.",
+        "A useful order for any review: what user problem, what is the baseline, how will we know it works, what happens when the model is wrong, what does it cost at ten times the load, who is paged at night, how do we turn it off. Many weak designs fail on the third question.",
+        "How influence works: they rarely manage the people who build the system. They lead through clear writing, prototypes that settle arguments, reference designs that are easier to follow than to ignore, and reviews that teach. Will Larson describes the architect as one of four staff-level types, next to the tech lead, the solver and the right hand.",
+        "Common ways to fail: drawing diagrams far from real code, approving designs without numbers, picking technology for novelty, central rules that block teams, and never deleting anything. Staying close to one live system and its incidents is the best protection."
+      ],
+      "tryIt": "Choose a product you use, such as a support chatbot. Write a two-page design document with non-goals, two rejected alternatives, a cost estimate for 10,000 users and a kill switch. Ask someone to attack it.",
+      "links": [
+        "principal-level-technical-leadership",
+        "reference-architectures",
+        "architecture-decision-records",
+        "framing-a-problem",
+        "build-or-buy",
+        "when-not-to-use-an-llm",
+        "ai-product-thinking"
+      ],
+      "resources": [
+        {
+          "title": "Staff Engineer: archetypes",
+          "url": "https://staffeng.com/guides/staff-archetypes/",
+          "type": "article"
+        },
+        {
+          "title": "Design Docs at Google",
+          "url": "https://www.industrialempathy.com/posts/design-docs-at-google/",
+          "type": "article"
+        },
+        {
+          "title": "The Architect Elevator",
+          "url": "https://architectelevator.com/",
+          "type": "article"
+        },
+        {
+          "title": "What We Learned from a Year of Building with LLMs",
+          "url": "https://applied-llms.org/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "reference-architectures",
+      "title": "Reference architectures",
+      "kind": "concept",
+      "priority": "must",
+      "level": 4,
+      "what": "A reference architecture is a proven end-to-end design that you adapt instead of inventing. A handful cover most AI products: retrieve then rank, question answering over documents, live voice agents, batch document processing, tool-using agents, large-scale model serving and the training platform. Each names the parts, the data flow and the usual failure points.",
+      "why": "They give you a first draft in an hour and a checklist of what you forgot. Treat them as a starting point: vendor versions tend to include more of the vendor's services than a small team needs.",
+      "deeper": [
+        "Recommendation or search: item and user events → stream and warehouse → features → candidate retrieval (millions to hundreds) → ranking (hundreds to tens) → business rules → log what was shown. YouTube's 2016 paper describes this funnel. The key trade-off is recall in retrieval against ranking time. The classic failure is not logging the items shown, which leaves nothing honest to train on.",
+        "Question answering over documents: parse → split → embed → index, then rewrite query → hybrid search with permission filter → rerank → generate with citations → check. Parsing and permissions are harder than the model. Size the index first: 10 million chunks × 1,024 dimensions × 4 bytes is about 41 GB before overhead, or about 10 GB at 8 bits.",
+        "Live voice agent: audio in over WebRTC → turn detection → streaming recognition → language model → streaming synthesis → audio out, with interruption handled at every stage. Write a latency budget, for example 300 ms turn detection + 100 recognition + 300 first token + 100 first audio + 100 network = 900 ms. A full-duplex speech model removes stages but gives you fewer places to inspect and correct.",
+        "Batch document extraction: queue → parse → extract into a fixed schema → validate with rules → send low-confidence items to people → feed corrections back into the test set. No one waits, so use batch pricing and large batches. The threshold for human review is the main cost lever, and it needs calibrated confidence.",
+        "Tool-using agent: gateway → planner loop with step and money limits → tools with narrow permissions in a sandbox → approval for actions that cannot be undone → full trace of each step. Keep untrusted content, private data and an outbound channel from meeting in one agent. Prefer a fixed workflow whenever the steps are known in advance.",
+        "Large model serving: gateway (login, quota, logging) → router aware of cached prefixes and load → engine replicas, with prefill and decode separated only when scale justifies it → autoscaling on queue or cache use. Projects such as llm-d and NVIDIA Dynamo package this. For a few GPUs, one vLLM server behind a load balancer is the right design.",
+        "Training platform: object storage → versioned data pipeline → tokenized shards → scheduler with gang scheduling → trainer with frequent checkpoints → evaluation jobs → registry. Plan for failure: at thousands of GPUs a node fails often enough that restart time is a design target.",
+        "How to adapt one: write the load, latency, quality and privacy numbers first, then delete every box that no number requires. Mark where state lives, where trust changes and what happens when each arrow is slow or down. A design with those three marks is ready for review."
+      ],
+      "tryIt": "Draw the document question-answering design for 1 million PDFs and 5 questions per second. Put a size, latency and failure response on each box, then remove two boxes and argue that it still works.",
+      "links": [
+        "ml-system-design",
+        "retrieval-augmented-generation",
+        "two-tower-retrieval",
+        "voice-agents",
+        "agents",
+        "disaggregated-serving"
+      ],
+      "resources": [
+        {
+          "title": "Azure Architecture Center: AI and machine learning",
+          "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/",
+          "type": "docs"
+        },
+        {
+          "title": "Deep Neural Networks for YouTube Recommendations",
+          "url": "https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/",
+          "type": "paper"
+        },
+        {
+          "title": "Building A Generative AI Platform",
+          "url": "https://huyenchip.com/2024/07/25/genai-platform.html",
+          "type": "article"
+        },
+        {
+          "title": "llm-d",
+          "url": "https://github.com/llm-d/llm-d",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "ml-system-design",
+      "title": "ML system design",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Designing the whole product around a model: the goal, the data, the labels, the features, the model, how it is served, how it is checked, and what happens when it is wrong. The model is usually one small box among many.",
+      "why": "It is a standard interview round and the main difference between a good notebook and a working product. Most failures come from the wrong target or bad data flow, and not from the choice of model.",
+      "deeper": [
+        "Separate three goals: the business metric, the online proxy and the training loss. Optimizing clicks when you want satisfied users is a design bug.",
+        "Begin with a rule or a simple model and build the pipeline around it. Google's Rules of ML say the first model should be simple and the infrastructure right.",
+        "Ask where labels come from and how late they arrive. Fraud labels may take weeks, which shapes everything else."
+      ],
+      "tryIt": "In 40 minutes, design spam detection for a messaging app on paper: metric, labels, features, model, serving path, monitoring, and the first thing likely to break.",
+      "links": [
+        "framing-a-problem",
+        "reference-architectures",
+        "ml-lifecycle",
+        "choosing-a-baseline",
+        "goodharts-law"
+      ],
+      "resources": [
+        {
+          "title": "Rules of Machine Learning",
+          "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+          "type": "article"
+        },
+        {
+          "title": "Machine Learning Systems Design",
+          "url": "https://huyenchip.com/machine-learning-systems-design/toc.html",
+          "type": "course"
+        },
+        {
+          "title": "applied-ml",
+          "url": "https://github.com/eugeneyan/applied-ml",
+          "type": "code"
+        },
+        {
+          "title": "System Design for Recommendations and Search",
+          "url": "https://eugeneyan.com/writing/system-design-for-discovery/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "ml-lifecycle",
+      "title": "ML lifecycle",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "The loop an ML product goes through: define the problem, collect data, train, evaluate, deploy, monitor, and go back. Unlike ordinary software, it decays without anyone changing the code, because the world changes.",
+      "why": "It tells you what work comes after the paper-like part. Knowing the loop helps you plan people and time, since most of the effort falls outside training.",
+      "deeper": [
+        "A study based on interviews with 18 ML engineers names three things that decide success: velocity (try ideas fast), validation (find errors early) and versioning (go back when needed).",
+        "Decide the retirement rule at launch: what evidence would make you turn this model off?"
+      ],
+      "tryIt": "For a past project of yours, list the hours spent in each stage. Then write what would trigger a retrain and who would notice.",
+      "links": [
+        "ml-system-design",
+        "model-monitoring",
+        "distribution-shift",
+        "ci-cd-for-ml",
+        "technical-debt-in-ml"
+      ],
+      "resources": [
+        {
+          "title": "Operationalizing Machine Learning: An Interview Study",
+          "url": "https://arxiv.org/abs/2209.09125",
+          "type": "paper"
+        },
+        {
+          "title": "Challenges in Deploying Machine Learning: a Survey of Case Studies",
+          "url": "https://arxiv.org/abs/2011.09926",
+          "type": "paper"
+        },
+        {
+          "title": "CRISP-ML(Q)",
+          "url": "https://ml-ops.org/content/crisp-ml",
+          "type": "article"
+        },
+        {
+          "title": "Made With ML",
+          "url": "https://github.com/GokuMohandas/Made-With-ML",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "data-warehouses-and-lakes",
+      "title": "Data warehouses and lakes",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1988-2021",
+      "what": "A warehouse stores cleaned tables for fast SQL analysis. A data lake stores raw files of any kind cheaply. A lakehouse adds tables, transactions and history on top of lake files, so both uses share one copy.",
+      "why": "Training data usually starts here. The design decides whether you can rebuild last March's training set, which you will need when a model behaves oddly.",
+      "deeper": [
+        "Analytical stores keep data by column, so reading 3 columns of 200 is cheap. Fetching one full row is slow, which is why they cannot serve live features directly.",
+        "Storage and compute are billed separately in modern systems. One badly written query over an unpartitioned table can cost more than a month of storage."
+      ],
+      "tryIt": "Put a year of public taxi trips in Parquet, partitioned by month, and query it with DuckDB. Compare the bytes read with and without the partition filter.",
+      "links": [
+        "file-and-table-formats",
+        "etl-and-orchestration",
+        "databases-for-ml-engineers",
+        "feature-stores",
+        "tabular-data"
+      ],
+      "resources": [
+        {
+          "title": "Lakehouse: A New Generation of Open Platforms",
+          "url": "https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Data warehouse",
+          "url": "https://en.wikipedia.org/wiki/Data_warehouse",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Data Engineering Zoomcamp",
+          "url": "https://github.com/DataTalksClub/data-engineering-zoomcamp",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "file-and-table-formats",
+      "title": "File and table formats (Parquet, Arrow, Iceberg, Lance)",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2013-2025",
+      "what": "File formats define how bytes are laid out: Parquet stores columns compressed on disk, and Arrow defines the same idea in memory. Table formats such as Iceberg and Delta track which files make up a table, and add transactions, history and schema changes. Lance is a newer format aimed at embeddings, images and random access.",
+      "why": "The format sets how fast you can filter, shuffle and version training data. Parquet is the safe default. Random reads of single examples, which training shuffles need, are its weak side.",
+      "deeper": [
+        "Parquet keeps minimum and maximum values for each row group. Sorting data by the column you filter on lets readers skip most of the file.",
+        "Many tiny files are the usual performance killer. Aim for files of a few hundred megabytes and compact streaming output.",
+        "Iceberg's version 3 adds deletion vectors, row lineage and a VARIANT type. Check that every engine you use supports it before upgrading a shared table."
+      ],
+      "tryIt": "Write 10 million rows as CSV, Parquet unsorted and Parquet sorted by user. Compare size and the time to fetch one user's rows.",
+      "links": [
+        "data-warehouses-and-lakes",
+        "data-loading-at-scale",
+        "pandas-polars-and-duckdb",
+        "checkpoint-and-tensor-formats",
+        "vector-databases"
+      ],
+      "resources": [
+        {
+          "title": "Parquet overview",
+          "url": "https://parquet.apache.org/docs/overview/",
+          "type": "docs"
+        },
+        {
+          "title": "Iceberg table spec",
+          "url": "https://iceberg.apache.org/spec/",
+          "type": "docs"
+        },
+        {
+          "title": "Lance",
+          "url": "https://github.com/lance-format/lance",
+          "type": "code"
+        },
+        {
+          "title": "Apache Arrow overview",
+          "url": "https://arrow.apache.org/overview/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "etl-and-orchestration",
+      "title": "ETL and orchestration",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "2014",
+      "what": "ETL means extract data, transform it, and load it somewhere useful. An orchestrator such as Airflow or Dagster runs these steps in order, on a schedule, with retries and alerts. dbt manages the SQL transformations.",
+      "why": "Every trained model sits at the end of such a chain. When the chain silently half-fails, the model learns from missing data.",
+      "deeper": [
+        "Make tasks idempotent: running one twice gives the same result as once. Overwrite a date partition instead of appending to it.",
+        "Pass the logical date into the job and never call now() inside. This is what makes backfills, rerunning old dates, possible.",
+        "Moving large data through the orchestrator's own messages breaks it. Pass file paths."
+      ],
+      "tryIt": "Build a three-step daily pipeline in Airflow or Dagster, make the second step fail halfway, rerun it, and prove that no rows are duplicated.",
+      "links": [
+        "reproducible-pipelines",
+        "data-quality-checks",
+        "data-warehouses-and-lakes",
+        "streaming-platforms",
+        "pretraining-data-pipelines"
+      ],
+      "resources": [
+        {
+          "title": "Apache Airflow documentation",
+          "url": "https://airflow.apache.org/docs/apache-airflow/stable/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "Dagster documentation",
+          "url": "https://dagster.io/docs",
+          "type": "docs"
+        },
+        {
+          "title": "What is dbt?",
+          "url": "https://docs.getdbt.com/docs/introduction",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "feature-stores",
+      "title": "Feature stores",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 3,
+      "year": "2017",
+      "what": "A system that computes model inputs once and serves them in two ways: a large history for training and a fast lookup for live predictions. Feast is the common open-source one, and cloud platforms include their own.",
+      "why": "It targets training-serving skew and duplicated work. It pays off with many models sharing live features, as in fraud or ranking. For one model, a table and a cache are enough.",
+      "deeper": [
+        "The key feature is the point-in-time join. For each training example you must fetch the values as they were at that moment. A plain join leaks the future.",
+        "The market has merged into data platforms. Databricks announced it was acquiring Tecton, a well-known vendor, in August 2025."
+      ],
+      "tryIt": "Build a training set for churn with a plain join and with a point-in-time join (DuckDB has ASOF JOIN). Compare offline accuracy and explain which one is false.",
+      "links": [
+        "training-serving-skew",
+        "data-leakage",
+        "batch-and-real-time-prediction",
+        "fraud-detection",
+        "databases-for-ml-engineers"
+      ],
+      "resources": [
+        {
+          "title": "Feast documentation",
+          "url": "https://docs.feast.dev/",
+          "type": "docs"
+        },
+        {
+          "title": "Meet Michelangelo: Uber's Machine Learning Platform",
+          "url": "https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/",
+          "type": "article"
+        },
+        {
+          "title": "Tecton is joining Databricks",
+          "url": "https://www.databricks.com/blog/tecton-joining-databricks-power-real-time-data-personalized-ai-agents",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "training-serving-skew",
+      "title": "Training-serving skew",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "The model sees different inputs in production than it saw in training. Causes are two code paths for the same feature, data that arrives later than assumed, different library versions, or a changed upstream meaning.",
+      "why": "It is one of the most common reasons why a model that looked good offline disappoints online, and it raises no error.",
+      "deeper": [
+        "The most reliable fix is to log the exact features used at prediction time and train on those logs.",
+        "Language models have it too. A different chat template, tokenizer version, image resize or audio resampler between training and serving is skew.",
+        "To test, replay a day of production requests through the training code and compare the values feature by feature."
+      ],
+      "tryIt": "Take a model you have, write a second serving version of its preprocessing from memory, and diff the outputs on 1,000 examples.",
+      "links": [
+        "feature-stores",
+        "data-leakage",
+        "model-monitoring",
+        "distribution-shift",
+        "tokenization"
+      ],
+      "resources": [
+        {
+          "title": "Rules of Machine Learning",
+          "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+          "type": "article"
+        },
+        {
+          "title": "The ML Test Score",
+          "url": "https://research.google/pubs/the-ml-test-score-a-rubric-for-ml-production-readiness-and-technical-debt-reduction/",
+          "type": "paper"
+        },
+        {
+          "title": "Data Validation for Machine Learning",
+          "url": "https://research.google/pubs/data-validation-for-machine-learning/",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-registry",
+      "title": "Model registry",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2018",
+      "what": "A catalogue of trained models. Each entry has a version, the file, the data and code that made it, its test results, and its status, such as candidate or production.",
+      "why": "It answers three questions fast during an incident: what is running, where did it come from, and what do we roll back to.",
+      "deeper": [
+        "Store the prediction settings with the model: tokenizer, preprocessing, decision threshold, prompt and sampling settings. Rolling back weights alone can break things.",
+        "Models can be signed like software. The sigstore model-transparency project does this, so a server can refuse files that were changed."
+      ],
+      "tryIt": "Register two versions of a model in MLflow, point an alias called 'champion' at one, load by alias in a small service, and switch it without redeploying.",
+      "links": [
+        "ci-cd-for-ml",
+        "weights-and-biases-and-mlflow",
+        "model-cards",
+        "security-of-ml-systems",
+        "shadow-canary-and-a-b-deployment"
+      ],
+      "resources": [
+        {
+          "title": "MLflow Model Registry",
+          "url": "https://mlflow.org/docs/latest/ml/model-registry/",
+          "type": "docs"
+        },
+        {
+          "title": "Model Cards for Model Reporting",
+          "url": "https://arxiv.org/abs/1810.03993",
+          "type": "paper"
+        },
+        {
+          "title": "Model transparency",
+          "url": "https://github.com/sigstore/model-transparency",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "ci-cd-for-ml",
+      "title": "CI/CD for ML",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "2019",
+      "what": "Automatic checks and releases. Every change runs tests, and passing changes are deployed. For ML, changes in data and models trigger it as well as code, and the checks include model quality on fixed test sets.",
+      "why": "It turns releases from an event into a routine. For prompts and agents it matters more, because a one-word edit can change behaviour everywhere.",
+      "deeper": [
+        "Quality checks are noisy. Gate on a paired comparison with the current model and a tolerance, or random failures will teach people to ignore the gate.",
+        "Keep layers: seconds for unit tests, minutes for a tiny training run on CPU, hours for full evaluation before release.",
+        "CI systems hold secrets. The LiteLLM compromise of March 2026 started with a token stolen through a scanner running in CI."
+      ],
+      "tryIt": "Add a GitHub Action that trains on 100 examples, checks that the loss falls, runs 50 evaluation prompts, and comments the result on the pull request.",
+      "links": [
+        "testing-ml-code",
+        "model-registry",
+        "llm-evaluation-in-production",
+        "git-for-research",
+        "statistical-significance-in-ml"
+      ],
+      "resources": [
+        {
+          "title": "Continuous Delivery for Machine Learning",
+          "url": "https://martinfowler.com/articles/cd4ml.html",
+          "type": "article"
+        },
+        {
+          "title": "MLOps: Continuous delivery and automation pipelines in machine learning",
+          "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+          "type": "docs"
+        },
+        {
+          "title": "GitHub Actions documentation",
+          "url": "https://docs.github.com/en/actions",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "model-monitoring",
+      "title": "Model monitoring",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Watching a live model in four layers: is the service up, do the inputs look normal, do the outputs look normal, and are the answers right. The last needs labels, which often come late or never.",
+      "why": "Models fail quietly. A broken input can lower quality for months while every server graph stays green.",
+      "deeper": [
+        "Slice before you average. Overall accuracy can hold steady while one language or device type collapses.",
+        "Without labels, use proxies: share of low-confidence outputs, user edits and retries, disagreement with a stronger model on a sample, and a small stream of human review.",
+        "Alert on things someone can act on. A few alerts tied to user harm beat a hundred drift charts."
+      ],
+      "tryIt": "Take a model with a public dataset, simulate four weeks of traffic, and corrupt one feature in week three. Which of your charts shows it first?",
+      "links": [
+        "drift-detection",
+        "observability",
+        "llm-evaluation-in-production",
+        "slos-and-error-budgets",
+        "anomaly-detection"
+      ],
+      "resources": [
+        {
+          "title": "Evidently documentation",
+          "url": "https://docs.evidentlyai.com/",
+          "type": "docs"
+        },
+        {
+          "title": "Monitoring Distributed Systems",
+          "url": "https://sre.google/sre-book/monitoring-distributed-systems/",
+          "type": "book"
+        },
+        {
+          "title": "Operationalizing Machine Learning: An Interview Study",
+          "url": "https://arxiv.org/abs/2209.09125",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "drift-detection",
+      "title": "Drift detection",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Statistical checks that current data differs from a reference period. For one feature you can use a two-sample test or the population stability index. For many features at once, train a classifier to tell old data from new.",
+      "why": "It gives early warning when labels are slow. Drift is not the same as harm, though: inputs can move without hurting accuracy, and accuracy can fall while inputs look the same.",
+      "deeper": [
+        "With millions of rows, every tiny difference is 'significant'. Alert on the size of the change and not on the p-value.",
+        "The Failing Loudly study found that shrinking the data with a pretrained classifier and then running two-sample tests worked best among the methods it compared.",
+        "Compare with the same weekday or season. Otherwise you detect weekends."
+      ],
+      "tryIt": "Train a classifier to separate January from June data. If its AUC is well above 0.5, read its top features. They tell you what moved.",
+      "links": [
+        "distribution-shift",
+        "hypothesis-testing",
+        "streaming-data-and-concept-drift",
+        "model-monitoring",
+        "kl-divergence-and-f-divergences"
+      ],
+      "resources": [
+        {
+          "title": "Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift",
+          "url": "https://arxiv.org/abs/1810.11953",
+          "type": "paper"
+        },
+        {
+          "title": "Learning under Concept Drift: A Review",
+          "url": "https://arxiv.org/abs/2004.05785",
+          "type": "paper"
+        },
+        {
+          "title": "Evidently",
+          "url": "https://github.com/evidentlyai/evidently",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "shadow-canary-and-a-b-deployment",
+      "title": "Shadow, canary and A/B deployment",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Three safe ways to release a model. Shadow: the new model gets real traffic but users never see its answers. Canary: a small share of users gets it while you watch for harm. A/B test: users are split at random to measure which model is better.",
+      "why": "Offline scores do not predict user behaviour well. These steps answer different questions in order: does it run, is it safe, is it better.",
+      "deeper": [
+        "Small effects need large samples. To detect a rise from 2.0% to 2.1% you need roughly 16 × 0.0196 / 0.001² ≈ 310,000 users in each group.",
+        "Split by user and not by request, or one person sees both models and the results mix.",
+        "Shadow mode cannot test agents that act, because the shadow must not send emails or place orders. Use simulated tools."
+      ],
+      "tryIt": "Simulate an A/B test with a true lift of 5% and check results daily, stopping at the first p < 0.05. Repeat 1,000 times with no lift and count the false wins.",
+      "links": [
+        "randomized-experiments-and-a-b-testing",
+        "multi-armed-bandits",
+        "ci-cd-for-ml",
+        "model-monitoring",
+        "statistical-significance-in-ml"
+      ],
+      "resources": [
+        {
+          "title": "Trustworthy Online Controlled Experiments",
+          "url": "https://experimentguide.com/",
+          "type": "book"
+        },
+        {
+          "title": "Canary Release",
+          "url": "https://martinfowler.com/bliki/CanaryRelease.html",
+          "type": "article"
+        },
+        {
+          "title": "Dark Launching",
+          "url": "https://martinfowler.com/bliki/DarkLaunching.html",
+          "type": "article"
+        },
+        {
+          "title": "Argo Rollouts",
+          "url": "https://argoproj.github.io/rollouts/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "batch-and-real-time-prediction",
+      "title": "Batch and real-time prediction",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Batch prediction computes answers ahead of time for everyone and stores them. Real-time prediction computes when a request arrives. A middle way precomputes the heavy part, such as embeddings, and finishes the rest live.",
+      "why": "This choice drives cost and complexity more than the model does. Choose batch unless the answer depends on something that happened in the last few minutes.",
+      "deeper": [
+        "Batch wastes work on users who never return, but it can use cheap, interruptible machines and large batches.",
+        "A real-time model and real-time features are separate decisions. Many systems run the model live on features that are a day old."
+      ],
+      "tryIt": "For a film recommender with 1 million users, 5% active per day, estimate daily model calls for batch and for real time. Find the activity level at which they cost the same.",
+      "links": [
+        "feature-stores",
+        "streaming-platforms",
+        "api-design-for-models",
+        "inference-economics",
+        "capacity-planning"
+      ],
+      "resources": [
+        {
+          "title": "Machine learning is going real-time",
+          "url": "https://huyenchip.com/2020/12/27/real-time-machine-learning.html",
+          "type": "article"
+        },
+        {
+          "title": "System Architectures for Personalization and Recommendation",
+          "url": "https://netflixtechblog.com/system-architectures-for-personalization-and-recommendation-e081aa94b5d8",
+          "type": "article"
+        },
+        {
+          "title": "Clipper: A Low-Latency Online Prediction Serving System",
+          "url": "https://www.usenix.org/conference/nsdi17/technical-sessions/presentation/crankshaw",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "online-learning-systems",
+      "title": "Online learning systems",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "what": "Systems that keep updating the model from fresh user behaviour, within minutes or hours, in place of a nightly or weekly retrain. The hard part is joining each prediction with its later outcome and feeding it back safely.",
+      "why": "It helps when interests change fast, as in short video, ads and news. Elsewhere, frequent scheduled retraining gives most of the gain with far less risk.",
+      "deeper": [
+        "ByteDance's Monolith paper describes such a design, with embedding tables that avoid hash collisions and drop stale entries. It accepts some loss of reliability in exchange for freshness.",
+        "A click that has not happened yet looks like a 'no'. You must choose how long to wait, or correct for delayed feedback.",
+        "The loop can poison itself: the model decides what is shown, so it creates its own training data. Keep a small random slice of traffic."
+      ],
+      "tryIt": "With River, train a click model one event at a time on a public stream, and compare it with a model retrained daily when you flip a preference halfway.",
+      "links": [
+        "online-learning-and-regret",
+        "contextual-bandits",
+        "feedback-loops-and-filter-bubbles",
+        "streaming-data-and-concept-drift",
+        "ranking-models-and-ctr-prediction"
+      ],
+      "resources": [
+        {
+          "title": "Monolith: Real Time Recommendation System With Collisionless Embedding Table",
+          "url": "https://arxiv.org/abs/2209.07663",
+          "type": "paper"
+        },
+        {
+          "title": "River",
+          "url": "https://riverml.xyz/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "Machine learning is going real-time",
+          "url": "https://huyenchip.com/2020/12/27/real-time-machine-learning.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "data-versioning",
+      "title": "Data versioning",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "2017",
+      "what": "Keeping track of exactly which data trained which model. Options are dated immutable snapshots, table formats with history, DVC, which stores file hashes in git, and lakeFS, which gives branches and commits over object storage.",
+      "why": "Without it you cannot reproduce a result or tell whether the data or the code changed your score.",
+      "deeper": [
+        "The simplest scheme is often enough: never overwrite, write to a path containing a date and content hash, and record that path with the run.",
+        "Deletion requests clash with immutable history. Plan how to remove one person's data from old versions, and record which models used it.",
+        "lakeFS acquired DVC in November 2025, so the two best-known tools now have one owner."
+      ],
+      "tryIt": "Track a dataset with DVC, change 1% of the labels, retrain, and use git checkout with dvc checkout to reproduce the first score.",
+      "links": [
+        "reproducible-pipelines",
+        "git-for-research",
+        "file-and-table-formats",
+        "data-governance-and-retention",
+        "dataset-documentation"
+      ],
+      "resources": [
+        {
+          "title": "DVC documentation",
+          "url": "https://doc.dvc.org/",
+          "type": "docs"
+        },
+        {
+          "title": "lakeFS documentation",
+          "url": "https://docs.lakefs.io/",
+          "type": "docs"
+        },
+        {
+          "title": "lakeFS acquires DVC",
+          "url": "https://lakefs.io/blog/lakefs-acquires-dvc/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "data-quality-checks",
+      "title": "Data quality checks",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Tests for data: expected columns and types, allowed ranges, share of missing values, row counts, uniqueness and freshness. They run before training or serving and stop the pipeline when they fail.",
+      "why": "Bad data is a very common cause of bad models, and it often raises no error. Checks are cheap next to a wasted training run.",
+      "deeper": [
+        "A Google study of high-stakes AI projects named the pattern 'data cascades': small early data problems that grow into late failures. It found them in 92% of the practitioners interviewed.",
+        "Split checks into 'block' and 'warn'. If everything blocks, people will switch the checks off.",
+        "Compare with yesterday as well as with fixed limits. A row count that falls by 40% is suspicious even inside its range."
+      ],
+      "tryIt": "Write a Pandera schema for a dataset you use, run it on every file you have, and look into each failure instead of loosening the rule.",
+      "links": [
+        "data-contracts-and-lineage",
+        "exploratory-data-analysis",
+        "noisy-labels",
+        "missing-data",
+        "etl-and-orchestration"
+      ],
+      "resources": [
+        {
+          "title": "Everyone wants to do the model work, not the data work",
+          "url": "https://research.google/pubs/everyone-wants-to-do-the-model-work-not-the-data-work-data-cascades-in-high-stakes-ai/",
+          "type": "paper"
+        },
+        {
+          "title": "Pandera documentation",
+          "url": "https://pandera.readthedocs.io/en/stable/",
+          "type": "docs"
+        },
+        {
+          "title": "Great Expectations documentation",
+          "url": "https://docs.greatexpectations.io/docs/home/",
+          "type": "docs"
+        },
+        {
+          "title": "Deequ",
+          "url": "https://github.com/awslabs/deequ",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "data-contracts-and-lineage",
+      "title": "Data contracts and lineage",
+      "kind": "practice",
+      "priority": "niche",
+      "level": 3,
+      "what": "A data contract is a written, checked agreement between the team that produces a dataset and those who use it: schema, meaning, freshness and who to call. Lineage records which tables and models are built from which sources.",
+      "why": "Models break when someone upstream renames a field or changes a unit. Contracts prevent this, and lineage tells you which models are hit when it happens anyway.",
+      "deeper": [
+        "A schema check misses changes in meaning. If 'price' moves from rupees to paise, the type stays the same, so contracts need ranges and units too.",
+        "OpenLineage is a common event format, so different tools can report lineage to one place."
+      ],
+      "tryIt": "Pick one table a model depends on. Write its contract in the open standard's YAML, then list everything downstream that would break if a column vanished.",
+      "links": [
+        "data-quality-checks",
+        "etl-and-orchestration",
+        "dataset-documentation",
+        "technical-debt-in-ml"
+      ],
+      "resources": [
+        {
+          "title": "Open Data Contract Standard",
+          "url": "https://bitol-io.github.io/open-data-contract-standard/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "OpenLineage",
+          "url": "https://openlineage.io/",
+          "type": "docs"
+        },
+        {
+          "title": "Data Mesh Principles and Logical Architecture",
+          "url": "https://martinfowler.com/articles/data-mesh-principles.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "labelling-operations",
+      "title": "Labelling operations",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Running people, tools and rules to produce labels: written guidelines, a labelling interface, quality checks, disagreement handling and fair pay. Models now make a first pass and people correct it.",
+      "why": "Labels define what your model learns, and evaluation labels define what you believe. Money spent on clear guidelines usually returns more than money spent on extra labels.",
+      "deeper": [
+        "Measure agreement early on 50 items. If experts disagree, the task definition is broken and more labels will not help.",
+        "Showing a model's suggestion first biases people towards it. Keep a blind sample to measure this.",
+        "Mix in items with known answers to track quality, and give feedback quickly."
+      ],
+      "tryIt": "Label 100 items twice, a week apart. Compute agreement with yourself, rewrite the guideline where you differed, and try again with a friend.",
+      "links": [
+        "annotation-and-inter-annotator-agreement",
+        "active-learning",
+        "noisy-labels",
+        "weak-supervision",
+        "human-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "Label Studio guide",
+          "url": "https://labelstud.io/guide/",
+          "type": "docs"
+        },
+        {
+          "title": "Argilla",
+          "url": "https://github.com/argilla-io/argilla",
+          "type": "code"
+        },
+        {
+          "title": "cleanlab",
+          "url": "https://github.com/cleanlab/cleanlab",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "streaming-platforms",
+      "title": "Streaming platforms",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2011",
+      "what": "Systems that move events continuously between programs. Kafka keeps an ordered, replayable log that many readers can follow at their own speed. Engines such as Flink compute on these logs, for example counts over the last ten minutes.",
+      "why": "They feed live features, monitoring and online training. They also cost real operating effort, so use a daily batch job until someone needs fresher data.",
+      "deeper": [
+        "Order is guaranteed only inside a partition. Choose the partition key, often the user id, so events that must stay ordered land together.",
+        "Events arrive late. Windows need a watermark, a rule for how long to wait, plus a decision about what to do with stragglers.",
+        "'Exactly once' holds inside the system. The moment you call an outside service, you need idempotent writes."
+      ],
+      "tryIt": "Run Kafka or Redpanda locally, produce click events with random delays, and count clicks per minute by event time and by arrival time. Explain the differences.",
+      "links": [
+        "online-learning-systems",
+        "batch-and-real-time-prediction",
+        "distributed-systems-basics",
+        "streaming-data-and-concept-drift",
+        "etl-and-orchestration"
+      ],
+      "resources": [
+        {
+          "title": "Apache Kafka documentation",
+          "url": "https://kafka.apache.org/documentation/",
+          "type": "docs"
+        },
+        {
+          "title": "Apache Flink documentation",
+          "url": "https://nightlies.apache.org/flink/flink-docs-stable/",
+          "type": "docs"
+        },
+        {
+          "title": "Using logs to build a solid data infrastructure",
+          "url": "https://www.confluent.io/blog/using-logs-to-build-a-solid-data-infrastructure-or-why-dual-writes-are-a-bad-idea/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "databases-for-ml-engineers",
+      "title": "Databases for ML engineers",
+      "kind": "tool",
+      "priority": "must",
+      "level": 2,
+      "what": "The stores you will meet: relational databases such as PostgreSQL for facts and users, key-value stores such as Redis for fast lookups, analytical stores such as DuckDB for reports, and vector indexes for similarity search.",
+      "why": "SQL is used daily in applied work and tested in interviews. Knowing how an index works explains why one query takes 2 ms and another 20 seconds.",
+      "deeper": [
+        "Start with PostgreSQL. With pgvector it also handles vector search, and keeps documents, permissions and embeddings in one transaction. Move to a dedicated vector store when size or load demands it.",
+        "Filters and approximate vector search interact badly. If a filter keeps 1% of the rows, the index may return too few results.",
+        "Run EXPLAIN ANALYZE before guessing. A sequential scan over a large table is the usual culprit."
+      ],
+      "tryIt": "Load 1 million rows into PostgreSQL, run a filtered query, read its plan, add an index, and compare. Then add pgvector and combine a filter with a vector search.",
+      "links": [
+        "vector-databases",
+        "feature-stores",
+        "data-warehouses-and-lakes",
+        "hashing-and-bloom-filters",
+        "pandas-polars-and-duckdb"
+      ],
+      "resources": [
+        {
+          "title": "PostgreSQL tutorial",
+          "url": "https://www.postgresql.org/docs/current/tutorial.html",
+          "type": "course"
+        },
+        {
+          "title": "Use The Index, Luke",
+          "url": "https://use-the-index-luke.com/",
+          "type": "book"
+        },
+        {
+          "title": "pgvector",
+          "url": "https://github.com/pgvector/pgvector",
+          "type": "code"
+        },
+        {
+          "title": "Scaling PostgreSQL to power 800 million ChatGPT users",
+          "url": "https://openai.com/index/scaling-postgresql/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "distributed-systems-basics",
+      "title": "Distributed systems basics",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "what": "What changes when a program runs on many machines: messages get lost or delayed, clocks disagree, and some machines fail while others go on. The core ideas are replication, partitioning, consensus, consistency levels and idempotency.",
+      "why": "Training clusters, vector stores and serving fleets are all distributed systems. Many 'ML bugs' at scale are really these problems.",
+      "deeper": [
+        "You cannot tell a slow machine from a dead one. Every timeout is a guess, and that is why operations must be safe to repeat.",
+        "Synchronous training waits for the slowest worker, so tail latency matters more than average. The same holds when one request fans out to 100 shards.",
+        "The CAP theorem is narrower than its slogan: when the network splits, you choose between refusing some requests and possibly serving stale data."
+      ],
+      "tryIt": "Work through the first MIT 6.824 lab (MapReduce), kill workers at random, and make the output stay correct.",
+      "links": [
+        "goodput-and-fault-tolerance",
+        "collective-communication",
+        "overload-retries-and-graceful-degradation",
+        "kubernetes",
+        "streaming-platforms",
+        "consistency-consensus-and-cap"
+      ],
+      "resources": [
+        {
+          "title": "Designing Data-Intensive Applications",
+          "url": "https://dataintensive.net/",
+          "type": "book"
+        },
+        {
+          "title": "MIT 6.824: Distributed Systems",
+          "url": "https://pdos.csail.mit.edu/6.824/",
+          "type": "course"
+        },
+        {
+          "title": "The Raft Consensus Algorithm",
+          "url": "https://raft.github.io/",
+          "type": "demo"
+        },
+        {
+          "title": "The Tail at Scale",
+          "url": "https://research.google/pubs/the-tail-at-scale/",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "kubernetes",
+      "title": "Kubernetes",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2014",
+      "what": "A system that runs containers across many machines. You declare what you want, for example five copies of a server with one GPU each, and it keeps making reality match: placing, restarting and scaling.",
+      "why": "It is the usual base for model serving and is increasingly used for training. For one or two GPUs it is more work than it saves.",
+      "deeper": [
+        "By default the scheduler places pods one at a time, so half of a distributed job can hold GPUs while waiting forever for the rest. Gang scheduling fixes this. Kueue and Volcano add it, and core support reached beta in version 1.38 (December 2026).",
+        "Dynamic Resource Allocation, stable since 1.34, lets a pod ask for devices by their properties and not only by count.",
+        "Large images and weights make start-up slow. Set readiness probes to pass only after the model is loaded, and cache weights on the node."
+      ],
+      "tryIt": "Run a small cluster locally with kind, deploy a model server with two replicas, kill one during a load test, and watch what users see.",
+      "links": [
+        "docker-and-environments",
+        "slurm",
+        "cluster-schedulers",
+        "autoscaling-and-cold-starts",
+        "infrastructure-as-code"
+      ],
+      "resources": [
+        {
+          "title": "Kubernetes overview",
+          "url": "https://kubernetes.io/docs/concepts/overview/",
+          "type": "docs"
+        },
+        {
+          "title": "Dynamic Resource Allocation",
+          "url": "https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/",
+          "type": "docs"
+        },
+        {
+          "title": "Kubernetes v1.38 release",
+          "url": "https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/",
+          "type": "article"
+        },
+        {
+          "title": "Scaling Kubernetes to 7,500 nodes",
+          "url": "https://openai.com/index/scaling-kubernetes-to-7500-nodes/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "infrastructure-as-code",
+      "title": "Infrastructure as code",
+      "kind": "practice",
+      "priority": "niche",
+      "level": 2,
+      "year": "2014",
+      "what": "Describing servers, networks, buckets and permissions in files kept in git, and letting a tool create them. Terraform and its open fork OpenTofu are the common choices. A plan step shows what will change before it happens.",
+      "why": "It makes environments repeatable and reviewable, and lets you rebuild after a disaster. Clicking in a cloud console leaves no record.",
+      "deeper": [
+        "The state file maps your code to real resources and can contain secrets. Store it remotely, encrypted and locked, and never in git.",
+        "Read the plan for the word 'replace'. A small edit can delete and recreate a database."
+      ],
+      "tryIt": "Define a storage bucket and a small machine in OpenTofu, apply, change one setting by hand in the console, and see what the next plan reports.",
+      "links": [
+        "kubernetes",
+        "reproducible-pipelines",
+        "cost-engineering",
+        "cloud-gpu-buying-guide",
+        "security-of-ml-systems"
+      ],
+      "resources": [
+        {
+          "title": "OpenTofu introduction",
+          "url": "https://opentofu.org/docs/intro/",
+          "type": "docs"
+        },
+        {
+          "title": "Terraform",
+          "url": "https://developer.hashicorp.com/terraform",
+          "type": "docs"
+        },
+        {
+          "title": "Infrastructure as code",
+          "url": "https://en.wikipedia.org/wiki/Infrastructure_as_code",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "observability",
+      "title": "Observability",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Being able to ask new questions about a running system from the outside. It rests on metrics (numbers over time), logs (events) and traces (the path of one request through all services).",
+      "why": "When a user says 'it was slow and wrong at 3 pm', this is how you find out why. For agents, a trace of every model call and tool call is the main debugging tool.",
+      "deeper": [
+        "Watch percentiles and never only averages. You cannot average p99 values from ten servers. Combine the histograms instead.",
+        "Labels with many values, such as user ids, blow up the cost of metrics systems. Put them in traces or logs.",
+        "OpenTelemetry has conventions for model calls (model name, token counts, tool calls). They were still marked as in development in late 2026, so expect names to change. Decide early whether prompts with personal data may be stored."
+      ],
+      "tryIt": "Add OpenTelemetry tracing to a small retrieval app. Find which step takes most of the time at p50 and at p95, since they often differ.",
+      "links": [
+        "model-monitoring",
+        "latency-metrics",
+        "debuggers-and-profilers",
+        "slos-and-error-budgets",
+        "agent-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "OpenTelemetry documentation",
+          "url": "https://opentelemetry.io/docs/",
+          "type": "docs"
+        },
+        {
+          "title": "OpenTelemetry GenAI semantic conventions",
+          "url": "https://github.com/open-telemetry/semantic-conventions-genai",
+          "type": "code"
+        },
+        {
+          "title": "Langfuse documentation",
+          "url": "https://langfuse.com/docs",
+          "type": "docs"
+        },
+        {
+          "title": "Prometheus overview",
+          "url": "https://prometheus.io/docs/introduction/overview/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "slos-and-error-budgets",
+      "title": "SLOs and error budgets",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "2016",
+      "what": "A service level objective is a target such as '99.9% of requests succeed within 800 ms over 30 days'. The error budget is the part you may miss, about 43 minutes of full outage per month at 99.9%. When it runs out, you stop shipping features and fix reliability.",
+      "why": "It replaces arguments about 'reliable enough' with a number, and forces product and engineering to agree on it. For AI services you need targets for time to first token and for quality too.",
+      "deeper": [
+        "Dependencies multiply. Five services at 99.9% in a row give about 99.5%.",
+        "Alert on how fast the budget burns, not on single errors: page for a fast burn and open a ticket for a slow one.",
+        "Quality can have a target as well, for example 'at least 95% of sampled answers pass the grader'. Give it a sample size, or noise will trigger it."
+      ],
+      "tryIt": "Write three objectives for a chatbot: availability, time to first token and answer quality. Compute the monthly budget for each and decide what happens when it is spent.",
+      "links": [
+        "on-call-and-incidents",
+        "latency-metrics",
+        "observability",
+        "capacity-planning",
+        "confidence-intervals-and-the-bootstrap"
+      ],
+      "resources": [
+        {
+          "title": "Service Level Objectives",
+          "url": "https://sre.google/sre-book/service-level-objectives/",
+          "type": "book"
+        },
+        {
+          "title": "Implementing SLOs",
+          "url": "https://sre.google/workbook/implementing-slos/",
+          "type": "book"
+        },
+        {
+          "title": "Alerting on SLOs",
+          "url": "https://sre.google/workbook/alerting-on-slos/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "overload-retries-and-graceful-degradation",
+      "title": "Overload, retries and graceful degradation",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "How a service behaves when it gets more work than it can do. The tools are timeouts, retries with growing random waits, limits on queued work, rejecting requests early, and falling back to something cheaper.",
+      "why": "GPU services are easy to overload, because one long request can cost as much as hundreds of short ones. Without limits a small spike becomes a full outage.",
+      "deeper": [
+        "Retries multiply. If three layers each try 3 times, one failing call can become 27. Retry at one layer only, and set a budget for retries.",
+        "Unbounded queues are a trap: by the time a request is served, the user has gone. Reject early with a clear error.",
+        "For language models, limit by tokens and not by requests. Fallback steps include shorter answers, a smaller model, or cached results. Tell the user when quality is reduced."
+      ],
+      "tryIt": "Load-test a small model server past its limit with naive retries, then with backoff, jitter and a queue limit. Plot successful requests per second for both.",
+      "links": [
+        "scheduling-and-queueing-theory",
+        "continuous-batching",
+        "capacity-planning",
+        "model-routing-and-cascades",
+        "distributed-systems-basics"
+      ],
+      "resources": [
+        {
+          "title": "Handling Overload",
+          "url": "https://sre.google/sre-book/handling-overload/",
+          "type": "book"
+        },
+        {
+          "title": "Addressing Cascading Failures",
+          "url": "https://sre.google/sre-book/addressing-cascading-failures/",
+          "type": "book"
+        },
+        {
+          "title": "Timeouts, retries, and backoff with jitter",
+          "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "cost-engineering",
+      "title": "Cost engineering",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Treating money as a design constraint: knowing the cost per request, per user and per training run, assigning it to teams, and lowering it without hurting quality.",
+      "why": "AI costs grow with use, unlike most software. A feature can succeed with users and lose money on each of them.",
+      "deeper": [
+        "Use one unit that the business understands, such as cost per resolved ticket. Cost per token can fall while the bill rises, because agents use more tokens per task.",
+        "For self-hosted models the main lever is utilization. A GPU at 20% load makes each token about five times dearer than at full load.",
+        "The usual savings, in order of effort: shorter prompts, prompt caching, batch pricing, a smaller model for easy requests, then fine-tuning a small model.",
+        "FrugalGPT showed that a cascade from cheap to expensive models can match the best one for much less in its tests. The savings depend on how many of your requests are easy."
+      ],
+      "tryIt": "Take one AI feature and compute its cost per user per month from token counts and public prices. Then find the change that halves it, and measure the quality loss.",
+      "links": [
+        "inference-economics",
+        "compute-and-cost-estimation",
+        "model-routing-and-cascades",
+        "prefix-caching",
+        "build-or-buy",
+        "cloud-gpu-buying-guide"
+      ],
+      "resources": [
+        {
+          "title": "FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance",
+          "url": "https://arxiv.org/abs/2305.05176",
+          "type": "paper"
+        },
+        {
+          "title": "FinOps for AI overview",
+          "url": "https://www.finops.org/wg/finops-for-ai-overview/",
+          "type": "article"
+        },
+        {
+          "title": "What is FinOps?",
+          "url": "https://www.finops.org/introduction/what-is-finops/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "capacity-planning",
+      "title": "Capacity planning",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "Working out how many machines you need before users tell you. You estimate load, measure what one machine can do at your latency target, and add room for peaks and failures.",
+      "why": "GPUs are costly and can be slow to get. Guess low and the service falls over, guess high and most of the money is wasted.",
+      "deeper": [
+        "Little's law gives the first estimate: work in progress = arrival rate × time each takes. At 20 requests per second lasting 10 s each, 200 are in flight. If one replica holds 40 at your latency target, planned at 70% load, you need 8, plus one spare.",
+        "Waiting time explodes near full use. In the simplest queue model, the average wait is 4 service times at 80% load and 9 at 90%.",
+        "For language models, count input and output tokens separately. Memory for the attention cache is often the limit: a model with 32 layers, 8 key-value heads of size 128 and 16-bit values needs 128 KiB per token, so a 4,000-token chat takes about 0.5 GB."
+      ],
+      "tryIt": "Load-test an open model with vLLM at rising request rates. Plot p95 time to first token against load, find the knee, and size a fleet for 50 requests per second.",
+      "links": [
+        "scheduling-and-queueing-theory",
+        "estimation-and-napkin-maths",
+        "kv-cache",
+        "autoscaling-and-cold-starts",
+        "latency-metrics"
+      ],
+      "resources": [
+        {
+          "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+          "url": "https://arxiv.org/abs/2309.06180",
+          "type": "paper"
+        },
+        {
+          "title": "Little's law",
+          "url": "https://en.wikipedia.org/wiki/Little%27s_law",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The USE Method",
+          "url": "https://www.brendangregg.com/usemethod.html",
+          "type": "article"
+        },
+        {
+          "title": "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve",
+          "url": "https://arxiv.org/abs/2403.02310",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "technical-debt-in-ml",
+      "title": "Technical debt in ML",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2015",
+      "what": "The hidden long-term cost of quick choices in ML systems. Google engineers described kinds that ordinary software does not have: features that depend on each other, unused inputs, models feeding other models, and glue code around a small learning core.",
+      "why": "It explains why old ML systems become frightening to touch. The paper is short, still accurate, and asked about in interviews.",
+      "deeper": [
+        "Their rule is 'changing anything changes everything'. Removing one feature shifts the weights of all others.",
+        "Undeclared consumers are a quiet danger: another team starts using your score, and you can no longer change its scale.",
+        "Prompts add their own debt: long instructions nobody dares to shorten, each added for one forgotten failure. An evaluation set is what makes deletion safe."
+      ],
+      "tryIt": "Take a project of yours and remove one feature, config option or prompt paragraph at a time. Delete everything that makes no measurable difference.",
+      "links": [
+        "ablation-studies",
+        "ml-lifecycle",
+        "testing-ml-code",
+        "data-contracts-and-lineage",
+        "feedback-loops-and-filter-bubbles"
+      ],
+      "resources": [
+        {
+          "title": "Hidden Technical Debt in Machine Learning Systems",
+          "url": "https://papers.nips.cc/paper_files/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "Machine Learning: The High Interest Credit Card of Technical Debt",
+          "url": "https://research.google/pubs/machine-learning-the-high-interest-credit-card-of-technical-debt/",
+          "type": "paper"
+        },
+        {
+          "title": "The ML Test Score",
+          "url": "https://research.google/pubs/the-ml-test-score-a-rubric-for-ml-production-readiness-and-technical-debt-reduction/",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "on-call-and-incidents",
+      "title": "On-call and incidents",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Someone is always responsible for a live system. When it breaks, the order is: reduce the harm, restore service, then find the cause. Afterwards the team writes a blameless postmortem with concrete fixes.",
+      "why": "ML incidents are odd because nothing crashes. Answers just get worse, and the first signal may be user complaints.",
+      "deeper": [
+        "Read Anthropic's 2025 postmortem. Three overlapping bugs, in request routing, token output and a compiler, degraded answers for weeks. Its evaluations did not catch what users reported.",
+        "Prepare the off switch before launch: roll back the model, the prompt, the index and the feature data separately.",
+        "Ask what let the mistake through, not who made it. People hide facts when they expect blame."
+      ],
+      "tryIt": "Read three postmortems from the public list. For each, write the detection gap, then check whether your own system has the same gap.",
+      "links": [
+        "observability",
+        "slos-and-error-budgets",
+        "model-registry",
+        "nondeterminism-in-inference",
+        "xla"
+      ],
+      "resources": [
+        {
+          "title": "A postmortem of three recent issues",
+          "url": "https://www.anthropic.com/research/a-postmortem-of-three-recent-issues",
+          "type": "article"
+        },
+        {
+          "title": "Postmortem Culture: Learning from Failure",
+          "url": "https://sre.google/sre-book/postmortem-culture/",
+          "type": "book"
+        },
+        {
+          "title": "A collection of postmortems",
+          "url": "https://github.com/danluu/post-mortems",
+          "type": "article"
+        },
+        {
+          "title": "AI Incident Database",
+          "url": "https://incidentdatabase.ai/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "api-design-for-models",
+      "title": "API design for models",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Designing the interface through which others use a model: inputs, outputs, errors, versions, streaming, limits and long-running jobs. A good one hides which model is behind it without hiding how sure the answer is.",
+      "why": "The API outlives several models. Mistakes here cannot be fixed by better training.",
+      "deeper": [
+        "Version the behaviour and not only the schema. Callers tune to a model, so offer pinned versions and announce retirement dates.",
+        "Accept an idempotency key on requests that cost money or change state, so a client can retry safely.",
+        "Work longer than a minute needs a job: return an id, then let the client poll or receive a webhook. Return token usage with every answer.",
+        "An error can arrive after streaming has begun with status 200. Define how a stream reports failure."
+      ],
+      "tryIt": "Design an API for a transcription service: one synchronous call, one streaming call and one job for two-hour files. Write the error table first.",
+      "links": [
+        "structured-output-and-constrained-decoding",
+        "streaming-inference",
+        "batch-and-real-time-prediction",
+        "overload-retries-and-graceful-degradation",
+        "tool-calling"
+      ],
+      "resources": [
+        {
+          "title": "API Improvement Proposals",
+          "url": "https://google.aip.dev/",
+          "type": "docs"
+        },
+        {
+          "title": "Designing robust and predictable APIs with idempotency",
+          "url": "https://stripe.com/blog/idempotency",
+          "type": "article"
+        },
+        {
+          "title": "OpenAI API reference",
+          "url": "https://developers.openai.com/api/reference/overview",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "llm-gateways-and-llmops",
+      "title": "LLM gateways and LLMOps",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "A gateway is one service through which all language model calls pass. It handles keys, budgets, logging, fallbacks and routing between providers. LLMOps is the wider practice around it: versioned prompts, traces, evaluation sets and model upgrades.",
+      "why": "Without one, keys and costs spread through every team, and switching models takes months. With one, you also have a single point of failure and of attack.",
+      "deeper": [
+        "A shared request format hides real differences. Prompts, tool formats and caching behave differently per model, so switching without re-evaluation is not safe.",
+        "The gateway holds every key. In March 2026 two PyPI releases of LiteLLM, a popular gateway library, were found to carry credential-stealing code. Pin versions with hashes and give each team its own limited key.",
+        "Turn production failures into test cases each week. The evaluation set is the asset that grows in value."
+      ],
+      "tryIt": "Put a gateway in front of two models with a per-user budget and a fallback. Unplug the first provider and measure how quality and latency change.",
+      "links": [
+        "model-routing-and-cascades",
+        "llm-evaluation-in-production",
+        "observability",
+        "cost-engineering",
+        "prefix-caching",
+        "security-of-ml-systems"
+      ],
+      "resources": [
+        {
+          "title": "LiteLLM",
+          "url": "https://github.com/BerriAI/litellm",
+          "type": "code"
+        },
+        {
+          "title": "How a poisoned security scanner became the key to backdooring LiteLLM",
+          "url": "https://snyk.io/blog/poisoned-security-scanner-backdooring-litellm/",
+          "type": "article"
+        },
+        {
+          "title": "Patterns for Building LLM-based Systems & Products",
+          "url": "https://eugeneyan.com/writing/llm-patterns/",
+          "type": "article"
+        },
+        {
+          "title": "Demystifying evals for AI agents",
+          "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "reproducible-pipelines",
+      "title": "Reproducible pipelines",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "A pipeline is reproducible when the same code, data, settings and environment give the same result, or one within known noise. Each step has declared inputs and outputs, and nobody edits files by hand in between.",
+      "why": "You need it to debug, to pass an audit, and to trust an ablation. It also saves money, because unchanged steps can be cached.",
+      "deeper": [
+        "Aim for the right level. Bit-identical GPU training is slow and rarely needed. The same score within the spread of several seeds is usually enough, and you must know that spread.",
+        "Caching by content hash of inputs and code is safer than by file date.",
+        "Hidden inputs are the usual leak: the current time, an unpinned package, an outside API or a changed web page."
+      ],
+      "tryIt": "Give a past project to a friend with only the README. Every question they ask is a missing piece. Fix those, then try again in a clean container.",
+      "links": [
+        "reproducibility-crisis",
+        "data-versioning",
+        "uv-conda-and-packaging",
+        "prngs-and-seeding",
+        "etl-and-orchestration"
+      ],
+      "resources": [
+        {
+          "title": "Metaflow documentation",
+          "url": "https://docs.metaflow.org/",
+          "type": "docs"
+        },
+        {
+          "title": "Kubeflow Pipelines overview",
+          "url": "https://www.kubeflow.org/docs/components/pipelines/overview/",
+          "type": "docs"
+        },
+        {
+          "title": "nix.dev",
+          "url": "https://nix.dev/",
+          "type": "docs"
+        },
+        {
+          "title": "Reproducible Builds",
+          "url": "https://reproducible-builds.org/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "ml-platforms-and-platform-teams",
+      "title": "ML platforms and platform teams",
+      "kind": "practice",
+      "priority": "niche",
+      "level": 3,
+      "year": "2017",
+      "what": "An ML platform is the shared set of tools that lets many teams train, deploy and watch models without building it all themselves. A platform team runs it like a product, with other engineers as its customers.",
+      "why": "It pays off once several teams repeat the same work. Built too early, it solves problems nobody has.",
+      "deeper": [
+        "Uber's Michelangelo and Google's TFX are the well-documented examples. Both grew from the needs of real products and later had to adapt to deep learning.",
+        "Offer a paved road and not a cage: the default path is easy, and leaving it is allowed at your own cost.",
+        "Measure adoption and the time from idea to production. The number of features says little."
+      ],
+      "tryIt": "Interview three people who train models. Write down what each did by hand last week. The step they all share is the first platform feature.",
+      "links": [
+        "build-or-buy",
+        "feature-stores",
+        "model-registry",
+        "principal-level-technical-leadership",
+        "kubernetes"
+      ],
+      "resources": [
+        {
+          "title": "Meet Michelangelo: Uber's Machine Learning Platform",
+          "url": "https://www.uber.com/us/en/blog/michelangelo-machine-learning-platform/",
+          "type": "article"
+        },
+        {
+          "title": "Towards ML Engineering: A Brief History Of TensorFlow Extended (TFX)",
+          "url": "https://arxiv.org/abs/2010.02013",
+          "type": "paper"
+        },
+        {
+          "title": "Team Topologies: key concepts",
+          "url": "https://teamtopologies.com/key-concepts",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "build-or-buy",
+      "title": "Build or buy",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Choosing between making something yourself, buying a service, and adopting open source. For AI this covers the model, the serving stack, the labelling, the vector store and the monitoring.",
+      "why": "It is one of the most expensive decisions a team makes, and it is often made by taste. Build what sets your product apart and buy what everyone needs.",
+      "deeper": [
+        "Count the full cost of building: the on-call person, upgrades, security and the features you did not ship. Count the full cost of buying: price growth, data leaving, limits and the exit.",
+        "Tools get acquired. In 2025 and 2026 Neptune was closed after its sale, and Tecton, DVC, Langfuse and Weights & Biases changed owners. Prefer open formats and keep an export that you have tested.",
+        "For models, an API wins at low or uneven volume. Self-hosting can win with steady high load, strict privacy or custom weights. Work out the break-even with real utilization."
+      ],
+      "tryIt": "Compare a hosted API with a rented GPU for 5 million tokens a day. Include idle time and four hours of an engineer's week. Find the volume where the answer flips.",
+      "links": [
+        "inference-economics",
+        "cost-engineering",
+        "open-weight-model-families",
+        "architecture-decision-records",
+        "cloud-gpu-buying-guide"
+      ],
+      "resources": [
+        {
+          "title": "Learn Wardley Mapping",
+          "url": "https://learnwardleymapping.com/",
+          "type": "course"
+        },
+        {
+          "title": "What We Learned from a Year of Building with LLMs",
+          "url": "https://applied-llms.org/",
+          "type": "article"
+        },
+        {
+          "title": "Neptune transition hub",
+          "url": "https://docs.neptune.ai/transition_hub",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "architecture-decision-records",
+      "title": "Architecture decision records",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "year": "2011",
+      "what": "A short note for each important technical decision: the situation, the choice, and its consequences, good and bad. It lives next to the code and is never rewritten. A later record replaces it.",
+      "why": "In a year nobody remembers why. A record stops the same argument from repeating, and shows new people when the reasons no longer hold.",
+      "deeper": [
+        "Michael Nygard's 2011 format has five parts: title, context, decision, status, consequences. One or two pages is the limit.",
+        "Add one line saying what would make you reopen the decision, for example 'if traffic passes 100 requests per second'.",
+        "Use a design document to explore and get feedback, and a record to state the result."
+      ],
+      "tryIt": "Write a record for the last tool you picked, including the option you rejected and one honest downside. Ask whether a stranger could disagree with it usefully.",
+      "links": [
+        "what-a-principal-ai-architect-does",
+        "lab-notebooks",
+        "build-or-buy",
+        "git-for-research"
+      ],
+      "resources": [
+        {
+          "title": "Documenting Architecture Decisions",
+          "url": "https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+          "type": "article"
+        },
+        {
+          "title": "Architectural Decision Records",
+          "url": "https://adr.github.io/",
+          "type": "docs"
+        },
+        {
+          "title": "The C4 model",
+          "url": "https://c4model.com/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "data-governance-and-retention",
+      "title": "Data governance and retention",
+      "kind": "practice",
+      "priority": "niche",
+      "level": 2,
+      "what": "Rules for who may use which data, for what purpose, for how long, and how it is deleted. It covers consent, access control, personal data, licences and audit records.",
+      "why": "Training makes this hard, since a model can remember what you later delete. Deciding purpose and retention before collection is far cheaper than cleaning up later.",
+      "deeper": [
+        "Map every copy: raw files, features, embeddings, logs, traces, backups, labels and trained weights. Prompt logs are the copy most often forgotten.",
+        "Embeddings of personal text can still be personal data. Delete them with the source.",
+        "The EU's GDPR gives people a right to erasure in many cases. How this applies to trained weights is still argued, so keep a record of which data trained which model."
+      ],
+      "tryIt": "Pretend to be a user who asks for deletion. Trace every place your data sits in one app you built, and time how long full removal takes.",
+      "links": [
+        "privacy-sensitive-data",
+        "machine-unlearning",
+        "copyright-and-data-rights",
+        "data-versioning",
+        "ai-regulation"
+      ],
+      "resources": [
+        {
+          "title": "GDPR Article 17: Right to erasure",
+          "url": "https://gdpr-info.eu/art-17-gdpr/",
+          "type": "docs"
+        },
+        {
+          "title": "NIST AI Risk Management Framework",
+          "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+          "type": "docs"
+        },
+        {
+          "title": "Data governance",
+          "url": "https://en.wikipedia.org/wiki/Data_governance",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "security-of-ml-systems",
+      "title": "Security of ML systems",
+      "kind": "practice",
+      "priority": "must",
+      "level": 3,
+      "what": "Protecting data, models and the systems around them. Threats include poisoned training data, model files that run code, stolen weights, leaked secrets, hijacked packages, and instructions hidden in documents that an agent reads.",
+      "why": "An AI system has every ordinary software weakness plus new ones. Agents raise the stakes, because a fooled model can now take actions.",
+      "deeper": [
+        "Prompt injection has no complete fix. Limit what a fooled model can do: narrow permissions, approval for risky steps, and never combine private data, untrusted content and a way to send data out in one agent.",
+        "Poisoning can be cheap. Researchers showed that they could have controlled 0.01% of two large web datasets for 60 dollars, by buying expired domains.",
+        "Use safetensors, pin dependencies with hashes, and keep CI tokens short-lived and narrow."
+      ],
+      "tryIt": "Draw the data flow of an agent you built, mark each place where untrusted text enters, and write what the worst instruction there could cause. Remove one permission.",
+      "links": [
+        "prompt-injection",
+        "data-poisoning-and-backdoors",
+        "checkpoint-and-tensor-formats",
+        "membership-inference-and-extraction",
+        "model-stealing",
+        "guardrails"
+      ],
+      "resources": [
+        {
+          "title": "MITRE ATLAS",
+          "url": "https://atlas.mitre.org/",
+          "type": "docs"
+        },
+        {
+          "title": "OWASP GenAI Security Project",
+          "url": "https://genai.owasp.org/",
+          "type": "docs"
+        },
+        {
+          "title": "Poisoning Web-Scale Training Datasets is Practical",
+          "url": "https://arxiv.org/abs/2302.10149",
+          "type": "paper"
+        },
+        {
+          "title": "The lethal trifecta for AI agents",
+          "url": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "consistency-consensus-and-cap",
+      "title": "Consistency, consensus and CAP",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "year": "2000",
+      "what": "What happens to shared data when machines fail or cannot talk to each other. The CAP theorem says that during a network split a system must give up either consistency or availability. Consensus algorithms such as Raft let a group of machines agree on one order of events even when some fail.",
+      "why": "Every architect meets this in model registries, feature stores, schedulers and agent state. Most designs need one small strongly consistent core and can let everything else lag.",
+      "deeper": [
+        "CAP is about the moment of a network split. In normal operation the trade-off is latency against consistency.",
+        "A consensus group of 2f + 1 machines survives f failures, so 3 survives one and 4 is no better than 3.",
+        "Make operations idempotent, so that running one twice does no harm. Retries then become safe."
+      ],
+      "tryIt": "Step through the Raft visualization, stop the leader, and write down why two leaders cannot both commit an entry.",
+      "links": [
+        "distributed-systems-basics",
+        "databases-for-ml-engineers",
+        "feature-stores",
+        "durable-execution-for-agents",
+        "overload-retries-and-graceful-degradation"
+      ],
+      "resources": [
+        {
+          "title": "The Raft Consensus Algorithm",
+          "url": "https://raft.github.io/",
+          "type": "demo"
+        },
+        {
+          "title": "CAP theorem",
+          "url": "https://en.wikipedia.org/wiki/CAP_theorem",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "human-ai-interaction-design",
+      "title": "Human-AI interaction design",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Designing the part where people meet the model: what it promises, how it shows doubt, how a person corrects it, and what happens when it is wrong. The aim is that people trust it exactly as much as it deserves.",
+      "why": "A mediocre model with easy correction often beats a better one that fails silently. This is decided early in the architecture, because undo, sources and confidence need data that the backend has to provide.",
+      "deeper": [
+        "Automation bias: people approve suggestions without reading them, above all when the system is usually right. A human in the loop is only a safeguard if that person has the time and information to disagree.",
+        "Suggest, draft and act are three different levels of autonomy. Choose one per task by the cost of a mistake."
+      ],
+      "tryIt": "Take an AI feature you use and check it against the 18 Microsoft guidelines. Redesign its worst failure.",
+      "links": [
+        "ai-product-thinking",
+        "human-in-the-loop-for-agents",
+        "calibration",
+        "framing-a-problem",
+        "accessibility"
+      ],
+      "resources": [
+        {
+          "title": "Guidelines for Human-AI Interaction",
+          "url": "https://doi.org/10.1145/3290605.3300233",
+          "type": "paper"
+        },
+        {
+          "title": "People + AI Guidebook",
+          "url": "https://pair.withgoogle.com/guidebook/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "ai-product-thinking",
+      "title": "AI product thinking",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Deciding whether a model solves a problem that someone has, and how you will know. It joins the user's job, the cost of errors, the unit economics and an evaluation into one short argument before anything is built.",
+      "why": "Many AI projects fail here and not in the modelling. A demo that works 80% of the time is easy, and the remaining errors decide whether it can be a product.",
+      "deeper": [
+        "Work out the cost per successful task, including retries and human review, and compare it with what the task costs today.",
+        "Ask what still protects the product when the next general model does the same thing by default. Data, workflow and distribution are better answers than a prompt."
+      ],
+      "tryIt": "Write a one-page case for a feature: user, current workaround, error cost, target metric, price per task and the result that would make you stop.",
+      "links": [
+        "human-ai-interaction-design",
+        "framing-a-problem",
+        "cost-engineering",
+        "llm-evaluation-in-production",
+        "build-or-buy",
+        "what-a-principal-ai-architect-does"
+      ],
+      "resources": [
+        {
+          "title": "Building LLM applications for production",
+          "url": "https://huyenchip.com/2023/04/11/llm-engineering.html",
+          "type": "article"
+        },
+        {
+          "title": "Rules of Machine Learning",
+          "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+          "type": "docs"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1177 @@
+{
+  "id": "linear-algebra",
+  "title": "Linear algebra & matrix calculus",
+  "group": "Foundations",
+  "intro": "Linear algebra is the language neural networks are written in: data are vectors, layers are matrices, and training moves matrices around. Matrix calculus adds derivatives to that language. Of all the maths in this map, this is the part an AI researcher or architect uses every day, both for shapes on a whiteboard and for understanding LoRA, Muon, quantization and interpretability.",
+  "startWith": [
+    "vectors-matrices-and-tensors",
+    "linear-maps-rank-and-subspaces",
+    "singular-value-decomposition",
+    "jacobians-hessians-and-vector-jacobian-products"
+  ],
+  "evolution": [
+    {
+      "year": "1805",
+      "event": "Legendre publishes least squares",
+      "why": "Astronomers had more observations than unknowns and no agreed way to combine them. Least squares gave one answer with a simple equation.",
+      "topic": "projections-and-least-squares"
+    },
+    {
+      "year": "1858",
+      "event": "Cayley writes his memoir on the theory of matrices",
+      "why": "Before this, arrays of coefficients were bookkeeping. Cayley treated a matrix as a single object you can add, multiply and invert.",
+      "topic": "vectors-matrices-and-tensors"
+    },
+    {
+      "year": "1873",
+      "event": "Beltrami, then Jordan in 1874, derive the singular value decomposition",
+      "why": "Eigenvalues only suit square matrices, and behave badly for many of those. The SVD works for every matrix.",
+      "topic": "singular-value-decomposition"
+    },
+    {
+      "year": "1907",
+      "event": "Perron proves that positive matrices have one dominant positive eigenvector",
+      "why": "It explained why repeated positive mixing settles down. Frobenius extended it in 1912, and PageRank later relied on it.",
+      "topic": "perron-frobenius-theorem"
+    },
+    {
+      "year": "1936",
+      "event": "Eckart and Young prove that the truncated SVD is the best low-rank approximation",
+      "why": "It turned compression of a matrix into a solved problem, at least when every entry matters equally.",
+      "topic": "low-rank-approximation"
+    },
+    {
+      "year": "1955",
+      "event": "Penrose defines the generalized inverse, unaware of Moore's 1920 version",
+      "why": "Most systems in practice have no exact or no unique solution. The pseudoinverse picks a sensible one.",
+      "topic": "pseudoinverse"
+    },
+    {
+      "year": "1955",
+      "event": "Wigner models heavy nuclei with random matrices",
+      "why": "The exact matrix was unknowable, so he studied the statistics of eigenvalues instead. The same move is now used on weight matrices.",
+      "topic": "random-matrix-theory"
+    },
+    {
+      "year": "1965",
+      "event": "Golub and Kahan give a stable way to compute the SVD",
+      "why": "The SVD had been a theorem for 90 years. This made it a routine tool.",
+      "topic": "singular-value-decomposition"
+    },
+    {
+      "year": "1984",
+      "event": "Johnson and Lindenstrauss show that random projections preserve distances",
+      "why": "It showed that dimension can be cut without looking at the data, with a cost that depends on the logarithm of the number of points.",
+      "topic": "johnson-lindenstrauss-lemma"
+    },
+    {
+      "year": "2004 to 2006",
+      "event": "Candès, Romberg, Tao and Donoho develop compressed sensing",
+      "why": "Sampling theory said you need as many measurements as unknowns. For sparse signals you need far fewer.",
+      "topic": "compressed-sensing"
+    },
+    {
+      "year": "2009",
+      "event": "Halko, Martinsson and Tropp explain randomized matrix decompositions",
+      "why": "Classical SVD was too slow for huge matrices and hard to run in parallel. Random sketches made approximate SVD cheap.",
+      "topic": "randomized-linear-algebra"
+    },
+    {
+      "year": "2021",
+      "event": "LoRA fine-tunes language models with low-rank updates",
+      "why": "Fine-tuning a copy of every weight was expensive. LoRA trains two thin matrices per layer and leaves the original alone.",
+      "topic": "low-rank-approximation"
+    },
+    {
+      "year": "2024",
+      "event": "Muon orthogonalizes updates with a matrix iteration",
+      "why": "Adam treats a weight matrix as a bag of numbers. Muon uses its matrix structure, by setting the singular values of each update close to 1.",
+      "topic": "matrix-functions-and-polar-decomposition"
+    }
+  ],
+  "openQuestions": [
+    "Why do low-rank updates work so well for fine-tuning, and when do they lose something that full fine-tuning keeps?",
+    "Which parts of a trained weight matrix's spectrum carry knowledge? Recent work finds signal among the smallest singular values as well as the largest.",
+    "What is the right norm for measuring the size of a change to a neural network?",
+    "Can structured matrices replace dense layers at frontier scale, given how well GPUs are tuned for dense multiplication?",
+    "How many nearly orthogonal concepts do real models pack into one activation space?"
+  ],
+  "topics": [
+    {
+      "id": "vectors-matrices-and-tensors",
+      "title": "Vectors, matrices and tensors",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "A vector is a list of numbers, or equally a point or arrow in space. A matrix is a grid of numbers that turns one vector into another. In deep learning a tensor is an array with any number of axes, such as batch × tokens × channels. Mathematicians mean something stricter by tensor: a multilinear map that changes in a fixed way when you change coordinates.",
+      "why": "Every input, weight, activation and gradient is one of these. Being able to track shapes through a model in your head is a basic working skill, and most first bugs are shape bugs.",
+      "deeper": [
+        "Broadcasting is a common source of silent errors. Subtracting shape (n,) from shape (n, 1) gives an (n, n) result with no warning, and the loss still goes down a little.",
+        "A matrix product can be read four ways: rows times columns, a mix of columns, a mix of rows, or a sum of rank-one outer products. The last reading is the one used in LoRA and interpretability."
+      ],
+      "tryIt": "Write one self-attention head in NumPy with no framework. Put the shape of every array in a comment before you run it, then check.",
+      "links": [
+        "linear-maps-rank-and-subspaces",
+        "einsum-notation",
+        "tensor-decompositions",
+        "numpy-and-the-array-api",
+        "embeddings"
+      ],
+      "resources": [
+        {
+          "title": "Linear algebra (3Blue1Brown)",
+          "url": "https://www.3blue1brown.com/topics/linear-algebra",
+          "type": "video"
+        },
+        {
+          "title": "Introduction to Applied Linear Algebra: Vectors, Matrices, and Least Squares",
+          "url": "https://web.stanford.edu/~boyd/vmls/",
+          "type": "book"
+        },
+        {
+          "title": "Mathematics for Machine Learning",
+          "url": "https://mml-book.github.io/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "linear-maps-rank-and-subspaces",
+      "title": "Linear maps, rank and subspaces",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "A linear map is a function that respects addition and scaling, and every matrix is one. Its rank is the number of independent directions that survive the map. The column space is everything the map can output, and the null space is everything it sends to zero.",
+      "why": "Rank tells you how much information a layer can pass on. LoRA, attention heads, embedding retrieval and the residual stream in interpretability are all described in terms of subspaces.",
+      "deeper": [
+        "The next-token logits for all contexts form a matrix of rank at most the hidden size d, however large the vocabulary is. This is the softmax bottleneck.",
+        "The same limit hits vector search. For a fixed embedding dimension there are sets of top-k results that no query vector can return, even if you optimize the vectors directly on the test set (Weller et al., 2025).",
+        "Rank in floating point is a judgement call. You count singular values above a tolerance, so numerical rank depends on the tolerance you pick."
+      ],
+      "tryIt": "Take the query, key, value and output matrices of a small open model such as GPT-2. For each head, compute the numerical rank of the combined output-value matrix and compare it with the head dimension.",
+      "links": [
+        "singular-value-decomposition",
+        "low-rank-approximation",
+        "projections-and-least-squares",
+        "embedding-models-and-rerankers",
+        "mechanistic-interpretability"
+      ],
+      "resources": [
+        {
+          "title": "Linear Algebra (MIT 18.06, Gilbert Strang)",
+          "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/",
+          "type": "course"
+        },
+        {
+          "title": "Breaking the Softmax Bottleneck: A High-Rank RNN Language Model",
+          "url": "https://arxiv.org/abs/1711.03953",
+          "type": "paper"
+        },
+        {
+          "title": "On the Theoretical Limitations of Embedding-Based Retrieval",
+          "url": "https://arxiv.org/abs/2508.21038",
+          "type": "paper"
+        },
+        {
+          "title": "Linear Algebra Done Right",
+          "url": "https://linear.axler.net/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "eigenvalues-and-eigenvectors",
+      "title": "Eigenvalues and eigenvectors",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "An eigenvector of a square matrix is a direction that the matrix only stretches, and the eigenvalue is the stretch factor. If you apply the matrix many times, the direction with the largest eigenvalue takes over. For symmetric matrices the eigenvectors are perpendicular and the eigenvalues are real.",
+      "why": "They describe anything repeated: gradients flowing through many steps of an RNN, Markov chains settling, or gradient descent on a quadratic. The largest eigenvalue of the Hessian sets the largest stable learning rate.",
+      "deeper": [
+        "For gradient descent on a quadratic with largest curvature λ, the step size must be below 2/λ. Real networks often train right at this limit, which is called the edge of stability.",
+        "Eigenvalues of a non-symmetric matrix can mislead you. All of them can be below 1 while the matrix still amplifies some inputs a lot before shrinking them."
+      ],
+      "tryIt": "Implement power iteration in ten lines, then use it with Hessian-vector products to track the top Hessian eigenvalue of a small network during training. Plot it against 2/learning rate.",
+      "links": [
+        "singular-value-decomposition",
+        "non-normal-matrices-and-pseudospectra",
+        "perron-frobenius-theorem",
+        "edge-of-stability",
+        "vanishing-and-exploding-gradients"
+      ],
+      "resources": [
+        {
+          "title": "Eigenvalues and eigenvectors",
+          "url": "https://en.wikipedia.org/wiki/Eigenvalues_and_eigenvectors",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Linear algebra (3Blue1Brown)",
+          "url": "https://www.3blue1brown.com/topics/linear-algebra",
+          "type": "video"
+        },
+        {
+          "title": "Interactive Linear Algebra",
+          "url": "https://textbooks.math.gatech.edu/ila/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "singular-value-decomposition",
+      "title": "Singular value decomposition",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1873",
+      "what": "The SVD writes any matrix as a rotation, then a stretch along perpendicular axes, then another rotation: A = UΣVᵀ. The stretch factors are the singular values. Unlike eigenvalues, it exists for every matrix, including rectangular ones.",
+      "why": "It answers most questions you can ask about a matrix: its rank, its size, its best compression, its inverse and how sensitive it is. PCA, LoRA analysis, spectral norms and weight inspection all go through it.",
+      "deeper": [
+        "Singular vectors are only unique up to sign, and they are not unique at all when singular values tie. Do not compare them entry by entry between two runs.",
+        "Backpropagating through an SVD involves terms like 1/(σᵢ² − σⱼ²), so gradients blow up when two singular values are close.",
+        "Do not assume that small singular values are noise. A 2024 study of pretrained transformers found meaningful structure at the bottom of the spectrum as well as the top."
+      ],
+      "tryIt": "Load one MLP weight matrix from a pretrained model and plot its singular values on a log scale. Next to it, plot a random Gaussian matrix with the same shape and variance. Look at where they differ.",
+      "links": [
+        "low-rank-approximation",
+        "pseudoinverse",
+        "matrix-norms-and-conditioning",
+        "principal-component-analysis",
+        "random-matrix-theory"
+      ],
+      "resources": [
+        {
+          "title": "Singular value decomposition",
+          "url": "https://en.wikipedia.org/wiki/Singular_value_decomposition",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Small Singular Values Matter: A Random Matrix Analysis of Transformer Models",
+          "url": "https://arxiv.org/abs/2410.17770",
+          "type": "paper"
+        },
+        {
+          "title": "Matrix Methods in Data Analysis, Signal Processing, and Machine Learning (MIT 18.065)",
+          "url": "https://ocw.mit.edu/courses/18-065-matrix-methods-in-data-analysis-signal-processing-and-machine-learning-spring-2018/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "qr-lu-and-cholesky-factorizations",
+      "title": "QR, LU and Cholesky factorizations",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "These split a matrix into simpler factors so that equations become easy to solve. LU gives lower and upper triangular factors for general square systems. Cholesky does the same for symmetric positive definite matrices at about half the cost. QR gives an orthogonal and a triangular factor, and is the safe choice for least squares.",
+      "why": "Libraries never invert a matrix to solve a system. They factor it. You meet Cholesky in Gaussian processes and second-order optimizers, and QR whenever you need an orthonormal basis or an orthogonal initialization.",
+      "deeper": [
+        "For an n × n matrix, LU costs about 2n³/3 operations and Cholesky about n³/3.",
+        "When Cholesky fails, the matrix is not numerically positive definite. The usual fix is to add a small multiple of the identity, called jitter. If you need a lot of jitter, look for duplicate points or a bug.",
+        "Writing inv(A) @ b is slower and less accurate than solve(A, b). Reviewers notice."
+      ],
+      "tryIt": "Solve a 2000 × 2000 symmetric positive definite system by explicit inverse, LU and Cholesky. Compare time and residual, then repeat with a badly conditioned matrix.",
+      "links": [
+        "positive-definite-matrices",
+        "matrix-norms-and-conditioning",
+        "projections-and-least-squares",
+        "blas-and-lapack",
+        "gaussian-processes"
+      ],
+      "resources": [
+        {
+          "title": "Matrix decomposition",
+          "url": "https://en.wikipedia.org/wiki/Matrix_decomposition",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Cholesky decomposition",
+          "url": "https://en.wikipedia.org/wiki/Cholesky_decomposition",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Introduction to Numerical Methods (MIT 18.335J)",
+          "url": "https://ocw.mit.edu/courses/18-335j-introduction-to-numerical-methods-spring-2019/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "matrix-norms-and-conditioning",
+      "title": "Matrix norms and conditioning",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "A matrix norm measures the size of a matrix. The spectral norm is the most it can stretch a vector, and the Frobenius norm is the root of the sum of squared entries. The condition number is the largest singular value divided by the smallest, and says how much errors can grow when you solve a system.",
+      "why": "Conditioning explains slow training, unstable solves and why normalization helps. Newer optimizers such as Muon are derived by choosing the spectral norm, not the entrywise one, to measure an update.",
+      "deeper": [
+        "Rule of thumb: solving a system with condition number 10ᵏ loses about k decimal digits. float32 has about 7 to start with, and bfloat16 fewer than 3.",
+        "A single gradient-norm number treats all parameters as one long vector. It can look healthy while the spectral norm of one layer is growing."
+      ],
+      "tryIt": "Train a small MLP and log the spectral and Frobenius norm of each weight matrix every 100 steps. See which one predicts trouble when you raise the learning rate.",
+      "links": [
+        "singular-value-decomposition",
+        "numerical-stability-and-conditioning",
+        "muon-and-shampoo",
+        "preconditioning",
+        "gradient-clipping"
+      ],
+      "resources": [
+        {
+          "title": "What Is a Condition Number?",
+          "url": "https://nhigham.com/2020/03/19/what-is-a-condition-number/",
+          "type": "article"
+        },
+        {
+          "title": "Matrix norm",
+          "url": "https://en.wikipedia.org/wiki/Matrix_norm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Old Optimizer, New Norm: An Anthology",
+          "url": "https://arxiv.org/abs/2409.20325",
+          "type": "paper"
+        },
+        {
+          "title": "Spectral Normalization for Generative Adversarial Networks",
+          "url": "https://arxiv.org/abs/1802.05957",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "positive-definite-matrices",
+      "title": "Positive definite matrices",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "A symmetric matrix A is positive definite if xᵀAx is above zero for every nonzero x. Picture a bowl that curves up in every direction. Covariance matrices and kernel matrices are at least positive semidefinite, which allows flat directions.",
+      "why": "They define valid distances, Gaussians and convex quadratics. A minimum of a loss needs a positive semidefinite Hessian there, and every kernel method depends on this property.",
+      "deeper": [
+        "Positive definite does not mean that all entries are positive. A matrix with positive entries can still have a negative eigenvalue.",
+        "Averaging covariance matrices entry by entry stays positive definite but inflates the volume. Working on the manifold of such matrices avoids this, and is standard in brain-signal classification."
+      ],
+      "tryIt": "Build an RBF kernel matrix for 500 points, some of them nearly identical. Try a Cholesky factorization in float32 and find the smallest jitter that makes it succeed.",
+      "links": [
+        "qr-lu-and-cholesky-factorizations",
+        "gaussian-distributions",
+        "convexity",
+        "kernel-methods",
+        "differential-geometry-and-manifolds"
+      ],
+      "resources": [
+        {
+          "title": "What Is a Symmetric Positive Definite Matrix?",
+          "url": "https://nhigham.com/2020/07/21/what-is-a-symmetric-positive-definite-matrix/",
+          "type": "article"
+        },
+        {
+          "title": "Definite matrix",
+          "url": "https://en.wikipedia.org/wiki/Definite_matrix",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "low-rank-approximation",
+      "title": "Low-rank approximation",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1936",
+      "what": "Many large matrices are close to a product of two thin ones. Keeping the top r singular values gives the best rank-r approximation in both the Frobenius and the spectral norm, which is the Eckart–Young theorem. You then store r(m + n) numbers in place of mn.",
+      "why": "It is behind PCA, recommender systems, LoRA, latent attention and many compression methods. It fails when the spectrum decays slowly, which is common for full weight matrices, so low rank suits updates better than whole weights.",
+      "deeper": [
+        "For a matrix of low-rank signal plus white noise of level σ, the best place to cut an n × n matrix is about 2.309·√n·σ. If σ is unknown, cut at 2.858 times the median singular value (Gavish and Donoho).",
+        "The theorem assumes all entries are observed and equally weighted. With missing or weighted entries the problem becomes hard in general, and the SVD is no longer the answer.",
+        "LoRA and full fine-tuning can score the same and still differ inside. LoRA can add new large singular directions, called intruder dimensions, which are linked to forgetting."
+      ],
+      "tryIt": "Fine-tune a small model on one task with LoRA at ranks 1, 4, 16 and 64. Plot accuracy on the task and on an unrelated benchmark against rank.",
+      "links": [
+        "singular-value-decomposition",
+        "eigenvalue-perturbation-and-interlacing",
+        "lora-and-parameter-efficient-fine-tuning",
+        "matrix-factorization",
+        "multi-query-grouped-query-and-latent-attention"
+      ],
+      "resources": [
+        {
+          "title": "Low-rank approximation",
+          "url": "https://en.wikipedia.org/wiki/Low-rank_approximation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Optimal Hard Threshold for Singular Values is 4/sqrt(3)",
+          "url": "https://arxiv.org/abs/1305.5870",
+          "type": "paper"
+        },
+        {
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "url": "https://arxiv.org/abs/2106.09685",
+          "type": "paper"
+        },
+        {
+          "title": "LoRA vs Full Fine-tuning: An Illusion of Equivalence",
+          "url": "https://arxiv.org/abs/2410.21228",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "matrix-calculus",
+      "title": "Matrix calculus",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "Matrix calculus is ordinary calculus with inputs and outputs that are vectors or matrices. The clean way to do it is with differentials: write how the output changes for a small change in the input, dL = trace(Gᵀ dX), and read off the gradient G.",
+      "why": "Autodiff computes your gradients, so you rarely derive them by hand for production. You still need this to write custom backward passes, read optimizer papers and answer interview questions.",
+      "deeper": [
+        "Two layout conventions exist, and they differ by a transpose. If a formula from a table looks wrong, check the layout first.",
+        "Identities worth memorizing: d(A⁻¹) = −A⁻¹ (dA) A⁻¹, and the gradient of log det A is A⁻ᵀ.",
+        "The gradient of softmax plus cross-entropy with respect to the logits is just p − y. This is why the two are fused into one function in every library."
+      ],
+      "tryIt": "Derive the gradient of ‖XW − Y‖² with respect to W using differentials, then check it with finite differences. Do the same for one attention head.",
+      "links": [
+        "jacobians-hessians-and-vector-jacobian-products",
+        "multivariable-calculus-and-taylor-expansion",
+        "backpropagation",
+        "automatic-differentiation"
+      ],
+      "resources": [
+        {
+          "title": "The Matrix Calculus You Need For Deep Learning",
+          "url": "https://arxiv.org/abs/1802.01528",
+          "type": "paper"
+        },
+        {
+          "title": "Matrix Calculus (for Machine Learning and Beyond)",
+          "url": "https://arxiv.org/abs/2501.14787",
+          "type": "course"
+        },
+        {
+          "title": "The Matrix Cookbook",
+          "url": "https://www.math.uwaterloo.ca/~hwolkowi/matrixcookbook.pdf",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "jacobians-hessians-and-vector-jacobian-products",
+      "title": "Jacobians, Hessians and vector-Jacobian products",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "The Jacobian holds every first derivative of a vector function, and the Hessian holds every second derivative of a scalar one. Both are far too big to store for a neural network. A vector-Jacobian product (VJP) and a Jacobian-vector product (JVP) give you the Jacobian multiplied by a vector without ever building it.",
+      "why": "Backpropagation is a chain of VJPs. Knowing this explains why reverse mode is cheap for one loss and many parameters, and how to get curvature information at low cost.",
+      "deeper": [
+        "A Hessian-vector product costs only a small constant times a gradient. Compute it as a JVP of the gradient function (forward over reverse).",
+        "Use forward mode when there are few inputs and many outputs, and reverse mode when there are many inputs and few outputs.",
+        "A network with p parameters has a p × p Hessian. For 1 billion parameters that is 10¹⁸ entries, so every practical method uses products, diagonals or block structure."
+      ],
+      "tryIt": "In JAX or torch.func, write a Hessian-vector product and use it with Hutchinson's random-vector trick to estimate the Hessian trace of a small model. Compare with the exact trace.",
+      "links": [
+        "matrix-calculus",
+        "automatic-differentiation",
+        "backpropagation",
+        "newton-and-quasi-newton-methods",
+        "jax"
+      ],
+      "resources": [
+        {
+          "title": "The Autodiff Cookbook",
+          "url": "https://docs.jax.dev/en/latest/notebooks/autodiff_cookbook.html",
+          "type": "docs"
+        },
+        {
+          "title": "Jacobians, Hessians, hvp, vhp, and more (PyTorch)",
+          "url": "https://docs.pytorch.org/tutorials/intermediate/jacobians_hessians.html",
+          "type": "docs"
+        },
+        {
+          "title": "Jacobian matrix and determinant",
+          "url": "https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "projections-and-least-squares",
+      "title": "Projections and least squares",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1805",
+      "what": "When a system has more equations than unknowns there is usually no exact solution, so you take the one with the smallest squared error. Geometrically, you drop a perpendicular from the target onto the space of possible predictions. The error left over is perpendicular to every feature.",
+      "why": "Linear regression, linear probes and the last layer of many models are least squares problems. Projection is also how interpretability work removes a concept from an activation.",
+      "deeper": [
+        "Solving via XᵀX squares the condition number. With float32 this can wreck a fit that QR or SVD handles easily.",
+        "Removing one direction v from an activation is h − (h·v)v/‖v‖². People often forget to divide by the squared norm."
+      ],
+      "tryIt": "Fit a linear probe on model activations with least squares, project out the direction it finds, and refit. Count how many rounds it takes before a new probe does no better than chance.",
+      "links": [
+        "pseudoinverse",
+        "linear-regression",
+        "qr-lu-and-cholesky-factorizations",
+        "probing",
+        "steering-vectors"
+      ],
+      "resources": [
+        {
+          "title": "Least squares",
+          "url": "https://en.wikipedia.org/wiki/Least_squares",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Projection (linear algebra)",
+          "url": "https://en.wikipedia.org/wiki/Projection_(linear_algebra)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Introduction to Applied Linear Algebra: Vectors, Matrices, and Least Squares",
+          "url": "https://web.stanford.edu/~boyd/vmls/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "kronecker-products-and-structured-matrices",
+      "title": "Kronecker products and structured matrices",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "A structured matrix has n² entries but far fewer free numbers, so you can multiply by it quickly. Examples are diagonal, low-rank, circulant, Toeplitz, butterfly and Kronecker-product matrices. The Kronecker product A⊗B replaces each entry of A with that entry times the whole of B.",
+      "why": "Second-order optimizers such as K-FAC and Shampoo rely on Kronecker factors to approximate huge curvature matrices. Structured layers aim to replace dense ones, though GPUs run dense products so well that the theoretical savings often disappear.",
+      "deeper": [
+        "The identity to remember is vec(AXB) = (Bᵀ⊗A) vec(X). It turns a giant matrix-vector product into two small matrix products.",
+        "Diagonal plus low rank is easy to invert with the Woodbury identity. This is why Gaussian-process and natural-gradient code is full of it."
+      ],
+      "tryIt": "Check the vec identity numerically, then time a (1000·1000)-dimensional Kronecker matrix-vector product done in the factored way. Work out how much memory the full matrix would need.",
+      "links": [
+        "fourier-matrices-and-circulants",
+        "natural-gradient-and-k-fac",
+        "muon-and-shampoo",
+        "sparse-matrices",
+        "hyena-and-long-convolutions"
+      ],
+      "resources": [
+        {
+          "title": "Kronecker product",
+          "url": "https://en.wikipedia.org/wiki/Kronecker_product",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Woodbury matrix identity",
+          "url": "https://en.wikipedia.org/wiki/Woodbury_matrix_identity",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Optimizing Neural Networks with Kronecker-factored Approximate Curvature",
+          "url": "https://arxiv.org/abs/1503.05671",
+          "type": "paper"
+        },
+        {
+          "title": "Monarch: Expressive Structured Matrices for Efficient and Accurate Training",
+          "url": "https://arxiv.org/abs/2204.00595",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "tensor-decompositions",
+      "title": "Tensor decompositions",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "what": "These extend the SVD to arrays with three or more axes. CP writes a tensor as a sum of rank-one pieces, Tucker uses a small core with a factor matrix per axis, and tensor trains chain small three-way tensors together. Physicists use the same idea under the name tensor networks.",
+      "why": "They compress convolutions and embedding tables, and appear in chemometrics, neuroscience and quantum simulation. Most AI people never need them. The exception is fast matrix multiplication, which is exactly the search for a low-rank decomposition of one particular tensor.",
+      "deeper": [
+        "Tensors are less friendly than matrices. Computing the rank of a general tensor is NP-hard, and a best rank-r approximation may not exist.",
+        "The good news is uniqueness. Under mild conditions a CP decomposition is unique, while matrix factors can always be rotated. This lets CP recover real latent factors."
+      ],
+      "tryIt": "Use TensorLy to run CP and Tucker on a short grayscale video treated as a 3-way array. Compare size and visual quality at a few ranks.",
+      "links": [
+        "low-rank-approximation",
+        "einsum-notation",
+        "fast-matrix-multiplication",
+        "matrix-factorization",
+        "structured-sparsity"
+      ],
+      "resources": [
+        {
+          "title": "Tensor Decompositions and Applications",
+          "url": "https://www.kolda.net/publication/TensorReview.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Tensorizing Neural Networks",
+          "url": "https://arxiv.org/abs/1509.06569",
+          "type": "paper"
+        },
+        {
+          "title": "TensorLy: Tensor Learning in Python",
+          "url": "https://tensorly.org/stable/index.html",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "randomized-linear-algebra",
+      "title": "Randomized linear algebra",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2009",
+      "what": "To factor a huge matrix, multiply it by a small random matrix first. The result is a thin sketch that captures the main directions with high probability. You then do exact linear algebra on the sketch.",
+      "why": "It makes PCA and SVD practical on large data and runs well on GPUs, because it mostly needs matrix multiplication. Use it when you want the top few components, not when you need every singular value to full precision.",
+      "deeper": [
+        "Ask for a few more components than you need, usually 5 to 10 extra. One or two power iterations help a lot when the spectrum decays slowly.",
+        "Hutchinson's estimator is a cousin: the average of zᵀAz over random ±1 vectors z equals the trace of A. It powers cheap divergence estimates in continuous normalizing flows."
+      ],
+      "tryIt": "Write randomized SVD in about ten lines and compare it with the full SVD on a 10,000 × 2,000 matrix. Test spectra that decay fast and slowly.",
+      "links": [
+        "singular-value-decomposition",
+        "johnson-lindenstrauss-lemma",
+        "randomized-algorithms",
+        "sketching-and-streaming-algorithms",
+        "blas-and-lapack"
+      ],
+      "resources": [
+        {
+          "title": "Finding Structure with Randomness: Probabilistic Algorithms for Constructing Approximate Matrix Decompositions",
+          "url": "https://arxiv.org/abs/0909.4061",
+          "type": "paper"
+        },
+        {
+          "title": "Randomized numerical linear algebra: Foundations and algorithms",
+          "url": "https://arxiv.org/abs/2002.01387",
+          "type": "paper"
+        },
+        {
+          "title": "randomized_svd in scikit-learn",
+          "url": "https://scikit-learn.org/stable/modules/generated/sklearn.utils.extmath.randomized_svd.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "random-matrix-theory",
+      "title": "Random matrix theory",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "1955",
+      "what": "Random matrix theory describes the eigenvalues and singular values of large matrices with random entries. They follow predictable shapes. For a noise matrix, the Marchenko–Pastur law gives a bulk with sharp edges, and any singular value outside the edges suggests real signal.",
+      "why": "It gives a null model for weights, activations and covariance matrices. It is used to study initialization, double descent and what training adds to a weight matrix. You can do good AI work without it, but it pays off in theory and in finance.",
+      "deeper": [
+        "There is a threshold below which signal is invisible. In a p × n data matrix, an extra variance of ℓ along one direction only shows up in the top eigenvalue when ℓ > √(p/n). This is the BBP transition.",
+        "If p/n is not small, the sample covariance matrix is badly wrong even with a lot of data. Its largest eigenvalues are too large and its smallest too small.",
+        "A 2026 study removed the singular values outside the Marchenko–Pastur bulk of Mistral-7B's attention matrices, and benchmark scores fell close to chance."
+      ],
+      "tryIt": "Simulate a 1000 × 2000 noise matrix, add one hidden direction of growing strength, and find the strength at which an outlier leaves the bulk. Compare with the √(p/n) prediction.",
+      "links": [
+        "singular-value-decomposition",
+        "eigenvalue-perturbation-and-interlacing",
+        "double-descent",
+        "portfolio-theory",
+        "weight-initialization"
+      ],
+      "resources": [
+        {
+          "title": "Random Matrix Theory (Edelman and Rao)",
+          "url": "https://math.mit.edu/~edelman/publications/random_matrix_theory.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Implicit Self-Regularization in Deep Neural Networks: Evidence from Random Matrix Theory and Implications for Learning",
+          "url": "https://arxiv.org/abs/1810.01075",
+          "type": "paper"
+        },
+        {
+          "title": "Spectral Outliers Reveal Dominant Learned Structure in Transformer Attention",
+          "url": "https://arxiv.org/abs/2608.07921",
+          "type": "paper"
+        },
+        {
+          "title": "Phase transition of the largest eigenvalue for nonnull complex sample covariance matrices",
+          "url": "https://arxiv.org/abs/math/0403022",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "graph-laplacians",
+      "title": "Graph Laplacians",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "For a graph with adjacency matrix A and degree matrix D, the Laplacian is L = D − A. The quantity xᵀLx adds up the squared differences across edges, so it measures how rough a signal on the graph is. Its eigenvectors act like Fourier modes for the graph.",
+      "why": "It connects graphs to linear algebra. Spectral clustering, graph convolutions, diffusion on graphs and positional encodings for graph transformers all use it.",
+      "deeper": [
+        "The number of zero eigenvalues equals the number of connected components. The second smallest eigenvalue tells you how close the graph is to falling apart into two pieces.",
+        "Repeated averaging over neighbours keeps only the low-frequency modes. That is one clean explanation of over-smoothing in deep graph networks.",
+        "Eigenvectors have arbitrary signs, so using them as features needs random sign flips or a sign-invariant network."
+      ],
+      "tryIt": "Build a nearest-neighbour graph on two interleaved half-moons, plot the second Laplacian eigenvector and split on its sign. Compare with k-means.",
+      "links": [
+        "eigenvalues-and-eigenvectors",
+        "graph-convolution-and-attention",
+        "over-smoothing-and-over-squashing",
+        "community-detection",
+        "fourier-analysis"
+      ],
+      "resources": [
+        {
+          "title": "A tutorial on spectral clustering",
+          "url": "https://arxiv.org/abs/0711.0189",
+          "type": "paper"
+        },
+        {
+          "title": "Laplacian matrix",
+          "url": "https://en.wikipedia.org/wiki/Laplacian_matrix",
+          "type": "wikipedia"
+        },
+        {
+          "title": "A Gentle Introduction to Graph Neural Networks",
+          "url": "https://distill.pub/2021/gnn-intro/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "einsum-notation",
+      "title": "Einsum notation",
+      "kind": "tool",
+      "priority": "must",
+      "level": 1,
+      "year": "1916",
+      "what": "Einsum describes a tensor operation by naming its axes. In 'bhqd,bhkd->bhqk', any letter missing from the output is summed over. That one string computes the attention scores for every batch and head. The convention goes back to Einstein's 1916 paper on general relativity.",
+      "why": "It replaces chains of transpose, reshape and matmul that nobody can read. It is common in JAX and research code, and interviewers like it because it shows that you know the shapes.",
+      "deeper": [
+        "The order of contraction matters a great deal with three or more inputs. A good path can change the cost by orders of magnitude, and opt_einsum finds one for you.",
+        "einops extends the idea to reshaping and pooling with readable names, such as 'b (h w) c -> b c h w'."
+      ],
+      "tryIt": "Rewrite multi-head attention using only einsum and einops. Then explain each string aloud without looking at the code.",
+      "links": [
+        "vectors-matrices-and-tensors",
+        "multi-head-attention",
+        "numpy-and-the-array-api",
+        "tensor-decompositions"
+      ],
+      "resources": [
+        {
+          "title": "Einsum is All you Need: Einstein Summation in Deep Learning",
+          "url": "https://rockt.github.io/2018/04/30/einsum",
+          "type": "article"
+        },
+        {
+          "title": "einops",
+          "url": "https://github.com/arogozhnikov/einops",
+          "type": "code"
+        },
+        {
+          "title": "opt_einsum",
+          "url": "https://github.com/dgasmith/opt_einsum",
+          "type": "code"
+        },
+        {
+          "title": "Einstein notation",
+          "url": "https://en.wikipedia.org/wiki/Einstein_notation",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "fourier-matrices-and-circulants",
+      "title": "Fourier matrices and circulants",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "A circulant matrix has rows that are shifted copies of one another, so multiplying by it is a circular convolution. The Fourier matrix diagonalizes every circulant matrix. Convolution therefore becomes plain multiplication after a Fourier transform.",
+      "why": "This is the algebra behind fast convolution, long-convolution sequence models and Fourier neural operators. It costs O(n log n) in place of O(n²).",
+      "deeper": [
+        "It also explains why convolution is the natural layer for images: the linear maps that commute with shifts are exactly the convolutions.",
+        "FFT convolution wraps around at the ends. For a causal sequence model, pad with zeros to at least twice the length, or the future leaks into the past."
+      ],
+      "tryIt": "Convolve two length-65,536 signals directly and with the FFT, and check that they agree. Then remove the zero padding and find the error.",
+      "links": [
+        "fast-fourier-transform",
+        "fourier-analysis",
+        "kronecker-products-and-structured-matrices",
+        "convolutional-neural-networks",
+        "hyena-and-long-convolutions"
+      ],
+      "resources": [
+        {
+          "title": "Circulant matrix",
+          "url": "https://en.wikipedia.org/wiki/Circulant_matrix",
+          "type": "wikipedia"
+        },
+        {
+          "title": "DFT matrix",
+          "url": "https://en.wikipedia.org/wiki/DFT_matrix",
+          "type": "wikipedia"
+        },
+        {
+          "title": "FNet: Mixing Tokens with Fourier Transforms",
+          "url": "https://arxiv.org/abs/2105.03824",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "pseudoinverse",
+      "title": "Pseudoinverse",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1920",
+      "what": "The pseudoinverse A⁺ is the closest thing to an inverse for a matrix that has none. A⁺b is the least-squares solution, and if there are many of those it is the one with the smallest norm. You get it from the SVD by inverting the nonzero singular values.",
+      "why": "The smallest-norm property is why it matters for deep learning theory. Gradient descent on linear regression, started from zero, converges to the pseudoinverse solution. This is the simplest example of implicit regularization.",
+      "deeper": [
+        "Tiny singular values become huge when inverted, so libraries set those below a tolerance to zero. That tolerance is a hidden hyperparameter.",
+        "Double descent appears here in its purest form. The test error of pseudoinverse regression spikes when the number of features equals the number of samples, then falls again."
+      ],
+      "tryIt": "Run minimum-norm regression with random features while you grow the feature count past the sample count. Plot the test error and find the spike.",
+      "links": [
+        "singular-value-decomposition",
+        "projections-and-least-squares",
+        "implicit-regularization",
+        "double-descent",
+        "ridge-lasso-and-elastic-net"
+      ],
+      "resources": [
+        {
+          "title": "Moore–Penrose inverse",
+          "url": "https://en.wikipedia.org/wiki/Moore%E2%80%93Penrose_inverse",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Matrix Methods in Data Analysis, Signal Processing, and Machine Learning (MIT 18.065)",
+          "url": "https://ocw.mit.edu/courses/18-065-matrix-methods-in-data-analysis-signal-processing-and-machine-learning-spring-2018/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "determinants-and-change-of-variables",
+      "title": "Determinants and change of variables",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "The determinant of a square matrix is the factor by which it scales volume. When you push a probability density through an invertible function, the density must be divided by that local volume change. In logs: log p(x) = log p(z) + log |det ∂z/∂x|.",
+      "why": "This formula is the whole basis of normalizing flows and turns up in continuous-time diffusion. Outside those, you mostly meet log-determinants in Gaussian likelihoods.",
+      "deeper": [
+        "A general determinant costs O(d³). Flow models are designed so that the Jacobian is triangular, which makes it a product of the diagonal.",
+        "Never compute det and then take the log, because it overflows or underflows. Use slogdet, or twice the sum of the logs of the Cholesky diagonal.",
+        "Forgetting this term is a classic bug. If you model log-prices or a tanh-squashed action, as in soft actor-critic, the density needs the correction."
+      ],
+      "tryIt": "Push a 2D Gaussian through a nonlinear invertible map. Compare a histogram of the samples with the density from the formula, with and without the Jacobian term.",
+      "links": [
+        "normalizing-flows",
+        "gaussian-distributions",
+        "jacobians-hessians-and-vector-jacobian-products",
+        "soft-actor-critic",
+        "score-sdes-and-probability-flow-odes"
+      ],
+      "resources": [
+        {
+          "title": "Normalizing Flows for Probabilistic Modeling and Inference",
+          "url": "https://arxiv.org/abs/1912.02762",
+          "type": "paper"
+        },
+        {
+          "title": "Density estimation using Real NVP",
+          "url": "https://arxiv.org/abs/1605.08803",
+          "type": "paper"
+        },
+        {
+          "title": "Determinant",
+          "url": "https://en.wikipedia.org/wiki/Determinant",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "perron-frobenius-theorem",
+      "title": "Perron–Frobenius theorem",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 2,
+      "year": "1907",
+      "what": "A square matrix with all positive entries has one largest eigenvalue that is real and positive, and its eigenvector can be chosen with all positive entries. Repeated multiplication by the matrix pulls any nonnegative starting vector towards that eigenvector.",
+      "why": "It guarantees that well-mixed Markov chains have a unique long-run distribution, and that PageRank has an answer. You use its consequences often and the theorem itself rarely.",
+      "deeper": [
+        "Zeros can break it. A matrix with zeros needs the states to be connected and not periodic. PageRank's random jump, usually taken with probability 0.15, exists to make every entry positive.",
+        "Softmax attention matrices are positive with rows that sum to 1, so they fit the theorem. Stacking attention without residual connections or MLPs collapses all tokens to the same vector."
+      ],
+      "tryIt": "Multiply a random token matrix by 20 random softmax attention matrices in a row and track how similar the tokens become. Then add residual connections and repeat.",
+      "links": [
+        "eigenvalues-and-eigenvectors",
+        "markov-chains",
+        "pagerank",
+        "residual-connections",
+        "over-smoothing-and-over-squashing"
+      ],
+      "resources": [
+        {
+          "title": "Perron–Frobenius theorem",
+          "url": "https://en.wikipedia.org/wiki/Perron%E2%80%93Frobenius_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Attention is Not All You Need: Pure Attention Loses Rank Doubly Exponentially with Depth",
+          "url": "https://arxiv.org/abs/2103.03404",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "matrix-functions-and-polar-decomposition",
+      "title": "Matrix functions and the polar decomposition",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "You can apply functions such as exp, square root or sign to a whole matrix, not entry by entry. The polar decomposition splits a matrix into a rotation-like factor times a positive semidefinite stretch, much as a complex number splits into angle and size. The rotation-like factor is the closest matrix with orthonormal columns or rows.",
+      "why": "This moved from numerical analysis into AI with the Muon optimizer, which replaces each update by its orthogonal polar factor. Matrix exponentials also appear in linear differential equations, state space models and causal discovery.",
+      "deeper": [
+        "Newton–Schulz iteration finds the polar factor using only matrix products: X ← 1.5X − 0.5XXᵀX. It suits GPUs, but needs the input scaled first so that it does not diverge.",
+        "Muon does not need precision. Its author uses 5 iterations with tuned coefficients and accepts singular values anywhere from about 0.7 to 1.3. Later work such as Polar Express tunes the polynomial for bfloat16.",
+        "A famous paper is called 'Nineteen Dubious Ways to Compute the Exponential of a Matrix'. The obvious way, summing the Taylor series, is one of the bad ones."
+      ],
+      "tryIt": "Implement Newton–Schulz, plot the singular values of a random gradient-like matrix after each of five iterations, and compare with the exact factor UVᵀ from an SVD.",
+      "links": [
+        "muon-and-shampoo",
+        "singular-value-decomposition",
+        "differential-geometry-and-manifolds",
+        "lie-groups",
+        "state-space-models-and-mamba"
+      ],
+      "resources": [
+        {
+          "title": "What is the Polar Decomposition?",
+          "url": "https://nhigham.com/2020/07/28/what-is-the-polar-decomposition/",
+          "type": "article"
+        },
+        {
+          "title": "Muon: An optimizer for hidden layers in neural networks",
+          "url": "https://kellerjordan.github.io/posts/muon/",
+          "type": "article"
+        },
+        {
+          "title": "The Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm",
+          "url": "https://arxiv.org/abs/2505.16932",
+          "type": "paper"
+        },
+        {
+          "title": "Nineteen Dubious Ways to Compute the Exponential of a Matrix, Twenty-Five Years Later",
+          "url": "https://www.cs.jhu.edu/~misha/ReadingSeminar/Papers/Moler03.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "eigenvalue-perturbation-and-interlacing",
+      "title": "Eigenvalue perturbation and interlacing",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "what": "If you change a matrix a little, how much do its eigenvalues and eigenvectors move? For symmetric matrices, Weyl's inequality says that no eigenvalue moves by more than the spectral norm of the change. Eigenvectors are less stable: the Davis–Kahan theorem says that they move by about the size of the change divided by the gap between eigenvalues.",
+      "why": "It tells you when PCA directions, spectral clusters or singular-vector analyses of weights can be trusted. It also explains what a LoRA update can and cannot do to the spectrum of a layer.",
+      "deeper": [
+        "If two eigenvalues nearly tie, their individual eigenvectors are meaningless. Only the subspace they span is stable, so report that.",
+        "A 2026 paper derives a critical strength for a LoRA update, computed from the spectrum of the original weights, above which new outlier directions appear."
+      ],
+      "tryIt": "Run PCA on two halves of a dataset. Compare the matching components one by one, then compare the subspaces of the top k. Relate the mismatches to the eigenvalue gaps.",
+      "links": [
+        "random-matrix-theory",
+        "low-rank-approximation",
+        "principal-component-analysis",
+        "lora-and-parameter-efficient-fine-tuning",
+        "representation-similarity"
+      ],
+      "resources": [
+        {
+          "title": "254A, Notes 3a: Eigenvalues and sums of Hermitian matrices (Terence Tao)",
+          "url": "https://terrytao.wordpress.com/2010/01/12/254a-notes-3a-eigenvalues-and-sums-of-hermitian-matrices/",
+          "type": "article"
+        },
+        {
+          "title": "Davis–Kahan theorem",
+          "url": "https://en.wikipedia.org/wiki/Davis%E2%80%93Kahan_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Intruder Threshold: A Spectral Law for LoRA Fine-Tuning",
+          "url": "https://arxiv.org/abs/2607.23711",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "non-normal-matrices-and-pseudospectra",
+      "title": "Non-normal matrices and pseudospectra",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "what": "A normal matrix has perpendicular eigenvectors, and its eigenvalues tell the full story. Most matrices are not normal. Their powers can grow for a while even when every eigenvalue is below 1. The pseudospectrum shows this by plotting how far eigenvalues can move under a tiny disturbance.",
+      "why": "It is a trap for anyone who checks stability by eigenvalues alone, as in recurrent networks, state space models, control and fluid flow. Few AI people know it, and it is quick to learn.",
+      "deeper": [
+        "Try the 2 × 2 matrix with 0.9 on the diagonal and 100 in the corner. Both eigenvalues are 0.9, yet it stretches some vectors by more than 100.",
+        "This is not always bad. Recurrent networks can use transient growth as a form of short-term memory, which is the idea behind the non-normal RNN."
+      ],
+      "tryIt": "Plot ‖Aᵏ‖ against k for the 2 × 2 example and for a symmetric matrix with the same eigenvalues. Then do the same for the recurrent matrix of a trained RNN.",
+      "links": [
+        "eigenvalues-and-eigenvectors",
+        "vanishing-and-exploding-gradients",
+        "recurrent-neural-networks",
+        "lyapunov-stability",
+        "state-space-models-and-mamba"
+      ],
+      "resources": [
+        {
+          "title": "What Is a (Non)normal Matrix?",
+          "url": "https://nhigham.com/2020/11/24/what-is-a-nonnormal-matrix/",
+          "type": "article"
+        },
+        {
+          "title": "Pseudospectra Gateway",
+          "url": "https://www.cs.ox.ac.uk/pseudospectra/",
+          "type": "article"
+        },
+        {
+          "title": "Non-normal Recurrent Neural Network (nnRNN): learning long time dependencies while improving expressivity with transient dynamics",
+          "url": "https://arxiv.org/abs/1905.12080",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "johnson-lindenstrauss-lemma",
+      "title": "Johnson–Lindenstrauss lemma",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1984",
+      "what": "Any n points can be squeezed by a random linear map into about log(n)/ε² dimensions while every pairwise distance changes by at most a factor of 1 ± ε. The original dimension does not matter, and you never look at the data.",
+      "why": "It justifies random projections, sketching and hashing-based search. It also gives the intuition for superposition: a space with d dimensions has room for a number of nearly perpendicular directions that grows exponentially in d.",
+      "deeper": [
+        "The constants bite. scikit-learn's calculator asks for several thousand dimensions to keep 10,000 points within 10%, so it only helps when the original dimension is larger than that.",
+        "The log(n)/ε² rate cannot be improved in general, even by nonlinear maps (Larsen and Nelson).",
+        "It preserves distances, not nearest-neighbour order. If all distances are nearly equal to begin with, a 10% error reshuffles the neighbours."
+      ],
+      "tryIt": "Project embeddings from a real model down to 32, 64, 128 and 256 random dimensions. Measure the distance distortion and top-10 neighbour recall separately.",
+      "links": [
+        "high-dimensional-geometry",
+        "randomized-linear-algebra",
+        "superposition",
+        "nearest-neighbour-search",
+        "compressed-sensing"
+      ],
+      "resources": [
+        {
+          "title": "Johnson–Lindenstrauss lemma",
+          "url": "https://en.wikipedia.org/wiki/Johnson%E2%80%93Lindenstrauss_lemma",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Optimality of the Johnson-Lindenstrauss Lemma",
+          "url": "https://arxiv.org/abs/1609.02094",
+          "type": "paper"
+        },
+        {
+          "title": "Random Projection in scikit-learn",
+          "url": "https://scikit-learn.org/stable/modules/random_projection.html",
+          "type": "docs"
+        },
+        {
+          "title": "Toy Models of Superposition",
+          "url": "https://transformer-circuits.pub/2022/toy_model/index.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "compressed-sensing",
+      "title": "Compressed sensing",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2004",
+      "what": "If a signal is sparse, meaning that most of its coefficients are zero in some basis, you can recover it exactly from far fewer random measurements than unknowns. The trick is to look for the solution with the smallest sum of absolute values, which is a convex problem.",
+      "why": "It sped up MRI scans and made sparsity a serious tool. In AI it is the theory behind sparse coding, and it explains why a sparse autoencoder can hope to pull many features out of a smaller activation space.",
+      "deeper": [
+        "For a k-sparse signal of length n, about k·log(n/k) random measurements are enough. If features are dense, the guarantee vanishes, and so does the case for unpacking superposition.",
+        "Theory assumes random measurements and a known basis. Learned scanners replaced the hand-chosen basis with a network, which can look sharper and also invent detail that is not there."
+      ],
+      "tryIt": "Build a length-1000 signal with 20 spikes, measure it with 150 random projections, and recover it by L1 minimization. Lower the number of measurements until recovery suddenly fails.",
+      "links": [
+        "johnson-lindenstrauss-lemma",
+        "ridge-lasso-and-elastic-net",
+        "sparse-autoencoders-for-features",
+        "superposition",
+        "medical-imaging"
+      ],
+      "resources": [
+        {
+          "title": "Compressed sensing",
+          "url": "https://en.wikipedia.org/wiki/Compressed_sensing",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Robust uncertainty principles: exact signal reconstruction from highly incomplete frequency information",
+          "url": "https://arxiv.org/abs/math/0409186",
+          "type": "paper"
+        },
+        {
+          "title": "Stable signal recovery from incomplete and inaccurate measurements",
+          "url": "https://arxiv.org/abs/math/0503066",
+          "type": "paper"
+        },
+        {
+          "title": "Linear Algebraic Structure of Word Senses, with Applications to Polysemy",
+          "url": "https://arxiv.org/abs/1601.03764",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hyperdimensional-computing",
+      "title": "Hyperdimensional computing",
+      "kind": "field",
+      "priority": "fun",
+      "level": 3,
+      "year": "1990s",
+      "what": "Also called vector symbolic architectures. You represent every symbol by a random vector with thousands of dimensions, then compute with three operations: add to make a set, multiply to bind a role to a filler, and permute to mark order. Random long vectors are almost perpendicular, so the pieces can be recovered.",
+      "why": "It is a small field aimed at low-power hardware and at combining symbols with vectors. It does not compete with deep learning on accuracy. It is worth a weekend because it makes the idea of storing structure in one vector very concrete.",
+      "deeper": [
+        "Tony Plate's holographic reduced representations bind two vectors by circular convolution, so the result has the same size as the inputs. Nested structures fit in a vector of fixed length, with growing noise.",
+        "Capacity is the limit. Each added item is noise for the others, and after some point the clean-up step starts to pick the wrong symbol."
+      ],
+      "tryIt": "With Torchhd or plain NumPy, encode country, capital and currency for three countries as single vectors. Then answer 'what is the dollar of Mexico?' by algebra on the vectors.",
+      "links": [
+        "johnson-lindenstrauss-lemma",
+        "superposition",
+        "neuro-symbolic-ai",
+        "neuromorphic-and-analog-computing",
+        "symbolic-ai-and-expert-systems"
+      ],
+      "resources": [
+        {
+          "title": "A Survey on Hyperdimensional Computing aka Vector Symbolic Architectures, Part I: Models and Data Transformations",
+          "url": "https://arxiv.org/abs/2111.06077",
+          "type": "paper"
+        },
+        {
+          "title": "Torchhd",
+          "url": "https://github.com/hyperdimensional-computing/torchhd",
+          "type": "code"
+        },
+        {
+          "title": "Hyperdimensional computing",
+          "url": "https://en.wikipedia.org/wiki/Hyperdimensional_computing",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

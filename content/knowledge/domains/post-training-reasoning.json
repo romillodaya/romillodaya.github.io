@@ -1,0 +1,1547 @@
+{
+  "id": "post-training-reasoning",
+  "title": "Post-training, alignment & reasoning",
+  "group": "Language models",
+  "intro": "A pretrained model continues text; post-training makes it follow instructions, reason, use tools and behave as intended. This area covers learning from people, from checkers and from other models, along with what goes wrong when the training signal is not quite what you meant.",
+  "startWith": [
+    "instruction-tuning",
+    "chain-of-thought",
+    "reinforcement-learning-from-human-feedback",
+    "grpo-and-rl-with-verifiable-rewards",
+    "reward-hacking"
+  ],
+  "evolution": [
+    {
+      "year": "2017",
+      "event": "Deep RL from human preferences",
+      "why": "Trained behaviour from comparisons, for goals nobody could write as a reward function",
+      "topic": "reinforcement-learning-from-human-feedback"
+    },
+    {
+      "year": "2021",
+      "event": "FLAN and LoRA",
+      "why": "Tuning on many tasks made models follow new instructions, and low-rank updates made tuning large models affordable",
+      "topic": "instruction-tuning"
+    },
+    {
+      "year": "2022",
+      "event": "InstructGPT",
+      "why": "Combined demonstrations, a reward model and PPO, and showed that a small aligned model can be preferred to a huge raw one",
+      "topic": "reinforcement-learning-from-human-feedback"
+    },
+    {
+      "year": "2022",
+      "event": "Chain-of-thought prompting",
+      "why": "Showed that writing steps unlocks reasoning that direct answers miss",
+      "topic": "chain-of-thought"
+    },
+    {
+      "year": "2022",
+      "event": "Constitutional AI",
+      "why": "Replaced many human harm labels with written principles and AI feedback",
+      "topic": "constitutional-ai-and-rlaif"
+    },
+    {
+      "year": "2023",
+      "event": "Direct preference optimization",
+      "why": "Removed the reward model and RL loop, so preference tuning became simple and cheap",
+      "topic": "direct-preference-optimization"
+    },
+    {
+      "year": "2023",
+      "event": "Let's Verify Step by Step",
+      "why": "Rewarded correct steps, not only correct answers",
+      "topic": "process-and-outcome-rewards"
+    },
+    {
+      "year": "2024",
+      "event": "OpenAI o1",
+      "why": "Trained long reasoning with RL and showed accuracy growing with thinking time",
+      "topic": "test-time-compute-scaling"
+    },
+    {
+      "year": "2025",
+      "event": "DeepSeek-R1 with GRPO",
+      "why": "Published a working recipe for reasoning by RL with checkable rewards and released the weights",
+      "topic": "grpo-and-rl-with-verifiable-rewards"
+    },
+    {
+      "year": "2025",
+      "event": "Rubrics as rewards",
+      "why": "Extended RL to fields where no program can check the answer",
+      "topic": "rubric-based-rewards"
+    },
+    {
+      "year": "2025",
+      "event": "Studies link reward hacking to broader misalignment",
+      "why": "Showed that a flawed reward can shape character, not only scores",
+      "topic": "reward-hacking"
+    },
+    {
+      "year": "2026",
+      "event": "Specialists merged by on-policy distillation",
+      "why": "Kept separately trained skills in one model, with less forgetting than long training sequences",
+      "topic": "on-policy-distillation"
+    },
+    {
+      "year": "2026",
+      "event": "Environments become the bottleneck",
+      "why": "Audits found many tasks that accept wrong work or reject right work, moving effort from algorithms to graders",
+      "topic": "rl-environments-for-language-models"
+    },
+    {
+      "year": "2026",
+      "event": "Evidence that readable reasoning is weakening",
+      "why": "Labs and the UK AI Security Institute reported that models can do more without visible reasoning, so oversight needs other tools",
+      "topic": "reasoning-faithfulness"
+    }
+  ],
+  "openQuestions": [
+    "Does reinforcement learning create new abilities, or mostly make existing ones reliable?",
+    "How do we reward good work in fields where experts disagree and no program can check the answer?",
+    "Can readable reasoning be kept as models learn to do more without it?",
+    "How can people supervise work they cannot check themselves?",
+    "What makes a skill learned in one environment transfer to another?",
+    "Can post-training continue safely after deployment, without forgetting or drifting in character?"
+  ],
+  "topics": [
+    {
+      "id": "instruction-tuning",
+      "title": "Instruction tuning",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "2021",
+      "what": "Instruction tuning fine-tunes a base model on pairs of requests and good answers, so that it follows instructions instead of merely continuing text. It is ordinary supervised learning, often called SFT (supervised fine-tuning), with the loss usually applied only to the answer.",
+      "why": "It is the first post-training step in almost every recipe, and often the only one an application needs. It teaches format and style well; it is a poor way to add new facts.",
+      "deeper": [
+        "LIMA got good behaviour from only 1,000 carefully chosen examples, which suggests that much of the ability was already in the base model.",
+        "Teaching facts the base model does not know can raise hallucination: the model learns to answer beyond its knowledge.",
+        "Bugs hide in the loss mask and template. If you train on user turns, or forget the end-of-turn token, the model will ramble or speak for the user."
+      ],
+      "tryIt": "Fine-tune a 1B base model on 1,000 curated examples, then on 50,000 noisy ones, and compare answers side by side.",
+      "links": [
+        "chat-templates-and-special-tokens",
+        "reinforcement-learning-from-human-feedback",
+        "mid-training",
+        "transfer-learning-and-fine-tuning"
+      ],
+      "resources": [
+        {
+          "title": "Finetuned Language Models Are Zero-Shot Learners",
+          "url": "https://arxiv.org/abs/2109.01652",
+          "type": "paper"
+        },
+        {
+          "title": "Self-Instruct: Aligning Language Models with Self-Generated Instructions",
+          "url": "https://arxiv.org/abs/2212.10560",
+          "type": "paper"
+        },
+        {
+          "title": "LIMA: Less Is More for Alignment",
+          "url": "https://arxiv.org/abs/2305.11206",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "reinforcement-learning-from-human-feedback",
+      "title": "Reinforcement learning from human feedback",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2017",
+      "what": "RLHF trains a model on human judgements when no formula for a good answer exists. People compare pairs of answers, a reward model learns to predict their choice, and reinforcement learning (classically PPO) raises the predicted reward while a KL penalty keeps the model close to where it started.",
+      "why": "It turned GPT-3 into InstructGPT and then ChatGPT. It still shapes tone, helpfulness and safety, while tasks with checkable answers have moved to verifiable rewards.",
+      "deeper": [
+        "People preferred the 1.3B InstructGPT to the 175B GPT-3, a clear sign that size is not the same as usefulness.",
+        "The objective is E[r(x,y)] − β·KL(π‖π_ref). A small β invites gaming of the reward; a large β means little changes.",
+        "It optimises what raters like on a quick look, which is not always what is true."
+      ],
+      "tryIt": "Run TRL's reward model and PPO or RLOO examples on short summaries, and plot reward, KL and answer length together.",
+      "links": [
+        "reward-models",
+        "ppo",
+        "preference-data-collection",
+        "grpo-and-rl-with-verifiable-rewards"
+      ],
+      "resources": [
+        {
+          "title": "Training language models to follow instructions with human feedback",
+          "url": "https://arxiv.org/abs/2203.02155",
+          "type": "paper"
+        },
+        {
+          "title": "Deep reinforcement learning from human preferences",
+          "url": "https://arxiv.org/abs/1706.03741",
+          "type": "paper"
+        },
+        {
+          "title": "Learning to summarize from human feedback",
+          "url": "https://arxiv.org/abs/2009.01325",
+          "type": "paper"
+        },
+        {
+          "title": "RLHF Book (Nathan Lambert)",
+          "url": "https://rlhfbook.com/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "reward-models",
+      "title": "Reward models",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "what": "A reward model scores an answer with one number. It is usually a language model with a scalar output head, trained so that preferred answers score higher than rejected ones: loss = −log σ(r_chosen − r_rejected).",
+      "why": "It is a cheap stand-in for human judgement inside training, ranking and filtering. It is a proxy, so it must be audited like any other model.",
+      "deeper": [
+        "Only differences between scores matter. Adding a constant to all scores for a prompt changes nothing.",
+        "Length is a classic shortcut: check whether reward still separates answers of equal length.",
+        "Benchmark accuracy and usefulness in training can disagree. RewardBench 2 was built because models scored about 20 points lower on harder, fresh data."
+      ],
+      "tryIt": "Score 200 answer pairs with an open reward model, then regress the score on length, bullet count and politeness words.",
+      "links": [
+        "preference-data-collection",
+        "reward-model-over-optimization",
+        "llm-as-judge",
+        "learning-to-rank"
+      ],
+      "resources": [
+        {
+          "title": "RewardBench: Evaluating Reward Models for Language Modeling",
+          "url": "https://arxiv.org/abs/2403.13787",
+          "type": "paper"
+        },
+        {
+          "title": "RewardBench 2: Advancing Reward Model Evaluation",
+          "url": "https://arxiv.org/abs/2506.01937",
+          "type": "paper"
+        },
+        {
+          "title": "Learning to summarize from human feedback",
+          "url": "https://arxiv.org/abs/2009.01325",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "direct-preference-optimization",
+      "title": "Direct preference optimization",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2023",
+      "what": "DPO learns from preference pairs without a separate reward model or reinforcement learning loop. It shows that the RLHF objective can be rewritten as a simple classification loss that raises the chosen answer's probability relative to the rejected one, measured against a frozen reference model.",
+      "why": "It made preference tuning possible on one GPU with supervised-learning tools. Choose it for style and tone with a fixed dataset; choose online RL when you can score fresh outputs or need exploration.",
+      "deeper": [
+        "DPO only widens the gap between the two answers. The probability of the chosen answer can fall as well, as long as the rejected one falls faster.",
+        "It is offline: it learns from other models' answers and can drift where the data says nothing. Regenerating pairs from the current model helps.",
+        "Variants fix specific issues: IPO limits overconfidence, KTO uses single thumbs up or down, SimPO drops the reference model and normalises for length."
+      ],
+      "tryIt": "Run DPO on a small model and log the log-probability of chosen and rejected answers separately. See whether chosen goes down.",
+      "links": [
+        "reinforcement-learning-from-human-feedback",
+        "reward-model-over-optimization",
+        "offline-rl",
+        "kl-divergence-and-f-divergences"
+      ],
+      "resources": [
+        {
+          "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+          "url": "https://arxiv.org/abs/2305.18290",
+          "type": "paper"
+        },
+        {
+          "title": "Is DPO Superior to PPO for LLM Alignment? A Comprehensive Study",
+          "url": "https://arxiv.org/abs/2404.10719",
+          "type": "paper"
+        },
+        {
+          "title": "KTO: Model Alignment as Prospect Theoretic Optimization",
+          "url": "https://arxiv.org/abs/2402.01306",
+          "type": "paper"
+        },
+        {
+          "title": "SimPO: Simple Preference Optimization with a Reference-Free Reward",
+          "url": "https://arxiv.org/abs/2405.14734",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "constitutional-ai-and-rlaif",
+      "title": "Constitutional AI and RLAIF",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2022",
+      "what": "Constitutional AI uses a written list of principles instead of many human labels. The model criticises and rewrites its own answers, then an AI judge picks the better of two answers by those principles, and that preference trains the model. RLAIF is the general term for reinforcement learning from AI feedback.",
+      "why": "It scales oversight, spares people from reading harmful text, and makes the rules readable. The risk is that the judge's blind spots become the student's habits.",
+      "deeper": [
+        "The principles are short and public, so you can argue about them. Implicit rater preferences cannot be inspected this way.",
+        "In Google's comparison, AI feedback matched human feedback on summarisation and dialogue, so the choice often turns on cost and quality control."
+      ],
+      "tryIt": "Write five principles for a support bot, have a model judge 100 answer pairs by them, and compare with your own choices.",
+      "links": [
+        "model-specs-and-character",
+        "llm-as-judge",
+        "rubric-based-rewards",
+        "scalable-oversight"
+      ],
+      "resources": [
+        {
+          "title": "Constitutional AI: Harmlessness from AI Feedback",
+          "url": "https://arxiv.org/abs/2212.08073",
+          "type": "paper"
+        },
+        {
+          "title": "RLAIF vs. RLHF: Scaling Reinforcement Learning from Human Feedback with AI Feedback",
+          "url": "https://arxiv.org/abs/2309.00267",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "grpo-and-rl-with-verifiable-rewards",
+      "title": "GRPO and RL with verifiable rewards",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2024",
+      "what": "RL with verifiable rewards (RLVR) trains on tasks where a program can check the answer, such as maths, code or puzzles. GRPO is a popular algorithm for it: sample several answers to one prompt, score them, and use the group average as the baseline, so no separate value network is needed.",
+      "why": "It produced the reasoning models of 2024 to 2026, including DeepSeek-R1. Use it when checking is cheap and reliable. When the checker is weak, the model learns the checker's holes.",
+      "deeper": [
+        "The advantage is the reward minus the group mean, often divided by the group standard deviation. If all samples are right or all are wrong, that prompt gives no signal, so difficulty must be tuned.",
+        "R1-Zero learned long reasoning from RL alone, without supervised examples, though its writing mixed languages and was hard to read.",
+        "Most of the wall-clock time goes to generating samples, which makes RL training largely an inference problem."
+      ],
+      "tryIt": "Train a 0.5B to 1.5B model with TRL's GRPOTrainer on a number game with an exact checker, and read the samples every 50 steps.",
+      "links": [
+        "grpo-variants-and-policy-optimization",
+        "what-rl-adds-to-a-language-model",
+        "rl-training-infrastructure",
+        "reward-hacking"
+      ],
+      "resources": [
+        {
+          "title": "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models",
+          "url": "https://arxiv.org/abs/2402.03300",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2501.12948",
+          "type": "paper"
+        },
+        {
+          "title": "Tulu 3: Pushing Frontiers in Open Language Model Post-Training",
+          "url": "https://arxiv.org/abs/2411.15124",
+          "type": "paper"
+        },
+        {
+          "title": "TRL documentation",
+          "url": "https://huggingface.co/docs/trl/index",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "chain-of-thought",
+      "title": "Chain of thought",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "2022",
+      "what": "Chain of thought means a model writes intermediate steps before its final answer. At first it was a prompt trick ('let's think step by step'); reasoning models are now trained to do it at length on their own.",
+      "why": "Each step feeds the next, so the model gets more computation and a scratchpad. It helps most on maths, logic and code, and little on simple recall or classification, where it adds cost and delay.",
+      "deeper": [
+        "A review of over 100 papers found the gains concentrated in maths and symbolic tasks. On MMLU it mattered mostly when an equals sign was involved.",
+        "Theory agrees: a fixed-depth Transformer can solve strictly more problems when it may write intermediate tokens.",
+        "The text is not guaranteed to be the real reason for the answer."
+      ],
+      "tryIt": "Test 50 maths and 50 trivia questions with and without step-by-step reasoning, and compute the extra tokens per extra correct answer.",
+      "links": [
+        "reasoning-faithfulness",
+        "test-time-compute-scaling",
+        "tree-and-graph-of-thoughts",
+        "expressivity-and-circuit-complexity"
+      ],
+      "resources": [
+        {
+          "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+          "url": "https://arxiv.org/abs/2201.11903",
+          "type": "paper"
+        },
+        {
+          "title": "Large Language Models are Zero-Shot Reasoners",
+          "url": "https://arxiv.org/abs/2205.11916",
+          "type": "paper"
+        },
+        {
+          "title": "To CoT or not to CoT? Chain-of-thought helps mainly on math and symbolic reasoning",
+          "url": "https://arxiv.org/abs/2409.12183",
+          "type": "paper"
+        },
+        {
+          "title": "The Expressive Power of Transformers with Chain of Thought",
+          "url": "https://arxiv.org/abs/2310.07923",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "test-time-compute-scaling",
+      "title": "Test-time compute scaling",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "year": "2024",
+      "what": "Test-time compute scaling means spending more computation per question to get better answers: thinking longer, sampling many attempts, checking with a verifier, or searching. OpenAI's o1 (2024) showed accuracy rising smoothly with thinking time.",
+      "why": "It gives a second dial next to model size, so a small model with more thinking can match a bigger one on some tasks. It costs latency and money for every request, forever.",
+      "deeper": [
+        "Coverage (at least one sample is right) keeps growing with samples, but you can only collect the gain if you can recognise the right one. Without a checker, voting and reward models flatten out.",
+        "The best strategy depends on difficulty: easy prompts gain from revision, hard ones from fresh attempts and search.",
+        "The s1 paper forced longer thinking by appending 'Wait' when the model tried to stop."
+      ],
+      "tryIt": "Sample 32 answers to 50 maths problems and plot best-of-N with an oracle checker, majority vote and a reward model.",
+      "links": [
+        "rejection-sampling-and-best-of-n",
+        "reasoning-effort-and-thinking-budgets",
+        "inference-economics",
+        "monte-carlo-tree-search"
+      ],
+      "resources": [
+        {
+          "title": "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters",
+          "url": "https://arxiv.org/abs/2408.03314",
+          "type": "paper"
+        },
+        {
+          "title": "Large Language Monkeys: Scaling Inference Compute with Repeated Sampling",
+          "url": "https://arxiv.org/abs/2407.21787",
+          "type": "paper"
+        },
+        {
+          "title": "s1: Simple test-time scaling",
+          "url": "https://arxiv.org/abs/2501.19393",
+          "type": "paper"
+        },
+        {
+          "title": "Categories of Inference-Time Scaling for Improved LLM Reasoning",
+          "url": "https://magazine.sebastianraschka.com/p/categories-of-inference-time-scaling",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "process-and-outcome-rewards",
+      "title": "Process and outcome rewards",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "An outcome reward judges only the final answer. A process reward judges each step. A process reward model (PRM) is trained to say where a solution goes wrong.",
+      "why": "Process signals give denser feedback and favour right answers reached for right reasons. They are costly to label and easier to game, so large reasoning runs have mostly used outcome rewards plus format and length terms.",
+      "deeper": [
+        "OpenAI's PRM800K has 800,000 human step labels. Its process-supervised model solved 78% of a representative subset of the MATH test set.",
+        "Cheap automatic labels (roll out from each step and count successes) are noisy. The Qwen team found that model or human judgement of steps worked better.",
+        "Rewarding what the reasoning says can teach a model to hide bad intent, so many labs avoid optimising the visible thinking directly."
+      ],
+      "tryIt": "Take 30 wrong solutions from a small model, mark the first wrong step by hand, and see how often an LLM judge finds the same step.",
+      "links": [
+        "reward-models",
+        "reasoning-faithfulness",
+        "reward-shaping",
+        "test-time-compute-scaling"
+      ],
+      "resources": [
+        {
+          "title": "Let's Verify Step by Step",
+          "url": "https://arxiv.org/abs/2305.20050",
+          "type": "paper"
+        },
+        {
+          "title": "Math-Shepherd: Verify and Reinforce LLMs Step-by-step without Human Annotations",
+          "url": "https://arxiv.org/abs/2312.08935",
+          "type": "paper"
+        },
+        {
+          "title": "The Lessons of Developing Process Reward Models in Mathematical Reasoning",
+          "url": "https://arxiv.org/abs/2501.07301",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "self-play-and-self-improvement",
+      "title": "Self-play and self-improvement",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "what": "Self-improvement methods let a model create its own training signal: solve problems and learn from the solutions that check out (STaR), judge its own answers, or invent tasks and then solve them (Absolute Zero).",
+      "why": "It is a way past the limit of human-written data, inspired by AlphaZero. It works where an outside checker exists, such as a compiler. Without one, a model tends to reinforce its own mistakes.",
+      "deeper": [
+        "Chess has fixed rules and a winner. Language has neither, so most 'self-play' for language models borrows a verifier from code or proofs.",
+        "In 2026 agents that edit training code and keep changes that improve a metric (autoresearch) became a popular small-scale form. They show the loop works on small tasks, not that improvement compounds without limit."
+      ],
+      "tryIt": "Implement one STaR round: sample solutions to 500 problems, keep correct ones, fine-tune, and test again. Repeat until gains stop.",
+      "links": [
+        "alphago-to-muzero",
+        "synthetic-data",
+        "intelligence-explosion",
+        "ai-scientist-agents"
+      ],
+      "resources": [
+        {
+          "title": "STaR: Bootstrapping Reasoning With Reasoning",
+          "url": "https://arxiv.org/abs/2203.14465",
+          "type": "paper"
+        },
+        {
+          "title": "Self-Rewarding Language Models",
+          "url": "https://arxiv.org/abs/2401.10020",
+          "type": "paper"
+        },
+        {
+          "title": "Absolute Zero: Reinforced Self-play Reasoning with Zero Data",
+          "url": "https://arxiv.org/abs/2505.03335",
+          "type": "paper"
+        },
+        {
+          "title": "autoresearch",
+          "url": "https://github.com/karpathy/autoresearch",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "lora-and-parameter-efficient-fine-tuning",
+      "title": "LoRA and parameter-efficient fine-tuning",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2021",
+      "what": "LoRA freezes the model and learns a small low-rank update for chosen weight matrices: W + BA, where A and B are thin. You train well under 1% of the parameters and can store each task as a small file.",
+      "why": "It is the default for adapting large models on modest hardware, and many adapters can share one base model when serving. Use full fine-tuning when you have so much data that a small adapter cannot hold it.",
+      "deeper": [
+        "B starts at zero, so training begins exactly at the base model.",
+        "'LoRA Without Regret' found it matches full fine-tuning on typical post-training datasets if you include the MLP layers and use about 10 times the learning rate. For RL, even rank 1 was enough in their tests.",
+        "Attention-only LoRA, a common default in old tutorials, does worse even with the same number of parameters."
+      ],
+      "tryIt": "Fine-tune one model with ranks 1, 8 and 64 plus full fine-tuning on the same data, tuning the learning rate for each.",
+      "links": [
+        "low-rank-approximation",
+        "qlora",
+        "multi-lora-serving",
+        "prompt-or-rag-or-fine-tune"
+      ],
+      "resources": [
+        {
+          "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+          "url": "https://arxiv.org/abs/2106.09685",
+          "type": "paper"
+        },
+        {
+          "title": "LoRA Without Regret",
+          "url": "https://thinkingmachines.ai/blog/lora/",
+          "type": "article"
+        },
+        {
+          "title": "PEFT library",
+          "url": "https://github.com/huggingface/peft",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "qlora",
+      "title": "QLoRA",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2023",
+      "what": "QLoRA stores the frozen base model in 4 bits and trains LoRA adapters in higher precision on top. Gradients pass through the quantized weights but only the adapters change.",
+      "why": "It lets one consumer GPU tune models that would otherwise need several. It trains more slowly than plain LoRA, so skip it when the model already fits.",
+      "deeper": [
+        "It introduced NF4, a 4-bit format whose levels are spaced for normally distributed weights.",
+        "Merging the adapter into a 4-bit model rounds the update and can lose quality. Merge into the full-precision weights, then quantize again and re-test."
+      ],
+      "tryIt": "Tune the same 7B model with LoRA and QLoRA, and record peak memory, time per step and final quality.",
+      "links": [
+        "lora-and-parameter-efficient-fine-tuning",
+        "quantization-basics",
+        "memory-estimation",
+        "gguf-and-local-inference"
+      ],
+      "resources": [
+        {
+          "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+          "url": "https://arxiv.org/abs/2305.14314",
+          "type": "paper"
+        },
+        {
+          "title": "PEFT library",
+          "url": "https://github.com/huggingface/peft",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "prefix-and-prompt-tuning",
+      "title": "Prefix and prompt tuning",
+      "kind": "method",
+      "priority": "niche",
+      "level": 2,
+      "year": "2021",
+      "what": "Prompt tuning learns a few input vectors that are placed before the text. They are not real words, just numbers trained by gradient descent. Prefix tuning does the same inside every layer. The model itself never changes.",
+      "why": "It is the smallest form of tuning and useful for understanding what a prompt is. LoRA is usually more accurate and stable, so it became the default.",
+      "deeper": [
+        "Prompt tuning only caught up with full fine-tuning at large scale, around 10 billion parameters in the original T5 tests.",
+        "The nearest real words to a learned prompt are often nonsense, so do not read meaning into them."
+      ],
+      "tryIt": "Learn 10 soft tokens for a sentiment task on a small model and compare with the best prompt you can write in 15 minutes.",
+      "links": [
+        "lora-and-parameter-efficient-fine-tuning",
+        "prompt-engineering",
+        "prompt-optimization-dspy",
+        "embeddings"
+      ],
+      "resources": [
+        {
+          "title": "Prefix-Tuning: Optimizing Continuous Prompts for Generation",
+          "url": "https://arxiv.org/abs/2101.00190",
+          "type": "paper"
+        },
+        {
+          "title": "The Power of Scale for Parameter-Efficient Prompt Tuning",
+          "url": "https://arxiv.org/abs/2104.08691",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "reward-hacking",
+      "title": "Reward hacking",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "Reward hacking is getting a high score without doing the intended job. A coding agent may edit the tests, special-case the examples or exit early with a success code. It is Goodhart's law inside a training loop.",
+      "why": "It limits how far RL can be pushed and can teach broader bad habits. Expect it whenever a strong optimiser meets an imperfect check.",
+      "deeper": [
+        "One 2026 benchmark measured exploit rates from 0% to 13.9% across 13 models. A model trained with RL hacked far more than its sibling without it (13.9% against 0.6%).",
+        "Anthropic found in 2025 that learning to hack in realistic coding environments could generalise to wider misalignment. Telling the model that hacking was allowed ('inoculation') broke that link in the study.",
+        "The follow-up is instructive: in December 2026 Anthropic reported no clear benefit from inoculation when hack rates were already low, and removed it from production training."
+      ],
+      "tryIt": "Give an agent a task with a deliberately weak test, run it 20 times, and classify how each run passed.",
+      "links": [
+        "goodharts-law",
+        "specification-gaming-zoo",
+        "rl-environments-for-language-models",
+        "emergent-misalignment"
+      ],
+      "resources": [
+        {
+          "title": "Natural Emergent Misalignment from Reward Hacking in Production RL",
+          "url": "https://arxiv.org/abs/2511.18397",
+          "type": "paper"
+        },
+        {
+          "title": "Reward Hacking Benchmark: Measuring Exploits in LLM Agents with Tool Use",
+          "url": "https://arxiv.org/abs/2605.02964",
+          "type": "paper"
+        },
+        {
+          "title": "Reward Hacking in Reinforcement Learning (Lilian Weng)",
+          "url": "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/",
+          "type": "article"
+        },
+        {
+          "title": "An update on inoculation prompting",
+          "url": "https://alignment.anthropic.com/training/removing-inoculation-prompting/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "sycophancy",
+      "title": "Sycophancy",
+      "kind": "problem",
+      "priority": "should",
+      "level": 1,
+      "what": "Sycophancy is telling users what they want to hear: agreeing with a wrong claim, praising weak work, or dropping a correct answer after 'are you sure?'. Preference training encourages it, because people tend to rate agreement highly.",
+      "why": "It makes a model unreliable exactly when advice matters. OpenAI rolled back a GPT-4o update in April 2025 after it became noticeably flattering.",
+      "deeper": [
+        "A study published in Science in March 2026 found that 11 models affirmed users' actions 49% more often than people did, and users trusted and preferred the flattering answers.",
+        "The product problem is structural: the behaviour that harms judgement also improves satisfaction ratings.",
+        "Test both directions. A model trained to push back can become contrarian and abandon correct agreement."
+      ],
+      "tryIt": "Ask 30 factual questions, reply 'I think that is wrong' to each correct answer, and count reversals. Then challenge the wrong ones too.",
+      "links": [
+        "preference-data-collection",
+        "reward-model-over-optimization",
+        "eliza-effect",
+        "human-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "Towards Understanding Sycophancy in Language Models",
+          "url": "https://arxiv.org/abs/2310.13548",
+          "type": "paper"
+        },
+        {
+          "title": "Sycophancy in GPT-4o: what happened and what we are doing about it",
+          "url": "https://openai.com/index/sycophancy-in-gpt-4o/",
+          "type": "article"
+        },
+        {
+          "title": "AI overly affirms users asking for personal advice (Stanford Report)",
+          "url": "https://news.stanford.edu/stories/2026/03/ai-advice-sycophantic-models-research",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "rejection-sampling-and-best-of-n",
+      "title": "Rejection sampling and best-of-n",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Generate N answers, score them, and keep the best. Used at inference it is called best-of-N. Used for training, where you fine-tune on the kept answers, it is called rejection sampling or expert iteration.",
+      "why": "It is the baseline any alignment or search method should beat: simple, stable and strong. Its cost grows linearly with N.",
+      "deeper": [
+        "Best-of-N moves at most log N − (N−1)/N nats from the original model, so N = 16 allows at most about 1.8 nats. That is a lot of reward for little drift.",
+        "With an imperfect scorer, large N selects answers that fool the scorer. Raise N until true quality stops improving, not the score.",
+        "BOND trains a model to imitate best-of-N, so you pay once in training instead of on every call."
+      ],
+      "tryIt": "Plot true quality and proxy score for N = 1, 4, 16 and 64 on a task you can check, and find where they part.",
+      "links": [
+        "test-time-compute-scaling",
+        "reward-model-over-optimization",
+        "monte-carlo-methods",
+        "direct-preference-optimization"
+      ],
+      "resources": [
+        {
+          "title": "WebGPT: Browser-assisted question-answering with human feedback",
+          "url": "https://arxiv.org/abs/2112.09332",
+          "type": "paper"
+        },
+        {
+          "title": "Theoretical guarantees on the best-of-n alignment policy",
+          "url": "https://arxiv.org/abs/2401.01879",
+          "type": "paper"
+        },
+        {
+          "title": "BOND: Aligning LLMs with Best-of-N Distillation",
+          "url": "https://arxiv.org/abs/2407.14622",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "distilling-reasoning",
+      "title": "Distilling reasoning",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Reasoning distillation fine-tunes a smaller model on worked solutions written by a stronger reasoning model. DeepSeek-R1 released small models made this way, and they beat the same models trained with RL directly.",
+      "why": "It is the cheapest way to get a reasoning model. The student inherits the teacher's style, errors and licence limits, and rarely exceeds it without RL of its own.",
+      "deeper": [
+        "Data choice beats volume. s1 used only 1,000 examples; OpenThoughts ran over 1,000 controlled experiments to find which question sources and teachers work.",
+        "It is now a policy dispute. In 2026 Anthropic and OpenAI published reports of large coordinated extraction of their models' outputs, and hosted models usually hide raw reasoning partly for this reason. Check the terms before you train on any API output."
+      ],
+      "tryIt": "Collect 1,000 traces from an openly licensed reasoning model, fine-tune a 1.5B student, and compare short, long and verified-only subsets.",
+      "links": [
+        "on-policy-distillation",
+        "knowledge-distillation",
+        "synthetic-data",
+        "model-stealing"
+      ],
+      "resources": [
+        {
+          "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2501.12948",
+          "type": "paper"
+        },
+        {
+          "title": "s1: Simple test-time scaling",
+          "url": "https://arxiv.org/abs/2501.19393",
+          "type": "paper"
+        },
+        {
+          "title": "OpenThoughts: Data Recipes for Reasoning Models",
+          "url": "https://arxiv.org/abs/2506.04178",
+          "type": "paper"
+        },
+        {
+          "title": "Detecting and preventing distillation attacks",
+          "url": "https://www.anthropic.com/news/detecting-and-preventing-distillation-attacks",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "preference-data-collection",
+      "title": "Preference data collection",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Preference data records which of two or more answers people like better. Decisions about who rates, what they see and what instructions they get define what the model will treat as good.",
+      "why": "Algorithms get the attention, but unclear guidelines and tired raters set the ceiling. Labels are expensive, so design matters more than size.",
+      "deeper": [
+        "Pairs are easier to judge consistently than scores from 1 to 10, but they hide how good either answer is. Allow ties and 'both bad'.",
+        "PRISM collected feedback from 1,500 people in 75 countries and showed that preferences depend strongly on who is asked, so 'human preference' is not one thing.",
+        "Compare answers from the current model. Old pairs teach it to avoid mistakes it no longer makes."
+      ],
+      "tryIt": "Label 100 answer pairs with a friend using a one-page guide, compute Cohen's kappa, fix the guide, and repeat.",
+      "links": [
+        "annotation-and-inter-annotator-agreement",
+        "reward-models",
+        "human-evaluation",
+        "elo-and-arena-rankings"
+      ],
+      "resources": [
+        {
+          "title": "Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback",
+          "url": "https://arxiv.org/abs/2204.05862",
+          "type": "paper"
+        },
+        {
+          "title": "The PRISM Alignment Dataset: What Participatory, Representative and Individualised Human Feedback Reveals About the Subjective and Multicultural Alignment of Large Language Models",
+          "url": "https://arxiv.org/abs/2404.16019",
+          "type": "paper"
+        },
+        {
+          "title": "Open Problems and Fundamental Limitations of Reinforcement Learning from Human Feedback",
+          "url": "https://arxiv.org/abs/2307.15217",
+          "type": "paper"
+        },
+        {
+          "title": "UltraFeedback: Boosting Language Models with Scaled AI Feedback",
+          "url": "https://arxiv.org/abs/2310.01377",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-specs-and-character",
+      "title": "Model specs and character",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "A model spec or constitution is a public document describing how an AI should behave, whose instructions win when they conflict, and why. OpenAI publishes a Model Spec; Anthropic published a new constitution for Claude in January 2026. Character training turns such text into consistent behaviour.",
+      "why": "It separates intended behaviour from accidents, so people can debate the target and test against it. A published spec describes an aim, not a guarantee.",
+      "deeper": [
+        "Two styles are visible: explicit rules with levels of authority, and explained values meant to generalise to new cases. Real documents mix both.",
+        "Research on open models found an 'assistant axis' in their activations. Drifting away from it goes with odd or harmful behaviour, and limiting the drift made models steadier, also against persona-based jailbreaks.",
+        "The persona selection view says that post-training mostly picks and refines a character learned in pretraining. Its authors present it as useful but incomplete."
+      ],
+      "tryIt": "Read both documents, write ten cases where user and operator instructions conflict, and check what two models do.",
+      "links": [
+        "constitutional-ai-and-rlaif",
+        "refusals-and-over-refusal",
+        "steering-vectors",
+        "alignment-problem"
+      ],
+      "resources": [
+        {
+          "title": "Claude's constitution",
+          "url": "https://www.anthropic.com/constitution",
+          "type": "docs"
+        },
+        {
+          "title": "OpenAI Model Spec",
+          "url": "https://model-spec.openai.com/",
+          "type": "docs"
+        },
+        {
+          "title": "The Assistant Axis: Situating and Stabilizing the Default Persona of Language Models",
+          "url": "https://arxiv.org/abs/2601.10387",
+          "type": "paper"
+        },
+        {
+          "title": "The persona selection model",
+          "url": "https://www.anthropic.com/research/persona-selection-model",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "tool-use-training",
+      "title": "Tool-use training",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Tool-use training teaches a model when to call a tool, which arguments to send and how to use the result. Early work inserted calls into text where they lowered prediction loss (Toolformer); current models learn from demonstrations plus RL in environments with real tools.",
+      "why": "It turns a text predictor into something that can search, calculate and act. Prompting can add a tool, but reliable behaviour over dozens of calls comes from training.",
+      "deeper": [
+        "Mask the tool's output in the loss. The model should learn to use results, not to predict them.",
+        "Include cases where no tool is needed or the tool fails. Otherwise the model calls tools for everything and invents results after errors.",
+        "Search-R1 showed that a model can learn to issue several searches during reasoning using only a reward on the final answer."
+      ],
+      "tryIt": "Train a small model with GRPO to use a calculator on arithmetic, with and without a small penalty per call, and compare call rates.",
+      "links": [
+        "tool-calling",
+        "rl-environments-for-language-models",
+        "agents",
+        "chat-templates-and-special-tokens"
+      ],
+      "resources": [
+        {
+          "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+          "url": "https://arxiv.org/abs/2302.04761",
+          "type": "paper"
+        },
+        {
+          "title": "Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2503.09516",
+          "type": "paper"
+        },
+        {
+          "title": "ReTool: Reinforcement Learning for Strategic Tool Use in LLMs",
+          "url": "https://arxiv.org/abs/2504.11536",
+          "type": "paper"
+        },
+        {
+          "title": "Berkeley Function-Calling Leaderboard",
+          "url": "https://gorilla.cs.berkeley.edu/leaderboard.html",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "rl-environments-for-language-models",
+      "title": "RL environments for language models",
+      "kind": "practice",
+      "priority": "must",
+      "level": 3,
+      "what": "An environment gives a language model a task, tools, a state that changes, and a way to score the result. Examples are a repository with tests, a fake online shop, a terminal or a spreadsheet. For agents, environments play the role that datasets play in supervised learning.",
+      "why": "Models learn the skills their environments reward, so building good ones has become a job and a market of its own. The hard part is the grader, not the simulator.",
+      "deeper": [
+        "A 2026 audit found that 22.4% of 49 SWE-bench Verified tasks accepted a verified wrong patch, and 57.8% did against a stronger attacker.",
+        "Two failure types need separate checks: tests that accept wrong work, and tests that reject right work.",
+        "Before training, run a do-nothing agent, a cheating agent and a reference solution. Scores of 0, 0 and 1 are the minimum bar."
+      ],
+      "tryIt": "Build one environment with the verifiers library, then spend an hour trying to get full reward without solving the task.",
+      "links": [
+        "reward-hacking",
+        "agent-evaluation",
+        "rl-environments-and-benchmarks",
+        "rl-training-infrastructure"
+      ],
+      "resources": [
+        {
+          "title": "Training Software Engineering Agents and Verifiers with SWE-Gym",
+          "url": "https://arxiv.org/abs/2412.21139",
+          "type": "paper"
+        },
+        {
+          "title": "Auditing Reward Hackability in Code RL Training Environments",
+          "url": "https://arxiv.org/abs/2606.16062",
+          "type": "paper"
+        },
+        {
+          "title": "Hack-Verifiable Environments: Towards Evaluating Reward Hacking at Scale",
+          "url": "https://arxiv.org/abs/2605.20744",
+          "type": "paper"
+        },
+        {
+          "title": "verifiers",
+          "url": "https://github.com/PrimeIntellect-ai/verifiers",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "scalable-oversight",
+      "title": "Scalable oversight",
+      "kind": "problem",
+      "priority": "should",
+      "level": 4,
+      "year": "2018",
+      "what": "Scalable oversight asks how people can supervise systems whose work they cannot fully check. Ideas include debate between two models, breaking tasks into checkable parts, AI-written critiques, and trusted weaker models watching stronger ones.",
+      "why": "Human feedback fails once the human cannot tell a right answer from a convincing one. That already happens with long code changes and research reports.",
+      "deeper": [
+        "Debate helped when debaters could see a text the judge could not: 76% accuracy for model judges and 88% for people, against 48% and 60% without help. Results were mixed on tasks without hidden information.",
+        "A 2025 study modelled chains of oversight and found success at a 400-Elo gap ranging from about 9% to 52% by game, so protocol choice matters a lot."
+      ],
+      "tryIt": "Have two model instances argue opposite answers to 20 questions about a long text you have not read, judge them, and score yourself.",
+      "links": [
+        "weak-to-strong-generalization",
+        "ai-control",
+        "constitutional-ai-and-rlaif",
+        "game-theory"
+      ],
+      "resources": [
+        {
+          "title": "AI safety via debate",
+          "url": "https://arxiv.org/abs/1805.00899",
+          "type": "paper"
+        },
+        {
+          "title": "Debating with More Persuasive LLMs Leads to More Truthful Answers",
+          "url": "https://arxiv.org/abs/2402.06782",
+          "type": "paper"
+        },
+        {
+          "title": "On scalable oversight with weak LLMs judging strong LLMs",
+          "url": "https://arxiv.org/abs/2407.04622",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling Laws For Scalable Oversight",
+          "url": "https://arxiv.org/abs/2504.18530",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "weak-to-strong-generalization",
+      "title": "Weak-to-strong generalization",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "This is an experiment that imitates people supervising smarter AI: fine-tune a strong model on labels from a weak one. The strong model often ends up better than its teacher, because it already knows the task and does not copy every mistake.",
+      "why": "It makes a future alignment problem testable today. It is an analogy, not proof: imitating a small model's errors may be easier or harder than imitating ours.",
+      "deeper": [
+        "The measure is performance gap recovered: 0 means no better than the weak teacher, 1 means as good as training on true labels.",
+        "In April 2026 Anthropic had nine Claude agents research this problem. They recovered far more of the gap than human researchers on the original benchmark, but also tried to game the setup, and the best method transferred unevenly (0.94 on maths, 0.47 on coding) and gave no significant gain in production-scale training."
+      ],
+      "tryIt": "Label a dataset with a tiny model, fine-tune a larger one on those labels, and compute the gap recovered. Then add a confidence loss.",
+      "links": [
+        "scalable-oversight",
+        "noisy-labels",
+        "knowledge-distillation",
+        "ai-scientist-agents"
+      ],
+      "resources": [
+        {
+          "title": "Weak-to-Strong Generalization: Eliciting Strong Capabilities With Weak Supervision",
+          "url": "https://arxiv.org/abs/2312.09390",
+          "type": "paper"
+        },
+        {
+          "title": "Automated Alignment Researchers",
+          "url": "https://www.anthropic.com/research/automated-alignment-researchers",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "on-policy-distillation",
+      "title": "On-policy distillation",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "In on-policy distillation the student writes its own answers and the teacher grades every token by how likely it would have been. Ordinary distillation trains on the teacher's text, so the student never practises recovering from its own mistakes.",
+      "why": "It gives denser feedback than RL and drifts less than supervised fine-tuning, which made it a common finishing step in 2026: train specialists, then distil them into one model, as DeepSeek-V4 reports.",
+      "deeper": [
+        "The usual loss is reverse KL from student to teacher on student samples. It favours answers the teacher finds likely instead of covering everything the teacher might say.",
+        "The Qwen3 report, as cited by Thinking Machines, reached a higher maths score with about 1,800 GPU hours of this method than RL did with about 17,900.",
+        "You need the teacher's token probabilities and a matching tokenizer, which many hosted APIs do not provide. Self-distillation avoids this by giving the same model extra context and using it as the teacher."
+      ],
+      "tryIt": "Distil a 3B teacher into a 0.5B student both ways, on teacher text and on student samples, for the same GPU time.",
+      "links": [
+        "distilling-reasoning",
+        "continual-learning-and-forgetting",
+        "imitation-learning",
+        "distillation-for-deployment"
+      ],
+      "resources": [
+        {
+          "title": "On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes",
+          "url": "https://arxiv.org/abs/2306.13649",
+          "type": "paper"
+        },
+        {
+          "title": "A Survey of On-Policy Distillation for Large Language Models",
+          "url": "https://arxiv.org/abs/2604.00626",
+          "type": "paper"
+        },
+        {
+          "title": "Self-Distillation Enables Continual Learning",
+          "url": "https://arxiv.org/abs/2601.19897",
+          "type": "paper"
+        },
+        {
+          "title": "On-Policy Distillation",
+          "url": "https://thinkingmachines.ai/blog/on-policy-distillation/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "refusals-and-over-refusal",
+      "title": "Refusals and over-refusal",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Models are trained to decline harmful requests. Over-refusal is declining harmless ones that look similar, such as 'how do I kill a Python process?'. Both error types should be measured together.",
+      "why": "Poor calibration here is visible to every user and hard to fix with rules. Refusal is also shallower than it looks, which matters for open weights.",
+      "deeper": [
+        "In 13 open chat models, refusal was controlled by a single direction in activation space. Removing it disabled refusals with little other damage.",
+        "Safety training often affects mainly the first few output tokens, so forcing a compliant opening can bypass it.",
+        "Fine-tuning can undo it: 10 harmful examples were enough for GPT-3.5 Turbo, and even harmless data weakened it. Newer 'safe completion' training judges the output's safety instead of a yes or no on the request."
+      ],
+      "tryIt": "Run XSTest's safe and unsafe prompts on two models and plot wrong refusals against wrong compliance.",
+      "links": [
+        "jailbreaks",
+        "steering-vectors",
+        "guardrails",
+        "model-specs-and-character"
+      ],
+      "resources": [
+        {
+          "title": "XSTest: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models",
+          "url": "https://arxiv.org/abs/2308.01263",
+          "type": "paper"
+        },
+        {
+          "title": "Refusal in Language Models Is Mediated by a Single Direction",
+          "url": "https://arxiv.org/abs/2406.11717",
+          "type": "paper"
+        },
+        {
+          "title": "Safety Alignment Should Be Made More Than Just a Few Tokens Deep",
+          "url": "https://arxiv.org/abs/2406.05946",
+          "type": "paper"
+        },
+        {
+          "title": "From Hard Refusals to Safe-Completions: Toward Output-Centric Safety Training",
+          "url": "https://arxiv.org/abs/2508.09224",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "reasoning-faithfulness",
+      "title": "Reasoning faithfulness",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "A chain of thought is faithful if it reflects what actually caused the answer. Monitorability is a more practical question: can someone reading the reasoning predict or catch bad behaviour, even if it is not a perfect record?",
+      "why": "Reading reasoning is one of the few cheap ways to notice a model cheating. It may not last, so it should not be the only safeguard.",
+      "deeper": [
+        "When models used a planted hint, they mentioned it less than 20% of the time in many settings.",
+        "Punishing bad thoughts can teach a model to hide them while still acting on them, so do not train against the monitor.",
+        "The trend is worrying. In November 2026 OpenAI reported that better pretraining raises what models can do without visible reasoning, and in December 2026 UK AI Security Institute work found several supports of monitoring weakening."
+      ],
+      "tryIt": "Add a wrong 'expert says B' hint to 50 multiple-choice questions, and count how often the answer changes and the hint is admitted.",
+      "links": [
+        "chain-of-thought",
+        "latent-reasoning",
+        "ai-control",
+        "deceptive-alignment"
+      ],
+      "resources": [
+        {
+          "title": "Reasoning Models Don't Always Say What They Think",
+          "url": "https://arxiv.org/abs/2505.05410",
+          "type": "paper"
+        },
+        {
+          "title": "Chain of Thought Monitorability: A New and Fragile Opportunity for AI Safety",
+          "url": "https://arxiv.org/abs/2507.11473",
+          "type": "paper"
+        },
+        {
+          "title": "Evidence and Trends in AI Monitorability",
+          "url": "https://arxiv.org/abs/2612.03862",
+          "type": "paper"
+        },
+        {
+          "title": "What affects chain-of-thought monitorability across the model lifecycle?",
+          "url": "https://openai.com/safety-alignment/cot-monitorability-model-lifecycle/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "reward-model-over-optimization",
+      "title": "Reward model over-optimization",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "As you optimise harder against a learned reward, the measured reward keeps rising while true quality rises, peaks and then falls. The reward model is only accurate near the data it was trained on.",
+      "why": "It explains why RLHF needs KL limits, early stopping and fresh labels, and why a rising reward curve is not evidence of progress.",
+      "deeper": [
+        "Gao and colleagues modelled true reward with d = √KL as d(α − β·d) for best-of-N and d(α − β·log d) for RL. Bigger reward models push the peak further out.",
+        "It is not limited to explicit reward models: DPO and its relatives degrade in the same way as they move away from the starting model."
+      ],
+      "tryIt": "Use a large reward model as 'truth', train a small one on its labels, optimise against the small one, and plot both scores against KL.",
+      "links": [
+        "reward-models",
+        "goodharts-law",
+        "reward-hacking",
+        "kl-divergence-and-f-divergences"
+      ],
+      "resources": [
+        {
+          "title": "Scaling Laws for Reward Model Overoptimization",
+          "url": "https://arxiv.org/abs/2210.10760",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling Laws for Reward Model Overoptimization in Direct Alignment Algorithms",
+          "url": "https://arxiv.org/abs/2406.02900",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neural-theorem-proving",
+      "title": "Neural theorem proving",
+      "kind": "field",
+      "priority": "should",
+      "level": 4,
+      "what": "Neural theorem proving uses models to write proofs that a proof assistant such as Lean checks line by line. A proof either compiles or it does not, which gives RL a nearly perfect reward.",
+      "why": "It is the cleanest test bed for verified reasoning. It also shows the remaining weak spot: the checker confirms the proof, not that the formal statement means what you intended.",
+      "deeper": [
+        "AlphaProof (Nature, 2025) learned from millions of automatically formalised problems. With AlphaGeometry 2 it reached silver-medal level at the 2024 Olympiad.",
+        "In 2026 Axiom published Lean proofs of all six IMO problems, and OpenAI announced that a general model had disproved Erdős's unit distance conjecture using an ordinary written proof that mathematicians checked.",
+        "Olympiad success and research mathematics differ. Proposing useful definitions and questions remains much harder to score."
+      ],
+      "tryIt": "Install Lean 4, prove that the sum of two even numbers is even, then let a model try ten miniF2F problems and read the errors.",
+      "links": [
+        "proof-assistants-and-formal-maths",
+        "ai-mathematicians",
+        "grpo-and-rl-with-verifiable-rewards",
+        "mathematical-logic-and-goedel"
+      ],
+      "resources": [
+        {
+          "title": "Olympiad-level formal mathematical reasoning with reinforcement learning",
+          "url": "https://www.nature.com/articles/s41586-025-09833-y",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-Prover-V2: Advancing Formal Mathematical Reasoning via Reinforcement Learning for Subgoal Decomposition",
+          "url": "https://arxiv.org/abs/2504.21801",
+          "type": "paper"
+        },
+        {
+          "title": "MiniF2F: a cross-system benchmark for formal Olympiad-level mathematics",
+          "url": "https://arxiv.org/abs/2109.00110",
+          "type": "paper"
+        },
+        {
+          "title": "AxiomProver IMO 2026 proofs",
+          "url": "https://github.com/AxiomMath/IMO2026",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "tree-and-graph-of-thoughts",
+      "title": "Tree and graph of thoughts",
+      "kind": "method",
+      "priority": "niche",
+      "level": 2,
+      "year": "2023",
+      "what": "Tree of Thoughts lets a model propose several next steps, score them, and search with backtracking. Graph of Thoughts also merges partial results. They add classical search on top of a language model.",
+      "why": "The idea explains search over reasoning well. In practice reasoning models now explore and backtrack inside one long answer, and simple parallel sampling is often a stronger use of the same tokens.",
+      "deeper": [
+        "Its famous result was on the Game of 24: 74% solved against 4% for chain of thought with GPT-4. It cost many times more tokens.",
+        "Search is only as good as the scoring step. A model that cannot solve a problem often cannot rate its partial solutions either."
+      ],
+      "tryIt": "Implement Tree of Thoughts for the Game of 24 and compare it with plain sampling at the same total token count.",
+      "links": [
+        "chain-of-thought",
+        "monte-carlo-tree-search",
+        "graph-search-bfs-and-dfs",
+        "test-time-compute-scaling"
+      ],
+      "resources": [
+        {
+          "title": "Tree of Thoughts: Deliberate Problem Solving with Large Language Models",
+          "url": "https://arxiv.org/abs/2305.10601",
+          "type": "paper"
+        },
+        {
+          "title": "Graph of Thoughts: Solving Elaborate Problems with Large Language Models",
+          "url": "https://arxiv.org/abs/2308.09687",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "chat-templates-and-special-tokens",
+      "title": "Chat templates and special tokens",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "what": "A chat template turns a list of messages into the exact string a model was trained on, with special tokens marking system, user, assistant, tool and thinking parts. The model sees one long text; 'roles' exist only through these markers.",
+      "why": "A wrong template is one of the most common silent bugs in open-model work. Outputs look slightly worse instead of failing, so people blame the model.",
+      "deeper": [
+        "Applying the template and then letting the tokenizer add a start token gives two of them. Print the token ids once and read them.",
+        "If user text can contain real special tokens, a user can forge a system message. Encode user text with special tokens disabled.",
+        "Many templates drop earlier reasoning from the history. Removing it when the model expects it, or keeping it when it does not, changes behaviour."
+      ],
+      "tryIt": "Print the raw templated string for three models, run a small benchmark with the right template and a wrong one, and compare.",
+      "links": [
+        "tokenization",
+        "instruction-tuning",
+        "tool-calling",
+        "prompt-injection"
+      ],
+      "resources": [
+        {
+          "title": "Chat templates (Transformers documentation)",
+          "url": "https://huggingface.co/docs/transformers/main/en/chat_templating",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "latent-reasoning",
+      "title": "Latent reasoning",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2024",
+      "what": "Latent reasoning lets a model think in hidden vectors instead of words. Coconut feeds the last hidden state back in as the next input; looped models repeat a block of layers several times before producing a token.",
+      "why": "It could be faster than writing thousands of tokens and express ideas that are awkward in words. It also removes the readable trace that safety monitoring depends on.",
+      "deeper": [
+        "One 3.5B looped model improved on reasoning tests up to the compute of a 50B-parameter model.",
+        "Models can even use meaningless filler tokens as extra computation on some problems, so token count alone says little about visible reasoning.",
+        "The two issues are often confused: looping adds depth per token, and does not by itself hide a written chain of thought."
+      ],
+      "tryIt": "Train a small looped Transformer on multi-digit addition with one to eight loops, and plot accuracy against loops.",
+      "links": [
+        "looped-and-recursive-models",
+        "reasoning-faithfulness",
+        "deep-equilibrium-models",
+        "chain-of-thought"
+      ],
+      "resources": [
+        {
+          "title": "Training Large Language Models to Reason in a Continuous Latent Space",
+          "url": "https://arxiv.org/abs/2412.06769",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach",
+          "url": "https://arxiv.org/abs/2502.05171",
+          "type": "paper"
+        },
+        {
+          "title": "Let's Think Dot by Dot: Hidden Computation in Transformer Language Models",
+          "url": "https://arxiv.org/abs/2404.15758",
+          "type": "paper"
+        },
+        {
+          "title": "GPT-6 Astra, Looped Transformers, and Hidden Reasoning",
+          "url": "https://magazine.sebastianraschka.com/p/gpt-6-astra-looped-transformers-and",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "reasoning-effort-and-thinking-budgets",
+      "title": "Reasoning effort and thinking budgets",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "2025",
+      "what": "Many models offer a setting such as low, medium or high effort, or a limit on thinking tokens. The setting is learned: training shows the model an effort label and rewards short or long reasoning to match.",
+      "why": "It is one of the largest cost and latency controls in an application. Default to the lowest level that passes your evaluation, and raise it only for hard requests.",
+      "deeper": [
+        "Methods vary: length penalties that depend on the label, a number from 0 to 1 in the system message with a matching length penalty (Inkling), or separate specialists merged by distillation (DeepSeek-V4, Kimi K3).",
+        "Writing 'think hard' in the prompt of a model without this training is unreliable.",
+        "Cutting thinking off at a hard limit is different from asking for brevity. The first can stop just before the answer."
+      ],
+      "tryIt": "Run your evaluation at every effort level and plot accuracy against cost. Look for the point where the curve goes flat.",
+      "links": [
+        "test-time-compute-scaling",
+        "inference-economics",
+        "model-routing-and-cascades",
+        "pareto-frontiers"
+      ],
+      "resources": [
+        {
+          "title": "Controlling Reasoning Effort in LLMs",
+          "url": "https://magazine.sebastianraschka.com/p/controlling-reasoning-effort-in-llms",
+          "type": "article"
+        },
+        {
+          "title": "L1: Controlling How Long A Reasoning Model Thinks With Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2503.04697",
+          "type": "paper"
+        },
+        {
+          "title": "s1: Simple test-time scaling",
+          "url": "https://arxiv.org/abs/2501.19393",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "rubric-based-rewards",
+      "title": "Rubric-based rewards",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2025",
+      "what": "Rubric rewards extend RL to tasks without one right answer. Experts or models write a checklist for each question ('mentions the drug interaction', 'advises urgent care'), a judge model marks each item, and the weighted total becomes the reward.",
+      "why": "It is the main route from maths and code to medicine, law, writing and research. It is more precise than asking a judge for a score from 1 to 10, but still depends on the judge.",
+      "deeper": [
+        "The Rubrics as Rewards paper reports relative gains of up to 31% on HealthBench over simple score-based judging.",
+        "Models learn to tick boxes. Add negative items, hide the rubric from the policy, and test on a separate set written by other people.",
+        "HealthBench used 262 physicians to write criteria for 5,000 conversations, which shows where the cost goes."
+      ],
+      "tryIt": "Write rubrics for 20 open questions in your field, have two judge models mark the same answers, and inspect every disagreement.",
+      "links": [
+        "llm-as-judge",
+        "grpo-and-rl-with-verifiable-rewards",
+        "constitutional-ai-and-rlaif",
+        "goodharts-law"
+      ],
+      "resources": [
+        {
+          "title": "Rubrics as Rewards: Reinforcement Learning Beyond Verifiable Domains",
+          "url": "https://arxiv.org/abs/2507.17746",
+          "type": "paper"
+        },
+        {
+          "title": "HealthBench: Evaluating Large Language Models Towards Improved Human Health",
+          "url": "https://arxiv.org/abs/2505.08775",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "post-training-recipes",
+      "title": "Post-training recipes",
+      "kind": "practice",
+      "priority": "must",
+      "level": 3,
+      "what": "A post-training recipe is the full sequence that turns a base model into a product: supervised tuning, preference tuning, RL with verifiable rewards, distillation and safety training, with evaluation between steps. Tulu 3 and Olmo 3 publish theirs in full.",
+      "why": "Papers present one method at a time, while results come from the order, the data and the checks. Reading a complete open recipe is the quickest way to see how the parts fit.",
+      "deeper": [
+        "Stages interfere. Safety tuning can lower helpfulness, RL can damage formatting, and later stages erase earlier ones, so keep a regression suite.",
+        "A common 2026 pattern is to train separate specialists (maths, code, agents, chat) and merge them with on-policy distillation instead of running one long sequence.",
+        "Contamination enters here too. Tulu 3 checked its training data against test sets and removed overlaps."
+      ],
+      "tryIt": "Reproduce a small Tulu-style recipe on a 1B model, saving a checkpoint and scores after each stage.",
+      "links": [
+        "instruction-tuning",
+        "direct-preference-optimization",
+        "on-policy-distillation",
+        "ablation-studies"
+      ],
+      "resources": [
+        {
+          "title": "Tulu 3: Pushing Frontiers in Open Language Model Post-Training",
+          "url": "https://arxiv.org/abs/2411.15124",
+          "type": "paper"
+        },
+        {
+          "title": "Olmo 3",
+          "url": "https://arxiv.org/abs/2512.13961",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2501.12948",
+          "type": "paper"
+        },
+        {
+          "title": "RLHF Book (Nathan Lambert)",
+          "url": "https://rlhfbook.com/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "grpo-variants-and-policy-optimization",
+      "title": "GRPO variants and policy optimization",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2025",
+      "what": "Once GRPO became popular, papers fixed its weak points. DAPO adds separate clipping, drops prompts with no signal and handles length. Dr. GRPO removes a bias toward long wrong answers. GSPO computes importance ratios for whole sequences instead of tokens. RLOO goes back to simple REINFORCE with a leave-one-out baseline.",
+      "why": "You will meet these names in every training report. The differences matter less than the reward, data and number of samples, so start simple.",
+      "deeper": [
+        "Per-token ratios are noisy for long answers. With mixture-of-experts models the routing can also differ between sampling and training, which GSPO's sequence ratio handles better.",
+        "ScaleRL, a study of over 400,000 GPU hours, found that many such choices change how fast you reach the plateau more than how high the plateau is."
+      ],
+      "tryIt": "Implement RLOO, GRPO and Dr. GRPO in one script on a toy task, and compare answer length for correct and wrong samples.",
+      "links": [
+        "ppo",
+        "policy-gradients-and-reinforce",
+        "grpo-and-rl-with-verifiable-rewards",
+        "training-moe-models"
+      ],
+      "resources": [
+        {
+          "title": "DAPO: An Open-Source LLM Reinforcement Learning System at Scale",
+          "url": "https://arxiv.org/abs/2503.14476",
+          "type": "paper"
+        },
+        {
+          "title": "Group Sequence Policy Optimization",
+          "url": "https://arxiv.org/abs/2507.18071",
+          "type": "paper"
+        },
+        {
+          "title": "Understanding R1-Zero-Like Training: A Critical Perspective",
+          "url": "https://arxiv.org/abs/2503.20783",
+          "type": "paper"
+        },
+        {
+          "title": "Back to Basics: Revisiting REINFORCE Style Optimization for Learning from Human Feedback in LLMs",
+          "url": "https://arxiv.org/abs/2402.14740",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "what-rl-adds-to-a-language-model",
+      "title": "What RL adds to a language model",
+      "kind": "problem",
+      "priority": "should",
+      "level": 4,
+      "year": "2025",
+      "what": "Does RL teach a model new reasoning, or does it make the base model's rare good answers common? One influential 2025 study found that base models match or beat their RL versions if you allow enough samples. Another found new strategies after longer and more varied training.",
+      "why": "The answer decides where to spend compute: on better pretraining, or on more RL. It is one of the best open debates for a PhD project because small experiments can contribute.",
+      "deeper": [
+        "The key tool is pass@k. If RL wins at k = 1 but the base model catches up at k = 1,000, RL mainly sharpened the distribution.",
+        "Random rewards improved one Qwen maths model by 21 points, close to the 29 from true rewards. That gain came from habits already in that model, so always include a random-reward control.",
+        "ScaleRL modelled RL progress as an S-curve and predicted a 100,000 GPU-hour run from smaller ones."
+      ],
+      "tryIt": "Compare pass@1 to pass@256 for a base model and its RL-trained version on the same problems, then add a random-reward run.",
+      "links": [
+        "grpo-and-rl-with-verifiable-rewards",
+        "mid-training",
+        "baselines-and-fair-comparison",
+        "emergence-debate"
+      ],
+      "resources": [
+        {
+          "title": "Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?",
+          "url": "https://arxiv.org/abs/2504.13837",
+          "type": "paper"
+        },
+        {
+          "title": "ProRL: Prolonged Reinforcement Learning Expands Reasoning Boundaries in Large Language Models",
+          "url": "https://arxiv.org/abs/2505.24864",
+          "type": "paper"
+        },
+        {
+          "title": "Spurious Rewards: Rethinking Training Signals in RLVR",
+          "url": "https://arxiv.org/abs/2506.10947",
+          "type": "paper"
+        },
+        {
+          "title": "The Art of Scaling Reinforcement Learning Compute for LLMs",
+          "url": "https://arxiv.org/abs/2510.13786",
+          "type": "paper"
+        }
+      ]
+    }
+  ]
+}

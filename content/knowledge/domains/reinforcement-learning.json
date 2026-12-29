@@ -1,0 +1,2127 @@
+{
+  "id": "reinforcement-learning",
+  "title": "Reinforcement learning",
+  "group": "Decisions & control",
+  "intro": "Reinforcement learning (RL) is learning to act from consequences: an agent tries things, receives rewards, and improves its behaviour without being told the right answer. It grew out of optimal control and dynamic programming, became deep RL with Atari and Go, and is now a standard step in training language models. Knowing the lineage helps you choose the right algorithm, and also helps you notice when a supervised model, a search or a controller would do the job better.",
+  "startWith": [
+    "rl-from-control-to-language-models",
+    "markov-decision-processes",
+    "multi-armed-bandits",
+    "q-learning",
+    "policy-gradients-and-reinforce",
+    "choosing-an-rl-algorithm"
+  ],
+  "evolution": [
+    {
+      "year": "1933",
+      "event": "Thompson proposes sampling actions by the probability that they are best",
+      "why": "First formal answer to trying new options while using good ones, posed for medical trials.",
+      "topic": "multi-armed-bandits"
+    },
+    {
+      "year": "1957",
+      "event": "Bellman publishes dynamic programming and Markovian decision processes",
+      "why": "Turned a long decision problem into a recursion over states. It needed a known model and suffered from the curse of dimensionality.",
+      "topic": "bellman-equations"
+    },
+    {
+      "year": "1959",
+      "event": "Samuel's checkers program improves by playing itself",
+      "why": "Showed that a program could tune its own evaluation function from experience, an ancestor of temporal-difference learning.",
+      "topic": "self-play-and-league-training"
+    },
+    {
+      "year": "1988",
+      "event": "Sutton formalises temporal-difference learning",
+      "why": "Values could be updated from the next prediction instead of waiting for the final outcome, and without a model of the environment.",
+      "topic": "monte-carlo-and-temporal-difference-learning"
+    },
+    {
+      "year": "1989",
+      "event": "Watkins introduces Q-learning in his thesis",
+      "why": "An agent could learn the optimal policy while behaving differently, removing the need for a model or for on-policy data.",
+      "topic": "q-learning"
+    },
+    {
+      "year": "1992",
+      "event": "Williams publishes REINFORCE and Tesauro's TD-Gammon learns backgammon by self-play",
+      "why": "REINFORCE optimised the policy directly. TD-Gammon showed neural networks plus TD could reach expert strength, though the recipe proved hard to repeat in other games.",
+      "topic": "policy-gradients-and-reinforce"
+    },
+    {
+      "year": "1997",
+      "event": "Tsitsiklis and Van Roy analyse TD with function approximation",
+      "why": "Explained when bootstrapped learning converges and gave examples of divergence, which is why neural Q-learning was distrusted for years.",
+      "topic": "deadly-triad"
+    },
+    {
+      "year": "2013 to 2015",
+      "event": "DQN learns Atari games from pixels",
+      "why": "Experience replay and a target network made neural Q-learning stable enough to work across dozens of games with one set of settings.",
+      "topic": "deep-q-networks"
+    },
+    {
+      "year": "2015 to 2017",
+      "event": "TRPO and then PPO limit how far each update moves the policy",
+      "why": "Fixed the collapses caused by oversized policy gradient steps. PPO kept most of the benefit with ordinary first-order optimisation.",
+      "topic": "ppo"
+    },
+    {
+      "year": "2016 to 2019",
+      "event": "AlphaGo, AlphaGo Zero, AlphaZero and MuZero",
+      "why": "Combined learned networks with tree search, then removed human games, game-specific knowledge and finally the rules.",
+      "topic": "alphago-to-muzero"
+    },
+    {
+      "year": "2018",
+      "event": "Soft actor-critic and TD3 stabilise off-policy continuous control",
+      "why": "Reused old data for robots and other settings where samples are expensive, and tamed the value overestimation seen in DDPG.",
+      "topic": "soft-actor-critic"
+    },
+    {
+      "year": "2020",
+      "event": "Offline RL becomes a field with CQL, D4RL and a widely read tutorial",
+      "why": "Asked how to learn from logs alone, where trying a bad action to correct a wrong estimate is impossible.",
+      "topic": "offline-rl"
+    },
+    {
+      "year": "2017 to 2022",
+      "event": "Human preference feedback becomes a reward, ending in InstructGPT",
+      "why": "Tasks nobody can write a reward for became trainable by learning the reward from comparisons, usually optimised with PPO.",
+      "topic": "rl-from-control-to-language-models"
+    },
+    {
+      "year": "2024 to 2025",
+      "event": "GRPO and DeepSeek-R1 train reasoning with automatically checked answers; DiscoRL learns the update rule itself",
+      "why": "Verifiable rewards removed the learned reward model for maths and code. DiscoRL asked whether the algorithms should be hand-designed at all.",
+      "topic": "meta-rl-and-algorithm-discovery"
+    }
+  ],
+  "openQuestions": [
+    "How can an agent explore efficiently when reward is rare and it has no useful prior knowledge?",
+    "Why does value-based deep RL often fail to improve with bigger networks and longer horizons, and are classification losses, contrastive objectives or horizon reduction the real fix?",
+    "Does RL on verifiable rewards teach language models new abilities, or mostly make abilities they already had more reliable?",
+    "Can offline evaluation tell us which policy is best before we deploy any of them?",
+    "Can one agent keep learning for years without losing plasticity or forgetting?",
+    "Will discovered update rules replace hand-designed algorithms such as PPO outside the environments used to discover them?"
+  ],
+  "topics": [
+    {
+      "id": "markov-decision-processes",
+      "title": "Markov decision processes",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1957",
+      "what": "A Markov decision process (MDP) is the standard way to write down a sequential decision problem. It lists states, actions, the probability of each next state given a state and action, a reward, and a discount factor γ that weights the future. The Markov property says the current state holds everything needed to predict what happens next.",
+      "why": "Nearly every RL algorithm assumes one, so writing the MDP is the first step in any RL project. Most failures blamed on the algorithm start with a state that is missing information or a reward that measures the wrong thing.",
+      "deeper": [
+        "The Markov property belongs to your state description, not to the world. One Atari frame is not Markov because it hides velocity; stacking four frames mostly fixes that.",
+        "Ending an episode at a time limit is different from reaching a terminal state. Treating a timeout as terminal teaches the agent that the future is worth zero, a common silent bug."
+      ],
+      "tryIt": "Write the state, action, reward and termination for a lift serving ten floors. Then list two things your state leaves out and say how each would mislead the agent.",
+      "links": [
+        "bellman-equations",
+        "partial-observability",
+        "markov-chains",
+        "reward-shaping",
+        "framing-a-problem",
+        "discounting-and-average-reward"
+      ],
+      "resources": [
+        {
+          "title": "Reinforcement Learning: An Introduction (Sutton and Barto)",
+          "url": "http://incompleteideas.net/book/the-book-2nd.html",
+          "type": "book"
+        },
+        {
+          "title": "Markov decision process",
+          "url": "https://en.wikipedia.org/wiki/Markov_decision_process",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Gymnasium documentation",
+          "url": "https://gymnasium.farama.org/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "bellman-equations",
+      "title": "Bellman equations",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1957",
+      "what": "A Bellman equation says that the value of a state equals the immediate reward plus the discounted value of where you land. For a fixed policy it is a linear system. For the best policy it contains a max over actions: V*(s) = maxₐ [r(s,a) + γ E V*(s′)].",
+      "why": "It is the bridge from optimal control to RL: Q-learning, actor-critic methods and tree search all push a value estimate towards one side of this equation. The continuous-time version is the Hamilton-Jacobi-Bellman equation.",
+      "deeper": [
+        "The Bellman operator is a γ-contraction in the max norm, so repeated application converges to one fixed point. With neural networks you apply it and then project onto what the network can represent, and that combination need not contract.",
+        "A small Bellman error does not guarantee a value function close to the truth: errors can hide where the data has no coverage."
+      ],
+      "tryIt": "Solve a three-state chain by hand with γ = 0.9, first as a linear system for a fixed policy, then by iterating the max version until it stops changing.",
+      "links": [
+        "value-and-policy-iteration",
+        "dynamic-programming",
+        "hamilton-jacobi-bellman-equation",
+        "q-learning",
+        "deadly-triad"
+      ],
+      "resources": [
+        {
+          "title": "Bellman equation",
+          "url": "https://en.wikipedia.org/wiki/Bellman_equation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "A (Long) Peek into Reinforcement Learning",
+          "url": "https://lilianweng.github.io/posts/2018-02-19-rl-overview/",
+          "type": "article"
+        },
+        {
+          "title": "Reinforcement Learning: An Introduction (Sutton and Barto)",
+          "url": "http://incompleteideas.net/book/the-book-2nd.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "value-and-policy-iteration",
+      "title": "Value and policy iteration",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1960",
+      "what": "These are the two classic ways to solve an MDP when you know its transition probabilities. Value iteration keeps applying the Bellman optimality update. Policy iteration, due to Howard, alternates between evaluating the current policy exactly and acting greedily on the result.",
+      "why": "If you have a model and the state space fits in memory, use these instead of RL: they are exact and quick. Their evaluate-then-improve loop, called generalised policy iteration, is the skeleton of every actor-critic method.",
+      "deeper": [
+        "Value iteration's error shrinks by a factor γ per sweep, so γ = 0.99 needs hundreds of sweeps. Policy iteration often finishes in a handful of rounds but each one solves a linear system.",
+        "The curse of dimensionality is Bellman's phrase: with 10 joints discretised into 100 values each you already have 10²⁰ states."
+      ],
+      "tryIt": "Implement both on a 10 by 10 grid world with slippery moves and plot the number of iterations as γ goes from 0.5 to 0.999.",
+      "links": [
+        "bellman-equations",
+        "dynamic-programming",
+        "markov-decision-processes",
+        "actor-critic",
+        "optimal-control-and-lqr"
+      ],
+      "resources": [
+        {
+          "title": "Markov decision process: algorithms",
+          "url": "https://en.wikipedia.org/wiki/Markov_decision_process",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Reinforcement Learning and Optimal Control (Bertsekas)",
+          "url": "https://web.mit.edu/dimitrib/www/RLbook.html",
+          "type": "book"
+        },
+        {
+          "title": "CS234: Reinforcement Learning",
+          "url": "https://web.stanford.edu/class/cs234/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "exploration-and-exploitation",
+      "title": "Exploration and exploitation",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "An agent must choose between the action that looks best now and actions it knows too little about. Exploiting too early locks in a mediocre choice; exploring for too long wastes reward. The main strategies are random noise (ε-greedy), optimism about uncertain options, and sampling from a belief about which option is best.",
+      "why": "The same tension appears in A/B testing, recommendation, hyperparameter search and drug trials. In deep RL, weak exploration is often the real reason a run learns nothing.",
+      "deeper": [
+        "ε-greedy explores one step at a time. In a corridor of length N where one direction resets you, random wandering can take a time exponential in N to reach the end, while optimistic methods need only polynomial time.",
+        "In language model RL the sampling temperature and the pretrained model supply the exploration. If the base model never produces a correct answer, there is no reward to learn from."
+      ],
+      "tryIt": "Build a chain of 20 states with reward only at the end. Compare ε-greedy with adding a count bonus of 1/√N(s) to the reward.",
+      "links": [
+        "multi-armed-bandits",
+        "sparse-rewards-and-curiosity",
+        "bayesian-optimization",
+        "entropy-regularization",
+        "online-learning-and-regret"
+      ],
+      "resources": [
+        {
+          "title": "Exploration Strategies in Deep Reinforcement Learning",
+          "url": "https://lilianweng.github.io/posts/2020-06-07-exploration-drl/",
+          "type": "article"
+        },
+        {
+          "title": "Exploration–exploitation dilemma",
+          "url": "https://en.wikipedia.org/wiki/Exploration–exploitation_dilemma",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Unifying Count-Based Exploration and Intrinsic Motivation",
+          "url": "https://arxiv.org/abs/1606.01868",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "multi-armed-bandits",
+      "title": "Multi-armed bandits",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1933",
+      "what": "A bandit problem is RL with a single state: you repeatedly pick one of K options with unknown payoffs and want to lose as little as possible compared with always picking the best. Regret measures that loss. The standard algorithms are ε-greedy, UCB (pick the highest upper confidence bound) and Thompson sampling (draw from your belief and act on the draw).",
+      "why": "Use a bandit when your action does not change what happens next, such as choosing a headline or an ad. It is far easier to run and debug than full RL, and it wastes less traffic than a fixed A/B test, at the price of messier statistics afterwards.",
+      "deeper": [
+        "Lai and Robbins showed in 1985 that regret must grow at least logarithmically with time, with a constant set by how hard the arms are to tell apart. UCB1 and Thompson sampling reach that growth rate.",
+        "Bandit data is collected adaptively, so plain sample means of the arms are biased. Do not run an ordinary t-test on it."
+      ],
+      "tryIt": "Simulate five Bernoulli arms and plot cumulative regret for ε-greedy, UCB1 and Thompson sampling. Then let the best arm change halfway and see which one never notices.",
+      "links": [
+        "contextual-bandits",
+        "bandit-algorithms",
+        "exploration-and-exploitation",
+        "randomized-experiments-and-a-b-testing",
+        "online-learning-and-regret"
+      ],
+      "resources": [
+        {
+          "title": "Bandit Algorithms (Lattimore and Szepesvári)",
+          "url": "https://tor-lattimore.com/downloads/book/book.pdf",
+          "type": "book"
+        },
+        {
+          "title": "The Multi-Armed Bandit Problem and Its Solutions",
+          "url": "https://lilianweng.github.io/posts/2018-01-23-multi-armed-bandit/",
+          "type": "article"
+        },
+        {
+          "title": "Multi-armed bandit",
+          "url": "https://en.wikipedia.org/wiki/Multi-armed_bandit",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "contextual-bandits",
+      "title": "Contextual bandits",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2010",
+      "what": "A contextual bandit sees some features before choosing, such as who the user is, then acts and sees the reward for that action only. It learns a mapping from context to action but still assumes the action does not affect the next context. LinUCB, which adds a confidence bonus to a linear model, is the usual reference.",
+      "why": "This is the most widely useful form of RL in products: news ranking, notifications, pricing, treatment choice. Choose it over full RL unless today's action really changes tomorrow's state.",
+      "deeper": [
+        "On Yahoo's front page LinUCB reported a 12.5% click lift over a bandit that ignored context, using logged random traffic to evaluate offline.",
+        "Log the probability with which each action was chosen. Without it you cannot do unbiased offline evaluation later, and it cannot be reconstructed."
+      ],
+      "tryIt": "Turn a multi-class classification dataset into a bandit: reveal only whether the chosen class was right. Compare a greedy model with ε-greedy and LinUCB.",
+      "links": [
+        "multi-armed-bandits",
+        "off-policy-evaluation",
+        "cold-start",
+        "two-tower-retrieval",
+        "uplift-modelling"
+      ],
+      "resources": [
+        {
+          "title": "A Contextual-Bandit Approach to Personalized News Article Recommendation",
+          "url": "https://arxiv.org/abs/1003.0146",
+          "type": "paper"
+        },
+        {
+          "title": "Unbiased Offline Evaluation of Contextual-bandit-based News Article Recommendation Algorithms",
+          "url": "https://arxiv.org/abs/1003.5956",
+          "type": "paper"
+        },
+        {
+          "title": "Vowpal Wabbit",
+          "url": "https://vowpalwabbit.org/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "monte-carlo-and-temporal-difference-learning",
+      "title": "Monte Carlo and temporal-difference learning",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1988",
+      "what": "Both learn values from experience without a model. Monte Carlo waits until the episode ends and moves V(s) towards the actual return. Temporal-difference (TD) learning moves V(s) after each step towards r + γV(s′), using its own next guess as the target, which is called bootstrapping.",
+      "why": "TD made it possible to learn during a long or endless task and with less variance. Monte Carlo has no bootstrapping bias, which is one reason language model RL, with short episodes and one final reward, often uses it.",
+      "deeper": [
+        "n-step returns and TD(λ) sit between the two. Bias falls and variance rises as you look further ahead.",
+        "In 1997 Schultz, Dayan and Montague showed that dopamine neurons fire in a pattern that looks like the TD error, one of the closest matches between an algorithm and a brain signal."
+      ],
+      "tryIt": "On a 19-state random walk, plot the error of n-step TD for n from 1 to 64 across learning rates. You should see a U-shaped curve with a middle n winning.",
+      "links": [
+        "eligibility-traces",
+        "generalized-advantage-estimation",
+        "q-learning",
+        "monte-carlo-methods",
+        "birds-brains-and-biological-learning"
+      ],
+      "resources": [
+        {
+          "title": "Learning to predict by the methods of temporal differences",
+          "url": "https://doi.org/10.1007/BF00115009",
+          "type": "paper"
+        },
+        {
+          "title": "The Paths Perspective on Value Learning",
+          "url": "https://distill.pub/2019/paths-perspective-on-value-learning/",
+          "type": "article"
+        },
+        {
+          "title": "Temporal difference learning",
+          "url": "https://en.wikipedia.org/wiki/Temporal_difference_learning",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "q-learning",
+      "title": "Q-learning",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1989",
+      "what": "Q-learning learns Q(s,a), the return expected from taking action a in state s and acting optimally afterwards. After each step it moves Q(s,a) towards r + γ maxₐ′ Q(s′,a′). Because of the max, it learns about the best policy even while behaving in some other, exploratory way, which makes it off-policy.",
+      "why": "It is the root of DQN and most value-based deep RL. Use the table version for small discrete problems; it needs a max over actions, so continuous actions call for an actor network or another method.",
+      "deeper": [
+        "Taking the max of noisy estimates is biased upwards. Double Q-learning fixes this by picking the action with one estimate and scoring it with another.",
+        "The tabular version is proven to converge if every state-action pair is visited infinitely often and step sizes decay properly. That proof does not carry over to neural networks."
+      ],
+      "tryIt": "Train tabular Q-learning on Gymnasium's FrozenLake, then plot the learned max Q at the start state against the real success rate to see overestimation.",
+      "links": [
+        "sarsa",
+        "deep-q-networks",
+        "bellman-equations",
+        "deadly-triad",
+        "solving-a-maze"
+      ],
+      "resources": [
+        {
+          "title": "Q-learning (Watkins and Dayan)",
+          "url": "https://doi.org/10.1007/BF00992698",
+          "type": "paper"
+        },
+        {
+          "title": "Q-learning",
+          "url": "https://en.wikipedia.org/wiki/Q-learning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Deep Reinforcement Learning with Double Q-learning",
+          "url": "https://arxiv.org/abs/1509.06461",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sarsa",
+      "title": "SARSA",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1994",
+      "what": "SARSA is named after the five things it uses: state, action, reward, next state, next action. It updates Q(s,a) towards r + γQ(s′,a′), where a′ is the action actually taken next. So it learns the value of the policy it is following, exploration included.",
+      "why": "Choose it when mistakes made while learning are costly, because it accounts for its own random moves. Q-learning evaluates a perfect future self and can walk close to danger while still exploring.",
+      "deeper": [
+        "The textbook example is cliff walking: Q-learning learns the shortest path along the edge and falls off during training, SARSA learns a safer route. As exploration goes to zero the two agree.",
+        "Expected SARSA averages over next actions instead of sampling one, which lowers variance at little cost."
+      ],
+      "tryIt": "Run both on Gymnasium's CliffWalking with ε fixed at 0.1 and compare the reward earned during training with the quality of the final greedy path.",
+      "links": [
+        "q-learning",
+        "monte-carlo-and-temporal-difference-learning",
+        "safe-and-constrained-rl",
+        "exploration-and-exploitation"
+      ],
+      "resources": [
+        {
+          "title": "State–action–reward–state–action",
+          "url": "https://en.wikipedia.org/wiki/State–action–reward–state–action",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Reinforcement Learning: An Introduction (Sutton and Barto)",
+          "url": "http://incompleteideas.net/book/the-book-2nd.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "deep-q-networks",
+      "title": "Deep Q-networks",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2013",
+      "what": "A deep Q-network (DQN) replaces the Q table with a neural network that reads raw input such as pixels. Two additions made it stable: a replay buffer that mixes old and new experience, and a target network that changes slowly so the learning target does not chase itself. The 2015 Nature paper used one architecture and one set of hyperparameters on 49 Atari games.",
+      "why": "It started deep RL. Use a DQN descendant for discrete actions when environment steps are expensive enough to be worth reusing; for fast simulators PPO is usually easier.",
+      "deeper": [
+        "Rainbow combined six improvements and measured each one. Prioritised replay and multi-step returns mattered most in its ablation.",
+        "DQN clips rewards to between -1 and 1. This lets one learning rate work on every game, but the agent can no longer tell a small prize from a big one."
+      ],
+      "tryIt": "Run CleanRL's dqn.py on CartPole, then remove the target network and then the replay buffer, with five seeds each, and compare the curves.",
+      "links": [
+        "q-learning",
+        "experience-replay",
+        "distributional-rl",
+        "deadly-triad",
+        "convolutional-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Playing Atari with Deep Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1312.5602",
+          "type": "paper"
+        },
+        {
+          "title": "Human-level control through deep reinforcement learning",
+          "url": "https://doi.org/10.1038/nature14236",
+          "type": "paper"
+        },
+        {
+          "title": "Rainbow: Combining Improvements in Deep Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1710.02298",
+          "type": "paper"
+        },
+        {
+          "title": "CleanRL",
+          "url": "https://github.com/vwxyzjn/cleanrl",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "policy-gradients-and-reinforce",
+      "title": "Policy gradients and REINFORCE",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1992",
+      "what": "Policy gradient methods adjust the policy directly: make actions that led to better-than-expected results more likely. REINFORCE estimates the gradient as the average of ∇log π(a|s) times the return. It needs no model and no derivative of the environment or the reward.",
+      "why": "It handles continuous actions, stochastic policies and rewards you cannot differentiate, such as whether a program passed its tests. The price is high variance, which is why nearly all later work adds baselines, critics or trust regions.",
+      "deeper": [
+        "Subtracting any baseline that does not depend on the action leaves the gradient unbiased and can cut variance sharply. The average reward of several samples for the same prompt is the baseline used in many language model methods.",
+        "If you can differentiate through the reward and the dynamics, the pathwise (reparameterised) gradient usually has much lower variance. Use REINFORCE when you cannot."
+      ],
+      "tryIt": "Implement REINFORCE for CartPole in under 60 lines. Add a learned state-value baseline and plot the variance of the gradient norm with and without it.",
+      "links": [
+        "actor-critic",
+        "ppo",
+        "reparameterization-trick",
+        "grpo-and-rl-with-verifiable-rewards",
+        "monte-carlo-methods"
+      ],
+      "resources": [
+        {
+          "title": "Simple statistical gradient-following algorithms for connectionist reinforcement learning",
+          "url": "https://doi.org/10.1007/BF00992696",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Reinforcement Learning: Pong from Pixels",
+          "url": "https://karpathy.github.io/2016/05/31/rl/",
+          "type": "article"
+        },
+        {
+          "title": "Policy Gradient Algorithms",
+          "url": "https://lilianweng.github.io/posts/2018-04-08-policy-gradient/",
+          "type": "article"
+        },
+        {
+          "title": "Back to Basics: Revisiting REINFORCE Style Optimization for Learning from Human Feedback in LLMs",
+          "url": "https://arxiv.org/abs/2402.14740",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "actor-critic",
+      "title": "Actor-critic",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1983",
+      "what": "An actor-critic agent has two parts: an actor that chooses actions and a critic that estimates how good the situation is. The critic's estimate replaces the noisy full return, so the actor gets a steadier learning signal. Barto, Sutton and Anderson used the idea in 1983 to balance a pole.",
+      "why": "PPO, SAC, TD3, IMPALA and most robot learning systems are actor-critics. Drop the critic when episodes are short with one final reward, where it adds memory and a second thing to tune for little gain.",
+      "deeper": [
+        "The advantage A(s,a) = Q(s,a) − V(s) says how much better an action was than usual, and is what the actor should be trained on.",
+        "Sharing one network between actor and critic saves compute, but the two losses can fight. Large value losses often swamp the policy gradient."
+      ],
+      "tryIt": "Take a working PPO script and make the critic's learning rate ten times smaller, then ten times larger. Track explained variance of the value function next to the reward.",
+      "links": [
+        "policy-gradients-and-reinforce",
+        "generalized-advantage-estimation",
+        "soft-actor-critic",
+        "ppo",
+        "massively-parallel-rl"
+      ],
+      "resources": [
+        {
+          "title": "Asynchronous Methods for Deep Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1602.01783",
+          "type": "paper"
+        },
+        {
+          "title": "IMPALA: Scalable Distributed Deep-RL with Importance Weighted Actor-Learner Architectures",
+          "url": "https://arxiv.org/abs/1802.01561",
+          "type": "paper"
+        },
+        {
+          "title": "Actor-critic algorithm",
+          "url": "https://en.wikipedia.org/wiki/Actor-critic_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Spinning Up: Intro to Policy Optimization",
+          "url": "https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "generalized-advantage-estimation",
+      "title": "Generalized advantage estimation",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2015",
+      "what": "Generalised advantage estimation (GAE) blends short and long looks ahead when estimating how good an action was. It sums TD errors with weights (γλ)ᵏ. λ = 0 trusts the critic completely, λ = 1 uses the full observed return.",
+      "why": "It is part of nearly every PPO implementation because it gives one dial for bias against variance. Values of λ around 0.95 are a common default when γ is about 0.99.",
+      "deeper": [
+        "GAE is the TD(λ) idea applied to advantages, computed in one backward pass over the rollout.",
+        "At the end of a rollout you must bootstrap from the critic unless the episode truly ended. Off-by-one errors in this mask are among the most common PPO bugs."
+      ],
+      "tryIt": "Write GAE in ten lines, check that λ = 1 equals the discounted return minus V, and unit test a rollout that contains an episode end in the middle.",
+      "links": [
+        "eligibility-traces",
+        "ppo",
+        "actor-critic",
+        "bias-variance-trade-off"
+      ],
+      "resources": [
+        {
+          "title": "High-Dimensional Continuous Control Using Generalized Advantage Estimation",
+          "url": "https://arxiv.org/abs/1506.02438",
+          "type": "paper"
+        },
+        {
+          "title": "The 37 Implementation Details of Proximal Policy Optimization",
+          "url": "https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "trpo",
+      "title": "TRPO",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2015",
+      "what": "Trust region policy optimisation (TRPO) improves the policy as much as possible while keeping the new policy within a small KL divergence of the old one. It solves this with conjugate gradients and a line search instead of a plain gradient step.",
+      "why": "It explained why policy gradient runs collapse: a small change in weights can be a large change in behaviour, and the bad policy then collects bad data. PPO mostly replaced it because it is simpler, but the trust region view still explains why PPO works.",
+      "deeper": [
+        "The update direction is the natural gradient, obtained from Fisher-vector products without ever forming the Fisher matrix.",
+        "The theory gives a monotonic improvement guarantee for a penalty so conservative that nobody uses it. The practical algorithm swaps it for a fixed KL limit."
+      ],
+      "tryIt": "For a Gaussian policy, take the same size gradient step when the standard deviation is 1 and when it is 0.01. Compute the KL divergence each time to see why step size in weight space is misleading.",
+      "links": [
+        "ppo",
+        "natural-gradient-and-k-fac",
+        "kl-divergence-and-f-divergences",
+        "conjugate-gradient",
+        "fisher-information"
+      ],
+      "resources": [
+        {
+          "title": "Trust Region Policy Optimization",
+          "url": "https://arxiv.org/abs/1502.05477",
+          "type": "paper"
+        },
+        {
+          "title": "Spinning Up: Trust Region Policy Optimization",
+          "url": "https://spinningup.openai.com/en/latest/algorithms/trpo.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "ppo",
+      "title": "PPO",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2017",
+      "what": "Proximal policy optimisation (PPO) collects a batch of experience, then takes several gradient steps on it while clipping the objective, so there is no reward for moving the action probabilities more than about 20% from where they started. It needs only a normal optimiser such as Adam.",
+      "why": "It is the default when you have a fast simulator, and it was the optimiser behind OpenAI Five, InstructGPT and much of legged robotics. It throws data away after each batch, so choose an off-policy method when each sample is slow or costly.",
+      "deeper": [
+        "The clip does not guarantee a trust region: ratios can drift well outside it. Watch the approximate KL and stop the epoch early if it jumps.",
+        "Studies found that code-level details such as advantage normalisation, learning rate annealing and value clipping explain much of PPO's advantage over TRPO."
+      ],
+      "tryIt": "Start from CleanRL's ppo.py, remove one implementation detail at a time, and rank them by their effect across five seeds on one environment.",
+      "links": [
+        "trpo",
+        "generalized-advantage-estimation",
+        "reinforcement-learning-from-human-feedback",
+        "massively-parallel-rl",
+        "reproducibility-in-rl"
+      ],
+      "resources": [
+        {
+          "title": "Proximal Policy Optimization Algorithms",
+          "url": "https://arxiv.org/abs/1707.06347",
+          "type": "paper"
+        },
+        {
+          "title": "The 37 Implementation Details of Proximal Policy Optimization",
+          "url": "https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/",
+          "type": "article"
+        },
+        {
+          "title": "Implementation Matters in Deep Policy Gradients: A Case Study on PPO and TRPO",
+          "url": "https://arxiv.org/abs/2005.12729",
+          "type": "paper"
+        },
+        {
+          "title": "CleanRL",
+          "url": "https://github.com/vwxyzjn/cleanrl",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "ddpg-and-td3",
+      "title": "DDPG and TD3",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2015",
+      "what": "DDPG extends Q-learning to continuous actions by training an actor network to output the action that maximises the critic. TD3 repairs its instability with three changes: take the smaller of two critics, update the actor less often than the critics, and add noise to target actions.",
+      "why": "They reuse old data, so they need far fewer environment steps than PPO on continuous control. TD3 with large batches and thousands of parallel simulations (FastTD3) has made a comeback for humanoid training.",
+      "deeper": [
+        "The actor climbs the critic's surface and finds its errors, so overestimation is worse here than in DQN. Taking the minimum of two critics trades it for mild underestimation.",
+        "The original DDPG paper used time-correlated Ornstein-Uhlenbeck noise for exploration. Plain Gaussian noise turned out to work as well."
+      ],
+      "tryIt": "Train TD3 on a MuJoCo task and log the critic's prediction against the real discounted return. Repeat with a single critic and watch the gap open.",
+      "links": [
+        "soft-actor-critic",
+        "q-learning",
+        "feedback-control-and-pid",
+        "massively-parallel-rl",
+        "straight-through-estimator"
+      ],
+      "resources": [
+        {
+          "title": "Continuous control with deep reinforcement learning",
+          "url": "https://arxiv.org/abs/1509.02971",
+          "type": "paper"
+        },
+        {
+          "title": "Addressing Function Approximation Error in Actor-Critic Methods",
+          "url": "https://arxiv.org/abs/1802.09477",
+          "type": "paper"
+        },
+        {
+          "title": "Spinning Up: Twin Delayed DDPG",
+          "url": "https://spinningup.openai.com/en/latest/algorithms/td3.html",
+          "type": "docs"
+        },
+        {
+          "title": "FastTD3: Simple, Fast, and Capable Reinforcement Learning for Humanoid Control",
+          "url": "https://arxiv.org/abs/2505.22642",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "soft-actor-critic",
+      "title": "Soft actor-critic",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2018",
+      "what": "Soft actor-critic (SAC) is an off-policy actor-critic that maximises reward plus the entropy of the policy, so it is paid for staying as random as the task allows. It uses two critics like TD3 and a stochastic actor. A later version tunes the weight on entropy automatically.",
+      "why": "It is the usual first choice for continuous control when samples are limited, including learning directly on real robots. Prefer PPO when simulation is nearly free and wall-clock time matters most.",
+      "deeper": [
+        "Actions are squashed with tanh, and the log-probability needs a correction term for that. Forgetting it is a classic bug that still seems to learn.",
+        "FlashSAC (2026) makes far fewer gradient updates with larger networks and more parallel data, and reports beating PPO on more than 60 tasks in 10 simulators."
+      ],
+      "tryIt": "Train SAC on Pendulum with fixed entropy weights of 0, 0.05 and 1, then with automatic tuning. Plot reward and policy entropy together.",
+      "links": [
+        "entropy-regularization",
+        "ddpg-and-td3",
+        "experience-replay",
+        "reparameterization-trick",
+        "robot-learning"
+      ],
+      "resources": [
+        {
+          "title": "Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor",
+          "url": "https://arxiv.org/abs/1801.01290",
+          "type": "paper"
+        },
+        {
+          "title": "Soft Actor-Critic Algorithms and Applications",
+          "url": "https://arxiv.org/abs/1812.05905",
+          "type": "paper"
+        },
+        {
+          "title": "Spinning Up: Soft Actor-Critic",
+          "url": "https://spinningup.openai.com/en/latest/algorithms/sac.html",
+          "type": "docs"
+        },
+        {
+          "title": "FlashSAC: Fast and Stable Off-Policy Reinforcement Learning for High-Dimensional Robot Control",
+          "url": "https://arxiv.org/abs/2604.04539",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "off-policy-evaluation",
+      "title": "Off-policy evaluation",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Off-policy evaluation (OPE) estimates how well a new policy would do using only data collected by an old one. The main families reweight logged rewards by how much more likely the new policy was to act that way (importance sampling), fit a model of rewards or values, or combine both (doubly robust).",
+      "why": "It lets you screen ranking systems, treatment policies or prompts before exposing people to them. It cannot say anything about actions the old policy never tried, so it complements an A/B test and does not replace one.",
+      "deeper": [
+        "Over a horizon of T steps the importance weights multiply, so the variance can grow exponentially in T. Per-step bandit problems are usually fine; long episodes usually are not.",
+        "Doubly robust means the estimate is unbiased if either the logged probabilities or the reward model is right. If both are a little wrong, it can still be poor."
+      ],
+      "tryIt": "Log a random policy on a synthetic contextual bandit, then estimate a new policy's value with a direct model, importance sampling and doubly robust. Compare each with the true value over 200 repeats.",
+      "links": [
+        "importance-sampling",
+        "contextual-bandits",
+        "offline-rl",
+        "double-machine-learning",
+        "recommender-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "Doubly Robust Off-policy Value Evaluation for Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1511.03722",
+          "type": "paper"
+        },
+        {
+          "title": "Unbiased Offline Evaluation of Contextual-bandit-based News Article Recommendation Algorithms",
+          "url": "https://arxiv.org/abs/1003.5956",
+          "type": "paper"
+        },
+        {
+          "title": "Counterfactual Evaluation for Recommendation Systems",
+          "url": "https://eugeneyan.com/writing/counterfactual-evaluation/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "offline-rl",
+      "title": "Offline RL",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "Offline RL learns a policy from a fixed dataset with no further interaction. The central difficulty is that the learner imagines high values for actions that never appear in the data and cannot test them. Methods stay near the data by penalising unseen actions (CQL), avoiding queries about them (IQL), or adding an imitation term (TD3+BC).",
+      "why": "It suits logs from healthcare, driving, robots or recommendation, where exploration is unsafe. If your data comes from good experts, try behaviour cloning first: it is simpler and often as good.",
+      "deeper": [
+        "Offline RL can beat every trajectory in its dataset by stitching: joining the good half of one path to the good half of another. Plain imitation cannot do that by design.",
+        "Horizon Reduction Makes RL Scalable (2025) found that datasets of up to a billion transitions did not rescue standard methods on long tasks. Shortening the effective horizon did."
+      ],
+      "tryIt": "Load a D4RL-style dataset through Minari and compare behaviour cloning, behaviour cloning on the top 10% of episodes, and IQL.",
+      "links": [
+        "imitation-learning",
+        "off-policy-evaluation",
+        "experience-replay",
+        "deadly-triad",
+        "distribution-shift"
+      ],
+      "resources": [
+        {
+          "title": "Offline Reinforcement Learning: Tutorial, Review, and Perspectives on Open Problems",
+          "url": "https://arxiv.org/abs/2005.01643",
+          "type": "paper"
+        },
+        {
+          "title": "Conservative Q-Learning for Offline Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2006.04779",
+          "type": "paper"
+        },
+        {
+          "title": "Offline Reinforcement Learning with Implicit Q-Learning",
+          "url": "https://arxiv.org/abs/2110.06169",
+          "type": "paper"
+        },
+        {
+          "title": "Horizon Reduction Makes RL Scalable",
+          "url": "https://arxiv.org/abs/2506.04168",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-based-rl",
+      "title": "Model-based RL",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "1991",
+      "what": "Model-based RL learns to predict what the environment does next and uses the predictions to plan or to generate practice data. Sutton's Dyna mixed real and imagined experience in 1991. Modern versions include ensembles that track uncertainty (PETS), short imagined rollouts (MBPO), planning in a learned latent space (TD-MPC2) and learning entirely inside a world model (Dreamer).",
+      "why": "It needs far less real data than model-free RL, which matters for robots and other slow systems. It costs more compute, and the policy will find and exploit mistakes in the model.",
+      "deeper": [
+        "One-step errors compound over a rollout, so MBPO branches short rollouts from real states instead of imagining whole episodes.",
+        "A model can have low prediction error and still be useless for control if it blurs the small detail that decides the reward, such as the ball in Pong. This is called objective mismatch."
+      ],
+      "tryIt": "Fit a small neural model of Pendulum from 2,000 random steps, plan with random shooting, and compare steps to solve with SAC.",
+      "links": [
+        "world-models",
+        "dreamer",
+        "model-predictive-control",
+        "alphago-to-muzero",
+        "system-identification"
+      ],
+      "resources": [
+        {
+          "title": "Deep Reinforcement Learning in a Handful of Trials using Probabilistic Dynamics Models",
+          "url": "https://arxiv.org/abs/1805.12114",
+          "type": "paper"
+        },
+        {
+          "title": "When to Trust Your Model: Model-Based Policy Optimization",
+          "url": "https://arxiv.org/abs/1906.08253",
+          "type": "paper"
+        },
+        {
+          "title": "TD-MPC2: Scalable, Robust World Models for Continuous Control",
+          "url": "https://arxiv.org/abs/2310.16828",
+          "type": "paper"
+        },
+        {
+          "title": "Mastering Diverse Domains through World Models",
+          "url": "https://arxiv.org/abs/2301.04104",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "alphago-to-muzero",
+      "title": "AlphaGo to MuZero",
+      "kind": "story",
+      "priority": "must",
+      "level": 3,
+      "year": "2016",
+      "what": "AlphaGo beat Lee Sedol 4 to 1 in March 2016 using networks trained on human games plus Monte Carlo tree search. AlphaGo Zero dropped the human games, AlphaZero used the same method for chess and shogi, and MuZero learned its own model of the rules. Each step removed a piece of human knowledge.",
+      "why": "It is the clearest example of combining learning with search: the network proposes, the search improves, and the network learns from the improved result. The same loop inspires test-time search for reasoning and theorem proving.",
+      "deeper": [
+        "In AlphaZero the policy network is trained to match the visit counts of the search, not the winning moves. Search acts as a policy improvement operator.",
+        "MuZero's learned state never has to look like the board. It is trained only to predict reward, value and policy, so it may ignore anything irrelevant to them."
+      ],
+      "tryIt": "Write AlphaZero for Connect Four or 6 by 6 Othello with a tiny network. Measure strength as you change the number of simulations per move from 1 to 200.",
+      "links": [
+        "monte-carlo-tree-search",
+        "alphago-match",
+        "self-play-and-league-training",
+        "model-based-rl",
+        "neural-theorem-proving"
+      ],
+      "resources": [
+        {
+          "title": "Mastering the game of Go with deep neural networks and tree search",
+          "url": "https://doi.org/10.1038/nature16961",
+          "type": "paper"
+        },
+        {
+          "title": "Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm",
+          "url": "https://arxiv.org/abs/1712.01815",
+          "type": "paper"
+        },
+        {
+          "title": "Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model",
+          "url": "https://arxiv.org/abs/1911.08265",
+          "type": "paper"
+        },
+        {
+          "title": "mctx: Monte Carlo tree search in JAX",
+          "url": "https://github.com/google-deepmind/mctx",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "reward-shaping",
+      "title": "Reward shaping",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "year": "1999",
+      "what": "Reward shaping adds extra reward to guide learning when the real goal is too rare to find by chance, such as points for getting closer to the target. Done carelessly, it changes what the agent wants. Ng, Harada and Russell showed that bonuses of the form γΦ(s′) − Φ(s), for any function Φ of the state, leave the best policy unchanged.",
+      "why": "Most applied RL work is reward design. Shape with a potential when you can, and otherwise expect the agent to optimise precisely what you wrote.",
+      "deeper": [
+        "OpenAI's CoastRunners boat learned to circle a lagoon hitting respawning targets while on fire, scoring higher than finishing the race.",
+        "Eureka (2023) had a language model write and revise reward code for simulated robots, and reported beating expert-written rewards on most of its tasks. Someone still has to define success."
+      ],
+      "tryIt": "In a grid world, add +0.1 for each step towards the goal and watch the agent learn to pace back and forth. Then convert the bonus to potential form and confirm the loop disappears.",
+      "links": [
+        "reward-hacking",
+        "specification-gaming-zoo",
+        "sparse-rewards-and-curiosity",
+        "goodharts-law",
+        "inverse-rl"
+      ],
+      "resources": [
+        {
+          "title": "Policy invariance under reward transformations: theory and application to reward shaping",
+          "url": "https://people.eecs.berkeley.edu/~pabbeel/cs287-fa09/readings/NgHaradaRussell-shaping-ICML1999.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Faulty reward functions in the wild",
+          "url": "https://openai.com/index/faulty-reward-functions/",
+          "type": "article"
+        },
+        {
+          "title": "Eureka: Human-Level Reward Design via Coding Large Language Models",
+          "url": "https://arxiv.org/abs/2310.12931",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sparse-rewards-and-curiosity",
+      "title": "Sparse rewards and curiosity",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "When reward arrives only at the end of a long task, random exploration may never see it. Curiosity methods pay the agent for novelty: visiting rarely seen states, or meeting situations its own model predicts badly. Random network distillation measures novelty by how poorly one network imitates a fixed random one.",
+      "why": "These methods made progress on Montezuma's Revenge, where DQN scored close to zero. In practice, demonstrations, curricula or a better reward are usually cheaper than intrinsic motivation.",
+      "deeper": [
+        "The noisy TV problem: an agent paid for prediction error will stare at random static for ever, because static never becomes predictable.",
+        "Go-Explore's insight was detachment: agents forget how to get back to promising frontiers. It keeps an archive of states, returns to one, then explores from there."
+      ],
+      "tryIt": "Add a random network distillation bonus to PPO on a MiniGrid key-and-door task. Then place a randomly flickering tile in the room and see whether the agent gets stuck watching it.",
+      "links": [
+        "exploration-and-exploitation",
+        "reward-shaping",
+        "hierarchical-rl",
+        "predictive-coding",
+        "goal-conditioned-rl"
+      ],
+      "resources": [
+        {
+          "title": "Curiosity-driven Exploration by Self-supervised Prediction",
+          "url": "https://arxiv.org/abs/1705.05363",
+          "type": "paper"
+        },
+        {
+          "title": "Exploration by Random Network Distillation",
+          "url": "https://arxiv.org/abs/1810.12894",
+          "type": "paper"
+        },
+        {
+          "title": "Go-Explore: a New Approach for Hard-Exploration Problems",
+          "url": "https://arxiv.org/abs/1901.10995",
+          "type": "paper"
+        },
+        {
+          "title": "Exploration Strategies in Deep Reinforcement Learning",
+          "url": "https://lilianweng.github.io/posts/2020-06-07-exploration-drl/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "hierarchical-rl",
+      "title": "Hierarchical RL",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1999",
+      "what": "Hierarchical RL splits a long task into levels: a high-level policy picks a subgoal or skill, and a low-level policy carries it out over many steps. The options framework formalises a skill as where it can start, how it acts and when it stops.",
+      "why": "It shortens the horizon each level must reason about, which is the hard part of long tasks. End-to-end learned hierarchies often collapse, so many working systems fix the split by hand, such as a language model planner over a robot policy.",
+      "deeper": [
+        "Learned options tend to degenerate: either one option does everything or each lasts a single step. Extra terms are needed to keep them useful.",
+        "When the low-level policy changes, old high-level data becomes wrong, since the same subgoal now leads somewhere else. HIRO relabels past subgoals to fix this."
+      ],
+      "tryIt": "In a four-rooms grid world, hand-write options that go to each doorway and compare learning speed with primitive actions only.",
+      "links": [
+        "goal-conditioned-rl",
+        "vision-language-action-models",
+        "classical-planning-strips-and-pddl",
+        "divide-and-conquer",
+        "agents"
+      ],
+      "resources": [
+        {
+          "title": "The Option-Critic Architecture",
+          "url": "https://arxiv.org/abs/1609.05140",
+          "type": "paper"
+        },
+        {
+          "title": "Data-Efficient Hierarchical Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1805.08296",
+          "type": "paper"
+        },
+        {
+          "title": "Diversity is All You Need: Learning Skills without a Reward Function",
+          "url": "https://arxiv.org/abs/1802.06070",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "multi-agent-rl",
+      "title": "Multi-agent RL",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "what": "Multi-agent RL studies several learners sharing an environment, whether cooperating, competing or both. From one agent's view the world keeps changing because the others are learning too. A common recipe is centralised training with decentralised execution: critics see everything during training, but each agent acts on what it alone can see.",
+      "why": "It applies to traffic, warehouses, markets, games and teams of language model agents. Start with independent PPO or PPO with a shared critic: both have proved surprisingly strong baselines.",
+      "deeper": [
+        "In cooperative teams the credit assignment problem is deciding whose action earned the shared reward. QMIX handles it by combining per-agent values monotonically, so each agent can still act greedily alone.",
+        "Agents trained together can invent private conventions and then fail with a new partner. Hanabi is the usual test of this zero-shot coordination problem."
+      ],
+      "tryIt": "Train independent learners on repeated prisoner's dilemma in PettingZoo or your own 30-line script. Change the discount factor and see when cooperation survives.",
+      "links": [
+        "game-theory",
+        "nash-equilibrium",
+        "self-play-and-league-training",
+        "multi-agent-systems",
+        "swarm-robotics"
+      ],
+      "resources": [
+        {
+          "title": "The Surprising Effectiveness of PPO in Cooperative, Multi-Agent Games",
+          "url": "https://arxiv.org/abs/2103.01955",
+          "type": "paper"
+        },
+        {
+          "title": "QMIX: Monotonic Value Function Factorisation for Deep Multi-Agent Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1803.11485",
+          "type": "paper"
+        },
+        {
+          "title": "Multi-Agent Reinforcement Learning: Foundations and Modern Approaches",
+          "url": "https://www.marl-book.com/",
+          "type": "book"
+        },
+        {
+          "title": "PettingZoo documentation",
+          "url": "https://pettingzoo.farama.org/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "imitation-learning",
+      "title": "Imitation learning",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1988",
+      "what": "Imitation learning trains a policy from demonstrations instead of rewards. Behaviour cloning is plain supervised learning from observation to expert action; ALVINN drove a van this way in the late 1980s. Its weakness is drift: one small error leads to a state the expert never showed, where the next error is larger.",
+      "why": "It is the main way robot policies and driving systems are trained today, and supervised fine-tuning of a language model is the same idea. Use it when experts can show the task and nobody can write the reward.",
+      "deeper": [
+        "Cloning error can grow with the square of the horizon. DAgger brings this down to roughly linear by asking the expert to label the states the learner actually visits.",
+        "Causal confusion: giving the policy more information can hurt. A driving model that sees its own brake light learns to brake because the light is on."
+      ],
+      "tryIt": "Clone an expert on LunarLander from 1, 10 and 100 episodes, then add three rounds of DAgger with the expert as labeller. Plot reward against labels used.",
+      "links": [
+        "inverse-rl",
+        "diffusion-policy",
+        "teleoperation-and-robot-data",
+        "offline-rl",
+        "instruction-tuning",
+        "distribution-shift"
+      ],
+      "resources": [
+        {
+          "title": "A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning",
+          "url": "https://arxiv.org/abs/1011.0686",
+          "type": "paper"
+        },
+        {
+          "title": "Causal Confusion in Imitation Learning",
+          "url": "https://arxiv.org/abs/1905.11979",
+          "type": "paper"
+        },
+        {
+          "title": "Imitation learning",
+          "url": "https://en.wikipedia.org/wiki/Imitation_learning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "CS 185/285: Deep Reinforcement Learning, Berkeley",
+          "url": "https://rail.eecs.berkeley.edu/deeprlcourse/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "inverse-rl",
+      "title": "Inverse RL",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2000",
+      "what": "Inverse RL runs the problem backwards: given expert behaviour, infer the reward the expert seems to be maximising. That reward can then train an agent in new situations where copying actions would fail. Maximum entropy inverse RL assumes better trajectories are exponentially more likely, which gives a proper probability model.",
+      "why": "It is useful when goals transfer but actions do not, such as learning driving preferences. Learning a reward model from human comparisons in RLHF is a close cousin.",
+      "deeper": [
+        "The problem is badly underdetermined: a reward of zero everywhere explains any behaviour. Every method needs an extra principle to choose among the answers.",
+        "GAIL skips the reward and matches the expert's state-action distribution with a GAN-style discriminator. AIRL recovers a reward that survives changes in the dynamics."
+      ],
+      "tryIt": "Generate paths from a known reward on a 5 by 5 grid, recover a reward with maximum entropy inverse RL, and list three different rewards that explain the paths equally well.",
+      "links": [
+        "imitation-learning",
+        "reward-models",
+        "generative-adversarial-networks",
+        "reinforcement-learning-from-human-feedback",
+        "entropy-regularization"
+      ],
+      "resources": [
+        {
+          "title": "Maximum Entropy Inverse Reinforcement Learning",
+          "url": "https://cdn.aaai.org/AAAI/2008/AAAI08-227.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Generative Adversarial Imitation Learning",
+          "url": "https://arxiv.org/abs/1606.03476",
+          "type": "paper"
+        },
+        {
+          "title": "Learning Robust Rewards with Adversarial Inverse Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1710.11248",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "decision-transformer",
+      "title": "Decision transformer",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2021",
+      "what": "The decision transformer treats RL as sequence prediction. A causal transformer reads past (desired return, state, action) tokens and predicts the next action. At test time you ask for a high return and it produces actions that match. There is no value function and no bootstrapping.",
+      "why": "It offered a stable way to use transformers and offline data, and inspired training on outcome-labelled data more widely. It is a poor choice when good behaviour must be assembled from bad trajectories or when outcomes depend heavily on luck.",
+      "deeper": [
+        "It cannot tell skill from luck. In a random environment, conditioning on a high return means imitating people who won the lottery.",
+        "The original paper included an important baseline: cloning only the best fraction of trajectories, which matched it on several tasks."
+      ],
+      "tryIt": "Train a tiny decision transformer on mixed-quality CartPole data, then sweep the requested return and plot requested against achieved.",
+      "links": [
+        "offline-rl",
+        "transformer",
+        "imitation-learning",
+        "goal-conditioned-rl",
+        "autoregressive-models"
+      ],
+      "resources": [
+        {
+          "title": "Decision Transformer: Reinforcement Learning via Sequence Modeling",
+          "url": "https://arxiv.org/abs/2106.01345",
+          "type": "paper"
+        },
+        {
+          "title": "Online Decision Transformer",
+          "url": "https://arxiv.org/abs/2202.05607",
+          "type": "paper"
+        },
+        {
+          "title": "Training Agents using Upside-Down Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1912.02877",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "partial-observability",
+      "title": "Partial observability",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "1998",
+      "what": "Often the agent sees only part of the state: a robot sees one side of a box, a poker player sees two cards. The formal model is a partially observable MDP (POMDP). In principle the agent should track a belief, a probability distribution over hidden states, and act on that. In practice deep RL uses memory: stacked frames, a recurrent network or a transformer over the history.",
+      "why": "Most real problems are like this, and ignoring it shows up as strange, inconsistent behaviour. Try frame stacking first, then a recurrent policy.",
+      "deeper": [
+        "Acting on a belief naturally produces information gathering, such as looking behind a door, because reducing uncertainty raises later reward.",
+        "Solving POMDPs exactly is computationally hard even over a finite horizon. Yet a study in 2021 found that well-tuned recurrent model-free RL was a strong baseline against specialised methods."
+      ],
+      "tryIt": "Hide the velocities in CartPole. Compare a plain network, one with four stacked observations and one with a GRU.",
+      "links": [
+        "kalman-filters",
+        "state-estimation",
+        "hidden-markov-models",
+        "recurrent-neural-networks",
+        "go-poker-and-imperfect-information"
+      ],
+      "resources": [
+        {
+          "title": "Planning and acting in partially observable stochastic domains",
+          "url": "https://doi.org/10.1016/S0004-3702(98)00023-X",
+          "type": "paper"
+        },
+        {
+          "title": "Partially observable Markov decision process",
+          "url": "https://en.wikipedia.org/wiki/Partially_observable_Markov_decision_process",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Recurrent Model-Free RL Can Be a Strong Baseline for Many POMDPs",
+          "url": "https://arxiv.org/abs/2110.05038",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "distributional-rl",
+      "title": "Distributional RL",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "Ordinary RL predicts the average return. Distributional RL predicts the whole distribution: a 50% chance of 0 and 100 looks different from a sure 50. C51 represents it with 51 fixed bins, QR-DQN with learned quantiles.",
+      "why": "It usually improves learning even when you only act on the mean, and it lets you be cautious by optimising a bad-case quantile instead. Several modern large-scale agents use a distributional critic.",
+      "deeper": [
+        "Much of the gain may come from the loss, not the distribution. Stop Regressing (2024) replaced squared error with a classification loss on binned values and found it scaled better with large networks.",
+        "Recordings published in Nature in 2020 suggested that different dopamine neurons encode optimistic and pessimistic predictions, consistent with a distributional code."
+      ],
+      "tryIt": "Swap the mean squared error in a DQN for a two-hot cross-entropy over 51 bins and compare learning curves over five seeds.",
+      "links": [
+        "deep-q-networks",
+        "risk-measures-var-and-cvar",
+        "loss-functions",
+        "plasticity-loss",
+        "aleatoric-and-epistemic-uncertainty"
+      ],
+      "resources": [
+        {
+          "title": "A Distributional Perspective on Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1707.06887",
+          "type": "paper"
+        },
+        {
+          "title": "Distributional Reinforcement Learning with Quantile Regression",
+          "url": "https://arxiv.org/abs/1710.10044",
+          "type": "paper"
+        },
+        {
+          "title": "Stop Regressing: Training Value Functions via Classification for Scalable Deep RL",
+          "url": "https://arxiv.org/abs/2403.03950",
+          "type": "paper"
+        },
+        {
+          "title": "Distributional Reinforcement Learning (book)",
+          "url": "https://www.distributional-rl.org/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "safe-and-constrained-rl",
+      "title": "Safe and constrained RL",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Safe RL adds limits to the objective: maximise reward while keeping a cost, such as collisions or energy, below a threshold. The formal model is a constrained MDP. Common solutions are a Lagrange multiplier that raises the penalty while the limit is broken, a trust region that includes the constraint (CPO), or a safety filter that overrides dangerous actions.",
+      "why": "Putting a big negative number in the reward is a poor substitute, because the right penalty is unknown and changes during training. When a failure is unacceptable, use a verified controller or filter around the learned policy.",
+      "deeper": [
+        "Most guarantees hold on average, over episodes, and after training. A policy with an expected cost under the limit may still fail badly on some runs.",
+        "Lagrangian methods oscillate, since the multiplier reacts late. Treating the multiplier as a PID controller is a neat borrowed fix."
+      ],
+      "tryIt": "Train PPO with a Lagrange multiplier on a Safety-Gymnasium task. Plot cost, reward and the multiplier on one time axis and look for the oscillation.",
+      "links": [
+        "control-barrier-functions",
+        "constrained-optimization-and-kkt",
+        "lyapunov-stability",
+        "duality",
+        "sarsa"
+      ],
+      "resources": [
+        {
+          "title": "Constrained Policy Optimization",
+          "url": "https://arxiv.org/abs/1705.10528",
+          "type": "paper"
+        },
+        {
+          "title": "A Review of Safe Reinforcement Learning: Methods, Theory and Applications",
+          "url": "https://arxiv.org/abs/2205.10330",
+          "type": "paper"
+        },
+        {
+          "title": "Safety-Gymnasium: A Unified Safe Reinforcement Learning Benchmark",
+          "url": "https://arxiv.org/abs/2310.12567",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "goal-conditioned-rl",
+      "title": "Goal-conditioned RL",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2015",
+      "what": "A goal-conditioned policy takes the goal as an input, so one network can reach many targets instead of solving one task. Hindsight experience replay made this practical: after a failed attempt, pretend the state you reached was the goal all along and learn from that success.",
+      "why": "It turns unlabelled experience into training data and avoids writing a reward for each task. Language-conditioned robot policies follow the same pattern with a sentence as the goal.",
+      "deeper": [
+        "Contrastive RL learns a similarity between a state-action pair and future states, and that similarity acts as a value function for reaching goals.",
+        "1000 Layer Networks for Self-Supervised RL (a NeurIPS 2025 best paper) made that contrastive objective work with networks up to 1,024 layers deep and reported gains of 2 to 50 times on goal-reaching tasks. Standard value-based RL had not benefited from such depth."
+      ],
+      "tryIt": "Implement hindsight relabelling for flipping n bits to match a target. Plain DQN fails at around n = 15; relabelling should solve larger n.",
+      "links": [
+        "sparse-rewards-and-curiosity",
+        "hierarchical-rl",
+        "contrastive-learning",
+        "successor-representations",
+        "vision-language-action-models"
+      ],
+      "resources": [
+        {
+          "title": "Hindsight Experience Replay",
+          "url": "https://arxiv.org/abs/1707.01495",
+          "type": "paper"
+        },
+        {
+          "title": "Contrastive Learning as Goal-Conditioned Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2206.07568",
+          "type": "paper"
+        },
+        {
+          "title": "1000 Layer Networks for Self-Supervised RL: Scaling Depth Can Enable New Goal-Reaching Capabilities",
+          "url": "https://arxiv.org/abs/2503.14858",
+          "type": "paper"
+        },
+        {
+          "title": "OGBench: Benchmarking Offline Goal-Conditioned RL",
+          "url": "https://arxiv.org/abs/2410.20092",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "eligibility-traces",
+      "title": "Eligibility traces",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1988",
+      "what": "An eligibility trace is a fading memory of recently visited states or features. When a TD error arrives, every recent state is updated in proportion to its trace. The decay is γλ, which gives TD(λ), a smooth blend between one-step TD and Monte Carlo.",
+      "why": "Traces assign credit immediately and cheaply without storing trajectories. Deep RL dropped them because they clash with replay buffers, but they returned for agents that learn from each sample as it arrives.",
+      "deeper": [
+        "The forward view (average all n-step returns) and the backward view (traces) give the same total update for offline linear TD. True online TD(λ) makes the match exact step by step.",
+        "Streaming Deep Reinforcement Learning Finally Works (2024) used traces with careful step sizes, sparse initialisation and normalisation to learn with no replay, batches or target networks."
+      ],
+      "tryIt": "Implement TD(λ) with traces on the 19-state random walk and check that it matches the forward-view λ-return when updates are applied at the end of the episode.",
+      "links": [
+        "monte-carlo-and-temporal-difference-learning",
+        "generalized-advantage-estimation",
+        "experience-replay",
+        "hebbian-learning",
+        "online-learning-and-regret"
+      ],
+      "resources": [
+        {
+          "title": "Streaming Deep Reinforcement Learning Finally Works",
+          "url": "https://arxiv.org/abs/2410.14606",
+          "type": "paper"
+        },
+        {
+          "title": "Reinforcement Learning: An Introduction, chapter 12",
+          "url": "http://incompleteideas.net/book/the-book-2nd.html",
+          "type": "book"
+        },
+        {
+          "title": "Temporal difference learning",
+          "url": "https://en.wikipedia.org/wiki/Temporal_difference_learning",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "deadly-triad",
+      "title": "Deadly triad",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "1995",
+      "what": "Three useful ingredients are dangerous together: function approximation, bootstrapping from your own estimates, and learning from off-policy data. Any two are usually fine. All three can make values grow without limit, even in a tiny problem with a linear model.",
+      "why": "It explains why DQN needs its tricks and why offline RL is hard. If your Q values climb steadily past the largest possible return, this is what you are seeing.",
+      "deeper": [
+        "Baird's 1995 counterexample diverges with seven states and exact updates, so it is not caused by noise or a bad learning rate.",
+        "A 2018 empirical study found that unbounded divergence is rarer in deep Q-learning than theory fears. Values more often shoot up and then recover, which hurts performance without crashing."
+      ],
+      "tryIt": "Code Baird's counterexample in 40 lines and watch the weights explode. Then switch to on-policy sampling, and separately to Monte Carlo targets, to see each remove the problem.",
+      "links": [
+        "deep-q-networks",
+        "offline-rl",
+        "bellman-equations",
+        "universal-approximation",
+        "numerical-stability-and-conditioning"
+      ],
+      "resources": [
+        {
+          "title": "Deep Reinforcement Learning and the Deadly Triad",
+          "url": "https://arxiv.org/abs/1812.02648",
+          "type": "paper"
+        },
+        {
+          "title": "An analysis of temporal-difference learning with function approximation",
+          "url": "https://doi.org/10.1109/9.580874",
+          "type": "paper"
+        },
+        {
+          "title": "Reinforcement Learning: An Introduction, chapter 11",
+          "url": "http://incompleteideas.net/book/the-book-2nd.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "rl-environments-and-benchmarks",
+      "title": "RL environments and benchmarks",
+      "kind": "tool",
+      "priority": "must",
+      "level": 2,
+      "year": "2012",
+      "what": "An RL environment is a program with two main calls: reset gives a first observation, step takes an action and returns the next observation and reward. OpenAI Gym (2016) made that interface standard and Gymnasium maintains it now. Well-known suites include Atari (ALE), MuJoCo and DeepMind Control for motion, Procgen for generalisation, NetHack and Craftax for long tasks, and D4RL and OGBench for offline data.",
+      "why": "The benchmark decides which ideas look good. Choose one that tests your claim, and check that a simple baseline does not already solve it.",
+      "deeper": [
+        "Atari is deterministic by default, so an agent can memorise a button sequence. Sticky actions, which repeat the last action with probability 0.25, were added to prevent it.",
+        "Procgen showed that agents may need hundreds to thousands of training levels before they handle new ones. Testing on the training level hides overfitting completely."
+      ],
+      "tryIt": "Wrap a problem you care about as a Gymnasium environment, run its environment checker, and record the score of a random policy and a hand-written rule before training anything.",
+      "links": [
+        "rl-environments-for-language-models",
+        "benchmark-design",
+        "physics-simulators",
+        "reproducibility-in-rl",
+        "massively-parallel-rl"
+      ],
+      "resources": [
+        {
+          "title": "Gymnasium: A Standard Interface for Reinforcement Learning Environments",
+          "url": "https://arxiv.org/abs/2407.17032",
+          "type": "paper"
+        },
+        {
+          "title": "Revisiting the Arcade Learning Environment: Evaluation Protocols and Open Problems for General Agents",
+          "url": "https://arxiv.org/abs/1709.06009",
+          "type": "paper"
+        },
+        {
+          "title": "Leveraging Procedural Generation to Benchmark Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1912.01588",
+          "type": "paper"
+        },
+        {
+          "title": "Craftax: A Lightning-Fast Benchmark for Open-Ended Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2402.16801",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sim-to-real-transfer",
+      "title": "Sim-to-real transfer",
+      "kind": "problem",
+      "priority": "must",
+      "level": 3,
+      "year": "2017",
+      "what": "Simulators are fast, safe and slightly wrong. Policies trained in them often fail on hardware because friction, delays, motors or images differ. The main remedies are to randomise the simulator so reality looks like one more variation, measure the real system and correct the simulator, or let the policy adapt from recent history.",
+      "why": "It is how most walking robots and racing drones are trained. Contact-rich manipulation and deformable objects are still hard, which is one reason manipulation relies more on real demonstrations.",
+      "deeper": [
+        "Latency and actuator behaviour often matter more than mass or friction. ANYmal's 2019 result depended on a neural network trained to imitate the real motors.",
+        "Too much randomisation gives a timid policy that is mediocre everywhere. A teacher that sees the true physics can train a student that infers it from history, as in rapid motor adaptation."
+      ],
+      "tryIt": "Train a pendulum or quadruped policy with fixed physics and one with randomised mass and delay. Test both in a simulator with parameters outside the training range.",
+      "links": [
+        "physics-simulators",
+        "system-identification",
+        "legged-and-humanoid-locomotion",
+        "distribution-shift",
+        "data-augmentation"
+      ],
+      "resources": [
+        {
+          "title": "Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World",
+          "url": "https://arxiv.org/abs/1703.06907",
+          "type": "paper"
+        },
+        {
+          "title": "Solving Rubik's Cube with a Robot Hand",
+          "url": "https://arxiv.org/abs/1910.07113",
+          "type": "paper"
+        },
+        {
+          "title": "RMA: Rapid Motor Adaptation for Legged Robots",
+          "url": "https://arxiv.org/abs/2107.04034",
+          "type": "paper"
+        },
+        {
+          "title": "ASAP: Aligning Simulation and Real-World Physics for Learning Agile Humanoid Whole-Body Skills",
+          "url": "https://arxiv.org/abs/2502.01143",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "reproducibility-in-rl",
+      "title": "Reproducibility in RL",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "year": "2018",
+      "what": "RL results vary a great deal between random seeds, code versions and small implementation choices. Deep Reinforcement Learning that Matters showed that the same algorithm with two groups of seeds could look like two different algorithms. Later work gave practical statistics: report intervals over many runs and use robust averages.",
+      "why": "Without this you will chase noise. It matters for reading papers as much as writing them: treat a claim from three seeds with no intervals as a hint.",
+      "deeper": [
+        "The interquartile mean (IQM), the average of the middle 50% of runs, is steadier than the median and less swayed by outliers than the mean. The rliable library computes it with bootstrap intervals.",
+        "Tuning your method but not the baseline is the most common way to get a false improvement. Report the tuning budget for both."
+      ],
+      "tryIt": "Run one CleanRL script with 20 seeds. Draw many random groups of three seeds and count how often one group seems to beat another by 20%.",
+      "links": [
+        "seeds-and-variance",
+        "statistical-significance-in-ml",
+        "baselines-and-fair-comparison",
+        "confidence-intervals-and-the-bootstrap",
+        "reproducibility-crisis"
+      ],
+      "resources": [
+        {
+          "title": "Deep Reinforcement Learning that Matters",
+          "url": "https://arxiv.org/abs/1709.06560",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Reinforcement Learning at the Edge of the Statistical Precipice",
+          "url": "https://arxiv.org/abs/2108.13264",
+          "type": "paper"
+        },
+        {
+          "title": "Empirical Design in Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2304.01315",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Reinforcement Learning Doesn't Work Yet",
+          "url": "https://www.alexirpan.com/2018/02/14/rl-hard.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "entropy-regularization",
+      "title": "Entropy regularization",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Entropy regularisation adds a bonus for keeping the policy random. In its light form it is a small term in PPO or A3C that stops early collapse. In its full form, maximum entropy RL, the objective itself is reward plus entropy, and the best policy picks actions in proportion to exp(Q/α), where α is a temperature.",
+      "why": "It keeps exploration alive, gives several solutions instead of one and tends to make policies more robust. Set it too high and the agent never commits.",
+      "deeper": [
+        "Maximum entropy RL is equivalent to probabilistic inference in a graphical model where high reward means an observed optimality variable is likely. This is the control-as-inference view.",
+        "The KL penalty in language model RL is the same idea measured against the pretrained model instead of a uniform policy."
+      ],
+      "tryIt": "On a grid world with two equally good exits, compare the greedy optimal policy with the soft policy at three temperatures and plot which exit each uses.",
+      "links": [
+        "soft-actor-critic",
+        "kl-divergence-and-f-divergences",
+        "softmax-and-temperature",
+        "variational-inference",
+        "gflownets"
+      ],
+      "resources": [
+        {
+          "title": "Reinforcement Learning and Control as Probabilistic Inference: Tutorial and Review",
+          "url": "https://arxiv.org/abs/1805.00909",
+          "type": "paper"
+        },
+        {
+          "title": "Reinforcement Learning with Deep Energy-Based Policies",
+          "url": "https://arxiv.org/abs/1702.08165",
+          "type": "paper"
+        },
+        {
+          "title": "Maximum Entropy RL (Provably) Solves Some Robust RL Problems",
+          "url": "https://arxiv.org/abs/2103.06257",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "evolution-versus-rl",
+      "title": "Evolution versus RL",
+      "kind": "story",
+      "priority": "should",
+      "level": 2,
+      "year": "2017",
+      "what": "Evolution strategies ignore the structure of the problem: perturb the policy's weights, run whole episodes, and move towards perturbations that scored well. In 2017 OpenAI showed this could match standard deep RL on some Atari and MuJoCo tasks and trained a simulated humanoid to walk in 10 minutes on over a thousand workers.",
+      "why": "Choose evolution when episodes are cheap to run in parallel, rewards are delayed, or the policy is small or not differentiable. Choose RL when samples are costly, because evolution throws away what happened inside each episode.",
+      "deeper": [
+        "Workers share only random seeds and scores, not gradients, so communication is tiny. That is what let it scale almost linearly.",
+        "In 2018 a simple random search over linear policies matched deep RL on several MuJoCo locomotion benchmarks, which said as much about the benchmarks as about the method."
+      ],
+      "tryIt": "Solve CartPole and then HalfCheetah with a linear policy and augmented random search. Compare total environment steps with PPO.",
+      "links": [
+        "evolution-strategies-and-cma-es",
+        "genetic-algorithms",
+        "zeroth-order-optimization",
+        "rl-environments-and-benchmarks",
+        "policy-gradients-and-reinforce"
+      ],
+      "resources": [
+        {
+          "title": "Evolution Strategies as a Scalable Alternative to Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1703.03864",
+          "type": "paper"
+        },
+        {
+          "title": "Simple random search provides a competitive approach to reinforcement learning",
+          "url": "https://arxiv.org/abs/1803.07055",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Neuroevolution: Genetic Algorithms Are a Competitive Alternative for Training Deep Neural Networks for Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1712.06567",
+          "type": "paper"
+        },
+        {
+          "title": "OpenAI evolution strategies starter code",
+          "url": "https://github.com/openai/evolution-strategies-starter",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "gflownets",
+      "title": "GFlowNets",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2021",
+      "what": "A generative flow network builds an object step by step, such as adding atoms to a molecule, and learns to produce each finished object with probability proportional to its reward. Standard RL would find one best object. This finds many good, different ones.",
+      "why": "It fits discovery, where the scoring model is imperfect and you want a varied shortlist to test in the lab. If you only need the single best answer, use optimisation; if your space is continuous, consider MCMC or diffusion.",
+      "deeper": [
+        "Think of water flowing from the start state through partial objects, with the amount leaving at each finished object equal to its reward. The training loss penalises leaks. Trajectory balance applies this to whole paths.",
+        "It is closely related to maximum entropy RL. Later work showed the two match once the reward is corrected for the number of ways to build each object."
+      ],
+      "tryIt": "Train the hypergrid example from the GFNOrg code and compare the learned distribution with the true reward. Count how many modes it finds against an MCMC sampler.",
+      "links": [
+        "entropy-regularization",
+        "mcmc-and-hamiltonian-monte-carlo",
+        "drug-discovery",
+        "molecular-property-prediction",
+        "energy-based-models"
+      ],
+      "resources": [
+        {
+          "title": "Flow Network based Generative Models for Non-Iterative Diverse Candidate Generation",
+          "url": "https://arxiv.org/abs/2106.04399",
+          "type": "paper"
+        },
+        {
+          "title": "GFlowNet Foundations",
+          "url": "https://arxiv.org/abs/2111.09266",
+          "type": "paper"
+        },
+        {
+          "title": "Trajectory balance: Improved credit assignment in GFlowNets",
+          "url": "https://arxiv.org/abs/2201.13259",
+          "type": "paper"
+        },
+        {
+          "title": "GFlowNet library",
+          "url": "https://github.com/GFNOrg/gflownet",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "unsupervised-environment-design",
+      "title": "Unsupervised environment design",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2020",
+      "what": "Instead of hand-picking training levels, let an algorithm generate them at the edge of what the agent can do. PAIRED trains a level designer to maximise regret: the gap between a strong ally and the learner, so levels are hard but solvable. Prioritised level replay and ACCEL reach similar goals by keeping and mutating useful levels.",
+      "why": "It gives an automatic curriculum and better generalisation than uniform randomisation. It shares its problem with task generation for language model agents: too easy teaches nothing, too hard gives no signal.",
+      "deeper": [
+        "A designer that simply minimises the agent's reward makes impossible levels. Using regret removes the incentive, since an unsolvable level has zero regret.",
+        "Regret can only be estimated, and the common estimates often reward levels that are noisy instead of instructive."
+      ],
+      "tryIt": "Take a maze environment and train on random mazes, then on mazes replayed by highest value error. Test both agents on hand-designed mazes such as a spiral.",
+      "links": [
+        "curriculum-learning",
+        "rl-environments-for-language-models",
+        "sim-to-real-transfer",
+        "solving-a-maze",
+        "minimax-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Emergent Complexity and Zero-shot Transfer via Unsupervised Environment Design",
+          "url": "https://arxiv.org/abs/2012.02096",
+          "type": "paper"
+        },
+        {
+          "title": "Prioritized Level Replay",
+          "url": "https://arxiv.org/abs/2010.03934",
+          "type": "paper"
+        },
+        {
+          "title": "Evolving Curricula with Regret-Based Environment Design",
+          "url": "https://arxiv.org/abs/2203.01302",
+          "type": "paper"
+        },
+        {
+          "title": "Paired Open-Ended Trailblazer (POET): Endlessly Generating Increasingly Complex and Diverse Learning Environments and Their Solutions",
+          "url": "https://arxiv.org/abs/1901.01753",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "rl-from-control-to-language-models",
+      "title": "From optimal control to RL for language models",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "what": "This is one idea told four times. Optimal control (1950s) computes the best decisions when the dynamics are known. TD learning and Q-learning (1980s) estimate the same values from experience when they are not. Deep RL (2013 onwards) replaces tables with neural networks. RL for language models (2017 onwards) treats writing an answer as an episode, where each token is an action and the reward comes from people, a reward model or a checker.",
+      "why": "Seeing the chain lets you transfer fixes. PPO's clipping, GRPO's group baseline and an RLHF KL penalty are answers to problems policy gradient users met decades earlier: variance, oversized steps and drifting too far from good data.",
+      "deeper": [
+        "Language model RL is unusual: transitions are known and deterministic (append the token), the starting policy is already very good, and most rewards arrive once at the end. That makes critics less useful and simple REINFORCE variants competitive.",
+        "What changed at each step: control removed trial and error by assuming a model, TD removed the model, DQN removed hand-made features, preference learning removed the hand-written reward, and verifiable rewards removed the learned reward model where answers can be checked."
+      ],
+      "tryIt": "Write the state, action, transition, reward and discount for four cases: a thermostat, backgammon, an Atari game and a chatbot answering a maths question. Note which parts are known in each.",
+      "links": [
+        "optimal-control-and-lqr",
+        "monte-carlo-and-temporal-difference-learning",
+        "deep-q-networks",
+        "ppo",
+        "reinforcement-learning-from-human-feedback",
+        "grpo-and-rl-with-verifiable-rewards"
+      ],
+      "resources": [
+        {
+          "title": "Deep reinforcement learning from human preferences",
+          "url": "https://arxiv.org/abs/1706.03741",
+          "type": "paper"
+        },
+        {
+          "title": "Training language models to follow instructions with human feedback",
+          "url": "https://arxiv.org/abs/2203.02155",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2501.12948",
+          "type": "paper"
+        },
+        {
+          "title": "Reinforcement Learning: An Overview",
+          "url": "https://arxiv.org/abs/2412.05265",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "choosing-an-rl-algorithm",
+      "title": "Choosing an RL algorithm (and when not to use RL)",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Four questions pick most algorithms. Does the action change later states? If not, use a bandit. Can you simulate cheaply? If yes, PPO. Are samples expensive with continuous actions? SAC or TD3, or a model-based method; with discrete actions, a DQN variant. Do you only have logs? Offline RL, after trying behaviour cloning. If you have perfect rules and need strength, combine learning with search.",
+      "why": "RL is often the wrong tool. If correct actions can be labelled, use supervised learning. If you have an accurate model, use optimal control, MPC or an optimiser. If a rule gets 95% of the value, ship the rule.",
+      "deeper": [
+        "Warning signs that RL will hurt: no simulator and slow feedback, a reward that is only a proxy, failures that cannot be undone, or no way to evaluate a policy before release.",
+        "For language models: use supervised fine-tuning when good answers exist, preference optimisation when people can compare answers but not write them, and RL with a checker when correctness can be tested automatically."
+      ],
+      "tryIt": "Take three problems you know, such as ad ranking, warehouse routing and a coding assistant. Answer the four questions for each and write one sentence defending a method that is not RL.",
+      "links": [
+        "contextual-bandits",
+        "ppo",
+        "soft-actor-critic",
+        "offline-rl",
+        "model-predictive-control",
+        "when-not-to-use-an-llm",
+        "choosing-a-baseline"
+      ],
+      "resources": [
+        {
+          "title": "Deep Reinforcement Learning Doesn't Work Yet",
+          "url": "https://www.alexirpan.com/2018/02/14/rl-hard.html",
+          "type": "article"
+        },
+        {
+          "title": "A Tour of Reinforcement Learning: The View from Continuous Control",
+          "url": "https://arxiv.org/abs/1806.09460",
+          "type": "paper"
+        },
+        {
+          "title": "Stable-Baselines3",
+          "url": "https://github.com/DLR-RM/stable-baselines3",
+          "type": "code"
+        },
+        {
+          "title": "Spinning Up in Deep RL",
+          "url": "https://spinningup.openai.com/en/latest/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "experience-replay",
+      "title": "Experience replay",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1992",
+      "what": "A replay buffer stores past transitions and trains on random samples from it. Neighbouring frames are nearly identical, so random sampling breaks that correlation, and each costly experience is used many times. Prioritised replay picks transitions with large errors more often.",
+      "why": "It is what makes off-policy methods sample efficient. On-policy methods such as PPO cannot use it directly, because old data came from a different policy.",
+      "deeper": [
+        "The replay ratio, gradient updates per environment step, is a key dial. Raising it improves sample efficiency until networks overfit early data; periodic resets let agents such as BBF push it further.",
+        "Prioritised sampling changes the distribution, so it needs importance weights to stay honest. Rare noisy transitions can otherwise dominate."
+      ],
+      "tryIt": "Train DQN with buffers of 1,000, 50,000 and 1,000,000 transitions and with replay ratios of 0.25, 1 and 4. Find where each starts to hurt.",
+      "links": [
+        "deep-q-networks",
+        "offline-rl",
+        "plasticity-loss",
+        "importance-sampling",
+        "continual-learning-and-forgetting"
+      ],
+      "resources": [
+        {
+          "title": "Prioritized Experience Replay",
+          "url": "https://arxiv.org/abs/1511.05952",
+          "type": "paper"
+        },
+        {
+          "title": "Bigger, Better, Faster: Human-level Atari with human-level efficiency",
+          "url": "https://arxiv.org/abs/2305.19452",
+          "type": "paper"
+        },
+        {
+          "title": "Efficient Online Reinforcement Learning with Offline Data",
+          "url": "https://arxiv.org/abs/2302.02948",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "discounting-and-average-reward",
+      "title": "Discounting and average reward",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "The discount factor γ weights a reward k steps away by γᵏ. It keeps infinite sums finite and says how far ahead to care: the effective horizon is about 1/(1 − γ), so 0.99 means roughly 100 steps. The alternative for tasks that never end is to maximise the average reward per step.",
+      "why": "γ is often treated as part of the problem but tuned like a hyperparameter. Setting it lower than the real objective demands can speed up learning by reducing variance, at the cost of a short-sighted policy.",
+      "deeper": [
+        "Horizon depends on step length. Doubling the control frequency with the same γ halves how far ahead the agent looks in seconds.",
+        "Language model RL usually sets γ = 1, because answers end and only the final reward matters."
+      ],
+      "tryIt": "Give an agent a choice between +1 now and +10 after 50 steps. Compute the γ at which it switches, then confirm by training Q-learning on either side of that value.",
+      "links": [
+        "markov-decision-processes",
+        "bellman-equations",
+        "bias-variance-trade-off",
+        "optimal-control-and-lqr",
+        "kelly-criterion"
+      ],
+      "resources": [
+        {
+          "title": "Reinforcement Learning: An Introduction, chapter 10",
+          "url": "http://incompleteideas.net/book/the-book-2nd.html",
+          "type": "book"
+        },
+        {
+          "title": "Markov decision process: optimisation objective",
+          "url": "https://en.wikipedia.org/wiki/Markov_decision_process",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "plasticity-loss",
+      "title": "Plasticity loss and scaling deep RL",
+      "kind": "problem",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "Networks trained for a long time on changing data can lose the ability to learn new things. RL suffers badly because its data and targets shift constantly. Signs include dead units, growing weights and features that collapse to a few directions. A related effect, primacy bias, is overfitting to the earliest experience.",
+      "why": "It helps explain why bigger networks and more updates often made deep RL worse. Simple regularisation such as layer normalisation, weight decay and residual blocks has let value-based agents grow, and matters to anyone training models continually.",
+      "deeper": [
+        "Resetting the last layers, or the whole network, while keeping the replay buffer often improves final performance. Continual backpropagation instead re-initialises a few little-used units at a time.",
+        "Loss of plasticity is different from forgetting: a network can remember old tasks perfectly and still be unable to learn a new one."
+      ],
+      "tryIt": "Train a small network on MNIST with labels reshuffled every few epochs. Plot accuracy on each new task and see whether L2 regularisation or resets prevent the decline.",
+      "links": [
+        "continual-learning-and-forgetting",
+        "experience-replay",
+        "layer-norm-rmsnorm-and-other-norms",
+        "weight-initialization",
+        "distributional-rl",
+        "loss-of-plasticity"
+      ],
+      "resources": [
+        {
+          "title": "Loss of plasticity in deep continual learning",
+          "url": "https://doi.org/10.1038/s41586-024-07711-7",
+          "type": "paper"
+        },
+        {
+          "title": "The Primacy Bias in Deep Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2205.07802",
+          "type": "paper"
+        },
+        {
+          "title": "Plasticity Loss in Deep Reinforcement Learning: A Survey",
+          "url": "https://arxiv.org/abs/2411.04832",
+          "type": "paper"
+        },
+        {
+          "title": "SimBa: Simplicity Bias for Scaling Up Parameters in Deep Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2410.09754",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "massively-parallel-rl",
+      "title": "Massively parallel and GPU-native RL",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2021",
+      "what": "Run thousands of copies of the simulator on the same GPU as the policy, so data never crosses to the CPU. Isaac Gym showed in 2021 that a quadruped could learn to walk in minutes this way. JAX environments such as Craftax and Brax compile the environment, network and update into one program.",
+      "why": "It changed which algorithm is best. When samples are nearly free, wall-clock time matters more than sample efficiency, which favours PPO, and more recently large-batch off-policy methods such as FastTD3 and FlashSAC.",
+      "deeper": [
+        "With 4,096 environments you may collect only 24 steps from each before updating. That works because the critic bootstraps, and because episodes are staggered so the batch covers all phases of the task.",
+        "Parallel Q-learning with layer normalisation (PQN) dropped the replay buffer and target network entirely, since thousands of parallel environments already decorrelate the data."
+      ],
+      "tryIt": "Run a PureJaxRL notebook on CartPole with 4, 256 and 4,096 environments. Plot reward against both samples and seconds and notice that the ranking flips.",
+      "links": [
+        "jax",
+        "physics-simulators",
+        "ppo",
+        "legged-and-humanoid-locomotion",
+        "rl-training-infrastructure"
+      ],
+      "resources": [
+        {
+          "title": "Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2109.11978",
+          "type": "paper"
+        },
+        {
+          "title": "Isaac Gym: High Performance GPU-Based Physics Simulation For Robot Learning",
+          "url": "https://arxiv.org/abs/2108.10470",
+          "type": "paper"
+        },
+        {
+          "title": "Simplifying Deep Temporal Difference Learning",
+          "url": "https://arxiv.org/abs/2407.04811",
+          "type": "paper"
+        },
+        {
+          "title": "PureJaxRL",
+          "url": "https://github.com/luchris429/purejaxrl",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "meta-rl-and-algorithm-discovery",
+      "title": "Meta-RL and discovered algorithms",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2016",
+      "what": "Meta-RL trains an agent over many tasks so that it learns a new one quickly, often inside the memory of a recurrent network or transformer with no weight updates. Algorithm discovery goes further and learns the update rule itself. DiscoRL, published in Nature in 2025, meta-learned a rule from the experience of many agents.",
+      "why": "It is RL's version of learning to learn, and close to in-context learning in language models. DiscoRL reported beating hand-designed algorithms on Atari and transferring to environments it had not seen.",
+      "deeper": [
+        "DiscoRL's rule improved as the number and variety of discovery environments grew: one version used 57 Atari games, another 103 environments.",
+        "DeepMind's AdA adapted to new 3D tasks on a human timescale purely through memory, after training on a very large automatically chosen range of tasks."
+      ],
+      "tryIt": "Train a GRU agent (RL²) across random two-armed bandits, freeze the weights, and check that it explores and then commits on a new bandit. Compare its regret with UCB1.",
+      "links": [
+        "meta-learning",
+        "in-context-learning",
+        "learned-optimizers",
+        "automatic-algorithm-discovery",
+        "unsupervised-environment-design"
+      ],
+      "resources": [
+        {
+          "title": "Discovering state-of-the-art reinforcement learning algorithms",
+          "url": "https://doi.org/10.1038/s41586-025-09761-x",
+          "type": "paper"
+        },
+        {
+          "title": "RL²: Fast Reinforcement Learning via Slow Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1611.02779",
+          "type": "paper"
+        },
+        {
+          "title": "Human-Timescale Adaptation in an Open-Ended Task Space",
+          "url": "https://arxiv.org/abs/2301.07608",
+          "type": "paper"
+        },
+        {
+          "title": "disco_rl code",
+          "url": "https://github.com/google-deepmind/disco_rl",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "self-play-and-league-training",
+      "title": "Self-play and league training",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1959",
+      "what": "In self-play an agent trains against copies of itself, so the opponent is always about its own level and no human data is needed. It carried TD-Gammon, AlphaZero and OpenAI Five. In games where strategies beat each other in cycles, playing only your latest self can go round in circles, so AlphaStar kept a league of past and specialist opponents.",
+      "why": "It is an automatic curriculum for any two-sided problem, including driving among other cars and red teaming a model. It does not by itself give strong play with humans or with unfamiliar partners.",
+      "deeper": [
+        "Naive self-play is only well behaved in transitive games. Rock-paper-scissors breaks it, and for imperfect-information games you need methods that converge towards an equilibrium, such as CFR or DeepNash.",
+        "GIGAFLOW (2025) trained driving policies purely by self-play in simulation, 4.4 billion transitions per hour on one 8-GPU machine, and beat earlier methods on three driving benchmarks without human data."
+      ],
+      "tryIt": "Train rock-paper-scissors agents with policy gradient self-play and plot the cycling strategies. Then average the opponents over time and watch play settle near one third each.",
+      "links": [
+        "alphago-to-muzero",
+        "counterfactual-regret-minimization",
+        "nash-equilibrium",
+        "self-play-and-self-improvement",
+        "autonomous-driving"
+      ],
+      "resources": [
+        {
+          "title": "Grandmaster level in StarCraft II using multi-agent reinforcement learning",
+          "url": "https://doi.org/10.1038/s41586-019-1724-z",
+          "type": "paper"
+        },
+        {
+          "title": "Dota 2 with Large Scale Deep Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1912.06680",
+          "type": "paper"
+        },
+        {
+          "title": "Robust Autonomy Emerges from Self-Play",
+          "url": "https://arxiv.org/abs/2502.03349",
+          "type": "paper"
+        },
+        {
+          "title": "OpenSpiel",
+          "url": "https://github.com/google-deepmind/open_spiel",
+          "type": "code"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1608 @@
+{
+  "id": "inference-compression",
+  "title": "Inference & compression",
+  "group": "Systems & scale",
+  "intro": "This area is about running trained models quickly and cheaply: caching, batching, quantization, pruning, distillation and the servers that combine them. For a widely used model, serving can cost more than training. Most of the field follows from one fact: generating text is limited by moving data, not by arithmetic.",
+  "startWith": [
+    "prefill-and-decode",
+    "kv-cache",
+    "latency-metrics",
+    "quantization-basics"
+  ],
+  "evolution": [
+    {
+      "year": "1989",
+      "event": "Optimal Brain Damage prunes networks",
+      "why": "Networks had more weights than they needed. Second-order information showed which could go.",
+      "topic": "pruning"
+    },
+    {
+      "year": "2015",
+      "event": "Distillation and Deep Compression",
+      "why": "One passed a large model's knowledge to a small one. The other shrank files enough for phones.",
+      "topic": "distillation-for-deployment"
+    },
+    {
+      "year": "2017",
+      "event": "Integer-only inference and ONNX",
+      "why": "Phones needed 8-bit integer arithmetic, and teams needed a common format to move models between tools.",
+      "topic": "quantization-aware-training"
+    },
+    {
+      "year": "2019",
+      "event": "Multi-query attention",
+      "why": "Decoding was limited by reading the KV cache. Sharing keys and values between heads made it far smaller.",
+      "topic": "kv-cache"
+    },
+    {
+      "year": "2022",
+      "event": "Orca schedules every step",
+      "why": "Static batches wasted slots on finished requests. Iteration-level scheduling refilled them at once.",
+      "topic": "continuous-batching"
+    },
+    {
+      "year": "2022",
+      "event": "LLM.int8() and GPTQ",
+      "why": "Large models did not fit on affordable GPUs. These methods reached 8 and then about 4 bits without retraining.",
+      "topic": "post-training-quantization-gptq-awq"
+    },
+    {
+      "year": "2022",
+      "event": "Speculative decoding",
+      "why": "One token per pass left arithmetic units idle. Drafting and checking used them without changing the output distribution.",
+      "topic": "speculative-decoding"
+    },
+    {
+      "year": "2023",
+      "event": "vLLM and llama.cpp open up serving",
+      "why": "Paged attention stopped wasted KV memory on servers, while llama.cpp brought LLMs to laptops.",
+      "topic": "paged-attention"
+    },
+    {
+      "year": "2023",
+      "event": "Prefix reuse and split serving",
+      "why": "SGLang reused shared prompts. Splitwise, then DistServe, separated prefill from decode so they stopped interfering.",
+      "topic": "disaggregated-serving"
+    },
+    {
+      "year": "2025",
+      "event": "Wide expert parallelism in open software",
+      "why": "Large sparse models were too costly to serve on one node. Spreading experts over many GPUs cut the price sharply.",
+      "topic": "multi-gpu-inference-and-wide-expert-parallelism"
+    },
+    {
+      "year": "2025",
+      "event": "Deterministic inference",
+      "why": "Evaluation and RL needed repeatable outputs. Batch-invariant kernels removed the hidden effect of other users' requests.",
+      "topic": "nondeterminism-in-inference"
+    },
+    {
+      "year": "2026",
+      "event": "KV cache becomes a storage tier, and decode gets its own chips",
+      "why": "Agents keep long contexts alive between tool calls, so caches moved to flash and vendors paired GPUs with SRAM chips.",
+      "topic": "kv-cache-offloading-and-tiers"
+    }
+  ],
+  "openQuestions": [
+    "How much of a long context can be compressed or dropped before multi-step reasoning, not just lookup, breaks?",
+    "Can speculative decoding help at full load, when there is no idle compute to spend?",
+    "What is the lowest useful precision for models trained on very large data, given that they seem harder to quantize?",
+    "Will separate chips for prefill and decode pay off once model architectures shrink the KV cache?",
+    "Can we have bitwise repeatable inference across batch sizes, GPU counts and hardware at almost no cost?"
+  ],
+  "topics": [
+    {
+      "id": "prefill-and-decode",
+      "title": "Prefill and decode",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "An LLM answers in two phases. Prefill reads the whole prompt in parallel and builds the KV cache; decode then produces one token at a time. Prefill is usually limited by arithmetic, and decode by memory bandwidth.",
+      "why": "Nearly every serving technique targets one phase or fixes a conflict between them. Ask which phase dominates your workload before choosing an optimisation.",
+      "deeper": [
+        "Napkin for a dense 70B model in FP8 on one H100, ignoring KV cache: prefill of 2,000 tokens needs about 2 × 70×10⁹ × 2,000 = 2.8×10¹⁴ FLOPs, or about 0.3 s at full speed. Each decode step reads 70 GB, so at least 21 ms per token.",
+        "Long prompts with short answers (search, classification) are prefill-heavy; reasoning models are decode-heavy."
+      ],
+      "tryIt": "Time a local model on a 2,000-token prompt with 1 output token, then a 10-token prompt with 200 output tokens. Compute tokens per second for each phase.",
+      "links": [
+        "kv-cache",
+        "latency-metrics",
+        "memory-bandwidth-and-the-roofline-model",
+        "disaggregated-serving",
+        "transformer-inference-arithmetic"
+      ],
+      "resources": [
+        {
+          "title": "All About Transformer Inference (How To Scale Your Model)",
+          "url": "https://jax-ml.github.io/scaling-book/inference/",
+          "type": "book"
+        },
+        {
+          "title": "Mastering LLM Techniques: Inference Optimization",
+          "url": "https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/",
+          "type": "article"
+        },
+        {
+          "title": "Large Transformer Model Inference Optimization",
+          "url": "https://lilianweng.github.io/posts/2023-01-10-inference-optimization/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "kv-cache",
+      "title": "KV cache",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Attention needs the keys and values of every earlier token. The KV cache stores them so each new token computes only its own, instead of reprocessing the whole text. It trades memory for a very large saving in compute.",
+      "why": "It makes generation affordable, and then becomes the main limit on how many users and how much context fit on a GPU.",
+      "deeper": [
+        "Size = 2 × layers × KV heads × head size × bytes × tokens. Llama 3 70B (80 layers, 8 KV heads of 128, BF16) needs 327,680 bytes per token, so an 8,192-token chat uses about 2.7 GB.",
+        "Newer designs attack this directly. The vLLM team reports 890 bytes per token of global KV cache for DeepSeek-V4.1-Flash, through cross-layer sharing and 4-bit storage."
+      ],
+      "tryIt": "Add a KV cache to a small GPT. Check that logits match the uncached version exactly enough, then plot generation time against length for both.",
+      "links": [
+        "multi-head-attention",
+        "multi-query-grouped-query-and-latent-attention",
+        "kv-cache-compression",
+        "paged-attention",
+        "memory-estimation"
+      ],
+      "resources": [
+        {
+          "title": "Understanding and Coding the KV Cache in LLMs from Scratch",
+          "url": "https://magazine.sebastianraschka.com/p/coding-the-kv-cache-in-llms",
+          "type": "article"
+        },
+        {
+          "title": "Transformer Inference Arithmetic",
+          "url": "https://kipp.ly/transformer-inference-arithmetic/",
+          "type": "article"
+        },
+        {
+          "title": "Fast Transformer Decoding: One Write-Head is All You Need",
+          "url": "https://arxiv.org/abs/1911.02150",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "continuous-batching",
+      "title": "Continuous batching",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "Old servers waited for every request in a batch to finish before starting new ones. Continuous batching decides at every decode step who is in the batch, so finished requests leave and waiting ones join at once. The Orca paper introduced it as iteration-level scheduling.",
+      "why": "Output lengths vary wildly, so static batches waste most of the GPU. Every serious LLM server now works this way.",
+      "deeper": [
+        "A joining request needs prefill, which can stall everyone else's decoding. Chunked prefill, from the Sarathi work, cuts long prompts into pieces and mixes them with decode steps."
+      ],
+      "tryIt": "Write a toy simulator with random output lengths and 8 slots. Compare GPU slot use under static and continuous batching.",
+      "links": [
+        "batching-trade-offs",
+        "paged-attention",
+        "prefill-and-decode",
+        "latency-metrics"
+      ],
+      "resources": [
+        {
+          "title": "Orca: A Distributed Serving System for Transformer-Based Generative Models",
+          "url": "https://www.usenix.org/conference/osdi22/presentation/yu",
+          "type": "paper"
+        },
+        {
+          "title": "How continuous batching enables 23x throughput in LLM inference",
+          "url": "https://www.anyscale.com/blog/continuous-batching-llm-inference",
+          "type": "article"
+        },
+        {
+          "title": "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve",
+          "url": "https://arxiv.org/abs/2403.02310",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "paged-attention",
+      "title": "Paged attention",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2023",
+      "what": "Early servers reserved one contiguous KV block per request, sized for the longest possible output, and wasted most of it. Paged attention splits the cache into fixed-size blocks and keeps a table of where each one lives, like virtual memory in an operating system. Blocks are allocated as text grows and can be shared.",
+      "why": "It packs far more requests into the same memory. The vLLM paper reported 2 to 4 times the throughput of earlier systems at similar latency.",
+      "deeper": [
+        "The name now describes memory management more than a kernel. vLLM's own docs say the original paged attention kernel is no longer in its code.",
+        "When memory still runs out, the server evicts a request and recomputes it later. Frequent preemption warnings mean you admitted too much work."
+      ],
+      "tryIt": "Implement a block allocator with reference counts for 16-token blocks. Add copy-on-write so two samples can share a prompt.",
+      "links": [
+        "kv-cache",
+        "continuous-batching",
+        "prefix-caching",
+        "serving-frameworks",
+        "flashattention"
+      ],
+      "resources": [
+        {
+          "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+          "url": "https://arxiv.org/abs/2309.06180",
+          "type": "paper"
+        },
+        {
+          "title": "vLLM: Paged Attention design",
+          "url": "https://docs.vllm.ai/en/latest/design/paged_attention.html",
+          "type": "docs"
+        },
+        {
+          "title": "vLLM",
+          "url": "https://github.com/vllm-project/vllm",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "speculative-decoding",
+      "title": "Speculative decoding",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2022",
+      "what": "A cheap drafter guesses several tokens ahead, and the large model checks them all in one forward pass. An accept-or-reject rule keeps the output distribution the same as the large model's. You get several tokens for roughly the price of one step.",
+      "why": "It uses the spare arithmetic that memory-bound decoding leaves idle, so it cuts latency most at light load. On a busy server the extra work can lower throughput.",
+      "deeper": [
+        "If each guess is accepted with probability a and you draft k tokens, expected tokens per step are (1 − a^(k+1)) / (1 − a). At a = 0.8 and k = 4 that is about 3.4.",
+        "Drafters evolved from small separate models to heads on the main model (Medusa, EAGLE), then block-diffusion drafters such as DFlash (2026). Measure acceptance on your own prompts, since it varies by task."
+      ],
+      "tryIt": "Implement it with GPT-2 small drafting for GPT-2 XL. Verify over many samples that token frequencies match normal sampling, then plot speed against k.",
+      "links": [
+        "decoding-strategies",
+        "multi-token-prediction",
+        "prefill-and-decode",
+        "diffusion-language-models",
+        "early-exit-and-adaptive-depth"
+      ],
+      "resources": [
+        {
+          "title": "Fast Inference from Transformers via Speculative Decoding",
+          "url": "https://arxiv.org/abs/2211.17192",
+          "type": "paper"
+        },
+        {
+          "title": "Accelerating Large Language Model Decoding with Speculative Sampling",
+          "url": "https://arxiv.org/abs/2302.01318",
+          "type": "paper"
+        },
+        {
+          "title": "EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test",
+          "url": "https://arxiv.org/abs/2503.01840",
+          "type": "paper"
+        },
+        {
+          "title": "Looking back at speculative decoding",
+          "url": "https://research.google/blog/looking-back-at-speculative-decoding/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "quantization-basics",
+      "title": "Quantization basics",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Quantization stores numbers with fewer bits by mapping a range of real values onto a small grid. The usual form is x ≈ scale × (q − zero point), with one scale per tensor, channel or small group. Finer groups are more accurate and cost a little more storage.",
+      "why": "Fewer bits mean less memory and less data to move, which is exactly what limits decoding. It is normally the first compression to try.",
+      "deeper": [
+        "Weight-only schemes (W4A16) cut memory but compute in 16 bits. Weight-and-activation schemes (W8A8, FP8) also speed up arithmetic, and activations are the harder part because of outliers.",
+        "Per-token perplexity can look fine while maths, code or long reasoning gets worse. Test the task you care about."
+      ],
+      "tryIt": "Quantize one linear layer to 8, 4 and 2 bits in NumPy, per tensor and per channel. Plot error for each and explain why one large weight ruins the per-tensor version.",
+      "links": [
+        "mixed-precision-formats",
+        "post-training-quantization-gptq-awq",
+        "quantization-aware-training",
+        "rate-distortion-theory",
+        "floating-point-arithmetic"
+      ],
+      "resources": [
+        {
+          "title": "A White Paper on Neural Network Quantization",
+          "url": "https://arxiv.org/abs/2106.08295",
+          "type": "paper"
+        },
+        {
+          "title": "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference",
+          "url": "https://arxiv.org/abs/1712.05877",
+          "type": "paper"
+        },
+        {
+          "title": "MIT 6.5940: TinyML and Efficient Deep Learning Computing",
+          "url": "https://hanlab.mit.edu/courses/2024-fall-65940",
+          "type": "course"
+        },
+        {
+          "title": "Quantization (signal processing)",
+          "url": "https://en.wikipedia.org/wiki/Quantization_(signal_processing)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "post-training-quantization-gptq-awq",
+      "title": "Post-training quantization (GPTQ, AWQ)",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2022",
+      "what": "These methods shrink a finished model without retraining, using a few hundred sample texts. GPTQ quantizes weights column by column and adjusts the remaining ones to cancel the error, using second-order information. AWQ finds the weight channels that matter most from activation sizes and rescales them so they survive rounding.",
+      "why": "They made 4-bit LLMs routine on single GPUs. Use them when memory is the limit; if FP8 fits, it is simpler and usually safer.",
+      "deeper": [
+        "The calibration text matters. Weights tuned on English web pages can hurt another language or code.",
+        "Models trained on more data per parameter lose more from the same quantization, according to the Scaling Laws for Precision paper, so old results do not transfer to new models."
+      ],
+      "tryIt": "Quantize a 1B to 3B model to 4 bits with LLM Compressor. Compare size, speed and accuracy on 200 maths questions with the original.",
+      "links": [
+        "quantization-basics",
+        "outliers-and-rotations-in-quantization",
+        "gguf-and-local-inference",
+        "qlora",
+        "pruning"
+      ],
+      "resources": [
+        {
+          "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers",
+          "url": "https://arxiv.org/abs/2210.17323",
+          "type": "paper"
+        },
+        {
+          "title": "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration",
+          "url": "https://arxiv.org/abs/2306.00978",
+          "type": "paper"
+        },
+        {
+          "title": "LLM Compressor",
+          "url": "https://github.com/vllm-project/llm-compressor",
+          "type": "code"
+        },
+        {
+          "title": "Scaling Laws for Precision",
+          "url": "https://arxiv.org/abs/2411.04330",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "quantization-aware-training",
+      "title": "Quantization-aware training",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Train or fine-tune with rounding simulated in the forward pass, so the model learns weights that survive it. Rounding has zero gradient almost everywhere, so the backward pass pretends it was the identity function. That trick is the straight-through estimator.",
+      "why": "Use it when post-training methods lose too much, typically at 4 bits and below or on small integer-only chips. It costs a training run and needs suitable data.",
+      "deeper": [
+        "It has moved into frontier practice: Moonshot says Kimi K3 used quantization-aware training from the supervised fine-tuning stage onward, with MXFP4 weights and MXFP8 activations.",
+        "The training-time rounding must match the deployed kernel exactly, including scales and rounding mode, or the benefit disappears."
+      ],
+      "tryIt": "Add fake quantization to a small image classifier at 4 and 2 bits, fine-tune for a few epochs, and compare with post-training quantization at the same width.",
+      "links": [
+        "straight-through-estimator",
+        "quantization-basics",
+        "fpgas-and-asics",
+        "fp8-int4-and-extreme-low-bit",
+        "low-precision-training-fp8-and-below"
+      ],
+      "resources": [
+        {
+          "title": "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference",
+          "url": "https://arxiv.org/abs/1712.05877",
+          "type": "paper"
+        },
+        {
+          "title": "Learned Step Size Quantization",
+          "url": "https://arxiv.org/abs/1902.08153",
+          "type": "paper"
+        },
+        {
+          "title": "Kimi K3",
+          "url": "https://www.kimi.com/blog/kimi-k3",
+          "type": "article"
+        },
+        {
+          "title": "torchao: PyTorch native quantization and sparsity",
+          "url": "https://github.com/pytorch/ao",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "fp8-int4-and-extreme-low-bit",
+      "title": "FP8, INT4 and extreme low-bit",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "FP8 is the comfortable default for serving on recent GPUs. Four-bit formats (INT4, MXFP4, NVFP4) halve memory again with some risk, and research goes down to ternary weights of −1, 0 and 1, about 1.58 bits each. The lower you go, the more the model must be trained for it.",
+      "why": "Choosing a bit width is an everyday serving decision. Match it to what your hardware computes natively, or decoding overhead cancels the gain.",
+      "deeper": [
+        "Labels hide overhead: NVFP4 needs about 4.5 bits per value once its scales are counted.",
+        "BitNet b1.58 models are trained ternary from the start; you cannot simply round an existing model that far. Its CPU kernels show the best case, with reported speedups of 2.4 to 6.2 times on x86."
+      ],
+      "tryIt": "Run the same small model in FP16, 8-bit and 4-bit. Plot memory, tokens per second and accuracy on one hard task, and find the point where quality drops.",
+      "links": [
+        "mixed-precision-formats",
+        "quantization-aware-training",
+        "post-training-quantization-gptq-awq",
+        "tensor-cores-and-matrix-units",
+        "edge-deployment"
+      ],
+      "resources": [
+        {
+          "title": "The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits",
+          "url": "https://arxiv.org/abs/2402.17764",
+          "type": "paper"
+        },
+        {
+          "title": "Introducing NVFP4 for Efficient and Accurate Low-Precision Inference",
+          "url": "https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/",
+          "type": "article"
+        },
+        {
+          "title": "vLLM quantization guide",
+          "url": "https://docs.vllm.ai/en/latest/features/quantization/",
+          "type": "docs"
+        },
+        {
+          "title": "bitnet.cpp",
+          "url": "https://github.com/microsoft/BitNet",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "gguf-and-local-inference",
+      "title": "GGUF and local inference",
+      "kind": "tool",
+      "priority": "should",
+      "level": 1,
+      "year": "2023",
+      "what": "GGUF is a single-file model format that holds weights, tokenizer and settings, made for the llama.cpp family of programs. Ollama and many desktop apps build on it. It lets an ordinary laptop run a language model on CPU, GPU or a mix of both.",
+      "why": "Local models give privacy, offline use and free experiments. For many simultaneous users, a server such as vLLM or SGLang uses the GPU far better.",
+      "deeper": [
+        "Names such as Q4_K_M describe a mixed recipe: mostly 4-bit blocks, with some sensitive tensors kept wider. An importance matrix from sample text improves the low-bit versions.",
+        "Speed on a laptop follows memory bandwidth: tokens per second is at most bandwidth divided by the file size read per token, for a dense model."
+      ],
+      "tryIt": "Install llama.cpp, quantize a small model to Q8_0 and Q4_K_M, and compare file size, speed and answers. Check the speed against your machine's memory bandwidth.",
+      "links": [
+        "ggml",
+        "quantization-basics",
+        "edge-deployment",
+        "small-language-models",
+        "mlx"
+      ],
+      "resources": [
+        {
+          "title": "llama.cpp",
+          "url": "https://github.com/ggml-org/llama.cpp",
+          "type": "code"
+        },
+        {
+          "title": "GGUF file format specification",
+          "url": "https://github.com/ggml-org/ggml/blob/master/docs/gguf.md",
+          "type": "docs"
+        },
+        {
+          "title": "llama.cpp quantize tool",
+          "url": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+          "type": "docs"
+        },
+        {
+          "title": "Ollama",
+          "url": "https://ollama.com/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "pruning",
+      "title": "Pruning",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1989",
+      "what": "Pruning removes weights, neurons, heads or whole layers that contribute little. Unstructured pruning zeroes scattered weights; structured pruning removes complete pieces so the model really gets smaller. The idea goes back to Optimal Brain Damage in 1989.",
+      "why": "Structured pruning followed by distillation is a proven way to make a family of smaller models from a big one. Scattered zeros alone rarely speed up a GPU.",
+      "deeper": [
+        "SparseGPT removed 60% of the weights of 175B-parameter models with little perplexity change. Dense matrix kernels still multiply those zeros, so storage shrinks but speed usually does not.",
+        "Magnitude is a poor guide for LLMs because a few activations are huge. Wanda scores each weight by its size times its input's size."
+      ],
+      "tryIt": "Prune a small trained network by magnitude at 50, 80 and 95%. Measure accuracy and real wall-clock time, then repeat by removing whole neurons.",
+      "links": [
+        "structured-sparsity",
+        "lottery-ticket-hypothesis",
+        "distillation-for-deployment",
+        "sparse-matrices"
+      ],
+      "resources": [
+        {
+          "title": "Optimal Brain Damage",
+          "url": "https://proceedings.neurips.cc/paper/1989/hash/6c9882bbac1c7093bd25041881277658-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot",
+          "url": "https://arxiv.org/abs/2301.00774",
+          "type": "paper"
+        },
+        {
+          "title": "A Simple and Effective Pruning Approach for Large Language Models",
+          "url": "https://arxiv.org/abs/2306.11695",
+          "type": "paper"
+        },
+        {
+          "title": "Sheared LLaMA: Accelerating Language Model Pre-training via Structured Pruning",
+          "url": "https://arxiv.org/abs/2310.06694",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "structured-sparsity",
+      "title": "Structured sparsity",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2020",
+      "what": "Structured sparsity puts zeros in regular patterns that hardware can skip. The best-known pattern is 2:4: at least two zeros in every four consecutive weights. NVIDIA tensor cores since Ampere can use it to double peak matrix throughput.",
+      "why": "It explains the 'with sparsity' figures on spec sheets, which are twice the dense ones. Few production LLMs use it, because the accuracy loss needs retraining and quantization is easier.",
+      "deeper": [
+        "Reaching the 2× needs a matmul that is compute-bound and weights stored in the special compressed format. Memory-bound decoding gains much less.",
+        "Mixture-of-experts is the sparsity that won: it skips whole blocks of weights, which any hardware can do."
+      ],
+      "tryIt": "Take a spec sheet and rewrite every tensor core figure as dense. Then apply a 2:4 mask to a small model and fine-tune to recover accuracy.",
+      "links": [
+        "pruning",
+        "tensor-cores-and-matrix-units",
+        "sparse-matrices",
+        "mixture-of-experts",
+        "gpu-generations"
+      ],
+      "resources": [
+        {
+          "title": "Learning N:M Fine-grained Structured Sparse Neural Networks From Scratch",
+          "url": "https://arxiv.org/abs/2102.04010",
+          "type": "paper"
+        },
+        {
+          "title": "NVIDIA Ampere Architecture In-Depth",
+          "url": "https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/",
+          "type": "article"
+        },
+        {
+          "title": "LLM-Pruner: On the Structural Pruning of Large Language Models",
+          "url": "https://arxiv.org/abs/2305.11627",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "distillation-for-deployment",
+      "title": "Distillation for deployment",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2015",
+      "what": "Train a small student to copy a large teacher, using the teacher's output probabilities or its generated answers. The student learns from richer signals than plain labels. The result is a normal small model that runs anywhere.",
+      "why": "When you need a 10× cost cut, distillation usually beats squeezing the big model harder. Choose quantization first if a 2 to 4× cut is enough.",
+      "deeper": [
+        "Minitron combined pruning with distillation: start from a trimmed teacher rather than random weights. NVIDIA reported up to 40 times fewer training tokens than training the smaller models from scratch.",
+        "Students copy mistakes and style along with skill. Check the teacher's licence and terms, since some providers forbid training competing models on their output."
+      ],
+      "tryIt": "Distil a sentiment classifier from a large model into a tiny one using 5,000 unlabelled texts. Compare with training the tiny one on 500 human labels.",
+      "links": [
+        "knowledge-distillation",
+        "on-policy-distillation",
+        "small-language-models",
+        "pruning",
+        "distilling-reasoning"
+      ],
+      "resources": [
+        {
+          "title": "Distilling the Knowledge in a Neural Network",
+          "url": "https://arxiv.org/abs/1503.02531",
+          "type": "paper"
+        },
+        {
+          "title": "Compact Language Models via Pruning and Knowledge Distillation",
+          "url": "https://arxiv.org/abs/2407.14679",
+          "type": "paper"
+        },
+        {
+          "title": "Knowledge distillation",
+          "url": "https://en.wikipedia.org/wiki/Knowledge_distillation",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "prefix-caching",
+      "title": "Prefix caching",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2023",
+      "what": "Many requests start with the same text: a system prompt, a long document or earlier turns of a chat. Prefix caching keeps the KV blocks for that text and reuses them, so only the new part needs prefill. SGLang stores them in a radix tree; vLLM finds them by hashing blocks.",
+      "why": "It cuts cost and time to first token for agents and chat, where most of each prompt repeats. APIs pass on the saving as cheaper cached tokens.",
+      "deeper": [
+        "Only an exact prefix counts. A timestamp or a reordered tool list near the top makes everything after it a miss, so put stable text first.",
+        "Shared caches leak information through timing. vLLM accepts a per-request cache salt so tenants cannot probe each other's prompts."
+      ],
+      "tryIt": "Send the same 5,000-token prompt twice to a local vLLM server and compare time to first token. Then change its first word and try again.",
+      "links": [
+        "kv-cache",
+        "cache-aware-request-routing",
+        "context-engineering",
+        "semantic-caching",
+        "security-of-ml-systems"
+      ],
+      "resources": [
+        {
+          "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+          "url": "https://arxiv.org/abs/2312.07104",
+          "type": "paper"
+        },
+        {
+          "title": "vLLM: Automatic Prefix Caching",
+          "url": "https://docs.vllm.ai/en/latest/design/prefix_caching.html",
+          "type": "docs"
+        },
+        {
+          "title": "Claude prompt caching",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "kv-cache-compression",
+      "title": "KV cache compression",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "These methods shrink the cache by storing it in fewer bits, dropping tokens judged unimportant, or designing attention that needs less. Quantized caches such as KIVI keep all tokens at low precision. H2O and SnapKV keep only the tokens that received most attention.",
+      "why": "They extend context or raise the number of users per GPU. Architecture changes, such as latent attention, give the biggest and safest gains but must be chosen before training.",
+      "deeper": [
+        "Dropping tokens is a bet that you know what the next question will be. Needle-in-a-haystack tests can pass while multi-step tasks fail.",
+        "vLLM's May 2026 study found FP8 the best default: twice the capacity with no throughput loss. Its 4-bit TurboQuant setting raised capacity further but ran at 66 to 80% of BF16 throughput, and 3-bit variants hurt reasoning."
+      ],
+      "tryIt": "Quantize the KV cache of a small model to 8, 4 and 2 bits per channel. Measure accuracy on a long-document question set, not only perplexity.",
+      "links": [
+        "kv-cache",
+        "multi-query-grouped-query-and-latent-attention",
+        "long-context-serving",
+        "kv-cache-offloading-and-tiers",
+        "outliers-and-rotations-in-quantization"
+      ],
+      "resources": [
+        {
+          "title": "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache",
+          "url": "https://arxiv.org/abs/2402.02750",
+          "type": "paper"
+        },
+        {
+          "title": "SnapKV: LLM Knows What You are Looking for Before Generation",
+          "url": "https://arxiv.org/abs/2404.14469",
+          "type": "paper"
+        },
+        {
+          "title": "TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate",
+          "url": "https://arxiv.org/abs/2504.19874",
+          "type": "paper"
+        },
+        {
+          "title": "vLLM study of TurboQuant for KV cache",
+          "url": "https://vllm.ai/blog/2026-05-11-turboquant",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "disaggregated-serving",
+      "title": "Disaggregated serving",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "Run prefill and decode on separate groups of GPUs and send the KV cache between them. Each group can then use its own batch size, parallelism and even hardware. Without it, long prompts interrupt people waiting for their next token.",
+      "why": "It helps large deployments with strict latency targets and long prompts. For a few GPUs, chunked prefill on one pool is simpler and often better.",
+      "deeper": [
+        "You must move the cache quickly. A 10,000-token prompt at 327,680 bytes per token is 3.3 GB, about 65 ms over a 50 GB/s link.",
+        "The ratio of prefill to decode machines depends on traffic, so it needs autoscaling. NVIDIA's pairing of Rubin GPUs with Groq LPUs carries the same split into hardware."
+      ],
+      "tryIt": "Model a service with your own prompt and output lengths. Compute how many prefill and decode GPUs keep both busy, then double the prompt length and see how it shifts.",
+      "links": [
+        "prefill-and-decode",
+        "batching-trade-offs",
+        "inference-accelerators",
+        "interconnects-nvlink-infiniband-ethernet",
+        "kv-cache-offloading-and-tiers"
+      ],
+      "resources": [
+        {
+          "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving",
+          "url": "https://arxiv.org/abs/2401.09670",
+          "type": "paper"
+        },
+        {
+          "title": "Splitwise: Efficient generative LLM inference using phase splitting",
+          "url": "https://arxiv.org/abs/2311.18677",
+          "type": "paper"
+        },
+        {
+          "title": "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving",
+          "url": "https://arxiv.org/abs/2407.00079",
+          "type": "paper"
+        },
+        {
+          "title": "NVIDIA Dynamo",
+          "url": "https://docs.nvidia.com/dynamo/latest/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "serving-frameworks",
+      "title": "Serving frameworks",
+      "kind": "tool",
+      "priority": "must",
+      "level": 2,
+      "what": "A serving framework loads a model and handles batching, KV memory, sampling, streaming and an API. vLLM and SGLang are the main open choices, TensorRT-LLM is NVIDIA's own, and llama.cpp covers local use. Dynamo and llm-d sit above them and coordinate many machines.",
+      "why": "Writing your own server means rebuilding years of kernel and scheduler work. Choose by model support, hardware and measured results on your traffic.",
+      "deeper": [
+        "Versions move weekly and defaults change. In December 2026 vLLM was at 0.36 and SGLang at 1.0, and Hugging Face's Text Generation Inference repository had been archived.",
+        "Published comparisons age fast and often use one tuned system against another's defaults."
+      ],
+      "tryIt": "Serve the same 8B model with vLLM and SGLang. Replay 200 real prompts at three request rates and plot throughput against time to first token.",
+      "links": [
+        "continuous-batching",
+        "paged-attention",
+        "inference-benchmarks",
+        "api-design-for-models",
+        "pytorch"
+      ],
+      "resources": [
+        {
+          "title": "vLLM documentation",
+          "url": "https://docs.vllm.ai/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "SGLang documentation",
+          "url": "https://docs.sglang.io/",
+          "type": "docs"
+        },
+        {
+          "title": "TensorRT-LLM documentation",
+          "url": "https://nvidia.github.io/TensorRT-LLM/",
+          "type": "docs"
+        },
+        {
+          "title": "LLM Inference Serving: Survey of Recent Advances and Opportunities",
+          "url": "https://arxiv.org/abs/2407.12391",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "latency-metrics",
+      "title": "Latency metrics",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Time to first token (TTFT) is how long a user waits before text appears. Time per output token (TPOT), or inter-token latency, is the pace after that. Goodput counts only the requests that met both targets.",
+      "why": "One 'tokens per second' number hides whether users are happy. Set targets for each metric first, then maximise throughput within them.",
+      "deeper": [
+        "Report percentiles such as p50, p95 and p99, because averages hide the slow tail. Total time ≈ TTFT + TPOT × (output tokens − 1).",
+        "Always ask 'tokens per second of what': per user, per GPU, output only, or input plus output. Tools also differ on whether inter-token latency includes the first token."
+      ],
+      "tryIt": "Stream 100 requests from any model API, record a timestamp for each chunk, and plot the distributions of TTFT and TPOT. Find what the slowest 5% have in common.",
+      "links": [
+        "prefill-and-decode",
+        "batching-trade-offs",
+        "observability",
+        "inference-benchmarks",
+        "streaming-inference"
+      ],
+      "resources": [
+        {
+          "title": "NVIDIA NIM: LLM inference metrics",
+          "url": "https://docs.nvidia.com/nim/benchmarking/llm/latest/metrics.html",
+          "type": "docs"
+        },
+        {
+          "title": "LLM Inference Performance Engineering: Best Practices",
+          "url": "https://www.databricks.com/blog/llm-inference-performance-engineering-best-practices",
+          "type": "article"
+        },
+        {
+          "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving",
+          "url": "https://arxiv.org/abs/2401.09670",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "inference-economics",
+      "title": "Inference economics",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Cost per token is the hourly cost of the hardware divided by the tokens it produces in that hour. Output tokens cost more than input tokens, because decoding batches less efficiently than prefill. Utilisation, batch size and cache hits move the answer more than list price.",
+      "why": "It decides whether a product can exist, and whether to rent an API or run your own GPUs. Low or bursty traffic favours an API.",
+      "deeper": [
+        "Napkin: $ per million tokens = hourly price ÷ (tokens/s × 3,600) × 10⁶. Eight H100s at $4.59 each (Lambda, December 2026) giving 10,000 output tokens/s cost about $1.02 per million. At 20% utilisation it is $5.10.",
+        "Cached input is far cheaper. In December 2026 Anthropic listed Claude Sonnet 5.6 input at $2 per million tokens and cache reads at $0.10."
+      ],
+      "tryIt": "Build a spreadsheet with GPU price, throughput, utilisation and input-to-output ratio. Find the daily token volume at which self-hosting beats an API you use.",
+      "links": [
+        "cost-engineering",
+        "compute-and-cost-estimation",
+        "cloud-gpu-buying-guide",
+        "build-or-buy",
+        "prefix-caching"
+      ],
+      "resources": [
+        {
+          "title": "Deploying DeepSeek with PD Disaggregation and Large-Scale Expert Parallelism on 96 H100 GPUs",
+          "url": "https://www.lmsys.org/blog/2025-05-05-large-scale-ep/",
+          "type": "article"
+        },
+        {
+          "title": "Are OpenAI and Anthropic Really Losing Money on Inference?",
+          "url": "https://martinalderson.com/posts/are-openai-and-anthropic-really-losing-money-on-inference/",
+          "type": "article"
+        },
+        {
+          "title": "InferenceX",
+          "url": "https://inferencex.semianalysis.com/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "edge-deployment",
+      "title": "Edge deployment",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Edge deployment runs the model on the user's phone, car, camera or factory device. You fit a fixed memory, power and heat budget, convert to the device's runtime, and ship updates carefully. ExecuTorch, LiteRT, Core ML and ONNX Runtime are common routes.",
+      "why": "It gives privacy, instant response and no server bill. The model must be small, and you cannot see or fix failures as easily as on a server.",
+      "deeper": [
+        "Benchmark after ten minutes, not ten seconds. Phones slow down when hot, and the sustained speed is what users feel.",
+        "App size and memory limits can rule out a model before speed does. The operating system may simply kill an app that uses too much."
+      ],
+      "tryIt": "Put a small model on your phone, run it continuously for ten minutes, and plot speed over time along with battery use.",
+      "links": [
+        "edge-and-mobile-accelerators",
+        "small-language-models",
+        "model-export-onnx-tensorrt",
+        "gguf-and-local-inference",
+        "vulkan-metal-and-webgpu"
+      ],
+      "resources": [
+        {
+          "title": "ExecuTorch documentation",
+          "url": "https://docs.pytorch.org/executorch/main/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "LiteRT",
+          "url": "https://ai.google.dev/edge/litert",
+          "type": "docs"
+        },
+        {
+          "title": "Core ML Tools guide",
+          "url": "https://apple.github.io/coremltools/docs-guides/",
+          "type": "docs"
+        },
+        {
+          "title": "MIT 6.5940: TinyML and Efficient Deep Learning Computing",
+          "url": "https://hanlab.mit.edu/courses/2024-fall-65940",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "model-export-onnx-tensorrt",
+      "title": "Model export (ONNX, TensorRT)",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2017",
+      "what": "Export turns a Python model into a fixed graph that runs without your training code. ONNX is a common exchange format with its own runtime; TensorRT compiles a graph into fast kernels for one NVIDIA GPU. The process is record, convert, optimise, then compare outputs.",
+      "why": "It suits vision, speech, tabular and embedding models with stable shapes. Large language models usually go to dedicated servers instead.",
+      "deeper": [
+        "Python control flow that depends on data gets frozen or rejected. Mark dynamic dimensions explicitly, and test shapes you did not export with.",
+        "A successful export is not a correct one. Compare outputs numerically, and check the pre-processing, which is where most accuracy disappears."
+      ],
+      "tryIt": "Export a ResNet to ONNX with a dynamic batch size, inspect it in Netron, and compare outputs and speed with PyTorch at three batch sizes.",
+      "links": [
+        "compilers-for-inference",
+        "edge-deployment",
+        "torch-compile",
+        "eager-and-graph-execution",
+        "batch-and-real-time-prediction"
+      ],
+      "resources": [
+        {
+          "title": "ONNX",
+          "url": "https://onnx.ai/",
+          "type": "docs"
+        },
+        {
+          "title": "ONNX Runtime documentation",
+          "url": "https://onnxruntime.ai/docs/",
+          "type": "docs"
+        },
+        {
+          "title": "NVIDIA TensorRT documentation",
+          "url": "https://docs.nvidia.com/tensorrt/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "Netron model viewer",
+          "url": "https://netron.app/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "compilers-for-inference",
+      "title": "Compilers for inference",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "A machine-learning compiler takes a model graph, fuses operations, plans memory, picks data layouts and generates code for a chip. TVM, XLA, TensorRT, IREE and torch.compile all do versions of this. Many share the MLIR toolkit underneath.",
+      "why": "Compilers bring models to hardware nobody hand-tuned. For popular LLMs on NVIDIA GPUs, hand-written attention and matmul kernels still set the pace.",
+      "deeper": [
+        "Shapes that change cause recompilation, which looks like random latency spikes. Servers warm up and pad inputs to a few fixed sizes to avoid it.",
+        "TVM's contribution was to search for good schedules automatically, using a learned cost model and real measurements."
+      ],
+      "tryIt": "Compile a small model with torch.compile, then feed it ten different sequence lengths. Log recompilations and fix them with padding or dynamic shapes.",
+      "links": [
+        "torch-compile",
+        "xla",
+        "mlir-and-compiler-stacks",
+        "kernel-fusion",
+        "model-export-onnx-tensorrt"
+      ],
+      "resources": [
+        {
+          "title": "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+          "url": "https://arxiv.org/abs/1802.04799",
+          "type": "paper"
+        },
+        {
+          "title": "MLIR: A Compiler Infrastructure for the End of Moore's Law",
+          "url": "https://arxiv.org/abs/2002.11054",
+          "type": "paper"
+        },
+        {
+          "title": "IREE",
+          "url": "https://iree.dev/",
+          "type": "docs"
+        },
+        {
+          "title": "Apache TVM",
+          "url": "https://tvm.apache.org/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "autoscaling-and-cold-starts",
+      "title": "Autoscaling and cold starts",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "Autoscaling adds or removes model servers as traffic changes. A cold start is the wait while a new one gets a GPU, pulls a container, loads weights and compiles kernels. For large models this can take minutes, much too slow for a sudden spike.",
+      "why": "Idle GPUs are expensive and overloaded ones lose users. Scale on queue length or token load, not CPU or GPU utilisation.",
+      "deeper": [
+        "Napkin: 140 GB of weights takes 28 s at 5 GB/s, before any compilation. Fixes include local caches, streaming weights straight to the GPU and snapshots.",
+        "vLLM's sleep mode keeps a process alive while its weights sit in CPU memory (level 1) or are discarded (level 2), so several models can take turns on one GPU."
+      ],
+      "tryIt": "Time each stage of starting your own model server: container, weights, compile, first token. Remove the largest stage and measure again.",
+      "links": [
+        "kubernetes",
+        "capacity-planning",
+        "cost-engineering",
+        "gpu-sharing-mig-and-mps",
+        "multi-lora-serving"
+      ],
+      "resources": [
+        {
+          "title": "ServerlessLLM: Low-Latency Serverless Inference for Large Language Models",
+          "url": "https://arxiv.org/abs/2401.14351",
+          "type": "paper"
+        },
+        {
+          "title": "vLLM sleep mode",
+          "url": "https://docs.vllm.ai/en/latest/features/sleep_mode.html",
+          "type": "docs"
+        },
+        {
+          "title": "Knative Serving autoscaling",
+          "url": "https://knative.dev/docs/serving/autoscaling/",
+          "type": "docs"
+        },
+        {
+          "title": "KEDA",
+          "url": "https://keda.sh/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "multi-lora-serving",
+      "title": "Multi-LoRA serving",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2023",
+      "what": "LoRA fine-tunes store only small matrices added to a shared base model. A multi-LoRA server keeps one copy of the base and applies a different adapter to each request in the same batch. Thousands of customised models can then share one deployment.",
+      "why": "It makes per-customer or per-task fine-tuning affordable. If every request uses one adapter, merge it into the weights and skip the overhead.",
+      "deeper": [
+        "Punica's kernel computes the shared part once and the adapters in a batched step. Its authors reported 12 times the throughput of earlier systems for about 2 ms more per token.",
+        "Prefix caches must include the adapter's identity, since the same text gives different keys and values under each adapter."
+      ],
+      "tryIt": "Serve one base model with two adapters in vLLM. Send mixed traffic and compare throughput with a base-only run.",
+      "links": [
+        "lora-and-parameter-efficient-fine-tuning",
+        "continuous-batching",
+        "prefix-caching",
+        "autoscaling-and-cold-starts"
+      ],
+      "resources": [
+        {
+          "title": "Punica: Multi-Tenant LoRA Serving",
+          "url": "https://arxiv.org/abs/2310.18547",
+          "type": "paper"
+        },
+        {
+          "title": "S-LoRA: Serving Thousands of Concurrent LoRA Adapters",
+          "url": "https://arxiv.org/abs/2311.03285",
+          "type": "paper"
+        },
+        {
+          "title": "vLLM LoRA adapters",
+          "url": "https://docs.vllm.ai/en/latest/features/lora.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "streaming-inference",
+      "title": "Streaming inference",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Streaming sends each piece of output as soon as it is ready, usually over server-sent events or a WebSocket. For speech and video, the input streams too, and the model must work on partial data. It does not make the model faster, but the wait feels shorter.",
+      "why": "Chat, voice and live captions depend on it. Skip it for batch jobs, or when the whole answer must be checked before anyone sees it.",
+      "deeper": [
+        "Tokens are not characters. One emoji or non-Latin letter may span several tokens, so buffer bytes until they form valid text.",
+        "When a user closes the page, cancel the request on the server, or it keeps burning GPU time. Safety filters also need care, since text already sent cannot be recalled."
+      ],
+      "tryIt": "Build a small streaming endpoint that handles cancellation. Disconnect halfway through and confirm in the server log that generation stopped.",
+      "links": [
+        "latency-metrics",
+        "voice-agents",
+        "api-design-for-models",
+        "tokenization",
+        "structured-generation-at-speed"
+      ],
+      "resources": [
+        {
+          "title": "Server-sent events",
+          "url": "https://en.wikipedia.org/wiki/Server-sent_events",
+          "type": "wikipedia"
+        },
+        {
+          "title": "vLLM documentation",
+          "url": "https://docs.vllm.ai/en/latest/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "diffusion-inference-speedups",
+      "title": "Diffusion inference speedups",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "Diffusion models call a large network many times per image, so there are two ways to speed them up. Use fewer steps, through better samplers or distillation into 1 to 4 steps. Or make each step cheaper, with caching, quantization and compiled kernels.",
+      "why": "It turns image generation from seconds to near real time, and video from hopeless to costly. Distilled models often lose variety or respond worse to guidance.",
+      "deeper": [
+        "Feature caching works because neighbouring steps compute nearly the same thing. DeepCache reported 2.3 times faster Stable Diffusion 1.5 with no retraining, and TeaCache up to 4.4 times on a video model.",
+        "Classifier-free guidance runs the network twice per step. Distilling guidance into the model removes that doubling."
+      ],
+      "tryIt": "With Diffusers, generate the same image at 50, 20 and 4 steps, then with a distilled model. Compare time, quality and variety over 16 seeds.",
+      "links": [
+        "diffusion-samplers",
+        "consistency-models-and-distillation",
+        "classifier-free-guidance",
+        "latent-and-stable-diffusion",
+        "video-generation"
+      ],
+      "resources": [
+        {
+          "title": "Progressive Distillation for Fast Sampling of Diffusion Models",
+          "url": "https://arxiv.org/abs/2202.00512",
+          "type": "paper"
+        },
+        {
+          "title": "Adversarial Diffusion Distillation",
+          "url": "https://arxiv.org/abs/2311.17042",
+          "type": "paper"
+        },
+        {
+          "title": "DeepCache: Accelerating Diffusion Models for Free",
+          "url": "https://arxiv.org/abs/2312.00858",
+          "type": "paper"
+        },
+        {
+          "title": "Diffusers: caching",
+          "url": "https://huggingface.co/docs/diffusers/main/en/optimization/cache",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "long-context-serving",
+      "title": "Long-context serving",
+      "kind": "problem",
+      "priority": "should",
+      "level": 4,
+      "what": "Long prompts are costly in three ways: prefill time, KV memory, and slower decoding as each step reads a longer cache. Servers respond with chunked prefill, prefix caching, offloaded caches and splitting one request across GPUs. Models respond with sparse, latent or hybrid attention.",
+      "why": "Agents and code assistants routinely send very long inputs. Before serving a million tokens, check whether retrieval or a summary would answer as well.",
+      "deeper": [
+        "Napkin: 1M tokens at Llama 3 70B's 327,680 bytes each is about 328 GB of KV cache, more than four H100s' memory for one user. This is why long-context models change their attention.",
+        "One giant request can block a queue of small ones, so schedulers need fairness rules as well as throughput."
+      ],
+      "tryIt": "Plot time to first token and decode speed for a local model at 1k, 8k and 32k tokens. Fit curves and predict 128k.",
+      "links": [
+        "long-context",
+        "sequence-and-context-parallelism",
+        "kv-cache-compression",
+        "prefix-caching",
+        "sparse-and-sliding-window-attention"
+      ],
+      "resources": [
+        {
+          "title": "Efficient Streaming Language Models with Attention Sinks",
+          "url": "https://arxiv.org/abs/2309.17453",
+          "type": "paper"
+        },
+        {
+          "title": "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving",
+          "url": "https://arxiv.org/abs/2407.00079",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence",
+          "url": "https://arxiv.org/abs/2606.19348",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "batching-trade-offs",
+      "title": "Batching trade-offs",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Bigger batches share each read of the weights among more users, so tokens per GPU rise. Each user then waits longer, because every step does more work. Plotting throughput against per-user speed gives a curve, and you choose a point on it.",
+      "why": "It is the central trade-off of serving: cheap and slow, or fast and expensive. Offline jobs should sit at the cheap end, live chat near the fast one.",
+      "deeper": [
+        "Decode throughput grows almost in proportion to batch size until arithmetic, KV memory or KV reads become the limit. After that, extra requests only add delay.",
+        "Near full load, queues grow sharply. Running at 95% utilisation gives terrible tail latency when arrivals are random."
+      ],
+      "tryIt": "Benchmark a local server at 1, 4, 16 and 64 concurrent users. Plot total tokens per second against tokens per second per user and mark your target.",
+      "links": [
+        "continuous-batching",
+        "latency-metrics",
+        "pareto-frontiers",
+        "memory-bandwidth-and-the-roofline-model",
+        "scheduling-and-queueing-theory"
+      ],
+      "resources": [
+        {
+          "title": "All About Transformer Inference (How To Scale Your Model)",
+          "url": "https://jax-ml.github.io/scaling-book/inference/",
+          "type": "book"
+        },
+        {
+          "title": "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve",
+          "url": "https://arxiv.org/abs/2403.02310",
+          "type": "paper"
+        },
+        {
+          "title": "InferenceX",
+          "url": "https://inferencex.semianalysis.com/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "structured-generation-at-speed",
+      "title": "Structured generation at speed",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "To guarantee valid JSON or code, the server blocks tokens that would break a grammar at each step. The hard part is doing this for a vocabulary of over 100,000 tokens in well under a millisecond. Engines precompute most of the mask and overlap the rest with GPU work.",
+      "why": "Tool calls and data pipelines need output that always parses. Constraints guarantee the shape, never the truth of the contents.",
+      "deeper": [
+        "XGrammar splits tokens into those whose validity can be computed ahead and the few that depend on context. Its authors report up to a 100 times speedup over earlier engines.",
+        "When the grammar allows only one continuation, such as a fixed key name, the server can add those tokens without running the model."
+      ],
+      "tryIt": "Compile a JSON schema with XGrammar or llguidance and time mask generation per token. Then test how a deeply nested schema changes it.",
+      "links": [
+        "structured-output-and-constrained-decoding",
+        "tool-calling",
+        "serving-frameworks",
+        "tokenization"
+      ],
+      "resources": [
+        {
+          "title": "XGrammar: Flexible and Efficient Structured Generation Engine for Large Language Models",
+          "url": "https://arxiv.org/abs/2411.15100",
+          "type": "paper"
+        },
+        {
+          "title": "Efficient Guided Generation for Large Language Models",
+          "url": "https://arxiv.org/abs/2307.09702",
+          "type": "paper"
+        },
+        {
+          "title": "llguidance",
+          "url": "https://github.com/guidance-ai/llguidance",
+          "type": "code"
+        },
+        {
+          "title": "vLLM structured outputs",
+          "url": "https://docs.vllm.ai/en/latest/features/structured_outputs.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "nondeterminism-in-inference",
+      "title": "Nondeterminism in inference",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2025",
+      "what": "Temperature zero should give the same answer every time, yet servers often do not. The main cause is that your request shares a batch with others, and batch size changes the order of floating-point additions. Tiny differences flip a close choice between tokens, and the texts diverge.",
+      "why": "It breaks regression tests, evaluations and RL, where trainer and sampler should agree exactly. For ordinary chat it is usually harmless.",
+      "deeper": [
+        "Thinking Machines sampled one prompt 1,000 times at temperature zero and got 80 different completions. With batch-invariant kernels all 1,000 matched, though generation was slower.",
+        "A fixed seed controls sampling only; it does nothing for this. vLLM now has a batch-invariant mode, marked beta in December 2026."
+      ],
+      "tryIt": "Send one prompt 50 times at temperature 0, alone and then under heavy parallel load. Count unique outputs and find the first token where they split.",
+      "links": [
+        "floating-point-arithmetic",
+        "determinism-and-silent-data-corruption",
+        "seeds-and-variance",
+        "rl-training-infrastructure",
+        "softmax-and-temperature"
+      ],
+      "resources": [
+        {
+          "title": "Defeating Nondeterminism in LLM Inference",
+          "url": "https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/",
+          "type": "article"
+        },
+        {
+          "title": "vLLM batch invariance",
+          "url": "https://docs.vllm.ai/en/latest/features/batch_invariance.html",
+          "type": "docs"
+        },
+        {
+          "title": "LLM-42: Enabling Determinism in LLM Inference with Verified Speculation",
+          "url": "https://arxiv.org/abs/2601.17768",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "transformer-inference-arithmetic",
+      "title": "Transformer inference arithmetic",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "This is the small set of sums that predicts how a transformer will perform on given hardware. You need weight bytes, KV bytes per token, FLOPs per token, memory bandwidth and peak FLOP/s. Each phase takes at least the larger of its compute time and its memory time.",
+      "why": "It shows whether a target is possible before you deploy anything, and which upgrade would help. It is a favourite systems interview topic.",
+      "deeper": [
+        "Decode step time ≥ max(bytes read ÷ bandwidth, batch × FLOPs per token ÷ peak). For 70B in FP8 on an H100 with 990 TFLOP/s of BF16 compute, reading weights takes 21 ms and each user's arithmetic 0.14 ms. So batches up to about 150 are nearly free, before counting KV reads.",
+        "KV capacity usually ends the party first. After 70 GB of weights, an 80 GB card has room for only about 30,000 tokens at 327,680 bytes each."
+      ],
+      "tryIt": "Predict TTFT and TPOT for an 8B model on your GPU at batch 1 and 16. Measure with a real server and explain any gap above two times.",
+      "links": [
+        "prefill-and-decode",
+        "kv-cache",
+        "memory-bandwidth-and-the-roofline-model",
+        "latency-and-throughput-numbers",
+        "batching-trade-offs"
+      ],
+      "resources": [
+        {
+          "title": "Transformer Inference Arithmetic",
+          "url": "https://kipp.ly/transformer-inference-arithmetic/",
+          "type": "article"
+        },
+        {
+          "title": "All About Transformer Inference (How To Scale Your Model)",
+          "url": "https://jax-ml.github.io/scaling-book/inference/",
+          "type": "book"
+        },
+        {
+          "title": "Efficiently Scaling Transformer Inference",
+          "url": "https://arxiv.org/abs/2211.05102",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "outliers-and-rotations-in-quantization",
+      "title": "Outliers and rotations in quantization",
+      "kind": "problem",
+      "priority": "niche",
+      "level": 4,
+      "year": "2022",
+      "what": "A few channels in LLM activations carry values far larger than the rest. One shared scale must cover them, so all the normal values lose precision. Fixes include handling outliers separately, moving the difficulty into the weights, or rotating the data so no channel stands out.",
+      "why": "It is the main reason activations are harder to quantize than weights, and why 4-bit methods look so mathematical. FP8 hides much of the problem, since floating point tolerates a wide range.",
+      "deeper": [
+        "An orthogonal rotation can be inserted and undone without changing the network's output. QuaRot uses fast Hadamard transforms for this; SpinQuant learns the rotation.",
+        "The same trick now appears in training, in NVIDIA's NVFP4 pretraining recipe."
+      ],
+      "tryIt": "Take one activation matrix from a small LLM and plot per-channel maximum values. Multiply by a random orthogonal matrix and compare 4-bit error before and after.",
+      "links": [
+        "post-training-quantization-gptq-awq",
+        "quantization-basics",
+        "singular-value-decomposition",
+        "low-precision-training-fp8-and-below"
+      ],
+      "resources": [
+        {
+          "title": "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale",
+          "url": "https://arxiv.org/abs/2208.07339",
+          "type": "paper"
+        },
+        {
+          "title": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models",
+          "url": "https://arxiv.org/abs/2211.10438",
+          "type": "paper"
+        },
+        {
+          "title": "QuaRot: Outlier-Free 4-Bit Inference in Rotated LLMs",
+          "url": "https://arxiv.org/abs/2404.00456",
+          "type": "paper"
+        },
+        {
+          "title": "SpinQuant: LLM quantization with learned rotations",
+          "url": "https://arxiv.org/abs/2405.16406",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "kv-cache-offloading-and-tiers",
+      "title": "KV cache offloading and storage tiers",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "what": "When GPU memory fills, move KV blocks to CPU memory, local SSD or shared network storage and fetch them back when the conversation continues. This turns the KV cache into a storage system with its own tiers. LMCache, Mooncake and NVIDIA's NIXL are examples of the plumbing.",
+      "why": "Agents pause for tools and users pause to think, so keeping their cache on the GPU is wasteful. It pays off only when loading is faster than recomputing.",
+      "deeper": [
+        "Rule: load if cache bytes ÷ link bandwidth is less than prompt tokens ÷ prefill speed. For 327,680 bytes per token, a 7 GB/s SSD delivers about 21,000 tokens/s, so a fast prefill server can beat it.",
+        "CacheGen compresses the cache before sending and reports 3.5 to 4.3 times smaller transfers. Smaller caches per token make every tier more useful."
+      ],
+      "tryIt": "For your own model, compute the break-even bandwidth between reloading and recomputing a 20,000-token prefix. Decide which tiers are worth having.",
+      "links": [
+        "prefix-caching",
+        "memory-hierarchy",
+        "disaggregated-serving",
+        "training-memory-offload",
+        "cache-aware-request-routing"
+      ],
+      "resources": [
+        {
+          "title": "LMCache",
+          "url": "https://github.com/LMCache/LMCache",
+          "type": "code"
+        },
+        {
+          "title": "CacheGen: KV Cache Compression and Streaming for Fast Large Language Model Serving",
+          "url": "https://arxiv.org/abs/2310.07240",
+          "type": "paper"
+        },
+        {
+          "title": "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving",
+          "url": "https://arxiv.org/abs/2407.00079",
+          "type": "paper"
+        },
+        {
+          "title": "NVIDIA BlueField-4 inference context memory storage platform",
+          "url": "https://developer.nvidia.com/blog/introducing-NVIDIA-bluefield-4-powered-inference-context-memory-storage-platform-for-the-next-frontier-of-ai/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "cache-aware-request-routing",
+      "title": "Cache-aware request routing",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2024",
+      "what": "With many copies of a model, a normal load balancer spreads requests evenly and destroys cache reuse. A cache-aware router sends a request to the server that already holds its prefix, unless that server is overloaded. It works at the cluster level, above any single engine.",
+      "why": "It can improve speed and cost with no change to the model. It matters most for multi-turn chat, agents and shared long prompts.",
+      "deeper": [
+        "Pure cache affinity creates hot spots: one popular system prompt sends everyone to one machine. Good policies score both expected cache hit and queue length.",
+        "Routers need a view of each server's cache, either from events the servers publish or from a guess based on past routing."
+      ],
+      "tryIt": "Simulate 8 servers with limited caches and 100 repeating prefixes. Compare round robin, least loaded, and cache hit minus queue penalty on average latency.",
+      "links": [
+        "prefix-caching",
+        "kv-cache-offloading-and-tiers",
+        "distributed-systems-basics",
+        "model-routing-and-cascades",
+        "kubernetes"
+      ],
+      "resources": [
+        {
+          "title": "llm-d: distributed inference on Kubernetes",
+          "url": "https://llm-d.ai/",
+          "type": "docs"
+        },
+        {
+          "title": "NVIDIA Dynamo",
+          "url": "https://docs.nvidia.com/dynamo/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+          "url": "https://arxiv.org/abs/2312.07104",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "multi-gpu-inference-and-wide-expert-parallelism",
+      "title": "Multi-GPU inference and wide expert parallelism",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "Models too large for one GPU are split for serving just as in training. Tensor parallelism lowers latency for dense models. For big mixture-of-experts models, attention is usually replicated on each GPU while the experts are spread across dozens, which is called wide expert parallelism.",
+      "why": "It is how the largest open models are served at a sensible price. It needs steady traffic and fast links, so small deployments should prefer a smaller or quantized model.",
+      "deeper": [
+        "Popular experts overload their GPUs, so servers track load, copy hot experts and rebalance. vLLM calls this EPLB, expert parallel load balancing.",
+        "The SGLang team served DeepSeek on 96 H100s at about 52,300 input and 22,300 output tokens per second per node, and estimated $0.20 per million output tokens (May 2025, their price assumptions)."
+      ],
+      "tryIt": "Compute how many H200s are needed to hold a 671B-parameter model in FP8 with 30% of memory left for cache. Then list what each decode step must send between them.",
+      "links": [
+        "expert-parallelism",
+        "mixture-of-experts",
+        "tensor-parallelism",
+        "rack-scale-systems",
+        "disaggregated-serving"
+      ],
+      "resources": [
+        {
+          "title": "Efficiently Scaling Transformer Inference",
+          "url": "https://arxiv.org/abs/2211.05102",
+          "type": "paper"
+        },
+        {
+          "title": "Deploying DeepSeek with PD Disaggregation and Large-Scale Expert Parallelism on 96 H100 GPUs",
+          "url": "https://www.lmsys.org/blog/2025-05-05-large-scale-ep/",
+          "type": "article"
+        },
+        {
+          "title": "vLLM expert parallel deployment",
+          "url": "https://docs.vllm.ai/en/latest/serving/expert_parallel_deployment.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "inference-benchmarks",
+      "title": "Inference benchmarks and simulators",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2019",
+      "what": "Serving benchmarks replay requests and measure throughput at given latency limits. MLPerf Inference has strict, audited rules; InferenceX reruns open software often and publishes full curves. Simulators such as Vidur predict performance without occupying the GPUs.",
+      "why": "You need them to buy hardware, choose software and catch regressions. Always rerun with your own prompt lengths and arrival pattern.",
+      "deeper": [
+        "Common tricks to watch for: fixed-length random prompts, one best point instead of a curve, warm caches, or tuned settings against defaults.",
+        "Send requests at a fixed rate, not only when the last one finishes. Closed-loop tests slow down with the server and hide queueing."
+      ],
+      "tryIt": "Benchmark one server with fixed-length prompts, then with real chat lengths at the same average. Compare p95 TTFT and explain the gap.",
+      "links": [
+        "latency-metrics",
+        "benchmark-design",
+        "leaderboard-gaming",
+        "serving-frameworks",
+        "batching-trade-offs"
+      ],
+      "resources": [
+        {
+          "title": "MLPerf Inference Benchmark",
+          "url": "https://arxiv.org/abs/1911.02549",
+          "type": "paper"
+        },
+        {
+          "title": "InferenceX",
+          "url": "https://inferencex.semianalysis.com/",
+          "type": "dataset"
+        },
+        {
+          "title": "Vidur: A Large-Scale Simulation Framework For LLM Inference",
+          "url": "https://arxiv.org/abs/2405.05465",
+          "type": "paper"
+        },
+        {
+          "title": "ML.ENERGY Leaderboard",
+          "url": "https://ml.energy/leaderboard/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "weight-clustering-and-low-rank-compression",
+      "title": "Weight sharing, codebooks and low-rank compression",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2015",
+      "what": "Two older routes to small models still matter. Weight sharing groups weights into clusters and stores only an index into a small codebook. Low-rank compression replaces a large matrix with the product of two thin ones.",
+      "why": "Codebooks return in the best 2-bit LLM methods, and low-rank factors in LoRA and latent attention. On their own, truncated layers often lose more quality than quantization at the same size.",
+      "deeper": [
+        "Deep Compression chained pruning, clustering and Huffman coding to shrink AlexNet 35 times, from 240 MB to 6.9 MB, without loss of accuracy.",
+        "QuIP# uses codebooks built on a mathematical lattice (E8). Lookups are awkward on GPUs, so tiny files do not always mean fast models."
+      ],
+      "tryIt": "Compress one weight matrix to the same number of bytes with truncated SVD, k-means codebooks and plain 4-bit rounding. Compare reconstruction errors.",
+      "links": [
+        "low-rank-approximation",
+        "singular-value-decomposition",
+        "vq-vae-and-discrete-latents",
+        "pruning",
+        "neural-compression"
+      ],
+      "resources": [
+        {
+          "title": "Deep Compression: Compressing Deep Neural Networks with Pruning, Trained Quantization and Huffman Coding",
+          "url": "https://arxiv.org/abs/1510.00149",
+          "type": "paper"
+        },
+        {
+          "title": "QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks",
+          "url": "https://arxiv.org/abs/2402.04396",
+          "type": "paper"
+        },
+        {
+          "title": "SpQR: A Sparse-Quantized Representation for Near-Lossless LLM Weight Compression",
+          "url": "https://arxiv.org/abs/2306.03078",
+          "type": "paper"
+        }
+      ]
+    }
+  ]
+}

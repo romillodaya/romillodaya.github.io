@@ -1,0 +1,1647 @@
+{
+  "id": "audio-speech",
+  "title": "Audio, speech & music",
+  "group": "Data & modalities",
+  "intro": "How machines hear, understand and make sound, from the physics of sampling to models that hold a live conversation. Audio is a dense, continuous signal with strict timing, so it stresses tokenizers, latency and evaluation in ways that text does not.",
+  "startWith": [
+    "sound-sampling-and-nyquist",
+    "spectrograms-and-mel-features",
+    "automatic-speech-recognition",
+    "text-to-speech",
+    "neural-audio-codecs"
+  ],
+  "evolution": [
+    {
+      "year": "1949",
+      "event": "Shannon publishes the sampling theorem in a communication context",
+      "why": "Proved when a continuous sound can be stored as numbers without loss",
+      "topic": "sound-sampling-and-nyquist"
+    },
+    {
+      "year": "1980",
+      "event": "MFCCs become a common speech feature",
+      "why": "Gave recognizers a small, stable description of each sound instead of raw spectra",
+      "topic": "mfccs"
+    },
+    {
+      "year": "2006",
+      "event": "Connectionist temporal classification",
+      "why": "Removed the need for frame-by-frame labels, so one network could be trained on audio and text pairs",
+      "topic": "ctc-and-transducers"
+    },
+    {
+      "year": "2014",
+      "event": "Deep Speech",
+      "why": "Replaced the hand-built recognition pipeline with one large network trained end to end",
+      "topic": "automatic-speech-recognition"
+    },
+    {
+      "year": "2016",
+      "event": "WaveNet",
+      "why": "Showed that a network can generate raw audio sample by sample, far more natural than earlier synthesis but very slow",
+      "topic": "neural-vocoders"
+    },
+    {
+      "year": "2017",
+      "event": "Tacotron",
+      "why": "Learned speech synthesis from text and audio pairs, without hand-made linguistic rules",
+      "topic": "tacotron-to-vits"
+    },
+    {
+      "year": "2020",
+      "event": "wav2vec 2.0, Conformer and HiFi-GAN",
+      "why": "Cut the need for labels, gave recognition its standard encoder, and made high-quality vocoding fast",
+      "topic": "wav2vec-and-hubert"
+    },
+    {
+      "year": "2021",
+      "event": "SoundStream and VITS",
+      "why": "SoundStream turned audio into residual tokens, and VITS joined acoustic model and vocoder",
+      "topic": "neural-audio-codecs"
+    },
+    {
+      "year": "2022",
+      "event": "Whisper and AudioLM",
+      "why": "Large weakly labelled data fixed robustness in recognition. AudioLM treated audio generation as language modelling",
+      "topic": "whisper"
+    },
+    {
+      "year": "2023",
+      "event": "VALL-E, MusicGen and AudioLDM",
+      "why": "Voices from a 3-second prompt, and music and sound effects from text",
+      "topic": "zero-shot-tts"
+    },
+    {
+      "year": "2024",
+      "event": "Moshi and F5-TTS",
+      "why": "Moshi removed explicit turns by modelling both speakers at once. F5-TTS dropped phoneme alignment and duration models",
+      "topic": "speech-to-speech-models"
+    },
+    {
+      "year": "2025",
+      "event": "CALM, VibeVoice, Omnilingual ASR and SAM Audio",
+      "why": "Continuous latents challenged tokens, recognition reached 1,600+ languages, and separation became promptable",
+      "topic": "continuous-audio-latents"
+    },
+    {
+      "year": "2026",
+      "event": "Open Qwen3-TTS and Qwen3-ASR, PersonaPlex, and full-duplex commercial models",
+      "why": "Strong open speech models became normal, and live conversation split into a fast talker plus a background thinker",
+      "topic": "speech-to-speech-models"
+    }
+  ],
+  "openQuestions": [
+    "Will audio models settle on discrete tokens, continuous latents, or raw waveforms?",
+    "Can one model keep both natural full-duplex conversation and the reasoning ability of a text model, or is a two-model design permanent?",
+    "How should we compare speech systems when listeners can no longer tell them from real recordings?",
+    "Can any passive detector keep up with new voice generators, or must proof of origin come from watermarks and signatures?",
+    "How do you train good speech systems for the thousands of languages with only minutes of recordings and no standard spelling?",
+    "Do audio language models actually listen, and how can a benchmark prove it?"
+  ],
+  "topics": [
+    {
+      "id": "sound-sampling-and-nyquist",
+      "title": "Sound, sampling and Nyquist",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1949",
+      "what": "Sound is air pressure changing over time. A microphone turns it into a voltage, and a converter measures that voltage many times per second. The sampling theorem says a rate of 2B samples per second captures every frequency below B exactly.",
+      "why": "It sets the ceiling for every audio model. Speech recognition usually works at 16 kHz, speech synthesis at 24 kHz and music at 44.1 or 48 kHz. A model trained at 16 kHz knows nothing above 8 kHz.",
+      "deeper": [
+        "Aliasing: a frequency above half the sampling rate folds back as a false lower one. Always low-pass filter before downsampling, and never just take every third sample.",
+        "A file's sample rate can lie. Phone audio upsampled to 48 kHz has an empty spectrum above 4 kHz, and mixing such files into a training set teaches a model to produce muffled sound.",
+        "Bit depth sets the noise floor, about 6 dB per bit."
+      ],
+      "tryIt": "Generate a 7 kHz tone at 16 kHz, keep every second sample without filtering, and find the false tone at 1 kHz in the spectrum. Then repeat with a proper resampler.",
+      "links": [
+        "spectrograms-and-mel-features",
+        "fourier-analysis",
+        "signal-processing-basics",
+        "psychoacoustics-and-loudness"
+      ],
+      "resources": [
+        {
+          "title": "Nyquist-Shannon sampling theorem",
+          "url": "https://en.wikipedia.org/wiki/Nyquist%E2%80%93Shannon_sampling_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Digital Show & Tell",
+          "url": "https://xiph.org/video/vid2.shtml",
+          "type": "video"
+        },
+        {
+          "title": "The Scientist and Engineer's Guide to Digital Signal Processing",
+          "url": "https://www.dspguide.com/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "spectrograms-and-mel-features",
+      "title": "Spectrograms and mel features",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "A spectrogram cuts audio into short overlapping windows and takes a Fourier transform of each, giving a picture of frequency over time. A mel spectrogram groups the frequencies into bands spaced like human hearing, usually 80 or 128 of them, on a log scale.",
+      "why": "It is the standard input for recognition models and the standard target for speech synthesis. It turns audio into an image-like array, so vision architectures work on it.",
+      "deeper": [
+        "Window length trades time detail for frequency detail. Speech models often use a 25 ms window every 10 ms, which gives 100 frames per second.",
+        "There are two mel formulas (HTK and Slaney), plus different normalizations and log floors. A vocoder fed mels from another library sounds wrong although the shapes match.",
+        "A spectrogram is an image whose axes mean different things. Moving a pattern up changes its pitch, so the shift invariance used in vision holds only along time."
+      ],
+      "tryIt": "Compute a log-mel spectrogram with NumPy only, then match librosa's output to within 1e-4. The settings you had to find are the lesson.",
+      "links": [
+        "sound-sampling-and-nyquist",
+        "phase-and-griffin-lim",
+        "fast-fourier-transform",
+        "whisper",
+        "neural-vocoders"
+      ],
+      "resources": [
+        {
+          "title": "Speech Processing for Machine Learning: Filter banks, MFCCs and What's In-Between",
+          "url": "https://haythamfayek.com/2016/04/21/speech-processing-for-machine-learning.html",
+          "type": "article"
+        },
+        {
+          "title": "librosa documentation",
+          "url": "https://librosa.org/doc/latest/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "Mel scale",
+          "url": "https://en.wikipedia.org/wiki/Mel_scale",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Hugging Face Audio course",
+          "url": "https://huggingface.co/learn/audio-course/chapter0/introduction",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "phase-and-griffin-lim",
+      "title": "Phase and Griffin-Lim",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1984",
+      "what": "Each value of a Fourier transform has a size and a phase, which is the wave's position in its cycle. Spectrograms usually throw phase away. Griffin-Lim is a simple algorithm that guesses a consistent phase by going back and forth between the wave and its transform.",
+      "why": "Missing phase is the reason vocoders exist. Phase errors sound metallic or smeared even when the spectrogram looks perfect.",
+      "deeper": [
+        "Because windows overlap, not every array of complex numbers is the transform of a real signal. Griffin-Lim uses this consistency as its only constraint.",
+        "Many vocoders avoid predicting phase and generate the waveform directly. Vocos instead predicts Fourier coefficients and inverts them, which is much cheaper."
+      ],
+      "tryIt": "Take a speech clip, drop its phase, and rebuild it with 1, 10 and 100 Griffin-Lim iterations. Listen, then compare with a pretrained HiFi-GAN.",
+      "links": [
+        "spectrograms-and-mel-features",
+        "neural-vocoders",
+        "inverse-problems-and-regularization",
+        "complex-analysis"
+      ],
+      "resources": [
+        {
+          "title": "Short-time Fourier transform",
+          "url": "https://en.wikipedia.org/wiki/Short-time_Fourier_transform",
+          "type": "wikipedia"
+        },
+        {
+          "title": "librosa.griffinlim",
+          "url": "https://librosa.org/doc/0.11.0/generated/librosa.griffinlim.html",
+          "type": "docs"
+        },
+        {
+          "title": "Vocos: Closing the gap between time-domain and Fourier-based neural vocoders for high-quality audio synthesis",
+          "url": "https://arxiv.org/abs/2306.00814",
+          "type": "paper"
+        },
+        {
+          "title": "Spectral Audio Signal Processing",
+          "url": "https://ccrma.stanford.edu/~jos/sasp/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "psychoacoustics-and-loudness",
+      "title": "Psychoacoustics and loudness",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1933",
+      "what": "How people actually hear. Loudness and pitch are not linear in energy and frequency, and a loud sound hides quieter ones close to it in time or frequency, which is called masking.",
+      "why": "MP3 and AAC work by putting errors where masking hides them. In ML it explains why low waveform error can sound bad, and why perceptual losses and watermarks work.",
+      "deeper": [
+        "Always match loudness before comparing two systems by ear. Listeners tend to prefer the louder one. The ITU BS.1770 measure (LUFS) is the usual way.",
+        "The ear is poor at absolute phase but good at timing differences between the two ears, down to tens of microseconds, and this is used to locate sound."
+      ],
+      "tryIt": "Record two systems' outputs, raise one by 1 dB and ask friends which is better. Then normalize both to the same LUFS and ask again.",
+      "links": [
+        "audio-evaluation",
+        "neural-audio-codecs",
+        "neural-compression",
+        "watermarking-and-provenance"
+      ],
+      "resources": [
+        {
+          "title": "Psychoacoustics",
+          "url": "https://en.wikipedia.org/wiki/Psychoacoustics",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Auditory masking",
+          "url": "https://en.wikipedia.org/wiki/Auditory_masking",
+          "type": "wikipedia"
+        },
+        {
+          "title": "ITU-R BS.1770: loudness measurement",
+          "url": "https://www.itu.int/rec/T-REC-BS.1770",
+          "type": "docs"
+        },
+        {
+          "title": "24/192 Music Downloads are Very Silly Indeed",
+          "url": "https://people.xiph.org/~xiphmont/demo/neil-young.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "source-filter-model-and-linear-prediction",
+      "title": "Source-filter model and linear prediction",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1960",
+      "what": "A simple physical model of speech. The vocal folds or noisy airflow make a source sound, and the throat and mouth act as a filter that shapes it. Linear prediction estimates that filter by predicting each sample from the previous ones.",
+      "why": "It explains pitch (source) and vowels (filter, whose peaks are called formants). It powered phone codecs for decades and returns inside modern systems that mix signal processing with networks.",
+      "deeper": [
+        "You can change pitch without changing the vowel by altering only the source. Plain resampling changes both and gives the chipmunk effect.",
+        "DDSP puts oscillators and filters inside a network as differentiable layers. It needs far less data than a plain neural synthesizer because the physics is built in."
+      ],
+      "tryIt": "Fit a 16th-order linear predictor to a vowel, plot the filter's peaks, and rebuild the vowel by feeding a pulse train through the filter at a new pitch.",
+      "links": [
+        "text-to-speech",
+        "mfccs",
+        "neural-vocoders",
+        "differentiable-simulation",
+        "time-series"
+      ],
+      "resources": [
+        {
+          "title": "Source-filter model",
+          "url": "https://en.wikipedia.org/wiki/Source%E2%80%93filter_model",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Linear predictive coding",
+          "url": "https://en.wikipedia.org/wiki/Linear_predictive_coding",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Introduction to Speech Processing",
+          "url": "https://speechprocessingbook.aalto.fi/",
+          "type": "book"
+        },
+        {
+          "title": "DDSP: Differentiable Digital Signal Processing",
+          "url": "https://arxiv.org/abs/2001.04643",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "mfccs",
+      "title": "MFCCs",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1980",
+      "what": "Mel-frequency cepstral coefficients: a compact description of a sound's spectral shape. You take a log-mel spectrum and apply a cosine transform, then keep about 13 numbers per frame.",
+      "why": "They were the standard speech feature for some thirty years because Gaussian models needed small, uncorrelated inputs. Neural networks do better with log-mel, so use MFCCs for tiny devices or classical models.",
+      "deeper": [
+        "The cosine transform approximately decorrelates the bands, which let old models use diagonal covariances. Once networks could handle correlation, the step only lost information.",
+        "'Cepstrum' is 'spectrum' with its first letters reversed, and its axis is called quefrency."
+      ],
+      "tryIt": "Classify spoken digits with 13 MFCCs and a small Gaussian mixture or SVM. Then feed log-mels to a small CNN and compare.",
+      "links": [
+        "spectrograms-and-mel-features",
+        "hidden-markov-models",
+        "gaussian-mixture-models",
+        "feature-engineering"
+      ],
+      "resources": [
+        {
+          "title": "Mel-frequency cepstrum",
+          "url": "https://en.wikipedia.org/wiki/Mel-frequency_cepstrum",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Speech Processing for Machine Learning: Filter banks, MFCCs and What's In-Between",
+          "url": "https://haythamfayek.com/2016/04/21/speech-processing-for-machine-learning.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "automatic-speech-recognition",
+      "title": "Automatic speech recognition",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "1952",
+      "what": "Turning speech into text. Older systems joined an acoustic model, a pronunciation dictionary and a language model. Today one network does it, usually a Conformer or Transformer encoder with a CTC, transducer or language-model decoder.",
+      "why": "It is the entry point for voice products, captions and speech data mining. Choose by need: streaming, language coverage, speed, or accuracy on your own noisy audio.",
+      "deeper": [
+        "The Open ASR Leaderboard paper finds that Conformer encoders with transformer decoders have the best average error, while CTC and transducer decoders are much faster. The Qwen3-ASR report warns that systems with similar public scores differ a lot on real audio.",
+        "Word error rate (substitutions + deletions + insertions, divided by reference words) can exceed 100%, and depends heavily on text normalization. 'Dr.' against 'doctor' counts as an error unless normalized.",
+        "Omnilingual ASR covers over 1,600 languages, and new ones can be added from a few examples."
+      ],
+      "tryIt": "Record ten minutes of yourself with names, numbers and code-switching. Transcribe with two open models, compute word error rate with and without normalization, and sort the errors by type.",
+      "links": [
+        "ctc-and-transducers",
+        "whisper",
+        "wav2vec-and-hubert",
+        "low-resource-and-indic-languages",
+        "benchmarks-and-their-decay",
+        "speech-and-audio-datasets"
+      ],
+      "resources": [
+        {
+          "title": "Open ASR Leaderboard: Towards Reproducible and Transparent Multilingual and Long-Form Speech Recognition Evaluation",
+          "url": "https://arxiv.org/abs/2510.06961",
+          "type": "paper"
+        },
+        {
+          "title": "Qwen3-ASR Technical Report",
+          "url": "https://arxiv.org/abs/2601.21337",
+          "type": "paper"
+        },
+        {
+          "title": "Conformer: Convolution-augmented Transformer for Speech Recognition",
+          "url": "https://arxiv.org/abs/2005.08100",
+          "type": "paper"
+        },
+        {
+          "title": "Omnilingual ASR: Open-Source Multilingual Speech Recognition for 1600+ Languages",
+          "url": "https://arxiv.org/abs/2511.09690",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "ctc-and-transducers",
+      "title": "CTC and transducers",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2006",
+      "what": "Two ways to train on audio and text without knowing which sound matches which letter. CTC lets the network output a letter or a blank at every frame and sums over all alignments. A transducer (RNN-T) adds a small network that also looks at the text so far.",
+      "why": "Both work on a live stream, which attention decoders do not do naturally. CTC is simplest and fastest. Transducers are more accurate and are common in on-device dictation.",
+      "deeper": [
+        "CTC assumes that outputs at different frames are independent given the audio, so it can write 'triple A' or 'AAA' mixed up. A language model or a transducer fixes much of this.",
+        "CTC outputs are spiky: most frames say blank and letters appear in single frames. The peak times are therefore poor word timestamps.",
+        "CTC cannot emit more symbols than there are frames. Heavy subsampling with small tokens makes the loss infinite. Transducer training needs memory for time × text × vocabulary."
+      ],
+      "tryIt": "Implement the CTC forward algorithm in log space, check it against torch.nn.functional.ctc_loss, and draw the path probabilities for the word 'hello'.",
+      "links": [
+        "automatic-speech-recognition",
+        "dynamic-programming",
+        "hidden-markov-models",
+        "forced-alignment-and-phonemes"
+      ],
+      "resources": [
+        {
+          "title": "Connectionist Temporal Classification",
+          "url": "https://www.cs.toronto.edu/~graves/icml_2006.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Sequence Transduction with Recurrent Neural Networks",
+          "url": "https://arxiv.org/abs/1211.3711",
+          "type": "paper"
+        },
+        {
+          "title": "Sequence Modeling with CTC",
+          "url": "https://distill.pub/2017/ctc/",
+          "type": "article"
+        },
+        {
+          "title": "Sequence-to-sequence learning with Transducers",
+          "url": "https://lorenlugosch.github.io/posts/2020/11/transducer/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "wav2vec-and-hubert",
+      "title": "wav2vec and HuBERT",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2020",
+      "what": "Models that learn speech from unlabelled audio. wav2vec 2.0 hides parts of the signal and must pick the right hidden piece from distractors. HuBERT groups frames into clusters and predicts the cluster of the hidden parts.",
+      "why": "They reduced the need for transcripts: wav2vec 2.0 got usable recognition from ten minutes of labels. Their features are still used for speaker, emotion and deepfake tasks, and to make semantic tokens.",
+      "deeper": [
+        "Different layers know different things. Middle layers are usually best for phonetic content and earlier ones for speaker. Learn a weighted sum of layers and do not just take the last.",
+        "Clustering HuBERT features gives discrete units that act like a rough phonetic alphabet. Generative models use these as semantic tokens.",
+        "WavLM adds a denoising objective with overlapped speech, which helps speaker tasks."
+      ],
+      "tryIt": "Extract features from every WavLM layer on a small set with phone and speaker labels. Train linear probes and plot accuracy against layer.",
+      "links": [
+        "contrastive-learning",
+        "masked-autoencoders",
+        "probing",
+        "neural-audio-codecs",
+        "automatic-speech-recognition"
+      ],
+      "resources": [
+        {
+          "title": "wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations",
+          "url": "https://arxiv.org/abs/2006.11477",
+          "type": "paper"
+        },
+        {
+          "title": "HuBERT: Self-Supervised Speech Representation Learning by Masked Prediction of Hidden Units",
+          "url": "https://arxiv.org/abs/2106.07447",
+          "type": "paper"
+        },
+        {
+          "title": "WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing",
+          "url": "https://arxiv.org/abs/2110.13900",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "whisper",
+      "title": "Whisper",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "OpenAI's open speech recognition model. It is a plain encoder-decoder Transformer trained on 680,000 hours of audio with text from the web, and it transcribes many languages and translates into English.",
+      "why": "It showed that large, messy supervision beats careful small datasets for robustness. It is still a very common baseline and data-labelling tool, though newer open models beat it on accuracy and speed.",
+      "deeper": [
+        "It always sees a 30-second window. Short clips are padded, and long files need chunking that can repeat or drop text at the joins.",
+        "It can invent text in silence or noise. A 2024 study found entire hallucinated phrases in about 1% of its test segments. Run voice activity detection first and flag segments with high compression ratio or low log-probability.",
+        "It is not streaming. 'Real-time Whisper' projects rerun it on a growing buffer and keep the text that stops changing."
+      ],
+      "tryIt": "Run Whisper on 60 seconds of silence, fan noise and music. Collect what it invents, then add Silero VAD in front and measure again.",
+      "links": [
+        "automatic-speech-recognition",
+        "hallucination",
+        "voice-activity-detection-and-turn-taking",
+        "ggml",
+        "forced-alignment-and-phonemes"
+      ],
+      "resources": [
+        {
+          "title": "Robust Speech Recognition via Large-Scale Weak Supervision",
+          "url": "https://arxiv.org/abs/2212.04356",
+          "type": "paper"
+        },
+        {
+          "title": "Whisper",
+          "url": "https://github.com/openai/whisper",
+          "type": "code"
+        },
+        {
+          "title": "Careless Whisper: Speech-to-Text Hallucination Harms",
+          "url": "https://arxiv.org/abs/2402.08021",
+          "type": "paper"
+        },
+        {
+          "title": "faster-whisper",
+          "url": "https://github.com/SYSTRAN/faster-whisper",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "text-to-speech",
+      "title": "Text-to-speech",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "Turning text into natural speech. The steps are reading the text properly, deciding timing and melody, and producing sound. The main families now are language models over audio tokens, flow or diffusion models over spectrograms or latents, and combinations of the two.",
+      "why": "It is needed for assistants, accessibility, dubbing and synthetic training data. Pick by constraint: first-sound latency, voice control, languages, device size and licence.",
+      "deeper": [
+        "Text normalization still breaks systems. '1/2', 'St.', '₹1.5L' and phone numbers need context. Test these before tuning naturalness.",
+        "Autoregressive models can skip, repeat or never stop. Transcribe the output with a recognizer and compare it with the input to catch this automatically.",
+        "Small models are surprisingly good. Kokoro has 82M parameters, and Kyutai's Pocket TTS has about 100M and runs on a CPU. Kokoro has fixed voices, while Pocket TTS can clone one."
+      ],
+      "tryIt": "Write 30 hard sentences (dates, code, names, Hindi-English mixing). Run three open systems, score each by recognizer error rate and by ear, and list where the two disagree.",
+      "links": [
+        "tacotron-to-vits",
+        "zero-shot-tts",
+        "neural-vocoders",
+        "voice-agents",
+        "prosody-and-expressiveness",
+        "flow-matching-and-rectified-flow"
+      ],
+      "resources": [
+        {
+          "title": "Qwen3-TTS Technical Report",
+          "url": "https://arxiv.org/abs/2601.15621",
+          "type": "paper"
+        },
+        {
+          "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+          "url": "https://arxiv.org/abs/2410.06885",
+          "type": "paper"
+        },
+        {
+          "title": "Pocket TTS",
+          "url": "https://github.com/kyutai-labs/pocket-tts",
+          "type": "code"
+        },
+        {
+          "title": "Kokoro-82M",
+          "url": "https://huggingface.co/hexgrad/Kokoro-82M",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "tacotron-to-vits",
+      "title": "Tacotron to VITS",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2017-2021",
+      "what": "The line of models that made neural speech synthesis work. Tacotron used attention to map letters to spectrograms. FastSpeech replaced attention with predicted durations and ran in parallel. VITS joined the acoustic model and vocoder into one end-to-end system.",
+      "why": "Each step fixed a clear failure: Tacotron's skipping and repeating, then slow generation, then the mismatch between two separately trained parts. VITS-style models are still used where a fast, small, fixed voice is enough.",
+      "deeper": [
+        "VITS combines a conditional variational autoencoder, a normalizing flow and adversarial training, and finds the text-audio alignment by dynamic programming during training.",
+        "Predicting one average contour gives flat speech, because many intonations are valid for a sentence. VITS samples durations, and FastSpeech 2 conditions on pitch and energy.",
+        "The alignment idea lives on: monotonic alignment search also appears in Grad-TTS and Matcha-TTS."
+      ],
+      "tryIt": "Read the VITS loss and name each term. Then fine-tune a small VITS checkpoint on an hour of one speaker and listen every 1,000 steps.",
+      "links": [
+        "text-to-speech",
+        "variational-autoencoders",
+        "normalizing-flows",
+        "generative-adversarial-networks",
+        "sequence-to-sequence-and-attention"
+      ],
+      "resources": [
+        {
+          "title": "Tacotron: Towards End-to-End Speech Synthesis",
+          "url": "https://arxiv.org/abs/1703.10135",
+          "type": "paper"
+        },
+        {
+          "title": "FastSpeech 2: Fast and High-Quality End-to-End Text to Speech",
+          "url": "https://arxiv.org/abs/2006.04558",
+          "type": "paper"
+        },
+        {
+          "title": "Conditional Variational Autoencoder with Adversarial Learning for End-to-End Text-to-Speech",
+          "url": "https://arxiv.org/abs/2106.06103",
+          "type": "paper"
+        },
+        {
+          "title": "VITS",
+          "url": "https://github.com/jaywalnut310/vits",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "neural-vocoders",
+      "title": "Neural vocoders",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2016",
+      "what": "Networks that turn a spectrogram or latent into a waveform. WaveNet generated one sample at a time with great quality but very slowly. HiFi-GAN generates everything in parallel, trained against discriminators that judge the audio at several periods and scales.",
+      "why": "They are the last stage of most speech and music systems, and their artefacts limit the final quality. The same losses and discriminators are reused in neural codecs.",
+      "deeper": [
+        "HiFi-GAN's key idea is a discriminator that reshapes audio by several prime periods, so it sees periodic structure directly.",
+        "Transposed convolutions can add a faint high-pitched tone at a fixed frequency. BigVGAN reduces such artefacts with periodic activations and filtering.",
+        "Train on the acoustic model's own predicted mels as well as real ones. Otherwise the vocoder meets blurry inputs it has never seen."
+      ],
+      "tryIt": "Run a pretrained HiFi-GAN and Vocos on speech, singing and drums. Look for artefacts in the spectrograms and time both on a CPU.",
+      "links": [
+        "phase-and-griffin-lim",
+        "generative-adversarial-networks",
+        "neural-audio-codecs",
+        "autoregressive-models",
+        "one-step-generators-and-drifting"
+      ],
+      "resources": [
+        {
+          "title": "WaveNet: A Generative Model for Raw Audio",
+          "url": "https://arxiv.org/abs/1609.03499",
+          "type": "paper"
+        },
+        {
+          "title": "HiFi-GAN: Generative Adversarial Networks for Efficient and High Fidelity Speech Synthesis",
+          "url": "https://arxiv.org/abs/2010.05646",
+          "type": "paper"
+        },
+        {
+          "title": "BigVGAN: A Universal Neural Vocoder with Large-Scale Training",
+          "url": "https://arxiv.org/abs/2206.04658",
+          "type": "paper"
+        },
+        {
+          "title": "Vocos: Closing the gap between time-domain and Fourier-based neural vocoders for high-quality audio synthesis",
+          "url": "https://arxiv.org/abs/2306.00814",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neural-audio-codecs",
+      "title": "Neural audio codecs",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2021",
+      "what": "An autoencoder that compresses audio into a few small integers per frame and back. Residual vector quantization does it in layers: the first codebook gives a rough version, and each next one encodes what is still missing.",
+      "why": "Codecs made audio look like text, so language models could generate it. They are the tokenizer of modern speech and music models, and the tokenizer limits how good the model can be.",
+      "deeper": [
+        "Do the arithmetic: Mimi has 12.5 frames per second × 8 codebooks × 11 bits = 1.1 kbit/s. That is 100 tokens per second, and handling the parallel codebooks (delay patterns, depth transformers, flattening) is a central design choice.",
+        "Good reconstruction does not mean easy to model. Codecs now distil speech features into the first codebook so that it carries the words, as Mimi does with WavLM.",
+        "Watch codebook collapse. Track how many codes are used and restart the dead ones."
+      ],
+      "tryIt": "Encode speech, music and applause with EnCodec or DAC using 1, 2, 4 and 8 codebooks. Listen, then measure recognizer word error rate at each setting.",
+      "links": [
+        "vq-vae-and-discrete-latents",
+        "audio-language-models",
+        "tokenization",
+        "neural-compression",
+        "rate-distortion-theory",
+        "continuous-audio-latents"
+      ],
+      "resources": [
+        {
+          "title": "SoundStream: An End-to-End Neural Audio Codec",
+          "url": "https://arxiv.org/abs/2107.03312",
+          "type": "paper"
+        },
+        {
+          "title": "High Fidelity Neural Audio Compression",
+          "url": "https://arxiv.org/abs/2210.13438",
+          "type": "paper"
+        },
+        {
+          "title": "High-Fidelity Audio Compression with Improved RVQGAN",
+          "url": "https://arxiv.org/abs/2306.06546",
+          "type": "paper"
+        },
+        {
+          "title": "Neural audio codecs: how to get audio into LLMs",
+          "url": "https://kyutai.org/codec-explainer/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "continuous-audio-latents",
+      "title": "Continuous audio latents",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "Audio generation without discrete tokens. An autoencoder produces a sequence of real-valued vectors, and a Transformer predicts the next vector through a small diffusion, flow or consistency head instead of a softmax.",
+      "why": "Tokens lose information, and better quality needs more of them. Continuous latents keep one vector per frame, so sequences are shorter. The price is losing simple language-model tools such as top-k sampling and exact likelihoods.",
+      "deeper": [
+        "VibeVoice uses a very low frame rate, so up to 90 minutes of multi-speaker speech fits in a 64K-token context.",
+        "CALM swaps the diffusion head for a one-step consistency head to make generation fast. The same work led to the CPU-sized Pocket TTS.",
+        "Errors build up when a model feeds on its own real-valued outputs. Adding noise to the history during training is the usual cure."
+      ],
+      "tryIt": "Train a tiny next-vector model on the latents of a pretrained audio autoencoder, first with a mean-squared-error head and then with a small flow-matching head. Hear why the first one blurs.",
+      "links": [
+        "neural-audio-codecs",
+        "flow-matching-and-rectified-flow",
+        "consistency-models-and-distillation",
+        "image-tokenizers",
+        "zero-shot-tts"
+      ],
+      "resources": [
+        {
+          "title": "Continuous Audio Language Models",
+          "url": "https://arxiv.org/abs/2509.06926",
+          "type": "paper"
+        },
+        {
+          "title": "VibeVoice Technical Report",
+          "url": "https://arxiv.org/abs/2508.19205",
+          "type": "paper"
+        },
+        {
+          "title": "Autoregressive Speech Synthesis without Vector Quantization",
+          "url": "https://arxiv.org/abs/2407.08551",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "audio-language-models",
+      "title": "Audio language models",
+      "kind": "model",
+      "priority": "must",
+      "level": 4,
+      "year": "2022",
+      "what": "Large models that take audio in, and sometimes produce it. One type predicts audio tokens to generate sound. The other connects an audio encoder to a language model so that it can answer questions about speech, sounds and music.",
+      "why": "They replace a chain of separate tools and can use tone, background sounds and music that a transcript throws away. They still lag behind text models in reasoning.",
+      "deeper": [
+        "Check whether the model listens. MMAU-Pro's authors gave text-only models older audio benchmarks and they scored in the high 20s to low 40s percent without hearing anything.",
+        "The Omni-R1 paper found that much of its gain from reinforcement learning came from better text reasoning, and that training without audio also improved audio scores.",
+        "Qwen3-Omni splits work into a Thinker that writes text and a Talker that produces speech tokens. This keeps reasoning in text while speech streams out."
+      ],
+      "tryIt": "Take 50 questions from MMAU, run an open audio model with the real audio, with silence, and with the wrong clip. The gaps show how much it hears.",
+      "links": [
+        "neural-audio-codecs",
+        "speech-to-speech-models",
+        "vision-language-models",
+        "any-to-any-models",
+        "benchmark-design"
+      ],
+      "resources": [
+        {
+          "title": "AudioLM: a Language Modeling Approach to Audio Generation",
+          "url": "https://arxiv.org/abs/2209.03143",
+          "type": "paper"
+        },
+        {
+          "title": "Qwen3-Omni Technical Report",
+          "url": "https://arxiv.org/abs/2509.17765",
+          "type": "paper"
+        },
+        {
+          "title": "MMAU-Pro: A Challenging and Comprehensive Benchmark for Holistic Evaluation of Audio General Intelligence",
+          "url": "https://arxiv.org/abs/2508.13992",
+          "type": "paper"
+        },
+        {
+          "title": "Omni-R1: Do You Really Need Audio to Fine-Tune Your Audio LLM?",
+          "url": "https://arxiv.org/abs/2505.09439",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "voice-cloning",
+      "title": "Voice cloning",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2017",
+      "what": "Making a system speak in a particular person's voice. It can be done by fine-tuning on minutes or hours of recordings, by conditioning on a speaker vector, or by continuing from a few seconds of audio as a prompt.",
+      "why": "It restores voices for people who lose theirs and speeds up dubbing. It also enables fraud, so consent, watermarks and detection belong in the design and not in a later version.",
+      "deeper": [
+        "The prompt carries the room, microphone and mood as well as the voice. A noisy prompt gives noisy output.",
+        "Speaker similarity scores come from a verification network and saturate. Two outputs with equal scores can sound clearly different.",
+        "Rules exist: in 2024 the US FCC ruled that AI-generated voices in robocalls count as artificial voices needing prior consent. In the EU, the AI Act's deepfake disclosure duties have applied since 2 August 2026."
+      ],
+      "tryIt": "With your own voice and consent, compare 3, 10 and 30 second prompts in an open model. Measure speaker similarity and note which accent features are lost.",
+      "links": [
+        "zero-shot-tts",
+        "speaker-recognition-and-diarization",
+        "audio-deepfake-detection",
+        "deepfakes-and-misinformation",
+        "accessibility"
+      ],
+      "resources": [
+        {
+          "title": "Neural Codec Language Models are Zero-Shot Text to Speech Synthesizers",
+          "url": "https://arxiv.org/abs/2301.02111",
+          "type": "paper"
+        },
+        {
+          "title": "Proactive Detection of Voice Cloning with Localized Watermarking",
+          "url": "https://arxiv.org/abs/2401.17264",
+          "type": "paper"
+        },
+        {
+          "title": "FCC Declaratory Ruling 24-17",
+          "url": "https://docs.fcc.gov/public/attachments/FCC-24-17A1.pdf",
+          "type": "docs"
+        },
+        {
+          "title": "EU AI Act Transparency Obligations Are Now in Force",
+          "url": "https://www.goodwinlaw.com/en/insights/publications/2026/08/alerts-technology-dpc-eu-ai-act-transparency-obligations-now-in-force",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "zero-shot-tts",
+      "title": "Zero-shot TTS",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2023",
+      "what": "Speech synthesis in a voice never seen in training, given only a short sample. VALL-E did it with a language model over codec tokens and a 3-second prompt. F5-TTS does it with flow matching, filling in the missing part of a spectrogram.",
+      "why": "It replaced per-speaker training for most uses. Language-model systems stream well and sound lively. Flow systems are more stable and generate in parallel, but usually need to know the length in advance.",
+      "deeper": [
+        "Many products combine both: a language model writes semantic tokens, then a flow model adds timbre and detail, as in CosyVoice 2.",
+        "Fast streaming needs a decoder that does not look ahead. The Qwen3-TTS report gives 97 ms to the first audio packet with its 12.5 Hz causal tokenizer.",
+        "For flow systems, classifier-free guidance on the prompt trades voice similarity against naturalness."
+      ],
+      "tryIt": "Run F5-TTS and a token-based model on the same prompts. Compare first-audio time, word error rate and long-sentence stability.",
+      "links": [
+        "voice-cloning",
+        "neural-audio-codecs",
+        "classifier-free-guidance",
+        "flow-matching-and-rectified-flow",
+        "latency-metrics"
+      ],
+      "resources": [
+        {
+          "title": "Neural Codec Language Models are Zero-Shot Text to Speech Synthesizers",
+          "url": "https://arxiv.org/abs/2301.02111",
+          "type": "paper"
+        },
+        {
+          "title": "F5-TTS: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching",
+          "url": "https://arxiv.org/abs/2410.06885",
+          "type": "paper"
+        },
+        {
+          "title": "Qwen3-TTS Technical Report",
+          "url": "https://arxiv.org/abs/2601.15621",
+          "type": "paper"
+        },
+        {
+          "title": "CosyVoice 2: Scalable Streaming Speech Synthesis with Large Language Models",
+          "url": "https://arxiv.org/abs/2412.10117",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "speech-to-speech-models",
+      "title": "Speech-to-speech models",
+      "kind": "model",
+      "priority": "must",
+      "level": 4,
+      "year": "2024",
+      "what": "Models that hear speech and answer in speech without a separate transcribe, think and speak chain. Full-duplex ones listen and talk at the same time, so they can be interrupted, pause and say 'mm-hm'.",
+      "why": "The chain adds delay and loses tone. Direct models feel more natural, but the chain is easier to debug, swap and control, so many products still use it.",
+      "deeper": [
+        "Moshi models both speakers as parallel streams and writes its own text as an inner monologue before the audio. It reports 160 ms theoretical and 200 ms practical latency.",
+        "A pattern common to 2026 systems is a fast talking model plus a slower background model. OpenAI's GPT-Live-1 (API in September 2026) hands reasoning and tools to a text model, and Thinking Machines' interaction model works in 200 ms steps beside a background model.",
+        "Benchmarks such as Full-Duplex-Bench test interruptions, pauses and backchannels. PersonaPlex, built on Moshi, adds text role prompts and voice prompts and reports on that benchmark. Vendor scores are self-reported."
+      ],
+      "tryIt": "Run Moshi or PersonaPlex locally or in its demo. Interrupt it, stay silent for five seconds, and say 'uh-huh' while it talks. Write down each reaction.",
+      "links": [
+        "voice-activity-detection-and-turn-taking",
+        "voice-agents",
+        "audio-language-models",
+        "neural-audio-codecs",
+        "streaming-inference"
+      ],
+      "resources": [
+        {
+          "title": "Moshi: a speech-text foundation model for real-time dialogue",
+          "url": "https://arxiv.org/abs/2410.00037",
+          "type": "paper"
+        },
+        {
+          "title": "PersonaPlex: Voice and Role Control for Full Duplex Conversational Speech Models",
+          "url": "https://arxiv.org/abs/2602.06053",
+          "type": "paper"
+        },
+        {
+          "title": "Full-Duplex-Bench: A Benchmark to Evaluate Full-duplex Spoken Dialogue Models on Turn-taking Capabilities",
+          "url": "https://arxiv.org/abs/2503.04721",
+          "type": "paper"
+        },
+        {
+          "title": "Interaction Models: A Scalable Approach to Human-AI Collaboration",
+          "url": "https://thinkingmachines.ai/blog/interaction-models/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "speaker-recognition-and-diarization",
+      "title": "Speaker recognition and diarization",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "Recognition asks who is speaking, by comparing voice embeddings. Diarization answers 'who spoke when' in a recording with several people, without knowing their names.",
+      "why": "It is needed for meeting notes, call analysis, security and for cleaning speech training data. Overlapping speech and short turns remain the hard parts.",
+      "deeper": [
+        "Diarization error rate adds missed speech, false alarms and speaker confusion. Check whether a 250 ms collar and overlaps are ignored, because this changes the number a lot.",
+        "The classic pipeline is voice activity, embeddings, then clustering. End-to-end models such as Sortformer label frames directly and can stream, but have a fixed maximum number of speakers, four in that case.",
+        "A 2025 benchmark of open and commercial systems found missed speech to be the main error source, followed by speaker confusion."
+      ],
+      "tryIt": "Diarize a podcast with pyannote, merge it with word timestamps, and count the words given to the wrong person around interruptions.",
+      "links": [
+        "voice-cloning",
+        "contrastive-learning",
+        "hierarchical-and-density-clustering",
+        "biometrics",
+        "voice-activity-detection-and-turn-taking"
+      ],
+      "resources": [
+        {
+          "title": "ECAPA-TDNN: Emphasized Channel Attention, Propagation and Aggregation in TDNN Based Speaker Verification",
+          "url": "https://arxiv.org/abs/2005.07143",
+          "type": "paper"
+        },
+        {
+          "title": "End-to-End Neural Speaker Diarization with Permutation-Free Objectives",
+          "url": "https://arxiv.org/abs/1909.05952",
+          "type": "paper"
+        },
+        {
+          "title": "Benchmarking Diarization Models",
+          "url": "https://arxiv.org/abs/2509.26177",
+          "type": "paper"
+        },
+        {
+          "title": "pyannote.audio",
+          "url": "https://github.com/pyannote/pyannote-audio",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "source-separation",
+      "title": "Source separation",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "1953",
+      "what": "Splitting a mixture into its parts: voices in a crowd, or vocals, drums, bass and the rest of a song. Networks either predict a mask on the spectrogram or produce the separated waveforms directly.",
+      "why": "It is used for remixing, karaoke, hearing devices and cleaning training data. It is the learned answer to the cocktail party problem named in 1953.",
+      "deeper": [
+        "With two similar speakers, the network cannot know which output slot belongs to whom. Permutation invariant training scores every assignment and uses the best.",
+        "Scores in dB hide failures. SI-SDR is undefined for silent sources, and generative separators can sound clean while inventing content that was not there.",
+        "SAM Audio (December 2025) separates whatever you describe with text, a mark in the video or a time span, so the list of sources is no longer fixed."
+      ],
+      "tryIt": "Separate a song with Demucs, subtract the stems from the mix, and listen to the remainder. Then try to isolate the guitar with a prompt-based model.",
+      "links": [
+        "independent-component-analysis",
+        "speech-enhancement",
+        "beamforming-and-microphone-arrays",
+        "segment-anything",
+        "u-net"
+      ],
+      "resources": [
+        {
+          "title": "Permutation Invariant Training of Deep Models for Speaker-Independent Multi-talker Speech Separation",
+          "url": "https://arxiv.org/abs/1607.00325",
+          "type": "paper"
+        },
+        {
+          "title": "Hybrid Transformers for Music Source Separation",
+          "url": "https://arxiv.org/abs/2211.08553",
+          "type": "paper"
+        },
+        {
+          "title": "SAM Audio: Segment Anything in Audio",
+          "url": "https://arxiv.org/abs/2512.18099",
+          "type": "paper"
+        },
+        {
+          "title": "Demucs (maintained fork)",
+          "url": "https://github.com/adefossez/demucs",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "speech-enhancement",
+      "title": "Speech enhancement",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "Making speech cleaner by removing noise, echo and room reverberation. Small networks do it live in calls. Larger generative models rebuild damaged speech.",
+      "why": "Every call app uses it, and it is a standard step before training speech models on web audio. For recognition it can hurt, because enhancement adds distortions the recognizer never saw.",
+      "deeper": [
+        "RNNoise showed that a tiny network controlling 22 frequency-band gains can run on weak hardware. DeepFilterNet extends the idea to full-band audio.",
+        "Generative enhancers can change a word while sounding perfect. Always measure word error rate and speaker similarity as well as quality scores.",
+        "Train on clean speech mixed with recorded noise and simulated rooms. The realism of the simulation matters more than the network."
+      ],
+      "tryIt": "Mix clean speech with café noise at 0, 5 and 10 dB. Enhance it with DeepFilterNet and plot quality score and word error rate against noise level.",
+      "links": [
+        "source-separation",
+        "beamforming-and-microphone-arrays",
+        "audio-evaluation",
+        "super-resolution-and-restoration",
+        "edge-deployment"
+      ],
+      "resources": [
+        {
+          "title": "A Hybrid DSP/Deep Learning Approach to Real-Time Full-Band Speech Enhancement",
+          "url": "https://arxiv.org/abs/1709.08243",
+          "type": "paper"
+        },
+        {
+          "title": "DeepFilterNet: A Low Complexity Speech Enhancement Framework for Full-Band Audio based on Deep Filtering",
+          "url": "https://arxiv.org/abs/2110.05588",
+          "type": "paper"
+        },
+        {
+          "title": "Speech Enhancement and Dereverberation with Diffusion-based Generative Models",
+          "url": "https://arxiv.org/abs/2208.05830",
+          "type": "paper"
+        },
+        {
+          "title": "URGENT Challenge 2026",
+          "url": "https://urgent-challenge.github.io/urgent2026/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "music-generation",
+      "title": "Music generation",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "1957",
+      "what": "Creating music with a model, either as notes (MIDI) or as finished audio. Today's systems generate audio tokens or diffusion latents from a text description, lyrics or a reference clip.",
+      "why": "Music tests long-range structure: verses, choruses and harmony over minutes at 44.1 kHz. It is also the sharpest copyright fight in generative AI.",
+      "deeper": [
+        "MusicGen offsets the codebooks by one step each (the delay pattern), so a single Transformer can predict all of them in one pass.",
+        "Open systems are now close to usable. ACE-Step 1.5 (January 2026) pairs a language model that plans the song with a diffusion Transformer, and reports a full song in under 2 seconds on an A100.",
+        "Legal status is moving. Universal and Warner settled with Udio, and Warner with Suno, in late 2025. Universal and Sony were still suing Suno in August 2026. The searches for this entry found no fair-use ruling."
+      ],
+      "tryIt": "Generate the same 30-second prompt with MusicGen and ACE-Step 1.5. Check beat stability with a beat tracker, and write down where the structure breaks.",
+      "links": [
+        "neural-audio-codecs",
+        "latent-and-stable-diffusion",
+        "copyright-and-data-rights",
+        "creative-tools",
+        "text-to-audio-generation"
+      ],
+      "resources": [
+        {
+          "title": "Simple and Controllable Music Generation",
+          "url": "https://arxiv.org/abs/2306.05284",
+          "type": "paper"
+        },
+        {
+          "title": "ACE-Step 1.5: Pushing the Boundaries of Open-Source Music Generation",
+          "url": "https://arxiv.org/abs/2602.00744",
+          "type": "paper"
+        },
+        {
+          "title": "Jukebox: A Generative Model for Music",
+          "url": "https://arxiv.org/abs/2005.00341",
+          "type": "paper"
+        },
+        {
+          "title": "Universal and Sony file amended Suno lawsuit",
+          "url": "https://completemusicupdate.com/universal-and-sony-file-amended-suno-lawsuit-after-judge-gives-all-clear-to-add-stream-ripping-claims/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "text-to-audio-generation",
+      "title": "Text-to-audio and CLAP",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "Generating sound effects and scenes from a description, such as 'rain on a tin roof with distant thunder'. Most systems run diffusion or flow matching in the latent space of an audio autoencoder, guided by a text encoder.",
+      "why": "It is used in film, games and synthetic training data. The shared text-audio space it relies on, called CLAP, also gives you zero-shot sound search and classification.",
+      "deeper": [
+        "CLAP is to audio what CLIP is to images: two encoders trained so that matching sound and text land close together.",
+        "CLAP-style models are weak at order and count. 'Dog barks, then door closes' often scores the same when reversed.",
+        "Stable Audio passes the start time and total length as inputs, so one model can make clips of chosen lengths."
+      ],
+      "tryIt": "Search your own folder of sounds with LAION-CLAP and text queries. Then test ten pairs of captions that differ only in event order.",
+      "links": [
+        "clip-and-joint-embeddings",
+        "latent-and-stable-diffusion",
+        "music-generation",
+        "audio-classification",
+        "creative-tools"
+      ],
+      "resources": [
+        {
+          "title": "Large-scale Contrastive Language-Audio Pretraining with Feature Fusion and Keyword-to-Caption Augmentation",
+          "url": "https://arxiv.org/abs/2211.06687",
+          "type": "paper"
+        },
+        {
+          "title": "AudioLDM: Text-to-Audio Generation with Latent Diffusion Models",
+          "url": "https://arxiv.org/abs/2301.12503",
+          "type": "paper"
+        },
+        {
+          "title": "Fast Timing-Conditioned Latent Audio Diffusion",
+          "url": "https://arxiv.org/abs/2402.04825",
+          "type": "paper"
+        },
+        {
+          "title": "CLAP",
+          "url": "https://github.com/LAION-AI/CLAP",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "music-information-retrieval",
+      "title": "Music information retrieval",
+      "kind": "field",
+      "priority": "niche",
+      "level": 2,
+      "year": "2000",
+      "what": "Getting facts out of music: tempo, beats, key, chords, melody, instruments, similarity and cover versions. It also covers transcription of audio into notes and identifying songs from a short clip.",
+      "why": "It powers song recognition, recommendations and practice tools, and provides the measurements used to check generated music. It is a good field for small, clever models.",
+      "deeper": [
+        "Tempo has octave ambiguity: 70 and 140 beats per minute can both be right. Metrics often accept double and half.",
+        "Shazam-style fingerprinting needs no learning. It hashes pairs of spectrogram peaks and looks for many matches with the same time offset.",
+        "Beat This! removed the hand-made rhythm model used after the network and still reached state-of-the-art F1, though its authors report worse continuity scores."
+      ],
+      "tryIt": "Build a mini Shazam: find spectrogram peaks, hash pairs, index 50 songs, and identify a noisy phone recording.",
+      "links": [
+        "hashing-and-bloom-filters",
+        "audio-classification",
+        "music-generation",
+        "nearest-neighbour-search"
+      ],
+      "resources": [
+        {
+          "title": "Fundamentals of Music Processing notebooks",
+          "url": "https://www.audiolabs-erlangen.de/resources/MIR/FMP/C0/C0.html",
+          "type": "course"
+        },
+        {
+          "title": "Beat this! Accurate beat tracking without DBN postprocessing",
+          "url": "https://arxiv.org/abs/2407.21658",
+          "type": "paper"
+        },
+        {
+          "title": "MERT: Acoustic Music Understanding Model with Large-Scale Self-supervised Training",
+          "url": "https://arxiv.org/abs/2306.00107",
+          "type": "paper"
+        },
+        {
+          "title": "mir_eval",
+          "url": "https://github.com/mir-evaluation/mir_eval",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "audio-classification",
+      "title": "Audio classification",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "2017",
+      "what": "Labelling sounds: a siren, a cough, a drill, a genre. Usually a clip becomes a log-mel spectrogram and a pretrained network, fine-tuned on your labels, assigns one or more tags.",
+      "why": "It is used in machine monitoring, wildlife work, content filtering and wake words such as 'Hey Siri', where false alarms per hour matter more than accuracy. Start from a model pretrained on AudioSet and only train from scratch when the sounds are truly different.",
+      "deeper": [
+        "AudioSet labels are weak. They say a sound occurs somewhere in 10 seconds, not when, and many are missing. Its YouTube clips also vanish over time, so two papers may use different data.",
+        "The Audio Spectrogram Transformer started from ImageNet weights and beat audio-specific designs, a sign of how far spectrograms behave like pictures.",
+        "Split by recording or device, not by clip. Otherwise the model learns the microphone."
+      ],
+      "tryIt": "Fine-tune BEATs or AST on ESC-50 with its official folds. Then test on sounds you recorded with your phone.",
+      "links": [
+        "spectrograms-and-mel-features",
+        "transfer-learning-and-fine-tuning",
+        "weak-supervision",
+        "data-leakage",
+        "bioacoustics",
+        "vision-transformer",
+        "keyword-spotting"
+      ],
+      "resources": [
+        {
+          "title": "AudioSet",
+          "url": "https://research.google.com/audioset/",
+          "type": "dataset"
+        },
+        {
+          "title": "AST: Audio Spectrogram Transformer",
+          "url": "https://arxiv.org/abs/2104.01778",
+          "type": "paper"
+        },
+        {
+          "title": "BEATs: Audio Pre-Training with Acoustic Tokenizers",
+          "url": "https://arxiv.org/abs/2212.09058",
+          "type": "paper"
+        },
+        {
+          "title": "Speech Commands: A Dataset for Limited-Vocabulary Speech Recognition",
+          "url": "https://arxiv.org/abs/1804.03209",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "prosody-and-expressiveness",
+      "title": "Prosody and expressiveness",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "Prosody is the melody, rhythm, stress and pauses of speech. It tells 'You did it.' from 'You did it?' and carries emotion, sarcasm and focus.",
+      "why": "It is what separates clear speech from convincing speech, and the part that text does not specify. Control methods include reference clips, tags such as [laughs], and plain-language style instructions.",
+      "deeper": [
+        "For one sentence there are many right readings. Models trained to predict the average sound flat, which is why sampling-based models sound more alive.",
+        "A reference clip leaks: copying its rhythm often copies its voice or accent too. Separating the two is still unsolved.",
+        "Emotion labels acted in a studio do not match real emotion. Listeners also disagree, so treat labels as distributions."
+      ],
+      "tryIt": "Synthesize 'I never said she stole my money' with stress on each word in turn. Ask three people which word was stressed and score your system.",
+      "links": [
+        "text-to-speech",
+        "audio-evaluation",
+        "disentanglement",
+        "annotation-and-inter-annotator-agreement"
+      ],
+      "resources": [
+        {
+          "title": "Style Tokens: Unsupervised Style Modeling, Control and Transfer in End-to-End Speech Synthesis",
+          "url": "https://arxiv.org/abs/1803.09017",
+          "type": "paper"
+        },
+        {
+          "title": "EmergentTTS-Eval: Evaluating TTS Models on Complex Prosodic, Expressiveness, and Linguistic Challenges Using Model-as-a-Judge",
+          "url": "https://arxiv.org/abs/2505.23009",
+          "type": "paper"
+        },
+        {
+          "title": "Crossing the uncanny valley of conversational voice",
+          "url": "https://www.sesame.com/research/crossing_the_uncanny_valley_of_voice",
+          "type": "article"
+        },
+        {
+          "title": "Prosody (linguistics)",
+          "url": "https://en.wikipedia.org/wiki/Prosody_(linguistics)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "audio-evaluation",
+      "title": "Audio evaluation",
+      "kind": "practice",
+      "priority": "must",
+      "level": 3,
+      "what": "How to tell whether generated or processed audio is good. Listening tests give a mean opinion score from 1 to 5 or a preference between two systems. Automatic measures cover words (word error rate), voice (speaker similarity), overall distribution (FAD) and predicted opinion.",
+      "why": "Audio models are easy to demo and hard to compare. Weak evaluation is the most common fault in speech papers, and the best new systems are too close to real speech for old tests to separate.",
+      "deeper": [
+        "Opinion scores are relative to the test. The same system can score 3.8 or 4.4 depending on what else is played, so never compare numbers across papers.",
+        "Fréchet Audio Distance is biased by sample size and depends strongly on the embedding model and reference set. Extrapolate to infinite samples and name the embedding.",
+        "Low word error rate is not naturalness: flat, newsreader-like speech is easy to transcribe. Among 16 metrics tested, TTSDS2 was the only one whose correlation with listeners stayed above 0.5 in every domain. Even the best automatic measure is a filter and not a verdict."
+      ],
+      "tryIt": "Run a 20-sentence paired preference test with 10 listeners, loudness-matched and randomized. Compute a confidence interval by resampling listeners, not only ratings.",
+      "links": [
+        "human-evaluation",
+        "confidence-intervals-and-the-bootstrap",
+        "evaluating-generative-models",
+        "psychoacoustics-and-loudness",
+        "metrics-for-generation"
+      ],
+      "resources": [
+        {
+          "title": "Good practices for evaluation of synthesized speech",
+          "url": "https://arxiv.org/abs/2503.03250",
+          "type": "paper"
+        },
+        {
+          "title": "TTSDS2: Resources and Benchmark for Evaluating Human-Quality Text to Speech Systems",
+          "url": "https://arxiv.org/abs/2506.19441",
+          "type": "paper"
+        },
+        {
+          "title": "Adapting Frechet Audio Distance for Generative Music Evaluation",
+          "url": "https://arxiv.org/abs/2311.01616",
+          "type": "paper"
+        },
+        {
+          "title": "The VoiceMOS Challenge 2026: Evaluating Speech Enhancement, Emotional TTS and Accented TTS Systems",
+          "url": "https://arxiv.org/abs/2609.13792",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "audio-deepfake-detection",
+      "title": "Audio deepfake detection",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2015",
+      "what": "Deciding whether speech was recorded from a person or made by a machine. Detectors usually place a small classifier on features from a large self-supervised speech model. Watermarking is the other approach: mark audio when it is generated.",
+      "why": "Voice fraud is a real threat to banks and families. Detectors do well on known generators and poorly on new ones, so do not use one as sole proof.",
+      "deeper": [
+        "Benchmarks flatter. A 2026 audit found a detector with 0.21% equal error rate at home and 11.2% on real-world clips. With the threshold fixed in advance, as in deployment, its error there was 39.5%, and it rejected 78.7% of genuine speech.",
+        "ASVspoof 5, with 53 teams, found that performance drops under adversarial attacks and neural compression.",
+        "Detectors can learn shortcuts, such as the length of silence at the ends of clips. Trim silence and retest."
+      ],
+      "tryIt": "Take an open detector and test it on clips you made with three recent synthesizers, then after MP3 compression and phone filtering. Report error at one fixed threshold.",
+      "links": [
+        "voice-cloning",
+        "watermarking-and-provenance",
+        "distribution-shift",
+        "spurious-correlations",
+        "fraud-detection"
+      ],
+      "resources": [
+        {
+          "title": "Does Audio Deepfake Detection Generalize?",
+          "url": "https://arxiv.org/abs/2203.16263",
+          "type": "paper"
+        },
+        {
+          "title": "ASVspoof 5: Evaluation of Spoofing, Deepfake, and Adversarial Attack Detection Using Crowdsourced Speech",
+          "url": "https://arxiv.org/abs/2601.03944",
+          "type": "paper"
+        },
+        {
+          "title": "When EER Hides Deployment Failure: Auditing Threshold Transfer and Unlabeled Score Calibration for Speech Deepfake Detectors",
+          "url": "https://arxiv.org/abs/2606.21584",
+          "type": "paper"
+        },
+        {
+          "title": "Proactive Detection of Voice Cloning with Localized Watermarking",
+          "url": "https://arxiv.org/abs/2401.17264",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "forced-alignment-and-phonemes",
+      "title": "Forced alignment and phonemes",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Forced alignment finds when each known word or sound occurs in a recording. Phonemes are the distinct sounds of a language, about 40 in English, and grapheme-to-phoneme tools convert spelling into them.",
+      "why": "It is used for subtitles, dubbing, cutting training data, language learning and phonetics research. Phonemes also fix pronunciation where spelling misleads.",
+      "deeper": [
+        "The Montreal Forced Aligner, based on older statistical models, is still a strong choice for clean speech. The Qwen3-ASR release includes a neural aligner for 11 languages and up to 5 minutes of audio.",
+        "Whisper's own timestamps are rough. WhisperX runs a separate phoneme model to align the words.",
+        "'Read' and 'lead' are pronounced by context. Dictionaries alone cannot solve this."
+      ],
+      "tryIt": "Align a two-minute recording with the Montreal Forced Aligner and with WhisperX. Mark 20 word boundaries by hand and compare the errors in milliseconds.",
+      "links": [
+        "ctc-and-transducers",
+        "hidden-markov-models",
+        "text-to-speech",
+        "whisper",
+        "dynamic-programming"
+      ],
+      "resources": [
+        {
+          "title": "Montreal Forced Aligner documentation",
+          "url": "https://montreal-forced-aligner.readthedocs.io/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "WhisperX: Time-Accurate Speech Transcription of Long-Form Audio",
+          "url": "https://arxiv.org/abs/2303.00747",
+          "type": "paper"
+        },
+        {
+          "title": "Qwen3-ASR Technical Report",
+          "url": "https://arxiv.org/abs/2601.21337",
+          "type": "paper"
+        },
+        {
+          "title": "Interactive IPA Chart",
+          "url": "https://www.ipachart.com/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "voice-activity-detection-and-turn-taking",
+      "title": "Voice activity detection and turn-taking",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "Voice activity detection says whether someone is speaking now. Turn-taking is harder: deciding whether they have finished, are thinking, or are only saying 'yeah'. People usually leave a gap of only a fraction of a second between turns.",
+      "why": "In voice agents this decides whether the product feels rude or slow. Waiting for a fixed silence, say 700 ms, adds that delay to every reply and still cuts off slow speakers.",
+      "deeper": [
+        "Semantic endpointing also uses the words and intonation: 'my number is nine eight…' is not finished, however long the pause.",
+        "Newer work predicts the end before it happens. An endpoint-anticipation model from June 2026 cut average latency by 505 ms, at the cost of 28.4% more speculative computation.",
+        "For barge-in, echo cancellation comes first. Otherwise the agent hears itself and interrupts itself."
+      ],
+      "tryIt": "Put Silero VAD on a recorded conversation and plot missed endings against false cut-offs for silence limits from 200 to 1,000 ms. Then add a turn model and redraw the curve.",
+      "links": [
+        "voice-agents",
+        "speech-to-speech-models",
+        "latency-metrics",
+        "speculative-decoding"
+      ],
+      "resources": [
+        {
+          "title": "Silero VAD",
+          "url": "https://github.com/snakers4/silero-vad",
+          "type": "code"
+        },
+        {
+          "title": "Voice Activity Projection: Self-supervised Learning of Turn-taking Events",
+          "url": "https://arxiv.org/abs/2205.09812",
+          "type": "paper"
+        },
+        {
+          "title": "Endpoint Anticipation for Low-Latency Spoken Dialogue",
+          "url": "https://arxiv.org/abs/2606.13450",
+          "type": "paper"
+        },
+        {
+          "title": "Universals and cultural variation in turn-taking in conversation",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2705608",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "beamforming-and-microphone-arrays",
+      "title": "Beamforming and microphone arrays",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "what": "Using several microphones to listen in one direction. Sound reaches each microphone at a slightly different time. Shifting and adding the signals strengthens one direction and weakens the others.",
+      "why": "It is in smart speakers, cars, hearing aids and conference bars. Spatial information helps where a single microphone cannot, for example with two similar voices.",
+      "deeper": [
+        "The spacing sets the limits. Microphones further apart than half a wavelength confuse directions, about 4 cm at 4 kHz, while a tiny array cannot focus low frequencies.",
+        "The MVDR beamformer keeps the target direction unchanged and minimizes everything else. Using a network to estimate the noise statistics that MVDR needs is a very effective hybrid, because the final filter is linear and adds little distortion."
+      ],
+      "tryIt": "Simulate a 4-microphone array in a room with pyroomacoustics, place a talker and a noise source, and compare delay-and-sum with MVDR.",
+      "links": [
+        "source-separation",
+        "speech-enhancement",
+        "sensor-fusion",
+        "constrained-optimization-and-kkt",
+        "signal-processing-basics"
+      ],
+      "resources": [
+        {
+          "title": "Beamforming",
+          "url": "https://en.wikipedia.org/wiki/Beamforming",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Pyroomacoustics documentation",
+          "url": "https://pyroomacoustics.readthedocs.io/en/pypi-release/",
+          "type": "docs"
+        },
+        {
+          "title": "FaSNet: Low-latency Adaptive Beamforming for Multi-microphone Audio Processing",
+          "url": "https://arxiv.org/abs/1909.13387",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "speech-translation",
+      "title": "Speech translation",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "Turning speech in one language into text or speech in another. Systems either chain recognition, translation and synthesis, or map directly. Simultaneous systems start speaking before the sentence ends.",
+      "why": "It is one of the most useful speech applications and a good test of latency against accuracy. Direct models can keep the voice and emotion, while chains are easier to train and fix.",
+      "deeper": [
+        "How long to wait depends on the language pair. German and Japanese often put the verb last, so an early English output must guess.",
+        "Hibiki learns per-word delays from the perplexity of a text translation model, then translates chunk by chunk with parallel text and audio streams.",
+        "Most of the world's languages have no standard written form, which gives direct speech-to-speech a purpose beyond speed."
+      ],
+      "tryIt": "Run SeamlessM4T on Hindi-to-English clips, then a chain of an open recognizer and a language model. Compare the errors on names and numbers.",
+      "links": [
+        "multilingual-models",
+        "sequence-to-sequence-and-attention",
+        "speech-to-speech-models",
+        "low-resource-and-indic-languages"
+      ],
+      "resources": [
+        {
+          "title": "SeamlessM4T: Massively Multilingual & Multimodal Machine Translation",
+          "url": "https://arxiv.org/abs/2308.11596",
+          "type": "paper"
+        },
+        {
+          "title": "Seamless: Multilingual Expressive and Streaming Speech Translation",
+          "url": "https://arxiv.org/abs/2312.05187",
+          "type": "paper"
+        },
+        {
+          "title": "High-Fidelity Simultaneous Speech-To-Speech Translation",
+          "url": "https://arxiv.org/abs/2502.03382",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "bioacoustics",
+      "title": "Bioacoustics and animal sound",
+      "kind": "field",
+      "priority": "fun",
+      "level": 2,
+      "what": "Machine learning for animal sound. Models identify birds, bats, frogs and whales from recordings, and some projects try to find structure in how animals communicate.",
+      "why": "Cheap recorders collect years of audio that nobody can listen to, so classifiers let ecologists measure biodiversity. It also offers rare problems: thousands of classes, few labels and overlapping calls.",
+      "deeper": [
+        "Perch 2.0 is trained with supervision on species labels and reports state-of-the-art results on two bird and animal benchmarks. It also beats specialized marine models on marine tasks despite almost no marine training data.",
+        "Most training clips are close recordings of one animal, while field recordings are distant and crowded. This shift matters more than the choice of model."
+      ],
+      "tryIt": "Run BirdNET on an hour of audio recorded at your window. Check ten detections by ear against Xeno-canto and estimate precision.",
+      "links": [
+        "audio-classification",
+        "wildlife-and-conservation",
+        "long-tailed-data",
+        "distribution-shift"
+      ],
+      "resources": [
+        {
+          "title": "Perch 2.0: The Bittern Lesson for Bioacoustics",
+          "url": "https://arxiv.org/abs/2508.04665",
+          "type": "paper"
+        },
+        {
+          "title": "NatureLM-audio: an Audio-Language Foundation Model for Bioacoustics",
+          "url": "https://arxiv.org/abs/2411.07186",
+          "type": "paper"
+        },
+        {
+          "title": "BirdNET",
+          "url": "https://birdnet.cornell.edu/",
+          "type": "demo"
+        },
+        {
+          "title": "BirdNET-Analyzer",
+          "url": "https://github.com/kahst/BirdNET-Analyzer",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "speech-and-audio-datasets",
+      "title": "Speech and audio datasets",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "The collections that shaped the field. LibriSpeech is read audiobooks, Common Voice is volunteer recordings in many languages, VoxCeleb is celebrity interviews for speaker work, AudioSet is labelled YouTube clips, and Emilia is large in-the-wild speech for synthesis.",
+      "why": "What a model can do mostly follows from its data. Knowing how each set was made tells you which results will hold on your audio and which licences allow products.",
+      "deeper": [
+        "LibriSpeech test-clean is close to solved, so small gains on it mean little. Look at meetings, accents and phone speech instead.",
+        "A modern synthesis set comes from a pipeline: detect speech, separate music, diarize, transcribe, filter by quality. Errors in the transcripts become errors in the voice.",
+        "torchaudio is now in maintenance and audio decoding moved to TorchCodec, so old loading code may need changes."
+      ],
+      "tryIt": "Build a mini pipeline on two hours of openly licensed podcasts: detect speech, diarize, transcribe, filter by estimated quality. Listen to 50 rejected and 50 accepted clips.",
+      "links": [
+        "dataset-documentation",
+        "pretraining-data-pipelines",
+        "automatic-speech-recognition",
+        "copyright-and-data-rights",
+        "data-loading-at-scale"
+      ],
+      "resources": [
+        {
+          "title": "LibriSpeech",
+          "url": "https://www.openslr.org/12",
+          "type": "dataset"
+        },
+        {
+          "title": "Common Voice: A Massively-Multilingual Speech Corpus",
+          "url": "https://arxiv.org/abs/1912.06670",
+          "type": "paper"
+        },
+        {
+          "title": "Emilia: An Extensive, Multilingual, and Diverse Speech Dataset for Large-Scale Speech Generation",
+          "url": "https://arxiv.org/abs/2407.05361",
+          "type": "paper"
+        },
+        {
+          "title": "Update on TorchAudio's future",
+          "url": "https://github.com/pytorch/audio/issues/3902",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "keyword-spotting",
+      "title": "Keyword spotting",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Detecting a few fixed words, such as a wake phrase, in a continuous audio stream. The model is tiny, runs all the time on the device and wakes a larger system only when it fires.",
+      "why": "It is the standard case of always-on machine learning, where power, memory and false alarms per hour matter more than accuracy. Privacy depends on it too, because audio should stay on the device until it fires.",
+      "deeper": [
+        "Report false alarms per hour of ordinary background audio. Accuracy on short clips hides the problem, since real streams are almost all non-keywords.",
+        "Test with near-miss words, television and accents that are not in the training data."
+      ],
+      "tryIt": "Train a small convolutional network on Speech Commands, then run it over an hour of podcast audio and count the false alarms.",
+      "links": [
+        "voice-activity-detection-and-turn-taking",
+        "audio-classification",
+        "edge-deployment",
+        "class-imbalance"
+      ],
+      "resources": [
+        {
+          "title": "Speech Commands: A Dataset for Limited-Vocabulary Speech Recognition",
+          "url": "https://arxiv.org/abs/1804.03209",
+          "type": "paper"
+        }
+      ]
+    }
+  ]
+}

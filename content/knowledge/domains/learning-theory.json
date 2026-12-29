@@ -1,0 +1,1542 @@
+{
+  "id": "learning-theory",
+  "title": "Learning theory & why it works",
+  "group": "Learning",
+  "intro": "Learning theory asks why a model that fits its training data should work on data it has never seen, how much data that takes, and what training actually finds. Classical results explain simple models well. Deep networks broke several of the expected rules, and the search for better explanations now draws on statistics, physics, optimisation and careful experiments. It also gives practical tools, such as rules for transferring learning rates from small models to large ones.",
+  "startWith": [
+    "empirical-risk-minimization",
+    "rethinking-generalization",
+    "double-descent",
+    "implicit-regularization",
+    "bitter-lesson"
+  ],
+  "evolution": [
+    {
+      "year": "1967",
+      "event": "Gold studies language identification in the limit",
+      "why": "Asked what can be learned from examples alone and showed that positive examples are often not enough.",
+      "topic": "language-generation-in-the-limit"
+    },
+    {
+      "year": "1971",
+      "event": "Vapnik and Chervonenkis publish their uniform convergence results",
+      "why": "Explained when training error is a trustworthy guide to true error, using a measure of capacity instead of parameter counts.",
+      "topic": "vc-dimension"
+    },
+    {
+      "year": "1984",
+      "event": "Valiant introduces PAC learning",
+      "why": "Brought computation into the picture: a concept must be learnable with limited data and in reasonable time.",
+      "topic": "pac-learning"
+    },
+    {
+      "year": "1989",
+      "event": "Cybenko and others prove universal approximation",
+      "why": "Settled that one hidden layer can represent any continuous function, but said nothing about finding it.",
+      "topic": "universal-approximation"
+    },
+    {
+      "year": "1999",
+      "event": "McAllester's PAC-Bayes theorems",
+      "why": "Bounded a distribution over models rather than the worst case, which later gave the first non-vacuous bounds for neural networks.",
+      "topic": "pac-bayes"
+    },
+    {
+      "year": "2016",
+      "event": "Zhang and colleagues train networks on random labels",
+      "why": "Networks that can memorise noise still generalise on real data, so capacity-based explanations could not be the whole story.",
+      "topic": "rethinking-generalization"
+    },
+    {
+      "year": "2018",
+      "event": "Neural tangent kernel",
+      "why": "Gave an exactly solvable limit of very wide networks, though one in which features do not change during training.",
+      "topic": "neural-tangent-kernel"
+    },
+    {
+      "year": "2018-2019",
+      "event": "Double descent is described by Belkin and colleagues and shown in deep networks by Nakkiran and colleagues",
+      "why": "Test error can fall again beyond the point of perfect fit, which corrected the textbook U-shaped curve.",
+      "topic": "double-descent"
+    },
+    {
+      "year": "2021-2022",
+      "event": "Tensor Programs and muP",
+      "why": "Fixed the missing feature learning in the wide limit and turned theory into a recipe for tuning large models cheaply.",
+      "topic": "tensor-programs-and-mup"
+    },
+    {
+      "year": "2022",
+      "event": "Grokking is reported",
+      "why": "Showed that generalisation can arrive long after perfect training accuracy, giving a small system in which to study it.",
+      "topic": "grokking"
+    },
+    {
+      "year": "2022-2023",
+      "event": "Emergent abilities are claimed, then questioned",
+      "why": "Shifted attention to how the choice of metric can create apparent jumps.",
+      "topic": "emergence-debate"
+    },
+    {
+      "year": "2024-2025",
+      "event": "Theories of generation and of scaling exponents",
+      "why": "Asked questions suited to language models: when can a generator be both correct and broad, and where do power laws come from?",
+      "topic": "scaling-law-theory"
+    },
+    {
+      "year": "2026",
+      "event": "\"There Will Be a Scientific Theory of Deep Learning\"",
+      "why": "Fourteen authors argued that the separate threads are merging into a \"learning mechanics\" centred on training dynamics. Others remain sceptical that it reaches frontier models.",
+      "topic": "statistical-physics-of-learning"
+    }
+  ],
+  "openQuestions": [
+    "Is there a generalisation bound for large networks that is tight enough to choose between two real models?",
+    "Where do the exponents in scaling laws come from, and can they be predicted from the data before training?",
+    "Can we tell in advance which abilities will improve smoothly with scale and which will appear to jump?",
+    "What does gradient descent prefer in deep non-linear networks, stated precisely enough to predict a trained model's behaviour?",
+    "Does grokking in small arithmetic tasks tell us anything reliable about large language model pretraining?",
+    "Will a unified theory of deep learning look like physics, like statistics, or not exist?"
+  ],
+  "topics": [
+    {
+      "id": "empirical-risk-minimization",
+      "title": "Empirical risk minimization",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1970s",
+      "what": "The basic recipe of machine learning: choose the model with the lowest average loss on the training data, and hope that it also has low loss on new data. The true average over the whole population is called the risk. The training average is the empirical risk.",
+      "why": "Nearly every trained model is some version of this. Learning theory studies the gap between the two averages, and regularisation exists because minimising only the first can fail.",
+      "deeper": [
+        "The guarantee needs training and test data from the same distribution. Under distribution shift, low empirical risk promises nothing.",
+        "Error splits into approximation (your model class is too limited), estimation (too little data) and optimisation (training did not finish). Work out which one you have before changing anything."
+      ],
+      "tryIt": "Write the three error terms for a model you have trained and design one experiment that isolates each.",
+      "links": [
+        "maximum-likelihood-and-map",
+        "bias-variance-trade-off",
+        "distribution-shift",
+        "pac-learning",
+        "loss-functions",
+        "concentration-inequalities"
+      ],
+      "resources": [
+        {
+          "title": "Empirical risk minimization",
+          "url": "https://en.wikipedia.org/wiki/Empirical_risk_minimization",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Understanding Machine Learning: From Theory to Algorithms",
+          "url": "https://www.cs.huji.ac.il/~shais/UnderstandingMachineLearning/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "pac-learning",
+      "title": "PAC learning",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1984",
+      "what": "PAC stands for \"probably approximately correct\". A problem is PAC learnable if, with enough examples, a learner can with high probability find a rule with small error, whatever the data distribution. The theory says how many examples \"enough\" means.",
+      "why": "It gave machine learning a precise definition of success and introduced sample complexity. The bounds are worst case, so they are usually far too pessimistic to plan real experiments.",
+      "deeper": [
+        "For a finite set of H rules, about (ln H + ln 1/δ)/ε examples are enough when a perfect rule exists. When none does, 1/ε becomes 1/ε².",
+        "Valiant also required the learner to run in polynomial time. Dropping that condition hides the hardest part."
+      ],
+      "tryIt": "Derive the finite-class bound with a union bound in half a page. Then compute how many examples it asks for with a million rules, ε = 1% and δ = 1%.",
+      "links": [
+        "vc-dimension",
+        "empirical-risk-minimization",
+        "concentration-inequalities",
+        "computational-hardness-of-learning",
+        "big-o-and-complexity-classes"
+      ],
+      "resources": [
+        {
+          "title": "Probably approximately correct learning",
+          "url": "https://en.wikipedia.org/wiki/Probably_approximately_correct_learning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Foundations of Machine Learning",
+          "url": "https://cs.nyu.edu/~mohri/mlbook/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "vc-dimension",
+      "title": "VC dimension",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1971",
+      "what": "A measure of how flexible a family of classifiers is: the largest number of points that it can label in every possible way. Straight lines in the plane can do this for 3 points but not 4, so their VC dimension is 3.",
+      "why": "It shows that capacity is not the same as parameter count, and finite VC dimension is exactly the condition for distribution-free PAC learning of binary classifiers. For modern networks the resulting bounds are too large to be informative.",
+      "deeper": [
+        "The one-parameter family sign(sin(ax)) has infinite VC dimension, so a single parameter can memorise anything.",
+        "For ReLU networks with W weights and L layers it grows roughly as WL log W, far above typical training set sizes."
+      ],
+      "tryIt": "Draw 3 points and check all 8 labelings with a line. Then find a labeling of 4 points that no line can produce.",
+      "links": [
+        "pac-learning",
+        "rademacher-complexity",
+        "rethinking-generalization",
+        "support-vector-machines",
+        "combinatorics"
+      ],
+      "resources": [
+        {
+          "title": "Vapnik–Chervonenkis dimension",
+          "url": "https://en.wikipedia.org/wiki/Vapnik%E2%80%93Chervonenkis_dimension",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Nearly-tight VC-dimension and pseudodimension bounds for piecewise linear neural networks",
+          "url": "https://arxiv.org/abs/1703.02930",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "rademacher-complexity",
+      "title": "Rademacher complexity",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "what": "Measures how well a family of models can fit pure noise on your actual data. Give the points random ±1 labels and see how strongly the best model in the family correlates with them. A family that fits noise well can overfit.",
+      "why": "It depends on the data at hand, so its bounds can be tighter than VC bounds, and it handles margins and norms neatly. The random-label experiments on deep networks showed it is close to its maximum there, which makes the bound empty.",
+      "deeper": [
+        "For linear models with weight norm at most B and inputs of norm at most R, it is at most BR/√n. The number of dimensions does not appear, which is why large margins help."
+      ],
+      "tryIt": "Estimate it for a small network: train on random labels ten times and average the training correlation. Repeat with weight decay.",
+      "links": [
+        "vc-dimension",
+        "rethinking-generalization",
+        "support-vector-machines",
+        "concentration-inequalities",
+        "weight-decay-and-early-stopping"
+      ],
+      "resources": [
+        {
+          "title": "Rademacher complexity",
+          "url": "https://en.wikipedia.org/wiki/Rademacher_complexity",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Learning Theory from First Principles",
+          "url": "https://www.di.ens.fr/~fbach/ltfp_book.pdf",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "pac-bayes",
+      "title": "PAC-Bayes",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1999",
+      "what": "Bounds the error of a random model drawn from a distribution you chose after seeing data, compared with a prior distribution fixed beforehand. The penalty is the KL divergence between the two. If training did not move far from the prior, generalisation is guaranteed.",
+      "why": "It is one of the few approaches that has produced non-trivial guarantees for real neural networks, and it links flat minima, compression and Bayesian ideas.",
+      "deeper": [
+        "Dziugaite and Roy (2017) got a non-vacuous bound for an MNIST network by optimising the bound itself.",
+        "The prior may depend on part of the data as long as the bound is computed on the rest. Much of the tightness of modern bounds comes from this.",
+        "Compression-based versions have been applied to language models, bounding performance on held-out text through how small the model can be described."
+      ],
+      "tryIt": "Compute the PAC-Bayes bound for a small network with Gaussian noise on its weights, and find the largest noise that keeps accuracy.",
+      "links": [
+        "kl-divergence-and-f-divergences",
+        "minimum-description-length-and-kolmogorov-complexity",
+        "bayesian-inference",
+        "sharpness-aware-minimization",
+        "loss-landscapes"
+      ],
+      "resources": [
+        {
+          "title": "User-friendly introduction to PAC-Bayes bounds",
+          "url": "https://arxiv.org/abs/2110.11216",
+          "type": "paper"
+        },
+        {
+          "title": "Computing Nonvacuous Generalization Bounds for Deep (Stochastic) Neural Networks with Many More Parameters than Training Data",
+          "url": "https://arxiv.org/abs/1703.11008",
+          "type": "paper"
+        },
+        {
+          "title": "Non-Vacuous Generalization Bounds for Large Language Models",
+          "url": "https://arxiv.org/abs/2312.17173",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "universal-approximation",
+      "title": "Universal approximation",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1989",
+      "what": "A theorem saying that a network with one hidden layer and enough units can approximate any continuous function on a bounded region as closely as you like. The activation function must not be a polynomial.",
+      "why": "It tells you that representation is not the obstacle. It does not say how many units are needed, whether training will find the weights, or how the network behaves outside the region.",
+      "deeper": [
+        "The number of units can grow exponentially with input dimension. Some functions that a deep network computes with few units need exponentially many in a shallow one.",
+        "Polynomials and k-nearest neighbours approximate everything too, so the property does not explain why neural networks do well."
+      ],
+      "tryIt": "Build a bump from two sigmoid units by hand, then add bumps to approximate sin(x). Look at the result just outside the interval.",
+      "links": [
+        "expressivity-and-circuit-complexity",
+        "multilayer-perceptrons",
+        "activation-functions",
+        "functional-analysis-and-hilbert-spaces",
+        "curse-of-dimensionality"
+      ],
+      "resources": [
+        {
+          "title": "Universal approximation theorem",
+          "url": "https://en.wikipedia.org/wiki/Universal_approximation_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "A visual proof that neural nets can compute any function",
+          "url": "http://neuralnetworksanddeeplearning.com/chap4.html",
+          "type": "demo"
+        },
+        {
+          "title": "Benefits of depth in neural networks",
+          "url": "https://arxiv.org/abs/1602.04485",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "double-descent",
+      "title": "Double descent",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2018",
+      "what": "As a model grows, test error first falls, then rises as the model becomes just able to fit the training data, then falls again as it grows further. The peak sits at the interpolation threshold, where the fit is exact but only barely possible.",
+      "why": "It explains why huge networks need not overfit in the classical way, and warns that a mid-sized model or a modest increase in data can make things worse.",
+      "deeper": [
+        "More data can hurt: near the threshold, adding samples moves the peak on to your model size.",
+        "The peak is much larger with label noise, and good regularisation can remove it entirely.",
+        "Curth and colleagues (2023) argue that for trees, boosting and linear regression the second descent comes from switching which kind of complexity is on the x-axis."
+      ],
+      "tryIt": "Fit minimum-norm least squares on random ReLU features with 100 noisy samples, varying features from 10 to 1,000. Plot test error, then add a little ridge.",
+      "links": [
+        "bias-variance-trade-off",
+        "benign-overfitting",
+        "ridge-lasso-and-elastic-net",
+        "pseudoinverse",
+        "implicit-regularization",
+        "random-matrix-theory"
+      ],
+      "resources": [
+        {
+          "title": "Deep Double Descent: Where Bigger Models and More Data Hurt",
+          "url": "https://arxiv.org/abs/1912.02292",
+          "type": "paper"
+        },
+        {
+          "title": "Reconciling modern machine learning practice and the bias-variance trade-off",
+          "url": "https://arxiv.org/abs/1812.11118",
+          "type": "paper"
+        },
+        {
+          "title": "MLU-Explain: Double Descent",
+          "url": "https://mlu-explain.github.io/double-descent/",
+          "type": "demo"
+        },
+        {
+          "title": "A U-turn on Double Descent: Rethinking Parameter Counting in Statistical Learning",
+          "url": "https://arxiv.org/abs/2310.18988",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "benign-overfitting",
+      "title": "Benign overfitting",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2019",
+      "what": "A model fits noisy training data perfectly and still predicts well. In linear regression with many more features than samples, this happens when the noise can be spread thinly over many unimportant directions while the important ones are learned.",
+      "why": "It shows that zero training error is not by itself a warning sign, contrary to the usual advice. It also marks out when fitting noise does cause harm.",
+      "deeper": [
+        "The conditions concern the tail of the covariance eigenvalues: it must be long and flat enough to absorb the noise.",
+        "A later taxonomy separates benign, tempered and catastrophic cases. Many real interpolating models are tempered: noise costs something but not everything.",
+        "Fitting noise can remain harmful for adversarial robustness even when average accuracy is fine."
+      ],
+      "tryIt": "Flip 20% of the training labels, train a wide network to zero training error, and see whether test error lands near the benign, tempered or catastrophic case.",
+      "links": [
+        "double-descent",
+        "rethinking-generalization",
+        "noisy-labels",
+        "random-matrix-theory",
+        "adversarial-examples"
+      ],
+      "resources": [
+        {
+          "title": "Benign Overfitting in Linear Regression",
+          "url": "https://arxiv.org/abs/1906.11300",
+          "type": "paper"
+        },
+        {
+          "title": "Benign, Tempered, or Catastrophic: A Taxonomy of Overfitting",
+          "url": "https://arxiv.org/abs/2207.06569",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "implicit-regularization",
+      "title": "Implicit regularization",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "year": "2014",
+      "what": "When many solutions fit the data perfectly, the training algorithm decides which one you get. Gradient descent from small weights tends to choose simple ones even with no explicit penalty. In linear regression from zero it finds the smallest-norm fit.",
+      "why": "It is a leading explanation for why overparameterised networks generalise. It also means that the optimiser, initialisation and learning rate are part of the model, not just ways to go faster.",
+      "deeper": [
+        "On separable data, logistic regression by gradient descent converges in direction to the maximum-margin classifier, but only at a rate of about 1/log t.",
+        "Different optimisers have different preferences, so a faster optimiser with the same training loss can generalise differently.",
+        "Noise from mini-batches is not essential: full-batch training with the right regularisation can match SGD on CIFAR-10."
+      ],
+      "tryIt": "Fit an underdetermined linear system by gradient descent from zero and from a large random start. Compare both with the pseudoinverse solution.",
+      "links": [
+        "stochastic-gradient-descent",
+        "support-vector-machines",
+        "deep-linear-networks",
+        "simplicity-bias",
+        "edge-of-stability",
+        "pseudoinverse"
+      ],
+      "resources": [
+        {
+          "title": "In Search of the Real Inductive Bias: On the Role of Implicit Regularization in Deep Learning",
+          "url": "https://arxiv.org/abs/1412.6614",
+          "type": "paper"
+        },
+        {
+          "title": "The Implicit Bias of Gradient Descent on Separable Data",
+          "url": "https://arxiv.org/abs/1710.10345",
+          "type": "paper"
+        },
+        {
+          "title": "Stochastic Training is Not Necessary for Generalization",
+          "url": "https://arxiv.org/abs/2109.14119",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neural-tangent-kernel",
+      "title": "Neural tangent kernel",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "As a network becomes infinitely wide (with the usual scaling), each weight moves so little that the network behaves like its first-order Taylor expansion. Training is then equivalent to kernel regression with a fixed kernel, the NTK, built from gradients.",
+      "why": "It gave the first proof that gradient descent can train wide networks to zero loss, and it is a useful tool for analysing initialisation and spectral bias. It is a poor description of networks that learn features.",
+      "deeper": [
+        "The regime depends on the scale of the output and initialisation, not only on width. Multiplying the output by a large constant makes even a small network \"lazy\".",
+        "In the infinite-width NTK limit hidden features do not change, so pretraining followed by transfer would not work."
+      ],
+      "tryIt": "Compute the empirical NTK of a small network at the start and end of training with jax.vjp or torch.func. Plot how much it changes at widths 64 and 4,096.",
+      "links": [
+        "kernel-methods",
+        "mean-field-and-infinite-width-limits",
+        "tensor-programs-and-mup",
+        "spectral-bias",
+        "gaussian-processes",
+        "jacobians-hessians-and-vector-jacobian-products"
+      ],
+      "resources": [
+        {
+          "title": "Neural Tangent Kernel: Convergence and Generalization in Neural Networks",
+          "url": "https://arxiv.org/abs/1806.07572",
+          "type": "paper"
+        },
+        {
+          "title": "Some Math behind Neural Tangent Kernel",
+          "url": "https://lilianweng.github.io/posts/2022-09-08-ntk/",
+          "type": "article"
+        },
+        {
+          "title": "On Lazy Training in Differentiable Programming",
+          "url": "https://arxiv.org/abs/1812.07956",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "mean-field-and-infinite-width-limits",
+      "title": "Mean-field and infinite-width limits",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "2018",
+      "what": "Treats a very wide layer as a cloud of neurons and follows how the distribution of neurons evolves, instead of tracking each weight. Different ways of scaling the output give different limits: a Gaussian process at initialisation, the lazy NTK limit, or a mean-field limit in which features do move.",
+      "why": "Large systems often become simpler to analyse in a limit, and these limits say how initialisation and learning rate should change with width. They underlie muP.",
+      "deeper": [
+        "For two layers the choice is mainly between dividing the output by √width (lazy) or by width (feature learning).",
+        "A related signal-propagation analysis finds an \"edge of chaos\" in initialisation variance, where signals neither die nor explode with depth."
+      ],
+      "tryIt": "Train two-layer networks with 1/√n and 1/n output scaling at several widths and plot how far the first-layer weights move.",
+      "links": [
+        "neural-tangent-kernel",
+        "tensor-programs-and-mup",
+        "gaussian-processes",
+        "weight-initialization",
+        "statistical-physics-of-learning",
+        "optimal-transport"
+      ],
+      "resources": [
+        {
+          "title": "A Mean Field View of the Landscape of Two-Layers Neural Networks",
+          "url": "https://arxiv.org/abs/1804.06561",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Neural Networks as Gaussian Processes",
+          "url": "https://arxiv.org/abs/1711.00165",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Information Propagation",
+          "url": "https://arxiv.org/abs/1611.01232",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "tensor-programs-and-mup",
+      "title": "Tensor Programs and muP",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2021",
+      "what": "Tensor Programs is a framework for working out what a network does as its width goes to infinity. It produced muP (maximal update parametrisation): rules for scaling initialisation and learning rate per layer so that every layer keeps learning at a steady pace as the model grows.",
+      "why": "With muP the best learning rate for a small model stays roughly right for a much larger one, so you tune cheaply and train once. It is among the clearest practical wins from deep learning theory.",
+      "deeper": [
+        "Under standard scaling the best learning rate drifts with width. A coordinate check, plotting activation sizes across widths for a few steps, tells you whether your implementation is right.",
+        "muP covers width. Depth, batch size, training length and weight decay need further rules. CompleteP extends the idea to depth.",
+        "The same goal can be stated simply: scale the spectral norm of each update with that of the weights. That view connects to Muon."
+      ],
+      "tryIt": "Install the mup package, train MLPs of widths 128 to 4,096 with and without it, and plot loss against learning rate for each width.",
+      "links": [
+        "hyperparameter-transfer-across-scale",
+        "mean-field-and-infinite-width-limits",
+        "muon-and-shampoo",
+        "weight-initialization",
+        "scaling-laws",
+        "neural-tangent-kernel"
+      ],
+      "resources": [
+        {
+          "title": "Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer",
+          "url": "https://arxiv.org/abs/2203.03466",
+          "type": "paper"
+        },
+        {
+          "title": "mup",
+          "url": "https://github.com/microsoft/mup",
+          "type": "code"
+        },
+        {
+          "title": "A Spectral Condition for Feature Learning",
+          "url": "https://arxiv.org/abs/2310.17813",
+          "type": "paper"
+        },
+        {
+          "title": "Don't be lazy: CompleteP enables compute-efficient deep transformers",
+          "url": "https://arxiv.org/abs/2505.01618",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "grokking",
+      "title": "Grokking",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "A network reaches perfect training accuracy, sits at chance on the test set for a long time, and then suddenly generalises. It was first reported on small tasks such as modular addition with weight decay.",
+      "why": "It is a small, repeatable system for studying how a model moves from memorising to a general rule, and it is a showcase for mechanistic interpretability. Whether it matters for large models is still being tested.",
+      "deeper": [
+        "The network trained on modular addition learned to use Fourier features and trigonometric identities. Measured with the right internal quantities, progress is gradual, not sudden.",
+        "Competing accounts include circuit efficiency under weight decay, a move from lazy to feature-learning dynamics, and floating-point problems in softmax. They may describe different settings.",
+        "A 2025 study of a 7B mixture-of-experts model reports \"local grokking\" during pretraining, with different data groups generalising at different times. That is evidence from one model family."
+      ],
+      "tryIt": "Train a one-layer transformer on addition mod 113 using 30% of all pairs with strong weight decay. Plot train and test loss on a log time axis.",
+      "links": [
+        "mechanistic-interpretability",
+        "weight-decay-and-early-stopping",
+        "singular-learning-theory",
+        "simplicity-bias",
+        "fourier-analysis",
+        "neural-tangent-kernel"
+      ],
+      "resources": [
+        {
+          "title": "Grokking: Generalization Beyond Overfitting on Small Algorithmic Datasets",
+          "url": "https://arxiv.org/abs/2201.02177",
+          "type": "paper"
+        },
+        {
+          "title": "Progress measures for grokking via mechanistic interpretability",
+          "url": "https://arxiv.org/abs/2301.05217",
+          "type": "paper"
+        },
+        {
+          "title": "Do Machine Learning Models Memorize or Generalize?",
+          "url": "https://pair.withgoogle.com/explorables/grokking/",
+          "type": "article"
+        },
+        {
+          "title": "Grokking in LLM Pretraining? Monitor Memorization-to-Generalization without Test",
+          "url": "https://arxiv.org/abs/2506.21551",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "lottery-ticket-hypothesis",
+      "title": "Lottery ticket hypothesis",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "2018",
+      "what": "The claim that a large random network contains a small subnetwork which, trained alone from its original starting weights, matches the full network. You find it by training, removing small weights, resetting the rest to their first values and repeating.",
+      "why": "It suggests that big networks are easier to train because they hold many chances at a good start. It has not given cheap training in practice, because finding the ticket needs full training first.",
+      "deeper": [
+        "For larger models, resetting to the very start fails. You have to rewind to an early point in training instead.",
+        "The subnetwork works with its original signs and values, not with a fresh random start. Keeping the signs matters most.",
+        "Proofs exist for a stronger version: a large enough random network contains a good subnetwork with no training at all."
+      ],
+      "tryIt": "Prune an MNIST network to 10% over several rounds, then compare the original starting values with new random ones.",
+      "links": [
+        "pruning",
+        "weight-initialization",
+        "structured-sparsity",
+        "implicit-regularization",
+        "model-merging-and-soups"
+      ],
+      "resources": [
+        {
+          "title": "The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks",
+          "url": "https://arxiv.org/abs/1803.03635",
+          "type": "paper"
+        },
+        {
+          "title": "Deconstructing Lottery Tickets: Zeros, Signs, and the Supermask",
+          "url": "https://arxiv.org/abs/1905.01067",
+          "type": "paper"
+        },
+        {
+          "title": "Linear Mode Connectivity and the Lottery Ticket Hypothesis",
+          "url": "https://arxiv.org/abs/1912.05671",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "information-bottleneck",
+      "title": "Information bottleneck",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1999",
+      "what": "A good representation should keep what predicts the target and discard the rest of the input. The information bottleneck writes this as a trade-off between two mutual information terms. In 2015 and 2017 Tishby and colleagues proposed that deep networks do this in two phases, fitting and then compressing.",
+      "why": "The objective is useful for thinking about representations and appears in variational form in several models. As an explanation of deep learning it is disputed.",
+      "deeper": [
+        "Saxe and colleagues showed that the compression phase depended on saturating activations such as tanh and on how information was estimated. ReLU networks generalised without it.",
+        "In a deterministic network with continuous inputs the mutual information between input and layer is infinite or constant, so measured \"compression\" reflects binning or added noise."
+      ],
+      "tryIt": "Reproduce the information-plane plot for a small tanh network, then change to ReLU and change the bin size.",
+      "links": [
+        "mutual-information",
+        "rate-distortion-theory",
+        "representation-learning",
+        "variational-autoencoders",
+        "minimum-description-length-and-kolmogorov-complexity"
+      ],
+      "resources": [
+        {
+          "title": "Deep Learning and the Information Bottleneck Principle",
+          "url": "https://arxiv.org/abs/1503.02406",
+          "type": "paper"
+        },
+        {
+          "title": "On the Information Bottleneck Theory of Deep Learning",
+          "url": "https://openreview.net/forum?id=ry_WPG-A-",
+          "type": "paper"
+        },
+        {
+          "title": "Information bottleneck method",
+          "url": "https://en.wikipedia.org/wiki/Information_bottleneck_method",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "spectral-bias",
+      "title": "Spectral bias",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "Neural networks learn smooth, slowly varying parts of a function first and fine, fast-changing detail much later. It is also called the frequency principle.",
+      "why": "It partly explains why early stopping works and why plain networks give blurry images when asked to map coordinates to colours. NeRF and physics-informed networks add Fourier features to get around it.",
+      "deeper": [
+        "In the kernel view each error component shrinks at a rate set by its kernel eigenvalue, and high-frequency components have small eigenvalues.",
+        "Classical iterative solvers such as Jacobi do the opposite and remove high-frequency error first. Hybrid solvers combine the two."
+      ],
+      "tryIt": "Fit sin(x) + sin(10x) + sin(50x) with an MLP and plot the Fourier spectrum of the error over training. Add random Fourier features and repeat.",
+      "links": [
+        "neural-tangent-kernel",
+        "fourier-analysis",
+        "nerf",
+        "physics-informed-neural-networks",
+        "learned-solvers-and-preconditioners",
+        "simplicity-bias"
+      ],
+      "resources": [
+        {
+          "title": "On the Spectral Bias of Neural Networks",
+          "url": "https://arxiv.org/abs/1806.08734",
+          "type": "paper"
+        },
+        {
+          "title": "Some Math behind Neural Tangent Kernel",
+          "url": "https://lilianweng.github.io/posts/2022-09-08-ntk/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "manifold-hypothesis",
+      "title": "Manifold hypothesis",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Real high-dimensional data, such as photographs, is thought to lie near a much lower-dimensional surface. Most random pixel grids look like static, and the images we care about vary in far fewer ways than there are pixels.",
+      "why": "It explains how learning can escape the curse of dimensionality and motivates autoencoders, latent diffusion and embeddings. It is an assumption that you can test, not a law.",
+      "deeper": [
+        "Estimates put the intrinsic dimension of common image datasets at tens, not thousands, and datasets with lower values are easier to learn.",
+        "A single smooth manifold is often too simple. Separate classes suggest separate pieces of different dimension, and a 2025 study rejects the manifold assumption for language-model token embeddings."
+      ],
+      "tryIt": "Estimate the intrinsic dimension of MNIST digits with a nearest-neighbour method such as TwoNN, for each digit separately.",
+      "links": [
+        "intrinsic-dimension",
+        "curse-of-dimensionality",
+        "differential-geometry-and-manifolds",
+        "autoencoders",
+        "t-sne-and-umap",
+        "latent-and-stable-diffusion"
+      ],
+      "resources": [
+        {
+          "title": "Manifold hypothesis",
+          "url": "https://en.wikipedia.org/wiki/Manifold_hypothesis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Intrinsic Dimension of Images and Its Impact on Learning",
+          "url": "https://arxiv.org/abs/2104.08894",
+          "type": "paper"
+        },
+        {
+          "title": "Token embeddings violate the manifold hypothesis",
+          "url": "https://arxiv.org/abs/2504.01002",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "neural-collapse",
+      "title": "Neural collapse",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2020",
+      "what": "If you keep training a classifier after it reaches zero training error, the last-layer features of each class shrink to a single point. The class points then spread out as evenly as possible, and the classifier's weights line up with them.",
+      "why": "It is a rare case of a clean geometric pattern found across datasets and architectures. It helps explain why simple classifiers on deep features work, and it affects transfer and detection of unfamiliar inputs.",
+      "deeper": [
+        "The even arrangement is called a simplex equiangular tight frame. With C balanced classes every pair of centres has cosine −1/(C−1).",
+        "It assumes balanced classes and at least about as many feature dimensions as classes. With imbalance, rare classes can be squeezed together.",
+        "Collapse on training data can go with poorer transfer, since within-class detail is thrown away."
+      ],
+      "tryIt": "Train a small CNN on CIFAR-10 for 200 epochs past zero error and plot within-class variance divided by between-class variance.",
+      "links": [
+        "softmax-and-temperature",
+        "linear-discriminant-analysis",
+        "transfer-learning-and-fine-tuning",
+        "class-imbalance",
+        "representation-learning"
+      ],
+      "resources": [
+        {
+          "title": "Prevalence of Neural Collapse during the terminal phase of deep learning training",
+          "url": "https://arxiv.org/abs/2008.08186",
+          "type": "paper"
+        },
+        {
+          "title": "Linguistic Collapse: Neural Collapse in (Large) Language Models",
+          "url": "https://arxiv.org/abs/2405.17767",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "simplicity-bias",
+      "title": "Simplicity bias",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Neural networks tend to pick up the simplest pattern that separates the data, even when a more complex one is more reliable. Given both colour and shape, a network may use only colour.",
+      "why": "The same preference helps on ordinary data and hurts under distribution shift. It lies behind many shortcut failures, such as recognising cows by grass or disease by the hospital's scanner.",
+      "deeper": [
+        "Random parameter settings already favour simple functions: sampling weights at random gives low-complexity functions far more often than complex ones.",
+        "Shah and colleagues built datasets in which networks ignored a perfectly predictive complex feature and relied only on the simple one. Ensembles did not help much, because every member took the same shortcut."
+      ],
+      "tryIt": "Colour MNIST digits so that colour predicts the label 95% of the time in training, then reverse the colours at test time.",
+      "links": [
+        "spurious-correlations",
+        "distribution-shift",
+        "implicit-regularization",
+        "minimum-description-length-and-kolmogorov-complexity",
+        "clever-hans-effect",
+        "spectral-bias"
+      ],
+      "resources": [
+        {
+          "title": "The Pitfalls of Simplicity Bias in Neural Networks",
+          "url": "https://arxiv.org/abs/2006.07710",
+          "type": "paper"
+        },
+        {
+          "title": "Shortcut Learning in Deep Neural Networks",
+          "url": "https://arxiv.org/abs/2004.07780",
+          "type": "paper"
+        },
+        {
+          "title": "Deep learning generalizes because the parameter-function map is biased towards simple functions",
+          "url": "https://arxiv.org/abs/1805.08522",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "in-context-learning-theory",
+      "title": "In-context learning theory",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "year": "2021",
+      "what": "Tries to explain how a transformer with fixed weights can learn a new task from examples in its prompt. One account says it does Bayesian inference over tasks seen in pretraining. Another says that its layers carry out something like gradient descent on the examples.",
+      "why": "Prompting, few-shot use and tabular foundation models all depend on this ability. Knowing when it appears helps in designing pretraining data and in knowing when prompts will fail.",
+      "deeper": [
+        "The gradient-descent results are exact for simplified linear-attention models on linear regression. For real language models they are an analogy with partial support.",
+        "Task variety matters: below a threshold number of pretraining tasks a transformer behaves as if only those tasks exist, and above it, it solves new ones.",
+        "Bursty, long-tailed data encourages in-context learning, and the ability can fade again with more training."
+      ],
+      "tryIt": "Train a small transformer on random linear regression problems, then compare its predictions with ridge regression as the number of examples grows.",
+      "links": [
+        "in-context-learning",
+        "induction-heads",
+        "bayesian-inference",
+        "meta-learning",
+        "tabular-foundation-models",
+        "gradient-descent"
+      ],
+      "resources": [
+        {
+          "title": "An Explanation of In-context Learning as Implicit Bayesian Inference",
+          "url": "https://arxiv.org/abs/2111.02080",
+          "type": "paper"
+        },
+        {
+          "title": "Transformers learn in-context by gradient descent",
+          "url": "https://arxiv.org/abs/2212.07677",
+          "type": "paper"
+        },
+        {
+          "title": "Pretraining task diversity and the emergence of non-Bayesian in-context learning for regression",
+          "url": "https://arxiv.org/abs/2306.15063",
+          "type": "paper"
+        },
+        {
+          "title": "What Can Transformers Learn In-Context? A Case Study of Simple Function Classes",
+          "url": "https://arxiv.org/abs/2208.01066",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "emergence-debate",
+      "title": "Emergence debate",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "Some abilities of language models seem to be absent in small models and then appear suddenly in larger ones. Critics showed that many of these jumps come from harsh metrics, such as exact match, applied to steadily improving probabilities.",
+      "why": "It matters for forecasting and safety: if abilities truly jump, small models cannot warn us. It is also a lesson in how a measurement can create a phenomenon.",
+      "deeper": [
+        "If each of 10 digits is right with probability p, exact match scores p¹⁰. Smooth growth in p then looks like a sudden leap.",
+        "The critique does not settle everything. Later work found that some jumps remain under continuous metrics and line up better with pretraining loss than with model size.",
+        "The word itself is used loosely. In physics it means new laws at a larger scale, not a surprise on a plot."
+      ],
+      "tryIt": "Take per-token accuracies rising linearly from 0.5 to 0.99 and plot exact match for answers of length 1, 5 and 20.",
+      "links": [
+        "scaling-laws",
+        "benchmark-design",
+        "metrics-for-generation",
+        "evaluations-for-dangerous-capabilities",
+        "statistical-physics-of-learning"
+      ],
+      "resources": [
+        {
+          "title": "Emergent Abilities of Large Language Models",
+          "url": "https://arxiv.org/abs/2206.07682",
+          "type": "paper"
+        },
+        {
+          "title": "Are Emergent Abilities of Large Language Models a Mirage?",
+          "url": "https://arxiv.org/abs/2304.15004",
+          "type": "paper"
+        },
+        {
+          "title": "Understanding Emergent Abilities of Language Models from the Loss Perspective",
+          "url": "https://arxiv.org/abs/2403.15796",
+          "type": "paper"
+        },
+        {
+          "title": "Emergent Abilities in Large Language Models: A Survey",
+          "url": "https://arxiv.org/abs/2503.05788",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "scaling-law-theory",
+      "title": "Scaling law theory",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "2021",
+      "what": "Measured scaling laws say that loss falls as a power of model size, data or compute. This topic asks why it is a power law at all and what fixes the exponent. Proposed answers involve the data's dimension, a long list of skills of decreasing frequency, or features packed into too few dimensions.",
+      "why": "A theory that predicted exponents would tell you which data or architecture changes are worth paying for. No account is agreed yet.",
+      "deeper": [
+        "The quantization model assumes knowledge comes in chunks used with power-law frequency. Smooth average loss then hides many small sudden gains.",
+        "The superposition account (2025) finds that loss falls roughly as 1/width when many features share few dimensions, and reports that open language models fit this pattern.",
+        "Careful data pruning can, in theory and in small tests, beat the power law, so the exponent depends on the data and is not a constant of nature."
+      ],
+      "tryIt": "Train kernel ridge regression on synthetic data with a power-law spectrum. Measure how test error falls with n and compare with the spectrum's exponent.",
+      "links": [
+        "scaling-laws",
+        "chinchilla-scaling",
+        "superposition",
+        "data-mixtures-and-curricula",
+        "kernel-methods",
+        "extreme-value-theory-and-heavy-tails"
+      ],
+      "resources": [
+        {
+          "title": "Explaining Neural Scaling Laws",
+          "url": "https://arxiv.org/abs/2102.06701",
+          "type": "paper"
+        },
+        {
+          "title": "The Quantization Model of Neural Scaling",
+          "url": "https://arxiv.org/abs/2303.13506",
+          "type": "paper"
+        },
+        {
+          "title": "Superposition Yields Robust Neural Scaling",
+          "url": "https://arxiv.org/abs/2505.10465",
+          "type": "paper"
+        },
+        {
+          "title": "Beyond neural scaling laws: beating power law scaling via data pruning",
+          "url": "https://arxiv.org/abs/2206.14486",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "online-learning-and-regret",
+      "title": "Online learning and regret",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1950s",
+      "what": "Data arrives one item at a time. You predict, see the answer, pay a loss and update. Performance is measured by regret: your total loss minus that of the best fixed choice in hindsight. No assumption is made that the data is random.",
+      "why": "It covers changing or even hostile environments where the usual train/test view fails, and it underlies bandits, portfolio selection and game solving. AdaGrad came from this theory.",
+      "deeper": [
+        "With N experts and T rounds, multiplying weights down for mistakes gives regret of order √(T log N), even against an adversary.",
+        "Low regret compares with the best fixed choice. If every fixed choice is bad, low regret is no comfort.",
+        "Two no-regret players in a zero-sum game converge on average to an equilibrium, which is how poker solvers work."
+      ],
+      "tryIt": "Implement multiplicative weights over ten simple weather or price predictors, and plot regret against √T.",
+      "links": [
+        "online-algorithms",
+        "multi-armed-bandits",
+        "adaptive-methods-adagrad-rmsprop-adam",
+        "counterfactual-regret-minimization",
+        "streaming-data-and-concept-drift",
+        "convexity"
+      ],
+      "resources": [
+        {
+          "title": "Introduction to Online Convex Optimization",
+          "url": "https://arxiv.org/abs/1909.05207",
+          "type": "book"
+        },
+        {
+          "title": "Online Learning: A Modern Introduction Using Convex Optimization",
+          "url": "https://arxiv.org/abs/1912.13213",
+          "type": "book"
+        },
+        {
+          "title": "Online machine learning",
+          "url": "https://en.wikipedia.org/wiki/Online_machine_learning",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "singular-learning-theory",
+      "title": "Singular learning theory",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "2009",
+      "what": "Classical statistics assumes that different parameters give different models. In neural networks many parameter settings give the same function, so that theory breaks. Sumio Watanabe rebuilt it using algebraic geometry, with a number called the learning coefficient that measures how degenerate a solution is.",
+      "why": "It replaces \"count the parameters\" with \"measure how flat and tangled the valley is\". A group in AI safety uses it to detect stages in training, under the name developmental interpretability.",
+      "deeper": [
+        "For ordinary models the learning coefficient is half the parameter count, which recovers BIC. For neural networks it is smaller, so effective complexity is lower than it looks.",
+        "The theory is about Bayesian posteriors. Whether it describes SGD is an open question, and estimates on large models rest on local sampling with several settings to choose."
+      ],
+      "tryIt": "Compare the losses w², w⁴ and (w₁w₂)² by estimating how the volume of the region with loss below ε shrinks as ε falls. The rate of shrinkage is the learning coefficient.",
+      "links": [
+        "grokking",
+        "fisher-information",
+        "loss-landscapes",
+        "minimum-description-length-and-kolmogorov-complexity",
+        "mechanistic-interpretability",
+        "bayesian-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Deep Learning is Singular, and That's Good",
+          "url": "https://arxiv.org/abs/2010.11560",
+          "type": "paper"
+        },
+        {
+          "title": "The Local Learning Coefficient: A Singularity-Aware Complexity Measure",
+          "url": "https://arxiv.org/abs/2308.12108",
+          "type": "paper"
+        },
+        {
+          "title": "Loss Landscape Degeneracy and Stagewise Development in Transformers",
+          "url": "https://arxiv.org/abs/2402.02364",
+          "type": "paper"
+        },
+        {
+          "title": "Distilling Singular Learning Theory",
+          "url": "https://www.lesswrong.com/posts/xRWsfGfvDAjRWXcnG/dslt-0-distilling-singular-learning-theory",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "statistical-physics-of-learning",
+      "title": "Statistical physics of learning",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "1980s",
+      "what": "Uses tools made for magnets and glasses to study learning with very many parameters. Instead of the worst case it computes what typically happens for random data, and it finds sharp phase transitions: below some amount of data learning is impossible, above it easy.",
+      "why": "It gave early exact results on the capacity of perceptrons and associative memories, and it supplies much of the language of phases, order parameters and energy. The 2024 Nobel Prize in Physics went to Hopfield and Hinton.",
+      "deeper": [
+        "A perceptron with N weights can store about 2N random patterns, a sharp threshold when N is large.",
+        "Many problems have a \"hard\" phase in which enough information exists but no known efficient algorithm finds the answer.",
+        "The 2026 \"learning mechanics\" position paper argues that this style, with simple solvable models and falsifiable predictions, is the way to a theory of deep learning."
+      ],
+      "tryIt": "Train perceptrons with 200 weights on random labels, varying the number of patterns from 100 to 800, and plot the share of runs that reach zero error.",
+      "links": [
+        "hopfield-networks",
+        "boltzmann-machines",
+        "perceptron",
+        "mean-field-and-infinite-width-limits",
+        "computational-hardness-of-learning",
+        "random-matrix-theory"
+      ],
+      "resources": [
+        {
+          "title": "Statistical physics of inference: Thresholds and algorithms",
+          "url": "https://arxiv.org/abs/1511.02476",
+          "type": "paper"
+        },
+        {
+          "title": "Machine learning and the physical sciences",
+          "url": "https://arxiv.org/abs/1903.10563",
+          "type": "paper"
+        },
+        {
+          "title": "There Will Be a Scientific Theory of Deep Learning",
+          "url": "https://arxiv.org/abs/2604.21691",
+          "type": "paper"
+        },
+        {
+          "title": "The Nobel Prize in Physics 2024",
+          "url": "https://www.nobelprize.org/prizes/physics/2024/summary/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "expressivity-and-circuit-complexity",
+      "title": "Expressivity and circuit complexity",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "what": "Asks which functions an architecture can compute at all, however it is trained. Researchers compare networks with circuits and formal languages. A fixed-depth transformer, for example, is a shallow, highly parallel circuit and cannot solve every sequential problem in one pass.",
+      "why": "It explains why chain of thought adds real power: writing intermediate steps gives the model more sequential computation. It also shows which failures more data cannot fix.",
+      "deeper": [
+        "Transformers with limited numeric precision fall inside the class TC⁰. Unless standard conjectures are false, that excludes some simple-looking tasks, such as evaluating nested Boolean formulas at any length.",
+        "With polynomially many written steps, a transformer can simulate polynomial-time computation.",
+        "Being able to express something is not the same as learning it. Parity is easy to represent and hard to learn by gradient descent."
+      ],
+      "tryIt": "Train a small transformer on \"is the number of ones even?\" for length 20, with and without writing the running parity after each bit, then test at length 40.",
+      "links": [
+        "chain-of-thought",
+        "big-o-and-complexity-classes",
+        "universal-approximation",
+        "transformer",
+        "looped-and-recursive-models",
+        "computational-hardness-of-learning"
+      ],
+      "resources": [
+        {
+          "title": "What Formal Languages Can Transformers Express? A Survey",
+          "url": "https://arxiv.org/abs/2311.00208",
+          "type": "paper"
+        },
+        {
+          "title": "The Expressive Power of Transformers with Chain of Thought",
+          "url": "https://arxiv.org/abs/2310.07923",
+          "type": "paper"
+        },
+        {
+          "title": "The Parallelism Tradeoff: Limitations of Log-Precision Transformers",
+          "url": "https://arxiv.org/abs/2207.00729",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "bitter-lesson",
+      "title": "Bitter lesson",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "year": "2019",
+      "what": "A short essay by Rich Sutton arguing that over 70 years, general methods that use more computation, namely search and learning, have beaten methods built on human knowledge of the problem. The bitter part is that adding knowledge helps at first, satisfies the researcher, and is then overtaken.",
+      "why": "It is among the most quoted ideas in AI labs and shapes what people choose to work on. Read it as a claim about long-run trends, not as a reason to ignore structure when your data and compute are limited.",
+      "deeper": [
+        "Architecture still encodes assumptions. Convolutions and attention are human choices too, though general ones.",
+        "Sutton himself does not see language models as a clean example. In a 2025 interview he argued that they rely on human text rather than learning from their own experience.",
+        "Anna Rogers's 2026 essay calls human-written data a loophole in the lesson: the knowledge comes in through the corpus."
+      ],
+      "tryIt": "Read the essay (about ten minutes), then list three cases for it and three against from your own field.",
+      "links": [
+        "scaling-laws",
+        "reinforcement-learning-from-human-feedback",
+        "chess-engines",
+        "alphago-match",
+        "research-taste",
+        "feature-engineering"
+      ],
+      "resources": [
+        {
+          "title": "The Bitter Lesson",
+          "url": "http://www.incompleteideas.net/IncIdeas/BitterLesson.html",
+          "type": "article"
+        },
+        {
+          "title": "The human knowledge loophole in the 'bitter lesson' for LLMs",
+          "url": "https://iclr-blogposts.github.io/2026/blog/2026/llm-bitter-lesson/",
+          "type": "article"
+        },
+        {
+          "title": "Richard Sutton on the Dwarkesh Podcast",
+          "url": "https://www.dwarkesh.com/p/richard-sutton",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "rethinking-generalization",
+      "title": "Random labels and rethinking generalisation",
+      "kind": "story",
+      "priority": "must",
+      "level": 2,
+      "year": "2016",
+      "what": "Zhang and colleagues took standard image networks, replaced the labels with random ones and trained as usual. The networks reached zero training error. The same models generalise well on true labels, so their ability to memorise anything cannot explain why they do well.",
+      "why": "This simple experiment upset the textbook story and started much of modern deep learning theory. It is also a model of good research: one cheap test that rules out a whole class of explanations.",
+      "deeper": [
+        "Turning off weight decay and dropout lowered accuracy only a little, so explicit regularisation was not the answer either.",
+        "Later work showed that uniform convergence bounds can fail even when you account for what SGD actually finds.",
+        "Not everyone finds this mysterious. Andrew Gordon Wilson (2025) argues that older frameworks such as PAC-Bayes already cover it: a flexible model with a soft preference for simple answers."
+      ],
+      "tryIt": "Train a small CNN on CIFAR-10 with true, 50% random and fully random labels. Compare how many epochs each needs to reach zero training error.",
+      "links": [
+        "empirical-risk-minimization",
+        "rademacher-complexity",
+        "double-descent",
+        "memorization",
+        "implicit-regularization",
+        "pac-bayes"
+      ],
+      "resources": [
+        {
+          "title": "Understanding deep learning requires rethinking generalization",
+          "url": "https://arxiv.org/abs/1611.03530",
+          "type": "paper"
+        },
+        {
+          "title": "Uniform convergence may be unable to explain generalization in deep learning",
+          "url": "https://arxiv.org/abs/1902.04742",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Learning is Not So Mysterious or Different",
+          "url": "https://arxiv.org/abs/2503.02113",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "algorithmic-stability",
+      "title": "Algorithmic stability",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2002",
+      "what": "A learning algorithm is stable if swapping one training example barely changes its predictions. Stable algorithms generalise, because no single example can have been memorised in a way that matters. The argument is about the algorithm, not about the size of the model class.",
+      "why": "It explains why ridge regression, early stopping and short SGD runs generalise, and it ties generalisation to privacy: differential privacy is a strong form of stability.",
+      "deeper": [
+        "Hardt, Recht and Singer showed that SGD on smooth convex losses is stable if the total of the learning rates stays small relative to the data size. Hence \"train faster, generalise better\".",
+        "For deep non-convex networks the known bounds grow quickly with training time and are loose."
+      ],
+      "tryIt": "Train a model twice on datasets differing in one row, with the same seed, and plot how far the weights drift apart for ridge penalties 0, 0.1 and 10.",
+      "links": [
+        "ridge-lasso-and-elastic-net",
+        "differential-privacy",
+        "weight-decay-and-early-stopping",
+        "stochastic-gradient-descent",
+        "data-attribution"
+      ],
+      "resources": [
+        {
+          "title": "Train faster, generalize better: Stability of stochastic gradient descent",
+          "url": "https://arxiv.org/abs/1509.01240",
+          "type": "paper"
+        },
+        {
+          "title": "Stability and Generalization",
+          "url": "https://www.jmlr.org/papers/v2/bousquet02a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Stability (learning theory)",
+          "url": "https://en.wikipedia.org/wiki/Stability_(learning_theory)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "curse-of-dimensionality",
+      "title": "Curse of dimensionality",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1957",
+      "what": "As the number of features grows, space becomes so large that data is always sparse. Covering a line at spacing 0.1 takes 10 points, but a 10-dimensional cube takes 10¹⁰. Distances also become similar, so \"nearest\" means less.",
+      "why": "It explains why nearest neighbours and grids fail on raw high-dimensional data, and why every method that works must exploit some structure: smoothness, sparsity, low dimension or composition.",
+      "deeper": [
+        "Richard Bellman coined the phrase in the 1950s while working on dynamic programming.",
+        "To learn a general s-times differentiable function in d dimensions, error falls only as about n^(−2s/(2s+d)). Deep networks escape this when the function is built from low-dimensional parts.",
+        "What counts is the intrinsic dimension of the data, not the number of columns."
+      ],
+      "tryIt": "Sample 1,000 random points in 2, 10, 100 and 1,000 dimensions and plot the ratio of the nearest to the farthest distance.",
+      "links": [
+        "high-dimensional-geometry",
+        "k-nearest-neighbours",
+        "manifold-hypothesis",
+        "high-dimensional-low-sample-data",
+        "intrinsic-dimension",
+        "quadrature-and-quasi-monte-carlo"
+      ],
+      "resources": [
+        {
+          "title": "Curse of dimensionality",
+          "url": "https://en.wikipedia.org/wiki/Curse_of_dimensionality",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Why and When Can Deep -- but Not Shallow -- Networks Avoid the Curse of Dimensionality: a Review",
+          "url": "https://arxiv.org/abs/1611.00740",
+          "type": "paper"
+        },
+        {
+          "title": "Nonparametric regression using deep neural networks with ReLU activation function",
+          "url": "https://arxiv.org/abs/1708.06633",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "deep-linear-networks",
+      "title": "Deep linear networks",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "2013",
+      "what": "Networks with several layers but no activation functions. The whole network is just one matrix, yet training it is non-linear, because the layers multiply each other. That makes it a simple model whose learning curves can be solved exactly.",
+      "why": "It reproduces plateaus followed by sudden drops in loss, dependence on initialisation and a preference for low-rank solutions, all seen in real networks. It is a common first testbed for new theory.",
+      "deeper": [
+        "Starting from small weights, the network learns the strongest singular directions of the data first, one after another. Each appears as a step in the loss.",
+        "Adding depth changes the implicit preference from small norm towards low rank, which helps in matrix completion.",
+        "Every local minimum is global, but there are flat saddle points that slow training."
+      ],
+      "tryIt": "Train a three-layer linear network with tiny initial weights to copy a rank-3 matrix, and plot the singular values of the product over time.",
+      "links": [
+        "singular-value-decomposition",
+        "implicit-regularization",
+        "matrix-factorization",
+        "loss-landscapes",
+        "weight-initialization"
+      ],
+      "resources": [
+        {
+          "title": "Exact solutions to the nonlinear dynamics of learning in deep linear neural networks",
+          "url": "https://arxiv.org/abs/1312.6120",
+          "type": "paper"
+        },
+        {
+          "title": "Implicit Regularization in Matrix Factorization",
+          "url": "https://arxiv.org/abs/1705.09280",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "feature-learning-and-single-index-models",
+      "title": "Feature learning beyond kernels",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "2022",
+      "what": "Studies how gradient descent finds useful directions in the input, using targets simple enough to analyse. A single-index model depends on just one hidden direction: y = g(w·x). A fixed kernel wastes effort on all directions, while a trained network can discover w.",
+      "why": "It gives a precise answer to \"what do neural networks do that kernels cannot?\" It also predicts plateaus: some targets give no gradient signal at first and take far more data.",
+      "deeper": [
+        "One large gradient step on the first layer is enough in theory to improve on the initial kernel, because it adds a spike in the direction of the target.",
+        "Targets that can be learned one variable at a time, like a staircase, are much easier than those that need several variables at once.",
+        "Average gradient outer products recover the same directions, which lets kernel machines learn features too."
+      ],
+      "tryIt": "Learn y = (w·x)² − 1 in 100 dimensions with an RBF kernel and with a two-layer network. Compare samples needed and plot how well the first layer lines up with w.",
+      "links": [
+        "neural-tangent-kernel",
+        "kernel-methods",
+        "tensor-programs-and-mup",
+        "representation-learning",
+        "computational-hardness-of-learning",
+        "random-matrix-theory"
+      ],
+      "resources": [
+        {
+          "title": "High-dimensional Asymptotics of Feature Learning: How One Gradient Step Improves the Representation",
+          "url": "https://arxiv.org/abs/2205.01445",
+          "type": "paper"
+        },
+        {
+          "title": "Neural Networks can Learn Representations with Gradient Descent",
+          "url": "https://arxiv.org/abs/2206.15144",
+          "type": "paper"
+        },
+        {
+          "title": "When Do Neural Networks Outperform Kernel Methods?",
+          "url": "https://arxiv.org/abs/2006.13409",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "computational-hardness-of-learning",
+      "title": "Computational hardness of learning",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "1993",
+      "what": "Some problems have enough data to pin down the answer but no known fast way to find it. The standard example is noisy parity: the label is whether a hidden subset of input bits has an even number of ones, with some labels flipped. Cryptography relies on closely related problems being hard.",
+      "why": "It separates \"not enough data\" from \"not enough compute\", and shows that gradient methods have blind spots that no architecture tweak fully removes.",
+      "deeper": [
+        "The statistical query model captures algorithms that only use averages over data, as gradient descent mostly does. In it, finding k relevant bits among n takes about nᵏ work.",
+        "SGD on ordinary networks learns sparse parities close to that limit. The loss looks flat while hidden progress builds up.",
+        "Learning with errors, the lattice version of noisy linear equations, underlies post-quantum encryption."
+      ],
+      "tryIt": "Train an MLP on a 3-bit parity hidden among 40 random bits. Plot the loss and, separately, the first-layer weight on the 3 true bits.",
+      "links": [
+        "pac-learning",
+        "big-o-and-complexity-classes",
+        "number-theory-and-cryptography",
+        "grokking",
+        "expressivity-and-circuit-complexity"
+      ],
+      "resources": [
+        {
+          "title": "Hidden Progress in Deep Learning: SGD Learns Parities Near the Computational Limit",
+          "url": "https://arxiv.org/abs/2207.08799",
+          "type": "paper"
+        },
+        {
+          "title": "Learning with errors",
+          "url": "https://en.wikipedia.org/wiki/Learning_with_errors",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Parity learning",
+          "url": "https://en.wikipedia.org/wiki/Parity_learning",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "language-generation-in-the-limit",
+      "title": "Language generation in the limit",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "2024",
+      "what": "A stripped-down model of what a language model does. An adversary reveals strings from an unknown language, and you must eventually output only new, valid strings. In 1967 Gold showed that identifying the language is usually impossible. In 2024 Kleinberg and Mullainathan showed that generating from it is always possible for any countable list of languages.",
+      "why": "It shows that generating is easier than understanding which language you are in. The catch is breadth: a generator that never errs may cover only a small part of the language, a formal picture of hallucination against mode collapse.",
+      "deeper": [
+        "Follow-up work proved that for most collections no generator can be both always valid and fully broad when it sees only positive examples. Examples labelled as invalid remove the obstacle.",
+        "Strings here are abstract and the results ignore probability and compute, so do not read them as proofs about a specific chatbot."
+      ],
+      "tryIt": "Play it with a friend: one thinks of a rule for numbers and reveals examples, the other must name new valid numbers. Notice how retreating to a narrow safe rule wins.",
+      "links": [
+        "hallucination",
+        "mode-collapse",
+        "computational-hardness-of-learning",
+        "mathematical-logic-and-goedel",
+        "learnability-can-be-undecidable"
+      ],
+      "resources": [
+        {
+          "title": "Language Generation in the Limit",
+          "url": "https://arxiv.org/abs/2404.06757",
+          "type": "paper"
+        },
+        {
+          "title": "On the Limits of Language Generation: Trade-Offs Between Hallucination and Mode Collapse",
+          "url": "https://arxiv.org/abs/2411.09642",
+          "type": "paper"
+        },
+        {
+          "title": "Language identification in the limit",
+          "url": "https://en.wikipedia.org/wiki/Language_identification_in_the_limit",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "learnability-can-be-undecidable",
+      "title": "Learnability can be undecidable",
+      "kind": "story",
+      "priority": "fun",
+      "level": 4,
+      "year": "2019",
+      "what": "Ben-David and colleagues described a learning problem whose solvability depends on the continuum hypothesis, a statement about sizes of infinite sets that standard mathematics can neither prove nor disprove. So whether the problem is learnable cannot be settled either.",
+      "why": "It connects machine learning with Gödel and shows that no single number like VC dimension can characterise learnability in every setting. It has no effect on practical work.",
+      "deeper": [
+        "The problem is called \"estimating the maximum\": choose a finite set that captures nearly the most probability among points in [0, 1].",
+        "Logicians pointed out that the effect comes from allowing arbitrary functions on uncountable sets. With finite-precision computers it disappears.",
+        "\"Undecidable\" here means independent of the axioms, not that a program would run forever."
+      ],
+      "tryIt": "Read the two-page Nature news piece, then explain to someone the difference between \"nobody knows\" and \"cannot be proved either way\".",
+      "links": [
+        "mathematical-logic-and-goedel",
+        "vc-dimension",
+        "pac-learning",
+        "real-analysis",
+        "no-free-lunch-theorem"
+      ],
+      "resources": [
+        {
+          "title": "Learnability can be undecidable",
+          "url": "https://www.nature.com/articles/s42256-018-0002-3",
+          "type": "paper"
+        },
+        {
+          "title": "Learnability Can Be Independent of ZFC Axioms: Explanations and Implications",
+          "url": "https://arxiv.org/abs/1909.08410",
+          "type": "paper"
+        },
+        {
+          "title": "Continuum hypothesis",
+          "url": "https://en.wikipedia.org/wiki/Continuum_hypothesis",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "solomonoff-induction-and-aixi",
+      "title": "Solomonoff induction and AIXI",
+      "kind": "concept",
+      "priority": "fun",
+      "level": 4,
+      "year": "1964",
+      "what": "A mathematical definition of perfect prediction. Consider every program that could have produced your data, give shorter programs more weight, and predict by their weighted vote. AIXI, by Marcus Hutter, adds actions and rewards to define an ideal agent.",
+      "why": "It cannot be computed, so nobody runs it. It matters as a yardstick, because it turns Occam's razor into a formula and explains why people link compression with intelligence.",
+      "deeper": [
+        "The weights depend on the chosen programming language, but only up to a constant factor. That constant can be large for short data."
+      ],
+      "tryIt": "Enumerate all tiny programs in a toy language, weight each by 2 to the minus its length, and predict the next bit of 010101.",
+      "links": [
+        "minimum-description-length-and-kolmogorov-complexity",
+        "bayesian-inference",
+        "hutter-prize-and-compression",
+        "no-free-lunch-theorem",
+        "artificial-general-intelligence-definitions"
+      ],
+      "resources": [
+        {
+          "title": "Solomonoff's theory of inductive inference",
+          "url": "https://en.wikipedia.org/wiki/Solomonoff%27s_theory_of_inductive_inference",
+          "type": "wikipedia"
+        },
+        {
+          "title": "AIXI",
+          "url": "https://en.wikipedia.org/wiki/AIXI",
+          "type": "wikipedia"
+        },
+        {
+          "title": "A Theory of Universal Artificial Intelligence based on Algorithmic Complexity",
+          "url": "https://arxiv.org/abs/cs/0004001",
+          "type": "paper"
+        }
+      ]
+    }
+  ]
+}

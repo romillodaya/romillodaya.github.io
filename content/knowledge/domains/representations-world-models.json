@@ -1,0 +1,1563 @@
+{
+  "id": "representations-world-models",
+  "title": "Representations, JEPA & world models",
+  "group": "Generative models & representations",
+  "intro": "How models turn raw data into useful internal descriptions, and how those descriptions can predict what happens next. It runs from word vectors and contrastive learning to JEPA, playable video worlds and robots that plan. Many of the live arguments about where AI goes next are here.",
+  "startWith": [
+    "representation-learning",
+    "word-embeddings",
+    "contrastive-learning"
+  ],
+  "evolution": [
+    {
+      "year": "1993",
+      "event": "Dayan proposes the successor representation",
+      "why": "States could be described by the future they lead to, a middle way between memorizing values and building a full model.",
+      "topic": "successor-representations"
+    },
+    {
+      "year": "1999",
+      "event": "Rao and Ballard model vision as predictive coding",
+      "why": "Perception was cast as prediction plus error, an idea that returns in modern self-supervised learning.",
+      "topic": "predictive-coding"
+    },
+    {
+      "year": "2006",
+      "event": "LeCun and colleagues write the energy-based learning tutorial",
+      "why": "It gave one frame for models that score compatibility without needing normalized probabilities.",
+      "topic": "energy-based-view-of-learning"
+    },
+    {
+      "year": "2013",
+      "event": "Word2vec",
+      "why": "Useful word vectors could be trained quickly on billions of words. Each word still had one meaning only.",
+      "topic": "word-embeddings"
+    },
+    {
+      "year": "2018",
+      "event": "Contrastive predictive coding, and Ha and Schmidhuber's World Models",
+      "why": "One showed how to learn features by picking the true future; the other trained a controller inside a learned dream.",
+      "topic": "world-models"
+    },
+    {
+      "year": "2020",
+      "event": "SimCLR, MoCo and BYOL",
+      "why": "Image features without labels came close to supervised ones. BYOL removed negatives and raised the question of why it does not collapse.",
+      "topic": "simclr-and-moco"
+    },
+    {
+      "year": "2021",
+      "event": "CLIP, DINO and masked autoencoders",
+      "why": "Captions replaced label sets, self-distillation revealed objects, and masking removed the need for hand-made augmentations.",
+      "topic": "clip-and-joint-embeddings"
+    },
+    {
+      "year": "2022",
+      "event": "LeCun's position paper sets out JEPA",
+      "why": "It argued for predicting representations instead of pixels, to avoid modelling unpredictable detail.",
+      "topic": "jepa"
+    },
+    {
+      "year": "2023",
+      "event": "Dreamer 3 and I-JEPA",
+      "why": "One world-model agent handled many domains with fixed settings, and JEPA worked on images.",
+      "topic": "dreamer"
+    },
+    {
+      "year": "2024",
+      "event": "V-JEPA, Genie and the Sora report",
+      "why": "Video became the main training ground for world models, in two camps: predict features or generate pixels.",
+      "topic": "v-jepa"
+    },
+    {
+      "year": "2025",
+      "event": "V-JEPA 2, Genie 3, Dreamer 4 and DINOv3",
+      "why": "Learned models planned for real robots, ran as real-time worlds and trained agents offline.",
+      "topic": "genie-and-interactive-worlds"
+    },
+    {
+      "year": "Late 2025 to early 2026",
+      "event": "LeJEPA, then LeWorldModel",
+      "why": "Collapse prevention moved from tricks such as moving-average teachers to one explicit statistical term, which made end-to-end training from pixels stable.",
+      "topic": "collapse-in-self-supervised-learning"
+    },
+    {
+      "year": "February 2026",
+      "event": "DreamZero popularizes world action models",
+      "why": "Robots started to inherit knowledge of motion from video generators, at a high inference cost.",
+      "topic": "world-action-models"
+    },
+    {
+      "year": "Late 2026",
+      "event": "H-JEPA and Atlas",
+      "why": "Planning gained several time scales, and reconstruction and generation of 3D scenes met in one model.",
+      "topic": "latent-space-planning"
+    }
+  ],
+  "openQuestions": [
+    "Must a world model predict pixels to understand the world, or is predicting representations better?",
+    "Can a model learn real causes and laws from passive video, or does it have to act?",
+    "Do models converge to a shared representation of reality, or only to shared training data and habits?",
+    "How can we tell whether a feature found by a probe or sparse autoencoder is one the model actually uses?",
+    "What keeps long rollouts and long plans from drifting?",
+    "What benchmark would show that a world model is useful for decisions and not only for display?"
+  ],
+  "topics": [
+    {
+      "id": "representation-learning",
+      "title": "Representation learning",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "what": "Learning to turn raw data into vectors that make later tasks easy. A good representation puts the things you care about in simple form, so a linear classifier on top can do well. Every hidden layer is a representation.",
+      "why": "It replaced hand-made features. It is why one pretrained model can serve many tasks, and why unlabelled data is useful. There is no single best representation: it depends on what you want to keep and what you want to ignore.",
+      "deeper": [
+        "A linear probe tests how easily information can be read out, not whether it is present, and not whether the model uses it.",
+        "Good scores do not guarantee tidy insides. A 2025 position paper showed networks with the same output but very different internal structure, and called the messy kind fractured entangled representation.",
+        "From an information view, a representation can never contain more about the world than the input did. What improves is access."
+      ],
+      "tryIt": "Take features from three layers of a pretrained ResNet, train linear classifiers for object class and for image brightness, and compare layers.",
+      "links": [
+        "embeddings",
+        "probing",
+        "transfer-learning-and-fine-tuning",
+        "disentanglement",
+        "information-bottleneck",
+        "mutual-information"
+      ],
+      "resources": [
+        {
+          "title": "Representation Learning: A Review and New Perspectives",
+          "url": "https://arxiv.org/abs/1206.5538",
+          "type": "paper"
+        },
+        {
+          "title": "Feature learning",
+          "url": "https://en.wikipedia.org/wiki/Feature_learning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Questioning Representational Optimism in Deep Learning: The Fractured Entangled Representation Hypothesis",
+          "url": "https://arxiv.org/abs/2505.11581",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "word-embeddings",
+      "title": "Word embeddings",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "2013",
+      "what": "Vectors for words learned from the company they keep. Word2vec trains a small model to predict nearby words; GloVe factorizes counts of how often words appear together. Similar words land close together.",
+      "why": "They replaced one-hot vectors, which treat every pair of words as equally different. Contextual models such as BERT replaced them for most language work, because bank by a river and bank with money need different vectors. They remain useful as a fast baseline.",
+      "deeper": [
+        "Skip-gram with negative sampling implicitly factorizes a matrix of word co-occurrence statistics (shifted pointwise mutual information). Counting and predicting are closer than they look.",
+        "king − man + woman ≈ queen is real but flattered: the usual test forbids returning any of the three input words.",
+        "They absorb social bias from text. Removing it from one direction often hides it and does not erase it."
+      ],
+      "tryIt": "Train word2vec on a text you know well using gensim. Inspect the neighbours of 20 words and find three that surprise you.",
+      "links": [
+        "embeddings",
+        "word2vec-to-bert",
+        "contrastive-learning",
+        "matrix-factorization",
+        "fairness-and-bias",
+        "linear-representation-hypothesis"
+      ],
+      "resources": [
+        {
+          "title": "Efficient Estimation of Word Representations in Vector Space",
+          "url": "https://arxiv.org/abs/1301.3781",
+          "type": "paper"
+        },
+        {
+          "title": "Distributed Representations of Words and Phrases and their Compositionality",
+          "url": "https://arxiv.org/abs/1310.4546",
+          "type": "paper"
+        },
+        {
+          "title": "Word2vec",
+          "url": "https://en.wikipedia.org/wiki/Word2vec",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Man is to Computer Programmer as Woman is to Homemaker? Debiasing Word Embeddings",
+          "url": "https://arxiv.org/abs/1607.06520",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "contrastive-learning",
+      "title": "Contrastive learning",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2018",
+      "what": "Teach a network which pairs belong together. Pull the vectors of a matching pair close and push all other pairs apart. The usual loss, InfoNCE, is a classification problem: find the true partner among many wrong ones.",
+      "why": "It learns from pairs instead of labels, and pairs are often free: two crops of an image, an image and its caption, a query and the clicked page. It powers CLIP and most search embeddings. It needs many or well-chosen negatives.",
+      "deeper": [
+        "Two forces are at work: matching pairs align, and all points spread evenly over the sphere. Measuring both explains many failures.",
+        "Temperature sets how much the hardest negatives count. It is often the most important setting.",
+        "InfoNCE is a lower bound on mutual information capped at log of the number of candidates. Tighter bounds do not give better features, so the mutual information story explains little.",
+        "Some negatives are really matches. In large batches this quietly pushes similar items apart."
+      ],
+      "tryIt": "Train sentence embeddings from question-answer pairs with in-batch negatives. Sweep the temperature from 0.01 to 1.",
+      "links": [
+        "simclr-and-moco",
+        "clip-and-joint-embeddings",
+        "siamese-networks",
+        "mutual-information",
+        "embedding-models-and-rerankers",
+        "collapse-in-self-supervised-learning"
+      ],
+      "resources": [
+        {
+          "title": "Representation Learning with Contrastive Predictive Coding",
+          "url": "https://arxiv.org/abs/1807.03748",
+          "type": "paper"
+        },
+        {
+          "title": "Understanding Contrastive Representation Learning through Alignment and Uniformity on the Hypersphere",
+          "url": "https://arxiv.org/abs/2005.10242",
+          "type": "paper"
+        },
+        {
+          "title": "Contrastive Representation Learning",
+          "url": "https://lilianweng.github.io/posts/2021-05-31-contrastive/",
+          "type": "article"
+        },
+        {
+          "title": "On Mutual Information Maximization for Representation Learning",
+          "url": "https://arxiv.org/abs/1907.13625",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "simclr-and-moco",
+      "title": "SimCLR and MoCo",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "Two methods that learned strong image features without labels. Both treat two random crops of a photo as a match. SimCLR takes negatives from a very large batch; MoCo keeps a queue of recent vectors produced by a slowly moving copy of the encoder.",
+      "why": "They closed most of the gap to supervised ImageNet features and started the modern wave. MoCo removed SimCLR's need for batches of thousands. DINO-style methods and masked prediction have replaced them for the strongest vision features.",
+      "deeper": [
+        "Augmentation is the real supervision. Without colour distortion, SimCLR can match crops by comparing colour histograms and learns little.",
+        "Train a small extra network (projection head) for the loss and then throw it away. The layer before it transfers better, because the head discards information that the loss considers irrelevant.",
+        "Batch norm can leak which images were paired on one device. MoCo shuffled batches to stop this cheat."
+      ],
+      "tryIt": "Train SimCLR with a ResNet-18 on CIFAR-10 for 100 epochs. Remove colour jitter and compare linear-probe accuracy.",
+      "links": [
+        "contrastive-learning",
+        "byol-and-non-contrastive-methods",
+        "data-augmentation",
+        "exponential-moving-averages",
+        "dino"
+      ],
+      "resources": [
+        {
+          "title": "A Simple Framework for Contrastive Learning of Visual Representations",
+          "url": "https://arxiv.org/abs/2002.05709",
+          "type": "paper"
+        },
+        {
+          "title": "Momentum Contrast for Unsupervised Visual Representation Learning",
+          "url": "https://arxiv.org/abs/1911.05722",
+          "type": "paper"
+        },
+        {
+          "title": "google-research/simclr",
+          "url": "https://github.com/google-research/simclr",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "byol-and-non-contrastive-methods",
+      "title": "BYOL and non-contrastive methods",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "Self-supervised methods with no negative examples. BYOL trains one network to predict the output of a slowly updated copy of itself. Barlow Twins and VICReg instead add terms that force the vector's dimensions to vary and to be uncorrelated.",
+      "why": "They remove the need for huge batches or queues of negatives. The puzzle is why they do not collapse to a constant. This line leads directly to DINO and JEPA.",
+      "deeper": [
+        "BYOL avoids collapse through the predictor and the stop-gradient. SimSiam showed that the moving average is not strictly needed, but removing the stop-gradient causes collapse.",
+        "VICReg states its three goals openly: keep variance above a threshold, match the pair, remove covariance. That makes failures easier to diagnose.",
+        "Early claims that batch norm secretly supplied negatives in BYOL were later answered with versions that work without it."
+      ],
+      "tryIt": "Implement SimSiam on CIFAR-10. Delete the stop-gradient and watch the standard deviation of the outputs fall to zero.",
+      "links": [
+        "collapse-in-self-supervised-learning",
+        "simclr-and-moco",
+        "exponential-moving-averages",
+        "jepa",
+        "dino"
+      ],
+      "resources": [
+        {
+          "title": "Bootstrap your own latent: A new approach to self-supervised Learning",
+          "url": "https://arxiv.org/abs/2006.07733",
+          "type": "paper"
+        },
+        {
+          "title": "Exploring Simple Siamese Representation Learning",
+          "url": "https://arxiv.org/abs/2011.10566",
+          "type": "paper"
+        },
+        {
+          "title": "Barlow Twins: Self-Supervised Learning via Redundancy Reduction",
+          "url": "https://arxiv.org/abs/2103.03230",
+          "type": "paper"
+        },
+        {
+          "title": "VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning",
+          "url": "https://arxiv.org/abs/2105.04906",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "dino",
+      "title": "DINO",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2021",
+      "what": "A student vision transformer learns to match the output of a teacher that is a moving average of itself, across different crops of an image. No labels are used. Its attention maps outline objects although nobody told it what an object is.",
+      "why": "It gives general image features that work without fine-tuning for matching, segmentation and depth. DINOv2 and DINOv3 scaled it up. Choose it over CLIP when you need precise spatial features, and CLIP-like models when you need language.",
+      "deeper": [
+        "Collapse is avoided by two opposing tricks: centring the teacher's outputs stops one dimension from winning, and sharpening stops them all being equal.",
+        "DINOv3 (August 2025) trained a 7-billion-parameter model on about 1.7 billion images. In long runs, patch-level features got worse while global scores improved; Gram anchoring fixed this by keeping patch similarities close to those of an earlier checkpoint."
+      ],
+      "tryIt": "Extract DINO patch features from ten photos, run PCA jointly, and colour the first three components. Object parts should line up across images.",
+      "links": [
+        "vision-transformer",
+        "byol-and-non-contrastive-methods",
+        "visual-foundation-models",
+        "exponential-moving-averages",
+        "semantic-and-instance-segmentation"
+      ],
+      "resources": [
+        {
+          "title": "Emerging Properties in Self-Supervised Vision Transformers",
+          "url": "https://arxiv.org/abs/2104.14294",
+          "type": "paper"
+        },
+        {
+          "title": "DINOv2: Learning Robust Visual Features without Supervision",
+          "url": "https://arxiv.org/abs/2304.07193",
+          "type": "paper"
+        },
+        {
+          "title": "DINOv3",
+          "url": "https://arxiv.org/abs/2508.10104",
+          "type": "paper"
+        },
+        {
+          "title": "facebookresearch/dinov3",
+          "url": "https://github.com/facebookresearch/dinov3",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "masked-autoencoders",
+      "title": "Masked autoencoders",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2021",
+      "what": "Hide most of an image, 75% in the original paper, and train a network to fill in the missing patches. The encoder sees only the visible patches, so training is fast. After training, keep the encoder and drop the decoder.",
+      "why": "It brought BERT's fill-in-the-blank idea to images and avoids hand-made augmentations. Its features are strong after fine-tuning, and weaker than DINO's when frozen. It also suits data where good augmentations are unknown, such as medical or satellite images.",
+      "deeper": [
+        "Images need much heavier masking than text, because neighbouring patches almost give the answer away.",
+        "Predicting pixels makes the model spend effort on texture and noise. BEiT predicts discrete tokens and JEPA predicts features to avoid this."
+      ],
+      "tryIt": "Train a tiny masked autoencoder on 32×32 images with masking of 25%, 50% and 75%. Compare fine-tuned accuracy.",
+      "links": [
+        "bert-and-masked-language-modelling",
+        "jepa",
+        "denoising-autoencoders",
+        "vision-transformer",
+        "remote-sensing"
+      ],
+      "resources": [
+        {
+          "title": "Masked Autoencoders Are Scalable Vision Learners",
+          "url": "https://arxiv.org/abs/2111.06377",
+          "type": "paper"
+        },
+        {
+          "title": "BEiT: BERT Pre-Training of Image Transformers",
+          "url": "https://arxiv.org/abs/2106.08254",
+          "type": "paper"
+        },
+        {
+          "title": "data2vec: A General Framework for Self-supervised Learning in Speech, Vision and Language",
+          "url": "https://arxiv.org/abs/2202.03555",
+          "type": "paper"
+        },
+        {
+          "title": "facebookresearch/mae",
+          "url": "https://github.com/facebookresearch/mae",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "clip-and-joint-embeddings",
+      "title": "CLIP and joint embeddings",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2021",
+      "what": "Two encoders, one for images and one for text, trained so that a picture and its caption get similar vectors. To classify an image, compare it with sentences such as a photo of a dog. No task-specific training is needed.",
+      "why": "It removed fixed label lists from vision, since any phrase can be a class. It is the image reader in many vision-language models and the text guide in early image generators. It is weak on counting, spatial relations and fine detail.",
+      "deeper": [
+        "CLIP often behaves like a bag of words: the horse eats the grass and the grass eats the horse can score almost the same.",
+        "Image and text vectors sit in separate regions of the space, called the modality gap. Do not compare image-image scores with image-text scores.",
+        "SigLIP replaces the softmax over the batch with an independent yes/no per pair, so it works with smaller batches. Its authors found 32,000 to be enough."
+      ],
+      "tryIt": "Build a zero-shot classifier for your own photos with OpenCLIP. Try five prompt wordings and measure how much accuracy moves.",
+      "links": [
+        "contrastive-learning",
+        "vision-language-models",
+        "cross-modal-retrieval",
+        "open-vocabulary-detection",
+        "latent-and-stable-diffusion"
+      ],
+      "resources": [
+        {
+          "title": "Learning Transferable Visual Models From Natural Language Supervision",
+          "url": "https://arxiv.org/abs/2103.00020",
+          "type": "paper"
+        },
+        {
+          "title": "Sigmoid Loss for Language Image Pre-Training",
+          "url": "https://arxiv.org/abs/2303.15343",
+          "type": "paper"
+        },
+        {
+          "title": "When and why vision-language models behave like bags-of-words, and what to do about it?",
+          "url": "https://arxiv.org/abs/2210.01936",
+          "type": "paper"
+        },
+        {
+          "title": "mlfoundations/open_clip",
+          "url": "https://github.com/mlfoundations/open_clip",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "jepa",
+      "title": "JEPA",
+      "kind": "model",
+      "priority": "must",
+      "level": 4,
+      "year": "2022",
+      "what": "Joint-Embedding Predictive Architecture: hide part of the input and predict its representation, not its pixels or words. A context encoder sees the visible part, a target encoder sees the hidden part, and a predictor guesses the second from the first.",
+      "why": "Predicting every pixel wastes effort on details nobody can predict, such as the exact position of leaves. JEPA can ignore them. It is Yann LeCun's proposed base for machines that plan; whether it beats generative models overall is an open argument.",
+      "deeper": [
+        "The risk is collapse: if both encoders output a constant, prediction is perfect. I-JEPA and V-JEPA prevent this with a moving-average target and stop-gradient.",
+        "LeJEPA (November 2025) replaces those tricks with one term that pushes embeddings toward an isotropic Gaussian, tested along random one-dimensional projections. One setting balances the two losses.",
+        "It has no decoder, so you cannot look at what it predicts. You need probes, retrieval or a separately trained decoder.",
+        "VL-JEPA applies the idea to language: it predicts the embedding of an answer and turns it into text only when needed."
+      ],
+      "tryIt": "Run the CIFAR-10 example in the EB-JEPA library. Turn the anti-collapse term off and track embedding variance.",
+      "links": [
+        "v-jepa",
+        "collapse-in-self-supervised-learning",
+        "masked-autoencoders",
+        "energy-based-view-of-learning",
+        "latent-space-planning",
+        "predictive-coding"
+      ],
+      "resources": [
+        {
+          "title": "A Path Towards Autonomous Machine Intelligence",
+          "url": "https://openreview.net/forum?id=BZ5a1r-kVsf",
+          "type": "paper"
+        },
+        {
+          "title": "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture",
+          "url": "https://arxiv.org/abs/2301.08243",
+          "type": "paper"
+        },
+        {
+          "title": "LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics",
+          "url": "https://arxiv.org/abs/2511.08544",
+          "type": "paper"
+        },
+        {
+          "title": "facebookresearch/eb_jepa",
+          "url": "https://github.com/facebookresearch/eb_jepa",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "v-jepa",
+      "title": "V-JEPA",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "JEPA for video. Large blocks of a clip are hidden across space and time, and the model predicts their features from the rest. It learns motion and object behaviour from unlabelled video.",
+      "why": "It showed that video can teach useful physical regularities without text or pixel generation. V-JEPA 2 added a version that takes robot actions and plans with it. Reach for it when understanding motion matters more than producing video.",
+      "deeper": [
+        "V-JEPA 2 was trained on over a million hours of video, then on under 62 hours of robot data. It could then pick and place objects in two labs it had never seen, by planning toward a goal image.",
+        "Models of this kind show surprise, in the form of high prediction error, at impossible events such as an object vanishing. Pixel predictors and multimodal language models tested in the same study were closer to chance.",
+        "V-JEPA 2.1 (March 2026) also applies the loss to visible patches and to middle layers, which gives sharper local features and a 20-point gain in real-robot grasping over V-JEPA 2-AC."
+      ],
+      "tryIt": "Extract frozen V-JEPA 2 features from short clips and train a small classifier to tell opening from closing a door. Compare with averaged single-frame features.",
+      "links": [
+        "jepa",
+        "video-understanding",
+        "robot-learning",
+        "latent-space-planning",
+        "evaluating-world-models"
+      ],
+      "resources": [
+        {
+          "title": "Revisiting Feature Prediction for Learning Visual Representations from Video",
+          "url": "https://arxiv.org/abs/2404.08471",
+          "type": "paper"
+        },
+        {
+          "title": "V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning",
+          "url": "https://arxiv.org/abs/2506.09985",
+          "type": "paper"
+        },
+        {
+          "title": "V-JEPA 2.1: Unlocking Dense Features in Video Self-Supervised Learning",
+          "url": "https://arxiv.org/abs/2603.14482",
+          "type": "paper"
+        },
+        {
+          "title": "facebookresearch/vjepa2",
+          "url": "https://github.com/facebookresearch/vjepa2",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "world-models",
+      "title": "World models",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "year": "2018",
+      "what": "A model that predicts how the world will change, ideally given an action: next state = f(state, action). With one, an agent can try things in its head before doing them.",
+      "why": "It promises learning with fewer real trials, and planning for goals never trained on. The phrase now covers very different things: compact latent models for control, playable video generators, 3D scene generators and knowledge inside language models. Always ask which is meant.",
+      "deeper": [
+        "Small errors compound when predictions feed back in. Long rollouts drift, and an optimizer will find and exploit places where the model is wrong.",
+        "Good-looking prediction and useful prediction differ. A model can render lovely video and still get the effect of an action wrong.",
+        "The idea is old. Kenneth Craik wrote in 1943 about the mind carrying a small-scale model of reality, and control engineers have identified system models for decades."
+      ],
+      "tryIt": "Rebuild the 2018 car-racing demo in simple form: compress frames with a VAE, predict latents with an RNN, and train a tiny controller.",
+      "links": [
+        "dreamer",
+        "model-based-rl",
+        "latent-space-planning",
+        "evaluating-world-models",
+        "system-identification",
+        "model-predictive-control"
+      ],
+      "resources": [
+        {
+          "title": "World Models",
+          "url": "https://arxiv.org/abs/1803.10122",
+          "type": "paper"
+        },
+        {
+          "title": "World Models (interactive version)",
+          "url": "https://worldmodels.github.io/",
+          "type": "demo"
+        },
+        {
+          "title": "World model (artificial intelligence)",
+          "url": "https://en.wikipedia.org/wiki/World_model_(artificial_intelligence)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "dreamer",
+      "title": "Dreamer",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2019",
+      "what": "A family of agents that learn a compact model of their environment and then practise inside it. The model predicts future latent states and rewards, and the policy is trained on these imagined futures.",
+      "why": "It removes much of the costly real interaction that model-free reinforcement learning needs. Dreamer 3 worked across more than 150 tasks with one set of settings. The cost is a complex system in which model errors can mislead the policy.",
+      "deeper": [
+        "The latent state has two parts: a deterministic recurrent one that remembers and a random one that handles uncertainty. Either alone works worse.",
+        "Categorical latents beat Gaussian ones on Atari in version 2. The straight-through estimator carries the gradient.",
+        "Dreamer 4 (September 2025) uses a transformer world model trained largely on unlabelled video and is reported as the first agent to get Minecraft diamonds from offline data only."
+      ],
+      "tryIt": "Run the DreamerV3 code on a small control task and decode imagined rollouts at horizons of 5, 15 and 50 steps.",
+      "links": [
+        "world-models",
+        "model-based-rl",
+        "actor-critic",
+        "latent-space-planning",
+        "offline-rl"
+      ],
+      "resources": [
+        {
+          "title": "Dream to Control: Learning Behaviors by Latent Imagination",
+          "url": "https://arxiv.org/abs/1912.01603",
+          "type": "paper"
+        },
+        {
+          "title": "Mastering Diverse Domains through World Models",
+          "url": "https://arxiv.org/abs/2301.04104",
+          "type": "paper"
+        },
+        {
+          "title": "Training Agents Inside of Scalable World Models",
+          "url": "https://arxiv.org/abs/2509.24527",
+          "type": "paper"
+        },
+        {
+          "title": "DreamerV3 project page",
+          "url": "https://danijar.com/project/dreamerv3/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "genie-and-interactive-worlds",
+      "title": "Genie and interactive worlds",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "Generators you can play. Give a picture or a prompt, press keys, and the model draws the next frame in response. Genie learned this from gameplay videos that had no record of which buttons were pressed.",
+      "why": "They could provide endless training worlds for agents, and new kinds of games. For now they are short, costly and only roughly right about physics. Use a real simulator when correctness matters.",
+      "deeper": [
+        "Genie 3 (August 2025) runs at 720p and 24 frames per second. DeepMind says worlds stay mostly consistent for a few minutes, with visual memory reaching back about a minute. Project Genie opened it to some US subscribers in January 2026.",
+        "Open models followed. Matrix-Game 3.0 (April 2026) reports up to 40 frames per second at 720p, and ABot-World-0 (July 2026) up to 16 on one desktop GPU, with a 1.2-second delay before the first frame after an action.",
+        "The basic test: turn around and look back. A model without good memory invents a new room."
+      ],
+      "tryIt": "Train a tiny next-frame model on Pong or GridWorld frames plus actions. Play it with the keyboard and record how long it stays sensible.",
+      "links": [
+        "latent-action-models",
+        "video-generation",
+        "unsupervised-environment-design",
+        "games-and-npcs",
+        "spatial-and-3d-world-models"
+      ],
+      "resources": [
+        {
+          "title": "Genie: Generative Interactive Environments",
+          "url": "https://arxiv.org/abs/2402.15391",
+          "type": "paper"
+        },
+        {
+          "title": "Genie 3: A new frontier for world models",
+          "url": "https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/",
+          "type": "article"
+        },
+        {
+          "title": "Diffusion Models Are Real-Time Game Engines",
+          "url": "https://arxiv.org/abs/2408.14837",
+          "type": "paper"
+        },
+        {
+          "title": "Matrix-Game 3.0: Real-Time and Streaming Interactive World Model with Long-Horizon Memory",
+          "url": "https://arxiv.org/abs/2604.08995",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "video-models-as-simulators",
+      "title": "Video models as simulators",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "The claim that a model good enough at generating video must have learned how the world works. OpenAI made it for Sora in 2024. Critics answer that looking right and being right are different things.",
+      "why": "If true, more video data would lead toward general physical understanding. Present evidence is mixed: video models do many visual tasks without training for them, yet break simple laws. Treat their output as plausible, not as evidence.",
+      "deeper": [
+        "In a controlled 2D study, scaling gave near-perfect results inside the training range and failure outside it. The models copied the closest training case instead of applying a rule.",
+        "Physics-IQ, a benchmark of real experiments, found that physical accuracy was unrelated to visual realism.",
+        "In the other direction, a 2025 study found that Veo 3 could segment objects, detect edges and solve some mazes without being trained for them."
+      ],
+      "tryIt": "Prompt a video model with a ball rolling off a table at several heights. Measure fall time from the frames and compare with √(2h/g).",
+      "links": [
+        "video-generation",
+        "evaluating-world-models",
+        "world-models",
+        "physics-simulators",
+        "genie-and-interactive-worlds"
+      ],
+      "resources": [
+        {
+          "title": "Video generation models as world simulators",
+          "url": "https://openai.com/index/video-generation-models-as-world-simulators/",
+          "type": "article"
+        },
+        {
+          "title": "How Far is Video Generation from World Model: A Physical Law Perspective",
+          "url": "https://arxiv.org/abs/2411.02385",
+          "type": "paper"
+        },
+        {
+          "title": "Do generative video models learn physical principles from watching videos?",
+          "url": "https://arxiv.org/abs/2501.09038",
+          "type": "paper"
+        },
+        {
+          "title": "Video models are zero-shot learners and reasoners",
+          "url": "https://arxiv.org/abs/2509.20328",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "collapse-in-self-supervised-learning",
+      "title": "Collapse in self-supervised learning",
+      "kind": "problem",
+      "priority": "must",
+      "level": 3,
+      "what": "The lazy solution to matching two views is to output the same vector for everything. That is full collapse. Dimensional collapse is milder: vectors differ but use only a few directions of the space.",
+      "why": "Every method in this area is partly defined by how it prevents collapse: negatives, moving-average teachers, variance terms or a target distribution. The loss can look excellent while the features are useless, so measure it directly.",
+      "deeper": [
+        "Track the standard deviation of each output dimension and the effective rank of the embedding covariance. A falling loss with falling rank is the warning sign.",
+        "Dimensional collapse can happen in contrastive learning too, through strong augmentation and the training dynamics of the last layers.",
+        "SIGReg, used by LeJEPA and LeWorldModel, checks that random one-dimensional projections of the embeddings look Gaussian, which rules out both kinds."
+      ],
+      "tryIt": "Log per-dimension variance and effective rank while training any joint-embedding method. Then weaken its anti-collapse part step by step.",
+      "links": [
+        "byol-and-non-contrastive-methods",
+        "jepa",
+        "contrastive-learning",
+        "neural-collapse",
+        "posterior-collapse",
+        "singular-value-decomposition"
+      ],
+      "resources": [
+        {
+          "title": "Understanding Dimensional Collapse in Contrastive Self-supervised Learning",
+          "url": "https://arxiv.org/abs/2110.09348",
+          "type": "paper"
+        },
+        {
+          "title": "VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning",
+          "url": "https://arxiv.org/abs/2105.04906",
+          "type": "paper"
+        },
+        {
+          "title": "LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics",
+          "url": "https://arxiv.org/abs/2511.08544",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "disentanglement",
+      "title": "Disentanglement",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2017",
+      "what": "A representation is disentangled when each dimension controls one real cause of variation, such as an object's colour, size or angle. β-VAE tried to get this by pressing harder on the simplicity term of a VAE.",
+      "why": "It would make models easier to control and to reason about. In 2019 a large study proved that it cannot be reached from unlabelled data alone without extra assumptions, and interest moved to weak labels, interventions and time structure.",
+      "deeper": [
+        "The proof idea: rotate a Gaussian latent space and it looks exactly the same to the model, while every factor becomes mixed.",
+        "The same study trained more than 12,000 models and found that seeds and settings mattered more than the choice of method.",
+        "Independent component analysis met this problem decades earlier. Non-Gaussian sources or changes over time restore identifiability."
+      ],
+      "tryIt": "Train a β-VAE on dSprites with β of 1, 4 and 16. Move one latent at a time and note what changes, across three seeds.",
+      "links": [
+        "variational-autoencoders",
+        "independent-component-analysis",
+        "causal-discovery",
+        "sparse-autoencoders-for-features",
+        "object-centric-learning"
+      ],
+      "resources": [
+        {
+          "title": "Challenging Common Assumptions in the Unsupervised Learning of Disentangled Representations",
+          "url": "https://arxiv.org/abs/1811.12359",
+          "type": "paper"
+        },
+        {
+          "title": "beta-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework",
+          "url": "https://mlanthology.org/iclr/2017/higgins2017iclr-beta",
+          "type": "paper"
+        },
+        {
+          "title": "Disentangling by Factorising",
+          "url": "https://arxiv.org/abs/1802.05983",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sparse-autoencoders-for-features",
+      "title": "Sparse autoencoders for features",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "Train a wide autoencoder on a model's internal activations and allow only a few units to be active at a time. Each unit then often matches a concept a person can name, such as Golden Gate Bridge or code with a bug.",
+      "why": "They address superposition: a network packs more concepts than it has neurons, so single neurons are hard to read. They are the main tool for finding features in language models, but how faithful they are is disputed.",
+      "deeper": [
+        "Penalizing the sum of activations shrinks them all. TopK and JumpReLU versions choose which units fire without that side effect.",
+        "A dictionary is not a fact about the model. Change its size and one feature splits into several.",
+        "A February 2026 test found random baselines nearly as good on common scores (interpretability 0.87 against 0.90). In a synthetic case with known features, autoencoders recovered 9% of them while explaining 71% of the variance."
+      ],
+      "tryIt": "Browse a small model's features on Neuronpedia. Pick one with a neat label and try to find text that breaks the label.",
+      "links": [
+        "superposition",
+        "mechanistic-interpretability",
+        "linear-representation-hypothesis",
+        "steering-vectors",
+        "autoencoders",
+        "interpretability-illusions",
+        "sparse-coding-and-dictionary-learning"
+      ],
+      "resources": [
+        {
+          "title": "Sparse Autoencoders Find Highly Interpretable Features in Language Models",
+          "url": "https://arxiv.org/abs/2309.08600",
+          "type": "paper"
+        },
+        {
+          "title": "Towards Monosemanticity: Decomposing Language Models With Dictionary Learning",
+          "url": "https://transformer-circuits.pub/2023/monosemantic-features",
+          "type": "article"
+        },
+        {
+          "title": "Sanity Checks for Sparse Autoencoders: Do SAEs Beat Random Baselines?",
+          "url": "https://arxiv.org/abs/2602.14111",
+          "type": "paper"
+        },
+        {
+          "title": "Neuronpedia",
+          "url": "https://www.neuronpedia.org/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "platonic-representation-hypothesis",
+      "title": "Platonic representation hypothesis",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "The idea that as models get larger and better, their internal representations become more alike, even between vision and language models. The suggested reason is that all of them are modelling one underlying reality.",
+      "why": "It would explain why features transfer and why simple maps can join separate models. It is a hypothesis under active test, not a result to build on blindly.",
+      "deeper": [
+        "A 2026 paper showed that common similarity scores rise with model size even by chance. After correction, the global convergence mostly vanished, while agreement about which items are neighbours remained. The authors call this the Aristotelian view.",
+        "A September 2026 paper replied that which samples are related does converge at both local and global scale, while exact distances do not.",
+        "Agreement between models may also come from shared internet data and shared architectures."
+      ],
+      "tryIt": "Embed 1,000 image-caption pairs with an image model and a text model. Compute mutual nearest-neighbour overlap, then shuffle the pairs for a chance baseline.",
+      "links": [
+        "representation-similarity",
+        "clip-and-joint-embeddings",
+        "manifold-hypothesis",
+        "linear-representation-hypothesis"
+      ],
+      "resources": [
+        {
+          "title": "The Platonic Representation Hypothesis",
+          "url": "https://arxiv.org/abs/2405.07987",
+          "type": "paper"
+        },
+        {
+          "title": "Revisiting the Platonic Representation Hypothesis: An Aristotelian View",
+          "url": "https://arxiv.org/abs/2602.14486",
+          "type": "paper"
+        },
+        {
+          "title": "What Converges in the Platonic Representation Hypothesis? Structure over Geometry",
+          "url": "https://arxiv.org/abs/2609.27252",
+          "type": "paper"
+        },
+        {
+          "title": "The Platonic Representation Hypothesis (project page)",
+          "url": "https://phillipi.github.io/prh/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "predictive-coding",
+      "title": "Predictive coding",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1999",
+      "what": "A theory of the brain: higher areas predict what lower areas will see, and only the errors travel upward. Learning means changing the predictions to reduce the errors.",
+      "why": "It is a source of ideas behind self-supervised learning and JEPA, and a proposal for training networks with local rules. In machine learning it stays a research topic, because settling the network for each example is slow.",
+      "deeper": [
+        "Under some conditions, its local weight updates approximate the gradients of backpropagation.",
+        "Contrastive predictive coding borrows the name and the idea of predicting the future, but not the error-passing circuit.",
+        "It is related to the older signal-processing term: send only the difference between a prediction and the signal, as audio and video codecs do."
+      ],
+      "tryIt": "Write a two-layer predictive coding network for MNIST. For each image, run 20 steps to settle activities, then update weights locally.",
+      "links": [
+        "free-energy-principle",
+        "forward-forward-and-backprop-alternatives",
+        "jepa",
+        "energy-based-view-of-learning",
+        "active-inference"
+      ],
+      "resources": [
+        {
+          "title": "Predictive coding",
+          "url": "https://en.wikipedia.org/wiki/Predictive_coding",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Predictive coding in the visual cortex: a functional interpretation of some extra-classical receptive-field effects",
+          "url": "https://doi.org/10.1038/4580",
+          "type": "paper"
+        },
+        {
+          "title": "Predictive Coding: a Theoretical and Experimental Review",
+          "url": "https://arxiv.org/abs/2107.12979",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "energy-based-view-of-learning",
+      "title": "Energy-based view of learning",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2006",
+      "what": "See a model as a function that gives low energy to compatible pairs (input, answer) and high energy to others. Prediction means searching for the answer with the lowest energy. Probabilities are optional.",
+      "why": "It places classifiers, contrastive learning, JEPA and diffusion in one frame and avoids computing a sum over all possible answers. The cost is that inference becomes a search, and training must somehow raise the energy of wrong answers.",
+      "deeper": [
+        "There are two ways to avoid a flat energy surface: push up on chosen wrong answers (contrastive) or limit how much space can have low energy (regularized). LeCun argues for the second in high dimensions.",
+        "Any classifier's logits already define an energy: E(x) = −log Σ exp(logits).",
+        "Energy-Based Transformers (2025) predict by gradient descent on a learned energy, so extra steps act as extra thinking. Claims from commercial energy-based reasoning models in 2026 came mostly from company announcements."
+      ],
+      "tryIt": "Train a network E(x, y) on 2D data with several valid y per x. Predict by gradient descent on y from different starting points.",
+      "links": [
+        "energy-based-models",
+        "jepa",
+        "test-time-compute-scaling",
+        "boltzmann-machines",
+        "score-matching"
+      ],
+      "resources": [
+        {
+          "title": "A Tutorial on Energy-Based Learning",
+          "url": "http://yann.lecun.com/exdb/publis/pdf/lecun-06.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Your Classifier is Secretly an Energy Based Model and You Should Treat it Like One",
+          "url": "https://arxiv.org/abs/1912.03263",
+          "type": "paper"
+        },
+        {
+          "title": "Energy-Based Transformers are Scalable Learners and Thinkers",
+          "url": "https://arxiv.org/abs/2507.02092",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "latent-action-models",
+      "title": "Latent action models",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "Learn what action happened between two video frames when nobody recorded it. One network compresses the change into a small code, and another must rebuild the next frame from the first frame plus the code. The code becomes a stand-in for the action.",
+      "why": "Internet video is plentiful and robot action labels are rare. This lets models train on the first and need only a little of the second. It works best when most change on screen is caused by the agent.",
+      "deeper": [
+        "The code must be tiny. If it is roomy, it carries the whole next frame and means nothing. Genie allowed only 8 codes per step.",
+        "Moving backgrounds break the method, because the code captures any change. In one study, labelling just 2.5% of the data with real actions improved later performance 4.2 times on average.",
+        "Analysis of a simple linear version shows a link to PCA: the code finds the largest changes, whether or not they are actions."
+      ],
+      "tryIt": "Record gameplay from a simple game without actions and learn 8 latent codes between frames. Check how well they match the true buttons, then add a moving background.",
+      "links": [
+        "genie-and-interactive-worlds",
+        "vq-vae-and-discrete-latents",
+        "vision-language-action-models",
+        "imitation-learning",
+        "world-action-models"
+      ],
+      "resources": [
+        {
+          "title": "Learning to Act without Actions",
+          "url": "https://arxiv.org/abs/2312.10812",
+          "type": "paper"
+        },
+        {
+          "title": "Latent Action Pretraining from Videos",
+          "url": "https://arxiv.org/abs/2410.11758",
+          "type": "paper"
+        },
+        {
+          "title": "Latent Action Learning Requires Supervision in the Presence of Distractors",
+          "url": "https://arxiv.org/abs/2502.00379",
+          "type": "paper"
+        },
+        {
+          "title": "What Do Latent Action Models Actually Learn?",
+          "url": "https://arxiv.org/abs/2506.15691",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "object-centric-learning",
+      "title": "Object-centric learning",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "2019",
+      "what": "Represent a scene as a set of separate objects instead of one big vector. Slot Attention does it with a few slots that compete to explain parts of the image.",
+      "why": "People reason about objects, so this should help with counting, relations and new combinations. It works on simple scenes. For finding objects in real photos, segmentation models such as SAM do better, so the field is asking what slots are for.",
+      "deeper": [
+        "In ordinary attention the softmax runs over inputs. In Slot Attention it runs over slots, so they compete for each pixel. That one change creates the grouping.",
+        "DINOSAUR made it work on real images by rebuilding DINO features and not pixels.",
+        "A 2025 paper asked whether the field is done, since segmentation models separate objects without extra training. A 2026 study proposes testing slots on what they were meant for, such as reasoning and unusual combinations."
+      ],
+      "tryIt": "Train Slot Attention on simple coloured shapes with 7 slots. Test on scenes with more objects than you trained on.",
+      "links": [
+        "segment-anything",
+        "disentanglement",
+        "multi-head-attention",
+        "capsule-networks",
+        "world-models"
+      ],
+      "resources": [
+        {
+          "title": "Object-Centric Learning with Slot Attention",
+          "url": "https://arxiv.org/abs/2006.15055",
+          "type": "paper"
+        },
+        {
+          "title": "Bridging the Gap to Real-World Object-Centric Learning",
+          "url": "https://arxiv.org/abs/2209.14860",
+          "type": "paper"
+        },
+        {
+          "title": "Are We Done with Object-Centric Learning?",
+          "url": "https://arxiv.org/abs/2504.07092",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating Object-Centric Models beyond Object Discovery",
+          "url": "https://arxiv.org/abs/2602.07532",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "matryoshka-embeddings",
+      "title": "Matryoshka embeddings",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "Train an embedding so that its first 64, 128 or 256 numbers already form a good shorter embedding, like nested dolls. The loss is simply applied at several lengths at once.",
+      "why": "One model then serves cheap and precise search: scan with short vectors and re-rank with full ones. It replaces separate models per size, or lossy reduction afterwards. Many current embedding models support it.",
+      "deeper": [
+        "After cutting a vector, normalize it again before using cosine similarity. Forgetting this is the usual bug.",
+        "It combines with quantization: a short binary vector for the first pass, a full-precision one for the last.",
+        "If the model was not trained this way, cutting its vectors can drop important directions. Use PCA instead."
+      ],
+      "tryIt": "Index 10,000 documents with a Matryoshka model. Plot recall at 32, 64, 256 and full size, with and without re-ranking.",
+      "links": [
+        "embedding-models-and-rerankers",
+        "vector-databases",
+        "product-quantization",
+        "principal-component-analysis",
+        "limits-of-single-vector-embeddings"
+      ],
+      "resources": [
+        {
+          "title": "Matryoshka Representation Learning",
+          "url": "https://arxiv.org/abs/2205.13147",
+          "type": "paper"
+        },
+        {
+          "title": "Introduction to Matryoshka Embedding Models",
+          "url": "https://huggingface.co/blog/matryoshka",
+          "type": "article"
+        },
+        {
+          "title": "Matryoshka Embeddings (Sentence Transformers)",
+          "url": "https://sbert.net/examples/sentence_transformer/training/matryoshka/README.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "successor-representations",
+      "title": "Successor representations",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1993",
+      "what": "Describe a state by where you expect to go from it: the discounted count of future visits to every other state. The value of a state is then that vector times the reward of each state.",
+      "why": "It sits between model-free and model-based reinforcement learning. If rewards change, you can recompute values at once; if the map or the policy changes, you must relearn. It is also a leading account of how the hippocampus maps space.",
+      "deeper": [
+        "In matrix form, M = (I − γP)⁻¹, where P holds transition probabilities under the current policy. Its eigenvectors look like grid-cell patterns on simple maps.",
+        "Successor features extend it to large problems, and forward-backward representations aim for a policy for any reward without further training."
+      ],
+      "tryIt": "Compute M for a small maze and plot one column. Move the goal and get new values with one multiplication. Then block a path and see it fail.",
+      "links": [
+        "monte-carlo-and-temporal-difference-learning",
+        "goal-conditioned-rl",
+        "graph-laplacians",
+        "solving-a-maze",
+        "model-based-rl"
+      ],
+      "resources": [
+        {
+          "title": "Improving Generalization for Temporal Difference Learning: The Successor Representation",
+          "url": "https://doi.org/10.1162/neco.1993.5.4.613",
+          "type": "paper"
+        },
+        {
+          "title": "Successor Features for Transfer in Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1606.05312",
+          "type": "paper"
+        },
+        {
+          "title": "Learning One Representation to Optimize All Rewards",
+          "url": "https://arxiv.org/abs/2103.07945",
+          "type": "paper"
+        },
+        {
+          "title": "The hippocampus as a predictive map",
+          "url": "https://www.nature.com/articles/nn.4650",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "intrinsic-dimension",
+      "title": "Intrinsic dimension",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "what": "The number of values really needed to describe data that is stored with many more. A video of a swinging pendulum has millions of pixels, but two numbers, angle and speed, describe each moment.",
+      "why": "Low intrinsic dimension is a main reason learning from high-dimensional data works at all. The same idea applies to training: it asks how many directions in weight space you need to solve a task.",
+      "deeper": [
+        "Most estimators compare distances to the first few neighbours of each point. They underestimate when the true dimension is high and the sample small, so test them on synthetic data first.",
+        "Across the layers of an image classifier, dimension first rises and then falls. A lower value in the last layer goes with better generalization.",
+        "One language model reached 90% of its full fine-tuning score when trained in a tiny random subspace. This helped motivate LoRA."
+      ],
+      "tryIt": "Estimate the dimension of MNIST digits with the two-nearest-neighbour method, for each digit separately. Explain why 1 is lowest.",
+      "links": [
+        "manifold-hypothesis",
+        "lora-and-parameter-efficient-fine-tuning",
+        "high-dimensional-geometry",
+        "principal-component-analysis",
+        "reduced-order-models"
+      ],
+      "resources": [
+        {
+          "title": "Intrinsic dimension",
+          "url": "https://en.wikipedia.org/wiki/Intrinsic_dimension",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Measuring the Intrinsic Dimension of Objective Landscapes",
+          "url": "https://arxiv.org/abs/1804.08838",
+          "type": "paper"
+        },
+        {
+          "title": "Intrinsic Dimensionality Explains the Effectiveness of Language Model Fine-Tuning",
+          "url": "https://arxiv.org/abs/2012.13255",
+          "type": "paper"
+        },
+        {
+          "title": "The Intrinsic Dimension of Images and Its Impact on Learning",
+          "url": "https://arxiv.org/abs/2104.08894",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "representation-similarity",
+      "title": "Representation similarity",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2008",
+      "what": "Ways to ask whether two networks, or a network and a brain, represent things alike. Neurons cannot be matched one to one, so you compare how each system judges the similarity between the same inputs. CKA and representational similarity analysis are common.",
+      "why": "It is used to compare layers, training runs, architectures and brain recordings. Scores are easy to compute and easy to misread, so always include a chance baseline.",
+      "deeper": [
+        "CKA can be dominated by a few directions with large variance or by a few outlier points, and can be changed a lot without changing what the network does.",
+        "With few samples and many features, scores are high even for unrelated data. Use many samples, a debiased estimator and shuffled controls.",
+        "Similar representations do not mean similar computation. For that, swap layers between models or intervene."
+      ],
+      "tryIt": "Compute CKA between all layers of two ResNets trained with different seeds. Repeat with one network untrained.",
+      "links": [
+        "platonic-representation-hypothesis",
+        "probing",
+        "kernel-methods",
+        "neuroscience-and-connectomes",
+        "seeds-and-variance"
+      ],
+      "resources": [
+        {
+          "title": "Similarity of Neural Network Representations Revisited",
+          "url": "https://arxiv.org/abs/1905.00414",
+          "type": "paper"
+        },
+        {
+          "title": "Reliability of CKA as a Similarity Measure in Deep Learning",
+          "url": "https://arxiv.org/abs/2210.16156",
+          "type": "paper"
+        },
+        {
+          "title": "Representational similarity analysis: connecting the branches of systems neuroscience",
+          "url": "https://www.frontiersin.org/articles/10.3389/neuro.06.004.2008/full",
+          "type": "paper"
+        },
+        {
+          "title": "SVCCA: Singular Vector Canonical Correlation Analysis for Deep Learning Dynamics and Interpretability",
+          "url": "https://arxiv.org/abs/1706.05806",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "linear-representation-hypothesis",
+      "title": "Linear representation hypothesis",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2013",
+      "what": "The idea that networks store concepts as directions in their activation space. Adding a direction adds the concept, and a dot product reads it out. The word2vec analogies were an early hint.",
+      "why": "It underlies linear probes, steering vectors and sparse autoencoders. It works surprisingly often, which makes models easier to inspect. It is an approximation with known exceptions.",
+      "deeper": [
+        "Language models encode places and dates so that a linear map recovers coordinates and years.",
+        "Not everything is a line. Days of the week and months appear as circles in some models, which lets them do arithmetic modulo 7 or 12.",
+        "Finding a direction shows that information can be read, not that the model uses it. Test by changing the activation."
+      ],
+      "tryIt": "Collect activations for true and false statements in a small open model. Find the mean difference, then add it during generation.",
+      "links": [
+        "superposition",
+        "steering-vectors",
+        "probing",
+        "word-embeddings",
+        "sparse-autoencoders-for-features",
+        "activation-patching"
+      ],
+      "resources": [
+        {
+          "title": "The Linear Representation Hypothesis and the Geometry of Large Language Models",
+          "url": "https://arxiv.org/abs/2311.03658",
+          "type": "paper"
+        },
+        {
+          "title": "Language Models Represent Space and Time",
+          "url": "https://arxiv.org/abs/2310.02207",
+          "type": "paper"
+        },
+        {
+          "title": "Not All Language Model Features Are Linear",
+          "url": "https://arxiv.org/abs/2405.14860",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "emergent-world-models-in-language-models",
+      "title": "Emergent world models in sequence models",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "Do models trained only to predict the next token build a picture of what the tokens describe? A small GPT trained on lists of Othello moves turned out to hold the board state inside, and editing that state changed its next moves.",
+      "why": "It is the best small-scale evidence against the view that language models only copy surface statistics. Other tests show that good prediction can also come from patchy shortcuts. Both can hold in one model.",
+      "deeper": [
+        "The board first seemed to need a non-linear probe. It became linear once squares were coded as mine or theirs and not black or white: the right question matters.",
+        "A 2025 test trained a model on planetary orbits. It predicted paths well, but when adapted to related tasks it did not apply Newton's laws, which suggests task-specific rules of thumb."
+      ],
+      "tryIt": "Train a small GPT on random legal moves of a simpler game such as tic-tac-toe. Probe its activations for the state of each cell.",
+      "links": [
+        "probing",
+        "world-models",
+        "evaluating-world-models",
+        "mechanistic-interpretability",
+        "symbol-grounding",
+        "clever-hans-effect"
+      ],
+      "resources": [
+        {
+          "title": "Emergent World Representations: Exploring a Sequence Model Trained on a Synthetic Task",
+          "url": "https://arxiv.org/abs/2210.13382",
+          "type": "paper"
+        },
+        {
+          "title": "Emergent Linear Representations in World Models of Self-Supervised Sequence Models",
+          "url": "https://arxiv.org/abs/2309.00941",
+          "type": "paper"
+        },
+        {
+          "title": "What Has a Foundation Model Found? Using Inductive Bias to Probe for World Models",
+          "url": "https://arxiv.org/abs/2507.06952",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating the World Model Implicit in a Generative Model",
+          "url": "https://arxiv.org/abs/2406.03689",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "latent-space-planning",
+      "title": "Planning in latent space",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2018",
+      "what": "Encode the present and the goal as vectors, then search for actions whose predicted future lands near the goal. The search runs entirely in the model's compact space, with no pixels drawn. Replan after every step or two.",
+      "why": "It gives new behaviour at test time with no reward and no policy training. It is fast compared with planning through video. It struggles with long tasks and when distance in the latent space is a poor guide to progress.",
+      "deeper": [
+        "The common search method is simple: sample action sequences, keep the best few, refit a Gaussian, repeat. This is the cross-entropy method.",
+        "LeWorldModel (March 2026) trains encoder and predictor together from pixels with two loss terms and about 15M parameters. It reports planning up to 48 times faster than world models built on large pretrained encoders.",
+        "H-JEPA (October 2026) stacks levels that each predict further ahead. On one maze task, success rose from 18% to 73% with less planning compute."
+      ],
+      "tryIt": "Train a small latent dynamics model on a point-mass maze, plan with the cross-entropy method, and plot success against distance to the goal.",
+      "links": [
+        "jepa",
+        "model-predictive-control",
+        "dreamer",
+        "hierarchical-rl",
+        "evolution-strategies-and-cma-es",
+        "motion-planning"
+      ],
+      "resources": [
+        {
+          "title": "Learning Latent Dynamics for Planning from Pixels",
+          "url": "https://arxiv.org/abs/1811.04551",
+          "type": "paper"
+        },
+        {
+          "title": "DINO-WM: World Models on Pre-trained Visual Features enable Zero-shot Planning",
+          "url": "https://arxiv.org/abs/2411.04983",
+          "type": "paper"
+        },
+        {
+          "title": "LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels",
+          "url": "https://arxiv.org/abs/2603.19312",
+          "type": "paper"
+        },
+        {
+          "title": "H-JEPA: End-to-End Learning of Hierarchical World Models for Visual Planning",
+          "url": "https://arxiv.org/abs/2610.06805",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "evaluating-world-models",
+      "title": "Evaluating world models",
+      "kind": "problem",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "How to tell whether a world model is any good. Options include picture quality, physics tests, consistency over time, response to actions, surprise at impossible events, and success when an agent uses it.",
+      "why": "Visual quality is the easiest to measure and the least informative. If a model is for decisions, test decisions. No single benchmark is accepted yet.",
+      "deeper": [
+        "World Models' Last Exam in Physics (October 2026) measures physical quantities in generated video. The best of eight models scored 57.76 out of 100.",
+        "Violation-of-expectation tests come from infant psychology: show a possible and an impossible event and compare prediction error. Match the two clips closely, or the model may react to something else.",
+        "Average prediction error can hide the one event that matters, such as contact with an object. Report error around key events separately."
+      ],
+      "tryIt": "Build 20 pairs of possible and impossible clips in a 2D physics engine. Check whether a video model's prediction error is higher on the impossible ones.",
+      "links": [
+        "world-models",
+        "video-models-as-simulators",
+        "benchmark-design",
+        "emergent-world-models-in-language-models",
+        "goodharts-law"
+      ],
+      "resources": [
+        {
+          "title": "Intuitive physics understanding emerges from self-supervised pretraining on natural videos",
+          "url": "https://arxiv.org/abs/2502.11831",
+          "type": "paper"
+        },
+        {
+          "title": "World Models' Last Exam in Physics",
+          "url": "https://arxiv.org/abs/2610.08791",
+          "type": "paper"
+        },
+        {
+          "title": "WorldBench: Disambiguating Physics for Diagnostic Evaluation of World Models",
+          "url": "https://arxiv.org/abs/2601.21282",
+          "type": "paper"
+        },
+        {
+          "title": "Do generative video models learn physical principles from watching videos?",
+          "url": "https://arxiv.org/abs/2501.09038",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "state-abstraction-and-bisimulation",
+      "title": "State abstraction and bisimulation",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "2003",
+      "what": "When can two situations be treated as the same? Under bisimulation, when they give the same rewards and lead to equivalent situations for every action. A good agent state keeps those differences and drops all others, such as clouds behind the road.",
+      "why": "It gives a precise target for what a decision-making representation should ignore, which reconstruction cannot. Exact versions are too strict for real problems, so learned approximations are used.",
+      "deeper": [
+        "Deep Bisimulation for Control trains an encoder so that distance between vectors matches this behavioural distance. It held up well when irrelevant video played in the background.",
+        "It depends on the reward. With rare rewards most states look alike and the representation can collapse; for a new task it may have thrown away what you need."
+      ],
+      "tryIt": "Take a grid world with a random colour on each cell. Merge equivalent states with partition refinement and count how many remain.",
+      "links": [
+        "markov-decision-processes",
+        "representation-learning",
+        "partial-observability",
+        "jepa"
+      ],
+      "resources": [
+        {
+          "title": "Learning Invariant Representations for Reinforcement Learning without Reconstruction",
+          "url": "https://arxiv.org/abs/2006.10742",
+          "type": "paper"
+        },
+        {
+          "title": "Bisimulation",
+          "url": "https://en.wikipedia.org/wiki/Bisimulation",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "spatial-and-3d-world-models",
+      "title": "Spatial and 3D world models",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2025",
+      "what": "World models that keep an explicit sense of 3D space. Some output a scene you can export as meshes or Gaussian splats; others draw each new view on demand from posed images and never build geometry.",
+      "why": "Frame-by-frame video models forget what is behind you. Tying images to camera positions or building a 3D scene fixes that and is useful for games, film and robot simulation. Explicit scenes are mostly static; generated views are flexible but less exact.",
+      "deeper": [
+        "World Labs shows both routes. Marble (2025) produces persistent scenes that can be exported. Atlas (September 2026) generates each frame from earlier frames with known camera poses, and treats reconstruction and generation as two ends of one task.",
+        "Fewer input photos mean more invention. Before using a scene for measurement or robotics, find out which parts were observed."
+      ],
+      "tryIt": "Reconstruct a room from 5 and from 50 phone photos with an open feed-forward or splatting tool. Mark the areas that were invented.",
+      "links": [
+        "gaussian-splatting",
+        "3d-generation",
+        "genie-and-interactive-worlds",
+        "feed-forward-3d-reconstruction",
+        "physics-simulators"
+      ],
+      "resources": [
+        {
+          "title": "Atlas: Autoregressive View Synthesis from Reconstruction to Generation",
+          "url": "https://arxiv.org/abs/2612.12474",
+          "type": "paper"
+        },
+        {
+          "title": "Atlas: A World Model for Spatial Intelligence",
+          "url": "https://worldlabs.ai/blog/atlas",
+          "type": "article"
+        },
+        {
+          "title": "World Labs makes Marble world model public, adds Chisel editing tool",
+          "url": "https://www.deeplearning.ai/the-batch/world-labs-makes-its-marble-generative-world-model-public-adds-chisel-editing-tool",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "limits-of-single-vector-embeddings",
+      "title": "Limits of single-vector embeddings",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2025",
+      "what": "One vector per document cannot express every possible notion of relevance. For a fixed vector size, some sets of top results can never be returned by any query, however well the model is trained.",
+      "why": "It explains why embedding search fails on simple-looking requests that combine conditions, and why serious systems add keyword search, several vectors per document or a re-ranker. More training does not remove the limit.",
+      "deeper": [
+        "The proof uses sign rank, a notion from communication complexity. The LIMIT dataset turns it into plain questions such as who likes apples, and strong embedding models did badly on it.",
+        "Hubness is another trap: in high dimensions a few items become near neighbours of almost everything.",
+        "Averaging a long document into one vector blurs its topics. Split it or use a late-interaction model."
+      ],
+      "tryIt": "Make 50 people with random lists of liked items and ask who likes X. Compare an embedding model with BM25.",
+      "links": [
+        "embedding-models-and-rerankers",
+        "hybrid-search-and-bm25",
+        "retrieval-augmented-generation",
+        "high-dimensional-geometry",
+        "nearest-neighbour-search"
+      ],
+      "resources": [
+        {
+          "title": "On the Theoretical Limitations of Embedding-Based Retrieval",
+          "url": "https://arxiv.org/abs/2508.21038",
+          "type": "paper"
+        },
+        {
+          "title": "Curse of dimensionality",
+          "url": "https://en.wikipedia.org/wiki/Curse_of_dimensionality",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "sparse-coding-and-dictionary-learning",
+      "title": "Sparse coding and dictionary learning",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1996",
+      "what": "Learn a large set of basic patterns, the dictionary, so that every data point is a sum of only a few of them. Trained on patches of natural images, it finds small oriented edges that resemble the cells measured in visual cortex.",
+      "why": "It is the direct ancestor of the sparse autoencoders used to interpret language models. It also underlies compressed sensing and much of classical image denoising.",
+      "deeper": [
+        "The dictionary has more patterns than dimensions, so the code is not unique. The sparsity penalty picks one.",
+        "Classical sparse coding solves an optimization problem for each input. A sparse autoencoder replaces that with one matrix multiplication, which is fast but less accurate."
+      ],
+      "tryIt": "Learn 100 atoms from 8 × 8 image patches with scikit-learn and plot them. Then do the same with PCA and compare what you see.",
+      "links": [
+        "sparse-autoencoders-for-features",
+        "compressed-sensing",
+        "ridge-lasso-and-elastic-net",
+        "superposition",
+        "matrix-factorization"
+      ],
+      "resources": [
+        {
+          "title": "Emergence of simple-cell receptive field properties by learning a sparse code for natural images",
+          "url": "https://doi.org/10.1038/381607a0",
+          "type": "paper"
+        },
+        {
+          "title": "Dictionary learning in scikit-learn",
+          "url": "https://scikit-learn.org/stable/modules/decomposition.html",
+          "type": "docs"
+        },
+        {
+          "title": "Sparse dictionary learning",
+          "url": "https://en.wikipedia.org/wiki/Sparse_dictionary_learning",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

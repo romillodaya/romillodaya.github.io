@@ -33,3 +33,14 @@ On macOS with Google Chrome installed in `/Applications`, run `npm run build:pag
 ## Field Manual notes
 
 Run `npm run notes:publish` to copy the Field Manual from `/Users/romil/projects/Fable-5.2` (or `NOTES_SOURCE`) into `public/notes/field-manual/`, then commit that folder. It is served at `/notes/field-manual/` and is unlisted: nothing on the site links to it, it is not in the sitemap, and every page carries `noindex, nofollow`. Anyone with the URL can read it.
+
+## Knowledge World
+
+`/notes/knowledge-world/` is a linked map of topics, built from one JSON file per area in `content/knowledge/domains/`. It is unlisted in the same way as the Field Manual. [`content/knowledge/GUIDE.md`](content/knowledge/GUIDE.md) describes the format and how to add a topic.
+
+```bash
+npm run notes:check                          # structure and topic links
+npm run notes:check -- --links optimization  # also check that area's URLs and paper titles
+```
+
+A new area also needs an import in [`lib/knowledge.ts`](lib/knowledge.ts).

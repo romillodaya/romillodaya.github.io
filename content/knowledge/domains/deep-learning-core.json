@@ -1,0 +1,1691 @@
+{
+  "id": "deep-learning-core",
+  "title": "Deep learning core",
+  "group": "Learning",
+  "intro": "The parts and habits shared by every neural network: neurons, losses, backpropagation, normalization, regularization, and the craft of getting training to work. New architectures come and go, but most failed experiments still come down to something on this page.",
+  "startWith": [
+    "perceptron",
+    "backpropagation",
+    "loss-functions",
+    "multilayer-perceptrons",
+    "overfitting-one-batch"
+  ],
+  "evolution": [
+    {
+      "year": "1958",
+      "event": "Rosenblatt publishes the perceptron",
+      "why": "A machine could learn its weights from examples instead of being programmed. It could only draw straight decision lines.",
+      "topic": "perceptron"
+    },
+    {
+      "year": "1986",
+      "event": "Rumelhart, Hinton and Williams popularize backpropagation",
+      "why": "Hidden layers could now be trained, which removed the straight-line limit. Deep and recurrent networks still suffered from fading gradients.",
+      "topic": "backpropagation"
+    },
+    {
+      "year": "1989",
+      "event": "McCloskey and Cohen describe catastrophic interference",
+      "why": "They showed that learning a second task can wipe out the first, a problem that is still open.",
+      "topic": "continual-learning-and-forgetting"
+    },
+    {
+      "year": "2006",
+      "event": "Hinton and Salakhutdinov pretrain deep autoencoders layer by layer",
+      "why": "Good starting weights made deep networks trainable again and restarted interest in depth. Better initialization soon made this step unnecessary.",
+      "topic": "weight-initialization"
+    },
+    {
+      "year": "2010",
+      "event": "Glorot and Bengio analyse initialization",
+      "why": "They explained why deep networks stalled and gave a scaling rule that keeps signals alive across layers.",
+      "topic": "weight-initialization"
+    },
+    {
+      "year": "2011",
+      "event": "Rectifier units beat tanh in deep supervised networks",
+      "why": "A slope of 1 for positive inputs stopped gradients from fading, without unsupervised pretraining.",
+      "topic": "activation-functions"
+    },
+    {
+      "year": "2014",
+      "event": "The full dropout paper appears",
+      "why": "Large networks could be trained on modest datasets with much less overfitting.",
+      "topic": "dropout"
+    },
+    {
+      "year": "2015",
+      "event": "Batch normalization",
+      "why": "Learning rates could rise sharply and training became less sensitive to initialization. It tied each prediction to its batch, which layer norm fixed in 2016.",
+      "topic": "batch-normalization"
+    },
+    {
+      "year": "2015",
+      "event": "Residual connections",
+      "why": "Adding layers stopped making training error worse, so depth went from tens of layers to hundreds.",
+      "topic": "residual-connections"
+    },
+    {
+      "year": "2017",
+      "event": "AdamW separates weight decay from the gradient",
+      "why": "It fixed the mismatch between L2 regularization and Adam and became the default optimizer for transformers.",
+      "topic": "weight-decay-and-early-stopping"
+    },
+    {
+      "year": "2018",
+      "event": "ULMFiT shows a general recipe for fine-tuning language models",
+      "why": "Pretrain then fine-tune, already routine in vision, became routine in text too.",
+      "topic": "transfer-learning-and-fine-tuning"
+    },
+    {
+      "year": "2022",
+      "event": "Model soups and task arithmetic",
+      "why": "Weights themselves became something you can average, add and subtract, giving some ensemble benefits at the cost of one model.",
+      "topic": "model-merging-and-soups"
+    },
+    {
+      "year": "2024",
+      "event": "Loss of plasticity shown at length in Nature",
+      "why": "It separated losing the ability to learn from forgetting, and tested a simple repair that keeps resetting unused units.",
+      "topic": "loss-of-plasticity"
+    },
+    {
+      "year": "2025 to 2026",
+      "event": "Hyper-connections, attention residuals and grown or looped networks",
+      "why": "The plain residual sum, almost untouched since 2015, became an active design question in large language models.",
+      "topic": "residual-stream-redesigns"
+    }
+  ],
+  "openQuestions": [
+    "Can a network keep learning for years without forgetting and without losing plasticity, at an acceptable cost?",
+    "Why does normalization help so much, and is it needed at all if weights and updates are controlled directly?",
+    "Is there a learning rule that matches backpropagation at scale without storing activations or sending exact errors backward?",
+    "How much of generalization comes from the architecture, how much from the optimizer, and how much from the data?",
+    "Can hyperparameters be predicted from theory for a new architecture, so that large runs need no search?"
+  ],
+  "topics": [
+    {
+      "id": "perceptron",
+      "title": "Perceptron",
+      "kind": "model",
+      "priority": "should",
+      "level": 1,
+      "year": "1958",
+      "what": "A single artificial neuron: multiply each input by a weight, add them up, output 1 if the sum passes a threshold and 0 otherwise. Rosenblatt's learning rule nudges the weights only when the answer is wrong. It can only separate classes with a straight line or plane.",
+      "why": "It is the smallest thing that learns from examples and the ancestor of every neural network layer. Use logistic regression in its place today, because it gives probabilities and behaves sensibly when classes overlap.",
+      "deeper": [
+        "The convergence theorem says the number of mistakes is at most (R/γ)², where R bounds the input size and γ is the margin. If the data is not linearly separable, the rule never settles.",
+        "XOR is the standard counterexample. One hidden layer fixes it, but in the 1960s nobody had a widely used way to train that layer."
+      ],
+      "tryIt": "Write the perceptron update in ten lines of NumPy, train it on AND, OR and XOR, and plot the decision line after each mistake.",
+      "links": [
+        "multilayer-perceptrons",
+        "logistic-regression",
+        "perceptrons-controversy",
+        "support-vector-machines"
+      ],
+      "resources": [
+        {
+          "title": "Perceptron",
+          "url": "https://en.wikipedia.org/wiki/Perceptron",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Neural Networks and Deep Learning",
+          "url": "http://neuralnetworksanddeeplearning.com/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "multilayer-perceptrons",
+      "title": "Multilayer perceptrons",
+      "kind": "model",
+      "priority": "must",
+      "level": 1,
+      "year": "1986",
+      "what": "Stacks of linear layers with a non-linear function between them. Each layer re-describes the data so that the next one finds it easier to use. Without the non-linearity, any stack collapses into a single linear map.",
+      "why": "They remove the perceptron's straight-line limit, and they still do much of the work inside transformers as the feed-forward block. For small tabular data, boosted trees are often the better first choice.",
+      "deeper": [
+        "In a standard transformer with a 4× expansion, the MLP blocks hold about two thirds of the block's weights: 8d² against 4d² for attention.",
+        "An MLP has no idea that neighbouring pixels or words are related. Shuffle the input columns consistently and it learns just as well, which is exactly why convolutions and attention were needed."
+      ],
+      "tryIt": "Train a two-layer MLP on two interleaved spirals. Then delete the activation function and watch it fail.",
+      "links": [
+        "perceptron",
+        "activation-functions",
+        "universal-approximation",
+        "gated-linear-units-and-swiglu",
+        "inductive-bias"
+      ],
+      "resources": [
+        {
+          "title": "Multilayer perceptron",
+          "url": "https://en.wikipedia.org/wiki/Multilayer_perceptron",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Dive into Deep Learning",
+          "url": "https://d2l.ai/",
+          "type": "book"
+        },
+        {
+          "title": "Deep Learning",
+          "url": "https://www.deeplearningbook.org/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "backpropagation",
+      "title": "Backpropagation",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1986",
+      "what": "The chain rule organised so that one backward sweep gives the gradient of the loss with respect to every weight. Each operation only needs to know how to turn the gradient of its output into gradients of its inputs. It is reverse-mode automatic differentiation applied to a network.",
+      "why": "It makes the gradient of millions of weights cost only a small multiple of one forward pass. Finite differences would need one extra forward pass per weight.",
+      "deeper": [
+        "The price is memory: activations from the forward pass must be kept until the backward pass uses them. That is why gradient checkpointing exists.",
+        "The 1986 Nature paper made it famous, but reverse-mode differentiation was described earlier, by Linnainmaa in 1970, and Werbos proposed using it for networks."
+      ],
+      "tryIt": "Rebuild micrograd: a scalar class with +, × and tanh that records its graph and runs backward(). Check every gradient with finite differences.",
+      "links": [
+        "automatic-differentiation",
+        "jacobians-hessians-and-vector-jacobian-products",
+        "vanishing-and-exploding-gradients",
+        "gradient-checkpointing",
+        "forward-forward-and-backprop-alternatives"
+      ],
+      "resources": [
+        {
+          "title": "Learning representations by back-propagating errors",
+          "url": "https://www.nature.com/articles/323533a0",
+          "type": "paper"
+        },
+        {
+          "title": "Calculus on Computational Graphs: Backpropagation",
+          "url": "https://colah.github.io/posts/2015-08-Backprop/",
+          "type": "article"
+        },
+        {
+          "title": "The spelled-out intro to neural networks and backpropagation: building micrograd",
+          "url": "https://www.youtube.com/watch?v=VMj-3S1tku0",
+          "type": "video"
+        },
+        {
+          "title": "karpathy/micrograd",
+          "url": "https://github.com/karpathy/micrograd",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "activation-functions",
+      "title": "Activation functions",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "The non-linear function applied between linear layers: sigmoid, tanh, ReLU (max(0, x)), GELU and SiLU/Swish are the common ones. They decide which signals pass and how strongly gradients flow back.",
+      "why": "ReLU made deep supervised training practical because its slope is 1 for positive inputs, where sigmoid saturates and kills gradients. Smooth versions (GELU, SiLU) and gated versions (SwiGLU) are now the usual choice in transformers.",
+      "deeper": [
+        "A ReLU unit whose input is always negative gets zero gradient and never recovers. These dead units are common with high learning rates.",
+        "Google researchers found that ReLU's kink makes two training runs on the same data disagree more on individual predictions, and that smoother activations reduce this."
+      ],
+      "tryIt": "Train the same small network with sigmoid, ReLU and GELU at depths 3, 10 and 30. Plot the gradient norm of the first layer.",
+      "links": [
+        "gated-linear-units-and-swiglu",
+        "vanishing-and-exploding-gradients",
+        "weight-initialization",
+        "kolmogorov-arnold-networks"
+      ],
+      "resources": [
+        {
+          "title": "Activation function",
+          "url": "https://en.wikipedia.org/wiki/Activation_function",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Deep Sparse Rectifier Neural Networks",
+          "url": "https://proceedings.mlr.press/v15/glorot11a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Gaussian Error Linear Units (GELUs)",
+          "url": "https://arxiv.org/abs/1606.08415",
+          "type": "paper"
+        },
+        {
+          "title": "Smooth activations and reproducibility in deep networks",
+          "url": "https://arxiv.org/abs/2010.09931",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "loss-functions",
+      "title": "Loss functions",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "The single number training tries to reduce. Squared error suits real values with Gaussian noise, cross-entropy suits class labels and next-token prediction, and contrastive or ranking losses compare examples with each other. Many losses are a negative log-likelihood under some assumption about noise.",
+      "why": "The loss is where you tell the model what you want, so a wrong one gives a well-trained model of the wrong thing. It must be differentiable, so it is often a stand-in for the metric you really care about.",
+      "deeper": [
+        "Pass raw logits to the library's cross-entropy function. Applying softmax yourself first is a common silent bug: it trains, but badly.",
+        "Expected loss at the start is a free test. A K-class classifier with sensible initialization should begin near ln K; a language model with 50,000 tokens near 10.8."
+      ],
+      "tryIt": "Fit a line to data with a few wild outliers using squared error, absolute error and Huber loss. Compare the three lines.",
+      "links": [
+        "entropy-and-cross-entropy",
+        "maximum-likelihood-and-map",
+        "choosing-the-right-loss-and-metric",
+        "softmax-and-temperature",
+        "contrastive-learning"
+      ],
+      "resources": [
+        {
+          "title": "Loss function",
+          "url": "https://en.wikipedia.org/wiki/Loss_function",
+          "type": "wikipedia"
+        },
+        {
+          "title": "PyTorch loss functions",
+          "url": "https://docs.pytorch.org/docs/stable/nn.html#loss-functions",
+          "type": "docs"
+        },
+        {
+          "title": "Deep Learning",
+          "url": "https://www.deeplearningbook.org/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "weight-initialization",
+      "title": "Weight initialization",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2010",
+      "what": "How weights are set before training. The aim is to keep the variance of activations and gradients roughly constant from layer to layer. Xavier (Glorot) scaling uses 1/n-style variance for tanh-like units; He scaling uses 2/n to make up for ReLU zeroing half its inputs.",
+      "why": "With poor scaling, signals shrink or grow exponentially with depth and the network never starts learning. Normalization and residual connections made this less fragile, but it still matters at large depth and width.",
+      "deeper": [
+        "Setting all weights equal is worse than it sounds: every unit in the layer gets the same gradient, so they stay copies of each other for ever.",
+        "GPT-2 style models scale the weights that write into the residual stream by 1/√N, where N is the number of residual layers, so that the sum does not grow with depth.",
+        "μP goes further. It scales initialization and learning rate with width so that hyperparameters found on a small model carry over to a large one."
+      ],
+      "tryIt": "Push random data through 50 ReLU layers with weight standard deviations of 0.01, √(2/n) and 1. Print the activation standard deviation at each layer.",
+      "links": [
+        "vanishing-and-exploding-gradients",
+        "tensor-programs-and-mup",
+        "residual-connections",
+        "hyperparameter-transfer-across-scale",
+        "random-matrix-theory"
+      ],
+      "resources": [
+        {
+          "title": "Understanding the difficulty of training deep feedforward neural networks",
+          "url": "https://proceedings.mlr.press/v9/glorot10a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification",
+          "url": "https://arxiv.org/abs/1502.01852",
+          "type": "paper"
+        },
+        {
+          "title": "microsoft/mup: maximal update parametrization",
+          "url": "https://github.com/microsoft/mup",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "vanishing-and-exploding-gradients",
+      "title": "Vanishing and exploding gradients",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "1991",
+      "what": "Backpropagation multiplies many layer Jacobians together. If they typically shrink vectors, early layers get almost no gradient; if they stretch, gradients blow up. In recurrent networks the same matrix is multiplied at every time step, so the effect is severe.",
+      "why": "It explains why deep and recurrent networks were hard to train for decades. ReLU, careful initialization, normalization, residual paths and LSTM gates are all answers to it.",
+      "deeper": [
+        "Exploding is easy to see (loss becomes NaN) and easy to patch by clipping. Vanishing is silent: the loss just plateaus. Log the gradient norm per layer.",
+        "Sepp Hochreiter analysed this in his 1991 German diploma thesis, six years before the LSTM paper."
+      ],
+      "tryIt": "Train a vanilla RNN to recall the first symbol of a sequence. Increase the length from 5 to 100 and find where it stops learning.",
+      "links": [
+        "residual-connections",
+        "lstm-and-gru",
+        "gradient-clipping",
+        "weight-initialization",
+        "eigenvalues-and-eigenvectors"
+      ],
+      "resources": [
+        {
+          "title": "Vanishing gradient problem",
+          "url": "https://en.wikipedia.org/wiki/Vanishing_gradient_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "On the difficulty of training Recurrent Neural Networks",
+          "url": "https://arxiv.org/abs/1211.5063",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "batch-normalization",
+      "title": "Batch normalization",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2015",
+      "what": "For each feature, subtract the mean and divide by the standard deviation computed over the current mini-batch, then apply a learned scale and shift. At test time, running averages replace batch statistics.",
+      "why": "It allowed much higher learning rates and made deep convolutional networks train reliably. It remains common in convnets; transformers use layer norm or RMSNorm because batch statistics are awkward with variable-length sequences, small batches and distributed training.",
+      "deeper": [
+        "The original explanation, reducing internal covariate shift, did not hold up well. A 2018 study found the benefit remains even when shift is added back on purpose, and argued that a smoother loss surface is the better account.",
+        "Classic bug: forgetting model.eval(). Predictions then depend on what else is in the batch.",
+        "Freezing a ResNet at random weights and training only the batch norm scale and shift still reaches surprisingly high accuracy."
+      ],
+      "tryIt": "Train a CNN with batch norm at batch size 128, then evaluate it in train mode with batch sizes 128, 8 and 2. Explain the drop.",
+      "links": [
+        "layer-norm-rmsnorm-and-other-norms",
+        "normalization-free-training",
+        "resnet",
+        "loss-landscapes"
+      ],
+      "resources": [
+        {
+          "title": "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift",
+          "url": "https://arxiv.org/abs/1502.03167",
+          "type": "paper"
+        },
+        {
+          "title": "How Does Batch Normalization Help Optimization?",
+          "url": "https://arxiv.org/abs/1805.11604",
+          "type": "paper"
+        },
+        {
+          "title": "Building makemore Part 3: Activations & Gradients, BatchNorm",
+          "url": "https://www.youtube.com/watch?v=P6sfmUTpUmc",
+          "type": "video"
+        },
+        {
+          "title": "Training BatchNorm and Only BatchNorm: On the Expressive Power of Random Features in CNNs",
+          "url": "https://arxiv.org/abs/2003.00152",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "layer-norm-rmsnorm-and-other-norms",
+      "title": "Layer norm, RMSNorm and other norms",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2016",
+      "what": "Layer norm normalizes across the features of one example, so it does not depend on the batch. RMSNorm drops the mean subtraction and only divides by the root mean square. Group and instance norm sit between batch and layer norm and are used in vision.",
+      "why": "It removed batch norm's dependence on the batch, which made normalization work for sequences and small batches. RMSNorm is cheaper, and most recent open language models use it.",
+      "deeper": [
+        "Placement matters as much as type. Post-norm (the 2017 transformer) normalizes after the residual add and needs warm-up; pre-norm normalizes the input of each sublayer and trains more stably, at the cost of a residual stream that keeps growing.",
+        "QK-norm normalizes queries and keys before their dot product. It stops attention logits from blowing up and was used to train a 22-billion-parameter ViT.",
+        "A 2026 study argues that pre-norm is what makes attention sinks and massive activations appear together."
+      ],
+      "tryIt": "In a tiny GPT, switch between post-norm, pre-norm and no norm. For each, find the largest learning rate that does not diverge.",
+      "links": [
+        "batch-normalization",
+        "transformer",
+        "residual-connections",
+        "attention-sinks-and-gated-attention",
+        "normalization-free-training"
+      ],
+      "resources": [
+        {
+          "title": "Layer Normalization",
+          "url": "https://arxiv.org/abs/1607.06450",
+          "type": "paper"
+        },
+        {
+          "title": "Root Mean Square Layer Normalization",
+          "url": "https://arxiv.org/abs/1910.07467",
+          "type": "paper"
+        },
+        {
+          "title": "On Layer Normalization in the Transformer Architecture",
+          "url": "https://arxiv.org/abs/2002.04745",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling Vision Transformers to 22 Billion Parameters",
+          "url": "https://arxiv.org/abs/2302.05442",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "residual-connections",
+      "title": "Residual connections",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "2015",
+      "what": "Instead of computing y = f(x), a layer computes y = x + f(x). The layer only has to learn a correction, and gradients have a direct path back through the +x.",
+      "why": "They removed the depth barrier: before ResNet, adding layers to a plain network made even training error worse. Nearly every deep model today, transformers included, is a chain of residual blocks.",
+      "deeper": [
+        "You can read a transformer as a shared residual stream that each layer reads from and writes to. Much of mechanistic interpretability is built on that picture.",
+        "A residual network of n blocks is a sum over 2ⁿ paths, most of them short. Deleting one block at test time often hurts only a little, which is not true of plain networks.",
+        "The plain +x is being redesigned. DeepSeek-V4 uses constrained hyper-connections, and Moonshot proposed attention over earlier layers."
+      ],
+      "tryIt": "Train plain and residual versions of a 40-layer MLP on MNIST. Plot training loss, not just test accuracy.",
+      "links": [
+        "resnet",
+        "residual-stream-redesigns",
+        "vanishing-and-exploding-gradients",
+        "neural-odes",
+        "mechanistic-interpretability"
+      ],
+      "resources": [
+        {
+          "title": "Deep Residual Learning for Image Recognition",
+          "url": "https://arxiv.org/abs/1512.03385",
+          "type": "paper"
+        },
+        {
+          "title": "Residual Networks Behave Like Ensembles of Relatively Shallow Networks",
+          "url": "https://arxiv.org/abs/1605.06431",
+          "type": "paper"
+        },
+        {
+          "title": "Residual neural network",
+          "url": "https://en.wikipedia.org/wiki/Residual_neural_network",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "dropout",
+      "title": "Dropout",
+      "kind": "method",
+      "priority": "should",
+      "level": 1,
+      "year": "2014",
+      "what": "During training, set each unit to zero with probability p and scale up the rest by 1/(1−p). At test time, use everything. It stops units from relying on particular partners and acts like averaging many thinned networks.",
+      "why": "It was the standard cure for overfitting in the AlexNet era. It is now used mainly for fine-tuning and smaller datasets; large language models trained for about one pass over their data often set it to zero.",
+      "deeper": [
+        "Stochastic depth applies the same idea to whole residual blocks and is still common in vision transformers.",
+        "Leaving dropout on at test time and averaging many predictions (MC dropout) gives a cheap uncertainty estimate, though its quality is debated.",
+        "Dropout and batch norm interact badly: dropout changes the variance that batch norm recorded during training."
+      ],
+      "tryIt": "Overfit a small MLP on 1,000 MNIST images. Sweep p from 0 to 0.7 and plot train and test accuracy.",
+      "links": [
+        "weight-decay-and-early-stopping",
+        "ensembles-and-stacking",
+        "bayesian-neural-networks",
+        "overfitting-one-batch",
+        "early-exit-and-adaptive-depth"
+      ],
+      "resources": [
+        {
+          "title": "Dropout: A Simple Way to Prevent Neural Networks from Overfitting",
+          "url": "https://www.jmlr.org/papers/v15/srivastava14a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Dropout as a Bayesian Approximation: Representing Model Uncertainty in Deep Learning",
+          "url": "https://arxiv.org/abs/1506.02142",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Networks with Stochastic Depth",
+          "url": "https://arxiv.org/abs/1603.09382",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "weight-decay-and-early-stopping",
+      "title": "Weight decay and early stopping",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "Weight decay shrinks every weight slightly at each step. Early stopping halts training when validation loss stops improving. Both limit how far the network moves toward fitting noise.",
+      "why": "Weight decay is in almost every modern recipe, usually through AdamW. Early stopping is the cheapest regularizer when data is small, and mostly irrelevant when you train for a fixed compute budget.",
+      "deeper": [
+        "With plain SGD, L2 regularization and weight decay are the same. With Adam they are not, because Adam rescales the L2 gradient. That mismatch is what AdamW fixed.",
+        "If a layer is followed by normalization, its weight scale does not change the output. Weight decay then works mostly by raising the effective learning rate, not by limiting capacity.",
+        "Common practice is to leave biases, norm gains and often embeddings out of weight decay. Check your parameter groups."
+      ],
+      "tryIt": "Train with Adam + L2 and with AdamW at the same coefficient. Compare weight norms and test loss.",
+      "links": [
+        "adamw-and-decoupled-weight-decay",
+        "ridge-lasso-and-elastic-net",
+        "implicit-regularization",
+        "grokking"
+      ],
+      "resources": [
+        {
+          "title": "Decoupled Weight Decay Regularization",
+          "url": "https://arxiv.org/abs/1711.05101",
+          "type": "paper"
+        },
+        {
+          "title": "Three Mechanisms of Weight Decay Regularization",
+          "url": "https://arxiv.org/abs/1810.12281",
+          "type": "paper"
+        },
+        {
+          "title": "Early stopping",
+          "url": "https://en.wikipedia.org/wiki/Early_stopping",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "data-augmentation",
+      "title": "Data augmentation",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "what": "Make new training examples by changing existing ones in ways that should not change the answer: flip, crop or recolour an image, add noise to audio, paraphrase text. It writes your knowledge of what does not matter into the data.",
+      "why": "It is often the largest single gain for small vision and audio datasets. In self-supervised learning the choice of augmentations largely decides what the representation keeps and ignores.",
+      "deeper": [
+        "An augmentation is a claim about the task. Horizontal flips are fine for cats and wrong for text, road signs and left/right medical findings.",
+        "RandAugment showed that two numbers (how many operations, how strong) do about as well as an expensive search over policies.",
+        "Test-time augmentation averages predictions over several transformed copies. It buys accuracy with extra compute."
+      ],
+      "tryIt": "Take 500 CIFAR-10 images and train with no augmentation, flips and crops, then RandAugment. Then add vertical flips and see which classes suffer.",
+      "links": [
+        "mixup-and-label-smoothing",
+        "simclr-and-moco",
+        "small-data",
+        "equivariant-networks",
+        "synthetic-data"
+      ],
+      "resources": [
+        {
+          "title": "Data augmentation",
+          "url": "https://en.wikipedia.org/wiki/Data_augmentation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "AutoAugment: Learning Augmentation Policies from Data",
+          "url": "https://arxiv.org/abs/1805.09501",
+          "type": "paper"
+        },
+        {
+          "title": "RandAugment: Practical automated data augmentation with a reduced search space",
+          "url": "https://arxiv.org/abs/1909.13719",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "mixup-and-label-smoothing",
+      "title": "Mixup and label smoothing",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2017",
+      "what": "Mixup trains on weighted averages of two examples and their labels. CutMix pastes a patch of one image into another and mixes labels by area. Label smoothing replaces a hard label with, say, 90% on the right class and the rest spread out.",
+      "why": "All three discourage extreme confidence and usually improve accuracy and calibration in image classification. They are standard in vision training recipes and much less common in language model pretraining.",
+      "deeper": [
+        "Label smoothing can hurt distillation. It pushes examples of a class into a tight cluster and erases the information about which wrong classes are similar, which is what a student learns from.",
+        "Mixup assumes behaviour between two examples should be linear. That is odd for many tasks, such as regression with thresholds."
+      ],
+      "tryIt": "Train a CIFAR-10 model with and without mixup. Draw reliability diagrams for both and compare confidence with accuracy.",
+      "links": [
+        "data-augmentation",
+        "calibration",
+        "knowledge-distillation",
+        "noisy-labels"
+      ],
+      "resources": [
+        {
+          "title": "mixup: Beyond Empirical Risk Minimization",
+          "url": "https://arxiv.org/abs/1710.09412",
+          "type": "paper"
+        },
+        {
+          "title": "CutMix: Regularization Strategy to Train Strong Classifiers with Localizable Features",
+          "url": "https://arxiv.org/abs/1905.04899",
+          "type": "paper"
+        },
+        {
+          "title": "When Does Label Smoothing Help?",
+          "url": "https://arxiv.org/abs/1906.02629",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "embeddings",
+      "title": "Embeddings",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "A learned table that maps each discrete item (word piece, user, product, category) to a vector. Items used in similar ways end up with similar vectors. Technically it is a linear layer applied to a one-hot vector, done as a fast lookup.",
+      "why": "They are how neural networks take in symbols, and how search and recommendation compare things. The same word also means the output vector of a whole model for a sentence or image.",
+      "deeper": [
+        "Weight tying uses one matrix for both input embeddings and the output layer. It saves vocabulary × width parameters, which is a large share of a small language model and a tiny share of a big one.",
+        "Rows for rare items barely get trained. Some glitch tokens in language models are vocabulary entries that almost never appeared in training.",
+        "A dot product mixes direction and length. If your items were trained with cosine similarity, normalize before you compare."
+      ],
+      "tryIt": "Learn embeddings for the days of the week and shops in a sales dataset, then project them to 2D and look for structure.",
+      "links": [
+        "word-embeddings",
+        "embedding-models-and-rerankers",
+        "categorical-and-high-cardinality-features",
+        "glitch-tokens",
+        "limits-of-single-vector-embeddings"
+      ],
+      "resources": [
+        {
+          "title": "Using the Output Embedding to Improve Language Models",
+          "url": "https://arxiv.org/abs/1608.05859",
+          "type": "paper"
+        },
+        {
+          "title": "Entity Embeddings of Categorical Variables",
+          "url": "https://arxiv.org/abs/1604.06737",
+          "type": "paper"
+        },
+        {
+          "title": "Embedding Projector",
+          "url": "https://projector.tensorflow.org/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "softmax-and-temperature",
+      "title": "Softmax and temperature",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Softmax turns a list of scores into probabilities: pᵢ = exp(zᵢ/T) / Σⱼ exp(zⱼ/T). Low temperature T sharpens toward the largest score, high T flattens toward uniform.",
+      "why": "It appears in classifiers, attention, sampling from language models, distillation and contrastive losses. Temperature is one of the few knobs you can turn after training.",
+      "deeper": [
+        "Subtract the maximum before exponentiating, or exp overflows. Libraries do this through log-softmax.",
+        "Softmax cannot output exact zeros and depends only on differences between scores. In attention with many tokens, small weights add up and focus fades; scalable-softmax was proposed for this.",
+        "Dividing logits by one number fitted on validation data, called temperature scaling, fixes much of a classifier's overconfidence without changing its accuracy."
+      ],
+      "tryIt": "Sample 20 continuations of one prompt from a small language model at T = 0.2, 0.7 and 1.5. Then fit a temperature that calibrates an image classifier.",
+      "links": [
+        "calibration",
+        "decoding-strategies",
+        "knowledge-distillation",
+        "gumbel-softmax-and-discrete-relaxations",
+        "multi-head-attention"
+      ],
+      "resources": [
+        {
+          "title": "Softmax function",
+          "url": "https://en.wikipedia.org/wiki/Softmax_function",
+          "type": "wikipedia"
+        },
+        {
+          "title": "On Calibration of Modern Neural Networks",
+          "url": "https://arxiv.org/abs/1706.04599",
+          "type": "paper"
+        },
+        {
+          "title": "Scalable-Softmax Is Superior for Attention",
+          "url": "https://arxiv.org/abs/2501.19399",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "gradient-clipping",
+      "title": "Gradient clipping",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2012",
+      "what": "If the norm of the whole gradient exceeds a threshold, scale it down to that threshold. The direction stays the same and only the step length is capped.",
+      "why": "It removes the occasional huge update that can ruin a run. It was introduced for recurrent networks and is still standard in language model training, where a threshold of 1.0 is a common default.",
+      "deeper": [
+        "Clip by global norm, not per element: per-element clipping changes the direction.",
+        "With loss scaling in mixed precision you must unscale gradients before clipping. With gradient accumulation, clip once after the last micro-batch.",
+        "Log the norm before clipping. If you clip at every step, you are really using a normalized-gradient method and your learning rate means something else."
+      ],
+      "tryIt": "Log the pre-clip gradient norm of a small transformer for 2,000 steps. Look at the batch behind the largest spike.",
+      "links": [
+        "vanishing-and-exploding-gradients",
+        "loss-spikes-and-training-logbooks",
+        "mixed-precision-training",
+        "adaptive-methods-adagrad-rmsprop-adam"
+      ],
+      "resources": [
+        {
+          "title": "On the difficulty of training Recurrent Neural Networks",
+          "url": "https://arxiv.org/abs/1211.5063",
+          "type": "paper"
+        },
+        {
+          "title": "Why gradient clipping accelerates training: A theoretical justification for adaptivity",
+          "url": "https://arxiv.org/abs/1905.11881",
+          "type": "paper"
+        },
+        {
+          "title": "torch.nn.utils.clip_grad_norm_",
+          "url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.utils.clip_grad_norm_.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "batch-size-and-gradient-noise",
+      "title": "Batch size and gradient noise",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "2018",
+      "what": "A mini-batch gradient is a noisy estimate of the full gradient. Bigger batches reduce the noise with diminishing returns. The gradient noise scale estimates the batch size beyond which extra examples stop buying faster progress.",
+      "why": "It tells you how much parallel hardware can usefully speed up a run. Small batches waste time, very large ones waste data.",
+      "deeper": [
+        "Two rules of thumb coexist: scale the learning rate linearly with batch size for SGD, and closer to the square root for Adam. Neither is a law, so re-tune.",
+        "Early papers linked large batches to sharp minima and worse generalization. Later work found much of the gap closes with proper learning rate and training length.",
+        "The noise scale grows during training, so the best batch size is larger late in a run."
+      ],
+      "tryIt": "Estimate gradient variance from 50 mini-batches at the start, middle and end of training, and compute the noise scale at each point.",
+      "links": [
+        "stochastic-gradient-descent",
+        "batch-size-scaling",
+        "learning-rate-schedules",
+        "sharpness-aware-minimization"
+      ],
+      "resources": [
+        {
+          "title": "An Empirical Model of Large-Batch Training",
+          "url": "https://arxiv.org/abs/1812.06162",
+          "type": "paper"
+        },
+        {
+          "title": "Accurate, Large Minibatch SGD: Training ImageNet in 1 Hour",
+          "url": "https://arxiv.org/abs/1706.02677",
+          "type": "paper"
+        },
+        {
+          "title": "On Large-Batch Training for Deep Learning: Generalization Gap and Sharp Minima",
+          "url": "https://arxiv.org/abs/1609.04836",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hyperparameter-tuning",
+      "title": "Hyperparameter tuning",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Choosing the settings training does not learn: learning rate, batch size, depth, regularization. Common approaches are random search, Bayesian optimization, and methods such as Hyperband that stop weak runs early.",
+      "why": "An untuned baseline is the most common reason a new method looks good. Learning rate matters most, so tune it first and on a log scale.",
+      "deeper": [
+        "Random search beats grid search when only a few settings matter, because a grid spends its budget repeating the same few values of the important one.",
+        "Google's tuning playbook separates scientific, nuisance and fixed hyperparameters: when comparing A with B, re-tune the nuisance ones (such as learning rate) for each.",
+        "If the best value sits at the edge of your search range, the range was wrong."
+      ],
+      "tryIt": "Give two optimizers the same budget of 30 random-search trials each. Plot best score against number of trials, not just the final best.",
+      "links": [
+        "bayesian-optimization",
+        "baselines-and-fair-comparison",
+        "hyperparameter-transfer-across-scale",
+        "automl",
+        "test-set-discipline"
+      ],
+      "resources": [
+        {
+          "title": "Random Search for Hyper-Parameter Optimization",
+          "url": "https://jmlr.org/papers/v13/bergstra12a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Learning Tuning Playbook",
+          "url": "https://github.com/google-research/tuning_playbook",
+          "type": "docs"
+        },
+        {
+          "title": "Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization",
+          "url": "https://arxiv.org/abs/1603.06560",
+          "type": "paper"
+        },
+        {
+          "title": "Optuna: A Next-generation Hyperparameter Optimization Framework",
+          "url": "https://arxiv.org/abs/1907.10902",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "transfer-learning-and-fine-tuning",
+      "title": "Transfer learning and fine-tuning",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "2014",
+      "what": "Take a model trained on a large general task and continue training it on your smaller one. You can train only a new output layer (linear probe), some layers, all layers, or small added pieces such as LoRA.",
+      "why": "It removed the need for a large labelled dataset per task and is the default way deep learning is used. Train from scratch only if your data is very unlike anything pretrained models saw, or very plentiful.",
+      "deeper": [
+        "Use a smaller learning rate for pretrained layers than for the new head. A random head sends large, meaningless gradients into good features at first, so train the head alone for a while.",
+        "Full fine-tuning can do worse than a linear probe on shifted data, because it distorts the pretrained features.",
+        "Early layers transfer broadly and later layers become task-specific. This was measured on ImageNet networks in 2014."
+      ],
+      "tryIt": "Fine-tune an ImageNet ResNet on 200 photos of your own two classes. Compare a linear probe, full fine-tuning, and training from scratch.",
+      "links": [
+        "lora-and-parameter-efficient-fine-tuning",
+        "continual-learning-and-forgetting",
+        "visual-foundation-models",
+        "small-data",
+        "mid-training"
+      ],
+      "resources": [
+        {
+          "title": "Transfer learning",
+          "url": "https://en.wikipedia.org/wiki/Transfer_learning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "How transferable are features in deep neural networks?",
+          "url": "https://arxiv.org/abs/1411.1792",
+          "type": "paper"
+        },
+        {
+          "title": "Universal Language Model Fine-tuning for Text Classification",
+          "url": "https://arxiv.org/abs/1801.06146",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "multi-task-learning",
+      "title": "Multi-task learning",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1997",
+      "what": "Train one network on several related tasks at once, usually with a shared trunk and a small head per task. The tasks act as extra supervision for the shared part.",
+      "why": "It saves compute at serving time and helps tasks with little data. It fails when tasks compete, which is called negative transfer.",
+      "deeper": [
+        "The hard part is weighting the losses. A loss measured in metres can drown one measured in probabilities. Many clever schemes barely beat well-tuned fixed weights.",
+        "Gradient surgery projects one task's gradient off another's when they point in conflicting directions."
+      ],
+      "tryIt": "Predict age and one other attribute from faces with a shared trunk. Plot the cosine similarity between the two task gradients during training.",
+      "links": [
+        "multi-task-ranking-and-calibration",
+        "multi-objective-optimization",
+        "transfer-learning-and-fine-tuning",
+        "autonomous-driving"
+      ],
+      "resources": [
+        {
+          "title": "Multi-task learning",
+          "url": "https://en.wikipedia.org/wiki/Multi-task_learning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "An Overview of Multi-Task Learning in Deep Neural Networks",
+          "url": "https://arxiv.org/abs/1706.05098",
+          "type": "paper"
+        },
+        {
+          "title": "Gradient Surgery for Multi-Task Learning",
+          "url": "https://arxiv.org/abs/2001.06782",
+          "type": "paper"
+        },
+        {
+          "title": "GradNorm: Gradient Normalization for Adaptive Loss Balancing in Deep Multitask Networks",
+          "url": "https://arxiv.org/abs/1711.02257",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "meta-learning",
+      "title": "Meta-learning",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "Learning to learn: train across many small tasks so that a new task can be picked up from a few examples. MAML searches for starting weights from which a few gradient steps work well; metric methods learn a space where nearest neighbours suffice.",
+      "why": "It dominated few-shot learning from about 2016 to 2020. In-context learning in large language models now covers many of the same uses, without an explicit inner loop.",
+      "deeper": [
+        "MAML differentiates through the inner updates, so it needs second derivatives. First-order variants such as Reptile drop them and lose little.",
+        "Analysis of MAML found that most of the benefit is reused features, not fast adaptation: updating only the last layer in the inner loop does about as well.",
+        "The idea is back in test-time training, where meta-learning prepares weights to be updated while reading a long context."
+      ],
+      "tryIt": "Implement Reptile on sine-wave regression: each task is a sine with a random phase and amplitude. Show it fits a new sine from 10 points.",
+      "links": [
+        "test-time-training-layers",
+        "in-context-learning",
+        "bilevel-optimization",
+        "learned-optimizers",
+        "small-data"
+      ],
+      "resources": [
+        {
+          "title": "Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks",
+          "url": "https://arxiv.org/abs/1703.03400",
+          "type": "paper"
+        },
+        {
+          "title": "On First-Order Meta-Learning Algorithms",
+          "url": "https://arxiv.org/abs/1803.02999",
+          "type": "paper"
+        },
+        {
+          "title": "Rapid Learning or Feature Reuse? Towards Understanding the Effectiveness of MAML",
+          "url": "https://arxiv.org/abs/1909.09157",
+          "type": "paper"
+        },
+        {
+          "title": "Meta-Learning: Learning to Learn Fast",
+          "url": "https://lilianweng.github.io/posts/2018-11-30-meta-learning/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "continual-learning-and-forgetting",
+      "title": "Continual learning and forgetting",
+      "kind": "problem",
+      "priority": "must",
+      "level": 3,
+      "year": "1989",
+      "what": "Training on new data overwrites what a network knew: this is catastrophic forgetting. Continual learning looks for ways to keep learning without it. The main families are replaying old data, penalizing changes to important weights, and adding new parameters.",
+      "why": "Deployed language models are mostly frozen, partly because of this problem. Retraining on a mix of old and new data is the honest baseline and is hard to beat if you still have the old data.",
+      "deeper": [
+        "Benchmarks can mislead. If the task identity is given at test time, the problem becomes far easier than in real use.",
+        "A January 2026 method, self-distillation fine-tuning, lets the model prompted with a demonstration teach its unprompted self. Its authors report less forgetting than ordinary fine-tuning on expert demonstrations.",
+        "Forgetting is only half of it. Networks can also lose the ability to learn new things at all."
+      ],
+      "tryIt": "Train a network on MNIST digits 0 to 4, then on 5 to 9, and plot accuracy on the first group. Add a replay buffer of 100 old images.",
+      "links": [
+        "loss-of-plasticity",
+        "on-policy-distillation",
+        "test-time-training-layers",
+        "knowledge-editing",
+        "agent-memory"
+      ],
+      "resources": [
+        {
+          "title": "Catastrophic interference",
+          "url": "https://en.wikipedia.org/wiki/Catastrophic_interference",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Overcoming catastrophic forgetting in neural networks",
+          "url": "https://arxiv.org/abs/1612.00796",
+          "type": "paper"
+        },
+        {
+          "title": "Self-Distillation Enables Continual Learning",
+          "url": "https://arxiv.org/abs/2601.19897",
+          "type": "paper"
+        },
+        {
+          "title": "A Comprehensive Survey of Continual Learning: Theory, Method and Application",
+          "url": "https://arxiv.org/abs/2302.00487",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "knowledge-distillation",
+      "title": "Knowledge distillation",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2015",
+      "what": "Train a small student to imitate a large teacher's outputs instead of only the true labels. The teacher's full probability vector carries extra information, such as that this 7 looks a bit like a 1.",
+      "why": "It is how many small deployed models are made. It works best when the student sees plenty of relevant inputs, and needs no labels for them.",
+      "deeper": [
+        "With temperature T, soft-target gradients shrink by about 1/T². Multiply that loss by T² or it vanishes.",
+        "Students often fail to match the teacher even when they have the capacity to. Optimization, not size, is a main reason.",
+        "Subliminal learning: a student trained on number sequences from a teacher with some trait can pick up the trait, even after filtering. The effect was not seen when the two had different base models."
+      ],
+      "tryIt": "Distil a ResNet-50 into a ResNet-18 on CIFAR-100 with T of 1, 4 and 10. Compare with training the small one on labels alone.",
+      "links": [
+        "softmax-and-temperature",
+        "distillation-for-deployment",
+        "on-policy-distillation",
+        "distilling-reasoning",
+        "dino"
+      ],
+      "resources": [
+        {
+          "title": "Distilling the Knowledge in a Neural Network",
+          "url": "https://arxiv.org/abs/1503.02531",
+          "type": "paper"
+        },
+        {
+          "title": "Does Knowledge Distillation Really Work?",
+          "url": "https://arxiv.org/abs/2106.05945",
+          "type": "paper"
+        },
+        {
+          "title": "Subliminal Learning: Language models transmit behavioral traits via hidden signals in data",
+          "url": "https://arxiv.org/abs/2507.14805",
+          "type": "paper"
+        },
+        {
+          "title": "Knowledge distillation",
+          "url": "https://en.wikipedia.org/wiki/Knowledge_distillation",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "curriculum-learning",
+      "title": "Curriculum learning",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2009",
+      "what": "Present training examples in a chosen order, usually easy first, instead of at random. It copies how people are taught.",
+      "why": "It clearly helps in reinforcement learning with sparse rewards and in some reasoning setups. For ordinary supervised learning with enough training time, random order is usually as good.",
+      "deeper": [
+        "A study over thousands of orderings found little benefit on standard image tasks. Curricula helped mainly with limited training time or noisy labels.",
+        "In language model pretraining, choosing the data mixture and when to shift it is a curriculum under another name."
+      ],
+      "tryIt": "Train on additions of growing length, sorted easy to hard, shuffled, and hard to easy. Compare steps needed to reach 95% accuracy.",
+      "links": [
+        "data-mixtures-and-curricula",
+        "sparse-rewards-and-curiosity",
+        "unsupervised-environment-design",
+        "noisy-labels"
+      ],
+      "resources": [
+        {
+          "title": "Curriculum learning",
+          "url": "https://dl.acm.org/doi/10.1145/1553374.1553380",
+          "type": "paper"
+        },
+        {
+          "title": "When Do Curricula Work?",
+          "url": "https://arxiv.org/abs/2012.03107",
+          "type": "paper"
+        },
+        {
+          "title": "Curriculum learning",
+          "url": "https://en.wikipedia.org/wiki/Curriculum_learning",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "overfitting-one-batch",
+      "title": "Overfitting one batch",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Before a real run, take one small batch, turn off regularization and augmentation, and train until the loss is almost zero. If the model cannot memorize a handful of examples, something is broken.",
+      "why": "It takes a minute and catches wrong loss functions, shifted labels, frozen parameters, missing gradient steps and shape errors that broadcast silently. It does not catch train/test problems.",
+      "deeper": [
+        "Know the floor. With label smoothing, or repeated inputs with different labels, the loss cannot reach zero.",
+        "If a language model reaches almost zero loss immediately, on fresh batches too, suspect that it can see the answer: a missing causal mask or unshifted targets."
+      ],
+      "tryIt": "Add an overfit-one-batch test to your current project's test suite, with an assertion on the final loss.",
+      "links": [
+        "debugging-neural-networks",
+        "testing-ml-code",
+        "training-loop-anatomy",
+        "choosing-a-baseline"
+      ],
+      "resources": [
+        {
+          "title": "A Recipe for Training Neural Networks",
+          "url": "https://karpathy.github.io/2019/04/25/recipe/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "debugging-neural-networks",
+      "title": "Debugging neural networks",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Neural networks fail silently: a bug usually gives a slightly worse model, not a crash. Debugging means building up from a simple version you trust and checking each assumption as you add parts.",
+      "why": "This skill separates people who finish projects from people who guess. Look at data first, then a dumb baseline, then one change at a time.",
+      "deeper": [
+        "Useful checks: loss at initialization matches theory; predictions on a fixed batch change smoothly; inputs are inspected right before they enter the model, after all preprocessing.",
+        "Backpropagate from the output for example i alone and confirm the gradient is non-zero only for input i. This finds accidental mixing across the batch, for example a view() used where a transpose was needed.",
+        "Watch the ratio of update size to weight size per layer. Around 10⁻³ is a common rough target."
+      ],
+      "tryIt": "Ask a friend to plant three bugs in a working training script. Find them using only plots and assertions.",
+      "links": [
+        "overfitting-one-batch",
+        "testing-ml-code",
+        "debuggers-and-profilers",
+        "error-analysis",
+        "neural-network-folklore"
+      ],
+      "resources": [
+        {
+          "title": "A Recipe for Training Neural Networks",
+          "url": "https://karpathy.github.io/2019/04/25/recipe/",
+          "type": "article"
+        },
+        {
+          "title": "Deep Learning Tuning Playbook",
+          "url": "https://github.com/google-research/tuning_playbook",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "straight-through-estimator",
+      "title": "Straight-through estimator",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2013",
+      "what": "Some operations, such as rounding or picking the best code, have zero gradient almost everywhere. The straight-through estimator uses the real operation in the forward pass and pretends it was the identity in the backward pass.",
+      "why": "It is the trick that makes VQ-VAE, quantization-aware training and binary networks trainable. The gradient is wrong but often useful.",
+      "deeper": [
+        "In code it is one line: x + (quantize(x) − x).detach().",
+        "The bias can make training oscillate around rounding boundaries. Clipping the gradient outside the valid range helps."
+      ],
+      "tryIt": "Train a two-layer network with weights restricted to −1 and +1, keeping hidden real-valued copies and using the estimator.",
+      "links": [
+        "vq-vae-and-discrete-latents",
+        "quantization-aware-training",
+        "gumbel-softmax-and-discrete-relaxations",
+        "backpropagation",
+        "spiking-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation",
+          "url": "https://arxiv.org/abs/1308.3432",
+          "type": "paper"
+        },
+        {
+          "title": "Neural Discrete Representation Learning",
+          "url": "https://arxiv.org/abs/1711.00937",
+          "type": "paper"
+        },
+        {
+          "title": "Finite Scalar Quantization: VQ-VAE Made Simple",
+          "url": "https://arxiv.org/abs/2309.15505",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "exponential-moving-averages",
+      "title": "Exponential moving averages",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Keep a second copy of the weights updated as avg ← β·avg + (1−β)·weights, and use that copy for evaluation. It smooths out the jitter of the last training steps.",
+      "why": "It is close to mandatory for diffusion models and is the source of the teacher network in BYOL, DINO and JEPA methods. The cost is one extra copy of the weights.",
+      "deeper": [
+        "β sets a window of about 1/(1−β) steps: 0.999 averages the last thousand or so. In short runs a large β leaves you with a half-trained average, so warm it up.",
+        "The best β for a diffusion model depends on the setup, and the EDM2 paper showed how to reconstruct different averaging lengths after training from saved snapshots.",
+        "Averaging weights also averages batch norm statistics badly. Recompute them."
+      ],
+      "tryIt": "Add EMA to any small image model. Plot validation loss of raw and averaged weights at β = 0.99, 0.999 and 0.9999.",
+      "links": [
+        "byol-and-non-contrastive-methods",
+        "dino",
+        "model-merging-and-soups",
+        "denoising-diffusion-models",
+        "momentum-and-nesterov-acceleration"
+      ],
+      "resources": [
+        {
+          "title": "Analyzing and Improving the Training Dynamics of Diffusion Models",
+          "url": "https://arxiv.org/abs/2312.02696",
+          "type": "paper"
+        },
+        {
+          "title": "Averaging Weights Leads to Wider Optima and Better Generalization",
+          "url": "https://arxiv.org/abs/1803.05407",
+          "type": "paper"
+        },
+        {
+          "title": "Exponential Moving Average of Weights in Deep Learning: Dynamics and Benefits",
+          "url": "https://arxiv.org/abs/2411.18704",
+          "type": "paper"
+        },
+        {
+          "title": "Mean teachers are better role models: Weight-averaged consistency targets improve semi-supervised deep learning results",
+          "url": "https://arxiv.org/abs/1703.01780",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-merging-and-soups",
+      "title": "Model merging and soups",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "Average the weights of several models fine-tuned from the same base and get one model that is often better than each. Task arithmetic goes further: fine-tuned minus base gives a task vector that you can add, combine or subtract.",
+      "why": "It combines skills without more training and with no extra inference cost, unlike an ensemble. It only works when the models share a starting point, or have been aligned first.",
+      "deeper": [
+        "Averaging two networks trained separately from scratch usually gives garbage, because hidden units are in different orders.",
+        "TIES-merging trims small changes and resolves sign conflicts before adding, which reduces interference between tasks.",
+        "Merged models have topped public leaderboards. Check for benchmark contamination in the parents before believing the score."
+      ],
+      "tryIt": "Fine-tune one small model twice with different seeds, then plot accuracy along the straight line between the two weight vectors.",
+      "links": [
+        "mode-connectivity-and-weight-symmetries",
+        "exponential-moving-averages",
+        "ensembles-and-stacking",
+        "lora-and-parameter-efficient-fine-tuning"
+      ],
+      "resources": [
+        {
+          "title": "Model soups: averaging weights of multiple fine-tuned models improves accuracy without increasing inference time",
+          "url": "https://arxiv.org/abs/2203.05482",
+          "type": "paper"
+        },
+        {
+          "title": "Editing Models with Task Arithmetic",
+          "url": "https://arxiv.org/abs/2212.04089",
+          "type": "paper"
+        },
+        {
+          "title": "Resolving Interference When Merging Models",
+          "url": "https://arxiv.org/abs/2306.01708",
+          "type": "paper"
+        },
+        {
+          "title": "arcee-ai/mergekit",
+          "url": "https://github.com/arcee-ai/mergekit",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "forward-forward-and-backprop-alternatives",
+      "title": "Forward-forward and backprop alternatives",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "2022",
+      "what": "Ways to train networks without a full backward pass. Hinton's forward-forward gives each layer its own goal: high activity for real data, low for fake. Feedback alignment sends errors back through fixed random weights. Others include target propagation, equilibrium propagation and evolution strategies.",
+      "why": "Brains probably do not run exact backpropagation, and storing activations is expensive, so people keep looking. None has matched backpropagation across large tasks, so it stays a research topic.",
+      "deeper": [
+        "Feedback alignment works because the forward weights slowly turn to agree with the random feedback weights. It struggles in deep convolutional networks.",
+        "One niche is growing: a 2025 paper reports evolution strategies fine-tuning all parameters of billion-parameter language models, competing with reinforcement learning. That is fine-tuning a pretrained model, not pretraining one."
+      ],
+      "tryIt": "Implement feedback alignment on MNIST: replace the transposed weight matrix in the backward pass with a fixed random one. Plot the angle between the two gradients.",
+      "links": [
+        "backpropagation",
+        "predictive-coding",
+        "evolution-strategies-and-cma-es",
+        "hebbian-learning",
+        "zeroth-order-optimization"
+      ],
+      "resources": [
+        {
+          "title": "The Forward-Forward Algorithm: Some Preliminary Investigations",
+          "url": "https://arxiv.org/abs/2212.13345",
+          "type": "paper"
+        },
+        {
+          "title": "Random feedback weights support learning in deep neural networks",
+          "url": "https://arxiv.org/abs/1411.0247",
+          "type": "paper"
+        },
+        {
+          "title": "Equilibrium Propagation: Bridging the Gap Between Energy-Based Models and Backpropagation",
+          "url": "https://arxiv.org/abs/1602.05179",
+          "type": "paper"
+        },
+        {
+          "title": "Evolution Strategies at Scale: LLM Fine-Tuning Beyond Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2509.24372",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hypernetworks",
+      "title": "Hypernetworks",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "2016",
+      "what": "A network whose output is the weights of another network. Give it a description of a task, a layer index or a document, and it returns parameters to use.",
+      "why": "It replaces a separate training run per task with one forward pass. Direct generation of large weight matrices is too costly, so modern versions generate small LoRA adapters.",
+      "deeper": [
+        "Doc-to-LoRA (2026) reads a long document and outputs an adapter, so later questions need no document in context. It reports near-perfect needle-in-a-haystack recall beyond four times the model's native context length.",
+        "Initialization is tricky: the generated weights must have sensible variance, so the hypernetwork's output layer needs its own scaling rule."
+      ],
+      "tryIt": "Train a hypernetwork that takes a digit pair such as (3, 8) and outputs a linear classifier separating those digits. Test on unseen pairs.",
+      "links": [
+        "meta-learning",
+        "lora-and-parameter-efficient-fine-tuning",
+        "conditioning-film-adaln-and-cross-attention",
+        "implicit-neural-representations"
+      ],
+      "resources": [
+        {
+          "title": "HyperNetworks",
+          "url": "https://arxiv.org/abs/1609.09106",
+          "type": "paper"
+        },
+        {
+          "title": "Text-to-LoRA: Instant Transformer Adaption",
+          "url": "https://arxiv.org/abs/2506.06105",
+          "type": "paper"
+        },
+        {
+          "title": "Doc-to-LoRA: Learning to Instantly Internalize Contexts",
+          "url": "https://arxiv.org/abs/2602.15902",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "inductive-bias",
+      "title": "Inductive bias",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "The assumptions a model makes before seeing data, which decide how it generalizes beyond the examples. Convolutions assume nearby pixels matter and that patterns can appear anywhere; recurrence assumes order matters; attention assumes very little.",
+      "why": "Strong assumptions save data when they are right and cap performance when they are wrong. The history of architectures is largely a trade between built-in structure and more data and compute.",
+      "deeper": [
+        "The original vision transformer trailed ResNets when trained on ImageNet alone and passed them with far more pretraining data. That is the trade in one experiment.",
+        "Bias also comes from the optimizer, initialization and augmentations, not just the architecture. Two networks with the same function class can generalize differently."
+      ],
+      "tryIt": "Train an MLP, a CNN and a small ViT on 1%, 10% and 100% of CIFAR-10. Then repeat with a fixed random pixel shuffle applied to every image.",
+      "links": [
+        "bitter-lesson",
+        "no-free-lunch-theorem",
+        "simplicity-bias",
+        "equivariant-networks",
+        "vision-transformer"
+      ],
+      "resources": [
+        {
+          "title": "Inductive bias",
+          "url": "https://en.wikipedia.org/wiki/Inductive_bias",
+          "type": "wikipedia"
+        },
+        {
+          "title": "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale",
+          "url": "https://arxiv.org/abs/2010.11929",
+          "type": "paper"
+        },
+        {
+          "title": "Scaling Laws vs Model Architectures: How does Inductive Bias Influence Scaling?",
+          "url": "https://arxiv.org/abs/2207.10551",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "loss-of-plasticity",
+      "title": "Loss of plasticity",
+      "kind": "problem",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "After long training on changing data, a network can lose its ability to learn anything new, even when it is free to forget the old. Units die, weights grow and features lose diversity.",
+      "why": "It limits agents and models meant to learn for ever, including deep reinforcement learning. It is a different problem from forgetting, and fixing one does not fix the other.",
+      "deeper": [
+        "On a long sequence of ImageNet-based tasks, a well-tuned standard network eventually did no better than a linear model. Continual backpropagation, which resets a few little-used units at each step, kept it learning.",
+        "A June 2026 study found the effect in GPT-style transformers from 5M to 314M parameters. Onset came later in bigger models, but only sublinearly, so its authors doubt that scale alone will solve it."
+      ],
+      "tryIt": "Train on MNIST with a new random pixel permutation every epoch for 200 epochs. Plot first-epoch accuracy per task and the share of dead ReLUs.",
+      "links": [
+        "continual-learning-and-forgetting",
+        "activation-functions",
+        "deep-q-networks",
+        "streaming-data-and-concept-drift",
+        "weight-initialization",
+        "plasticity-loss"
+      ],
+      "resources": [
+        {
+          "title": "Loss of plasticity in deep continual learning",
+          "url": "https://www.nature.com/articles/s41586-024-07711-7",
+          "type": "paper"
+        },
+        {
+          "title": "Maintaining Plasticity in Deep Continual Learning",
+          "url": "https://arxiv.org/abs/2306.13812",
+          "type": "paper"
+        },
+        {
+          "title": "Can Scale Save Us From Plasticity Loss in Large Language Models?",
+          "url": "https://arxiv.org/abs/2606.24752",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "gumbel-softmax-and-discrete-relaxations",
+      "title": "Gumbel-softmax and discrete relaxations",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2016",
+      "what": "Sampling a category is not differentiable. The Gumbel-softmax trick adds special random noise to the scores and applies a softmax, giving a soft, differentiable sample. Lower the temperature and the sample approaches a hard one-hot choice.",
+      "why": "It lets you train networks with discrete choices such as which expert, token or architecture to use. The alternatives are the straight-through estimator (biased) and REINFORCE (unbiased, high variance).",
+      "deeper": [
+        "The argmax of scores plus Gumbel noise is an exact sample from the softmax distribution. This Gumbel-max trick is also a neat way to sample tokens.",
+        "Temperature trades bias for variance: a very low one gives almost one-hot samples and very noisy gradients. Usually it is annealed."
+      ],
+      "tryIt": "Check numerically that argmax(logits + Gumbel noise) reproduces softmax probabilities. Then train a small autoencoder with a categorical bottleneck.",
+      "links": [
+        "reparameterization-trick",
+        "straight-through-estimator",
+        "softmax-and-temperature",
+        "neural-architecture-search",
+        "extreme-value-theory-and-heavy-tails"
+      ],
+      "resources": [
+        {
+          "title": "Categorical Reparameterization with Gumbel-Softmax",
+          "url": "https://arxiv.org/abs/1611.01144",
+          "type": "paper"
+        },
+        {
+          "title": "The Concrete Distribution: A Continuous Relaxation of Discrete Random Variables",
+          "url": "https://arxiv.org/abs/1611.00712",
+          "type": "paper"
+        },
+        {
+          "title": "Gumbel distribution",
+          "url": "https://en.wikipedia.org/wiki/Gumbel_distribution",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "implicit-neural-representations",
+      "title": "Implicit neural representations",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "Store a signal as a network that maps coordinates to values, such as (x, y) to colour or (x, y, z) to density. The weights are the image, shape or scene, and you can query it at any resolution.",
+      "why": "They are the core of NeRF and are related to physics-informed networks. Each signal needs its own training run, which is slow; Gaussian splatting replaced them for much real-time 3D work.",
+      "deeper": [
+        "Plain ReLU networks on raw coordinates give blurry results because networks learn low frequencies first. Passing coordinates through sines and cosines (Fourier features) or using sine activations (SIREN) fixes this.",
+        "SIREN needs its own initialization. With a standard one it trains badly."
+      ],
+      "tryIt": "Fit one photo with an MLP from (x, y) to RGB, with and without Fourier features. Then query it at four times the resolution.",
+      "links": [
+        "nerf",
+        "spectral-bias",
+        "positional-encodings-and-rope",
+        "physics-informed-neural-networks",
+        "neural-compression"
+      ],
+      "resources": [
+        {
+          "title": "Implicit Neural Representations with Periodic Activation Functions",
+          "url": "https://arxiv.org/abs/2006.09661",
+          "type": "paper"
+        },
+        {
+          "title": "Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains",
+          "url": "https://arxiv.org/abs/2006.10739",
+          "type": "paper"
+        },
+        {
+          "title": "SIREN project page",
+          "url": "https://www.vincentsitzmann.com/siren/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "mode-connectivity-and-weight-symmetries",
+      "title": "Mode connectivity and weight symmetries",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2018",
+      "what": "Two separately trained networks can often be joined by a curved path in weight space along which loss stays low. Straight lines usually hit a high-loss barrier, partly because hidden units can be reordered without changing the function.",
+      "why": "It explains when averaging weights works, and it corrected the picture of isolated valleys in the loss surface. It matters for merging, ensembling and federated learning.",
+      "deeper": [
+        "Networks that share the early part of training and then split usually stay linearly connected. So does fine-tuning from one base, which is why model soups work.",
+        "Git Re-Basin finds a reordering of one network's units to match another. Success depends on width, architecture and normalization, so treat the single-basin idea as a conjecture."
+      ],
+      "tryIt": "Train two MLPs on MNIST and plot loss along the line between them. Then match hidden units with the Hungarian algorithm and plot again.",
+      "links": [
+        "model-merging-and-soups",
+        "loss-landscapes",
+        "lottery-ticket-hypothesis",
+        "distributed-and-federated-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Loss Surfaces, Mode Connectivity, and Fast Ensembling of DNNs",
+          "url": "https://arxiv.org/abs/1802.10026",
+          "type": "paper"
+        },
+        {
+          "title": "Linear Mode Connectivity and the Lottery Ticket Hypothesis",
+          "url": "https://arxiv.org/abs/1912.05671",
+          "type": "paper"
+        },
+        {
+          "title": "Git Re-Basin: Merging Models modulo Permutation Symmetries",
+          "url": "https://arxiv.org/abs/2209.04836",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "normalization-free-training",
+      "title": "Normalization-free training",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2021",
+      "what": "Deep networks trained without batch or layer norm. NFNets rely on scaled weights and adaptive gradient clipping; Dynamic Tanh replaces layer norm in transformers with a learned, element-wise squashing function.",
+      "why": "Normalization costs memory traffic and hides what it is really doing. These methods show it is not strictly required, though most large models still use RMSNorm because it is safe.",
+      "deeper": [
+        "Adaptive gradient clipping compares each unit's gradient norm with its weight norm, which keeps updates in proportion without batch statistics.",
+        "nGPT takes the opposite route: it keeps all weights and hidden states on a unit sphere, so scale never drifts."
+      ],
+      "tryIt": "Replace every layer norm in a small GPT with y = γ·tanh(αx) + β, with α a learned scalar. See which initial α values train.",
+      "links": [
+        "layer-norm-rmsnorm-and-other-norms",
+        "batch-normalization",
+        "gradient-clipping",
+        "weight-initialization"
+      ],
+      "resources": [
+        {
+          "title": "High-Performance Large-Scale Image Recognition Without Normalization",
+          "url": "https://arxiv.org/abs/2102.06171",
+          "type": "paper"
+        },
+        {
+          "title": "Transformers without Normalization",
+          "url": "https://arxiv.org/abs/2503.10622",
+          "type": "paper"
+        },
+        {
+          "title": "nGPT: Normalized Transformer with Representation Learning on the Hypersphere",
+          "url": "https://arxiv.org/abs/2410.01131",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "growing-networks",
+      "title": "Growing networks during training",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2015",
+      "what": "Start with a small network and add width or depth during training while keeping what it already computes. Net2Net did this with function-preserving transformations. Later versions insert identity blocks or raise the number of loops.",
+      "why": "Early training does not need full capacity, so growth can save compute. It adds scheduling complexity and complicates distributed training, so it is not standard practice.",
+      "deeper": [
+        "A September 2026 paper reports that growing models by adding loops or layers changes the exponent of the scaling law, not just the constant. It says a 7.4B grown model matches GPT-3 13B on one benchmark with about 20 times less compute. Treat this as recent and in need of replication.",
+        "A new residual block whose output is initialized to zero is the identity at first, so loss does not jump when you insert it."
+      ],
+      "tryIt": "Train a 4-layer transformer, insert 4 zero-initialized blocks halfway through, and compare with an 8-layer model at equal compute.",
+      "links": [
+        "residual-connections",
+        "looped-and-recursive-models",
+        "scaling-laws",
+        "neural-architecture-search",
+        "training-efficiency-speedruns"
+      ],
+      "resources": [
+        {
+          "title": "Net2Net: Accelerating Learning via Knowledge Transfer",
+          "url": "https://arxiv.org/abs/1511.05641",
+          "type": "paper"
+        },
+        {
+          "title": "How Model Growth, Recursion, and Boundary Operators Influence Scaling Exponents",
+          "url": "https://arxiv.org/abs/2609.19107",
+          "type": "paper"
+        },
+        {
+          "title": "LLaMA Pro: Progressive LLaMA with Block Expansion",
+          "url": "https://arxiv.org/abs/2401.02415",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "mixture-density-networks",
+      "title": "Mixture density networks",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "1994",
+      "what": "A network that outputs a whole probability distribution instead of one number, usually the weights, means and widths of several Gaussians. It can say 'the answer is near 2 or near 7' where ordinary regression would say 4.5.",
+      "why": "Use it when one input has several valid outputs, as in inverse problems, robot motion or handwriting. Diffusion and flow models now cover the harder high-dimensional cases.",
+      "deeper": [
+        "Training can blow up when one Gaussian shrinks onto a single point. Put a floor under the width and compute the loss with log-sum-exp."
+      ],
+      "tryIt": "Fit x = y + 0.3 sin(2πy) with x and y swapped, first with mean squared error and then with a three-component mixture.",
+      "links": [
+        "gaussian-mixture-models",
+        "loss-functions",
+        "aleatoric-and-epistemic-uncertainty",
+        "inverse-problems-and-regularization"
+      ],
+      "resources": [
+        {
+          "title": "Mixture Density Networks with TensorFlow",
+          "url": "https://blog.otoro.net/2015/11/24/mixture-density-networks-with-tensorflow/",
+          "type": "article"
+        },
+        {
+          "title": "Mixture model",
+          "url": "https://en.wikipedia.org/wiki/Mixture_model",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

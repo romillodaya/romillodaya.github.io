@@ -1,0 +1,1519 @@
+{
+  "id": "graphs-multimodal-recsys",
+  "title": "Graphs, multimodal & recommendation",
+  "group": "Data & modalities",
+  "intro": "This area is about relations: nodes joined by edges, images joined to words, and people joined to the things they like. Graph networks learn from structure, multimodal models connect different kinds of signal, and recommenders decide what billions of people see. Together they cover most of the machine learning that runs large products, along with some of its hardest evaluation problems.",
+  "startWith": [
+    "graph-data",
+    "message-passing",
+    "collaborative-filtering",
+    "two-tower-retrieval",
+    "vision-language-models",
+    "pagerank"
+  ],
+  "evolution": [
+    {
+      "year": "1994",
+      "event": "GroupLens recommends Usenet articles from other readers' ratings",
+      "why": "Showed that agreement between users can replace analysis of content, founding collaborative filtering.",
+      "topic": "collaborative-filtering"
+    },
+    {
+      "year": "1998",
+      "event": "PageRank ranks web pages by link structure",
+      "why": "Counting matching words was easy to game. Using the whole graph of links as votes gave far better web search.",
+      "topic": "pagerank"
+    },
+    {
+      "year": "2006 to 2009",
+      "event": "The Netflix Prize",
+      "why": "A public dataset and a million-dollar target made matrix factorisation the standard, and showed that rating accuracy is not the same as product value.",
+      "topic": "collaborative-filtering"
+    },
+    {
+      "year": "2013 to 2016",
+      "event": "TransE, DeepWalk and node2vec turn graphs into vectors",
+      "why": "Replaced hand-made graph features with learned embeddings. They could not use node features well or handle new nodes.",
+      "topic": "link-prediction-and-node-embeddings"
+    },
+    {
+      "year": "2016",
+      "event": "YouTube describes a two-stage deep recommender; Google publishes Wide & Deep",
+      "why": "Retrieval followed by ranking became the standard industrial design, and neural networks replaced hand-crossed linear models.",
+      "topic": "two-tower-retrieval"
+    },
+    {
+      "year": "2016 to 2017",
+      "event": "GCN, GraphSAGE, GAT and the message passing framework",
+      "why": "Unified earlier graph networks as neighbours exchanging messages, and made them trainable on new nodes and larger graphs.",
+      "topic": "message-passing"
+    },
+    {
+      "year": "2018 to 2021",
+      "event": "GIN ties graph networks to the Weisfeiler-Leman test; over-smoothing and over-squashing are explained",
+      "why": "The field learned what these networks cannot do: tell some graphs apart, go deep, or carry information far.",
+      "topic": "weisfeiler-leman-expressivity"
+    },
+    {
+      "year": "2021",
+      "event": "CLIP learns images and text together from 400 million web pairs",
+      "why": "Replaced fixed label sets with open language and supplied the vision encoder for the next generation of models.",
+      "topic": "cross-modal-retrieval"
+    },
+    {
+      "year": "2022 to 2023",
+      "event": "Flamingo, BLIP-2 and LLaVA attach vision to language models",
+      "why": "A frozen or lightly tuned image encoder plus a small connector gave general visual question answering without training from scratch.",
+      "topic": "vision-language-models"
+    },
+    {
+      "year": "2023",
+      "event": "TIGER generates semantic item identifiers",
+      "why": "Recommendation became sequence generation over learned codes, reducing reliance on one embedding per item.",
+      "topic": "sequential-and-generative-recommendation"
+    },
+    {
+      "year": "2024 to 2025",
+      "event": "GPT-4o, Chameleon, Emu3, Transfusion and BAGEL",
+      "why": "One model takes in and produces several modalities, replacing pipelines that passed text between separate systems.",
+      "topic": "any-to-any-models"
+    },
+    {
+      "year": "2025 to 2026",
+      "event": "OneRec, JD's GenRec and X's transformer feed run at scale; Qwen3.5 fuses text and vision early",
+      "why": "Generative recommenders and jointly trained multimodal models moved into production. Reported gains are mostly from the companies themselves.",
+      "topic": "sequential-and-generative-recommendation"
+    }
+  ],
+  "openQuestions": [
+    "Can a graph foundation model transfer between graphs whose features and meanings differ completely?",
+    "When does a graph network beat a well-tuned model that ignores the graph?",
+    "Why do vision-language models still fail at counting, position and fine detail that people find trivial?",
+    "Will one generative model replace the retrieve-then-rank cascade, or only parts of it?",
+    "How can we measure what a recommender does to people over years, and not just their next click?",
+    "Should all modalities share one set of weights from the start, or is attaching encoders good enough?"
+  ],
+  "topics": [
+    {
+      "id": "graph-data",
+      "title": "Graph data",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "A graph is a set of nodes joined by edges, and either can carry features. Molecules, road maps, social networks, payments and code all fit. Tasks come at three levels: predict something about a node, about an edge, or about the whole graph.",
+      "why": "Relations often carry the signal that a table loses, for example fraudsters sharing a device. But first check that a tabular model with a few neighbour averages does not already solve it.",
+      "deeper": [
+        "Real networks are sparse, so store edges as lists or compressed rows, never as a full matrix. Many also have a few enormous hubs, which break naive sampling and parallelism.",
+        "Splitting is tricky. If you hide a test node but keep its edges during training, information leaks. Decide first whether new nodes will appear in production."
+      ],
+      "tryIt": "Load a dataset you know into NetworkX. Plot the degree distribution on log axes, count connected components, and list the ten nodes with the most edges.",
+      "links": [
+        "core-data-structures",
+        "sparse-matrices",
+        "graph-laplacians",
+        "message-passing",
+        "data-leakage"
+      ],
+      "resources": [
+        {
+          "title": "A Gentle Introduction to Graph Neural Networks",
+          "url": "https://distill.pub/2021/gnn-intro/",
+          "type": "article"
+        },
+        {
+          "title": "CS224W: Machine Learning with Graphs",
+          "url": "https://cs224w.stanford.edu/",
+          "type": "course"
+        },
+        {
+          "title": "NetworkX tutorial",
+          "url": "https://networkx.org/documentation/stable/tutorial.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "message-passing",
+      "title": "Message passing",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2017",
+      "what": "In message passing, every node collects messages from its neighbours, combines them with an order-independent operation such as a sum, and updates its own vector. After k rounds a node knows about everything within k steps. Most graph neural networks are versions of this.",
+      "why": "It gives one framework for chemistry, traffic and social data, and it runs in time proportional to the number of edges. A transformer can be seen as message passing on a graph where every token is connected to every other.",
+      "deeper": [
+        "The choice of aggregation matters. Mean loses how many neighbours there were, max loses repeats, and sum keeps both, which is why sum is the most expressive of the three.",
+        "The same pattern appeared earlier as belief propagation in graphical models, where the messages are probabilities instead of learned vectors."
+      ],
+      "tryIt": "Implement one message passing layer in PyTorch with index_add and no graph library. Check that shuffling the node order only shuffles the output.",
+      "links": [
+        "graph-neural-networks",
+        "belief-propagation",
+        "graph-convolution-and-attention",
+        "weisfeiler-leman-expressivity",
+        "transformer"
+      ],
+      "resources": [
+        {
+          "title": "Neural Message Passing for Quantum Chemistry",
+          "url": "https://arxiv.org/abs/1704.01212",
+          "type": "paper"
+        },
+        {
+          "title": "Understanding Convolutions on Graphs",
+          "url": "https://distill.pub/2021/understanding-gnns/",
+          "type": "article"
+        },
+        {
+          "title": "PyTorch Geometric documentation",
+          "url": "https://pytorch-geometric.readthedocs.io/en/latest/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "graph-convolution-and-attention",
+      "title": "Graph convolution and attention",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2016",
+      "what": "A graph convolutional network (GCN) averages each node's neighbours with weights fixed by node degrees, then applies a learned linear map. GraphSAGE samples neighbours and learns a function that works on unseen nodes. A graph attention network (GAT) learns how much weight each neighbour deserves.",
+      "why": "These three are the baselines to beat. A 2024 study found that with ordinary care, such as residual connections, normalisation and tuning, they match or beat many newer designs on node classification.",
+      "deeper": [
+        "GCN came from a first-order approximation to spectral filtering on the graph Laplacian, which is why it acts as a low-pass filter that smooths neighbours together.",
+        "The original GAT ranks neighbours in the same order for every query node. GATv2 fixes this by swapping the order of two operations."
+      ],
+      "tryIt": "Train a two-layer GCN and an MLP on Cora. The gap between them tells you how much the edges are worth. Repeat on a dataset where neighbours tend to differ.",
+      "links": [
+        "message-passing",
+        "multi-head-attention",
+        "graph-laplacians",
+        "fourier-analysis",
+        "over-smoothing-and-over-squashing",
+        "scaling-gnns-and-sampling"
+      ],
+      "resources": [
+        {
+          "title": "Semi-Supervised Classification with Graph Convolutional Networks",
+          "url": "https://arxiv.org/abs/1609.02907",
+          "type": "paper"
+        },
+        {
+          "title": "Graph Attention Networks",
+          "url": "https://arxiv.org/abs/1710.10903",
+          "type": "paper"
+        },
+        {
+          "title": "How Attentive are Graph Attention Networks?",
+          "url": "https://arxiv.org/abs/2105.14491",
+          "type": "paper"
+        },
+        {
+          "title": "Classic GNNs are Strong Baselines: Reassessing GNNs for Node Classification",
+          "url": "https://arxiv.org/abs/2406.08993",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "over-smoothing-and-over-squashing",
+      "title": "Over-smoothing and over-squashing",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "Two separate problems limit deep graph networks. In over-smoothing, repeated averaging makes all node vectors look alike. In over-squashing, information from an exponentially growing neighbourhood must pass through a few edges into a fixed-size vector, so distant signals are lost.",
+      "why": "They explain why many graph networks have only two to four layers. Residual connections help the first; adding edges (rewiring) or global attention helps the second.",
+      "deeper": [
+        "Over-squashing has been linked to edges with strongly negative curvature: bottlenecks between clusters. Rewiring methods add edges around them.",
+        "Do not assume either is your problem. A 2025 paper gave counterexamples to several standard beliefs about these effects, and re-tuned simple models closed much of the gap on a popular long-range benchmark."
+      ],
+      "tryIt": "Stack 2, 8 and 32 GCN layers on Cora and plot the average cosine similarity between node vectors. Add residual connections and plot again.",
+      "links": [
+        "graph-convolution-and-attention",
+        "residual-connections",
+        "graph-transformers",
+        "vanishing-and-exploding-gradients",
+        "differential-geometry-and-manifolds"
+      ],
+      "resources": [
+        {
+          "title": "Deeper Insights into Graph Convolutional Networks for Semi-Supervised Learning",
+          "url": "https://arxiv.org/abs/1801.07606",
+          "type": "paper"
+        },
+        {
+          "title": "On the Bottleneck of Graph Neural Networks and its Practical Implications",
+          "url": "https://arxiv.org/abs/2006.05205",
+          "type": "paper"
+        },
+        {
+          "title": "Understanding over-squashing and bottlenecks on graphs via curvature",
+          "url": "https://arxiv.org/abs/2111.14522",
+          "type": "paper"
+        },
+        {
+          "title": "Oversmoothing, Oversquashing, Heterophily, Long-Range, and more: Demystifying Common Beliefs in Graph Machine Learning",
+          "url": "https://arxiv.org/abs/2505.15547",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "weisfeiler-leman-expressivity",
+      "title": "Weisfeiler-Leman expressivity",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1968",
+      "what": "The Weisfeiler-Leman (WL) test compares graphs by repeatedly relabelling each node with a summary of its neighbours' labels. If the label counts differ, the graphs differ. Standard message passing networks can distinguish no more graphs than this test, and the graph isomorphism network (GIN) reaches that limit.",
+      "why": "It tells you what your model cannot see: ordinary graph networks cannot count triangles or tell two separate triangles from one six-cycle when nodes have no features. If such structure matters, add it as an input feature.",
+      "deeper": [
+        "Random node features or unique identifiers break the limit, at the price of making the output depend on arbitrary labels.",
+        "More expressive is not the same as more accurate. Many benchmarks can be solved by models at or below WL power, so check that expressivity is your bottleneck."
+      ],
+      "tryIt": "Run WL colouring by hand on a six-cycle and on two triangles. Then train GIN to separate them, fail, and add a triangle count feature.",
+      "links": [
+        "message-passing",
+        "expressivity-and-circuit-complexity",
+        "group-theory-and-symmetry",
+        "molecular-property-prediction"
+      ],
+      "resources": [
+        {
+          "title": "How Powerful are Graph Neural Networks?",
+          "url": "https://arxiv.org/abs/1810.00826",
+          "type": "paper"
+        },
+        {
+          "title": "Weisfeiler and Leman Go Neural: Higher-order Graph Neural Networks",
+          "url": "https://arxiv.org/abs/1810.02244",
+          "type": "paper"
+        },
+        {
+          "title": "Weisfeiler Leman graph isomorphism test",
+          "url": "https://en.wikipedia.org/wiki/Weisfeiler_Leman_graph_isomorphism_test",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "knowledge-graphs",
+      "title": "Knowledge graphs",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2012",
+      "what": "A knowledge graph stores facts as triples: subject, relation, object, such as (Marie Curie, born in, Warsaw). An ontology says which types and relations are allowed. Wikidata is the largest open one, and Google popularised the name in 2012.",
+      "why": "It gives exact, traceable answers and easy updates, which language models do not. Building and maintaining one is expensive, so use it when facts are stable, relations matter and errors are costly.",
+      "deeper": [
+        "Missing does not mean false. Most knowledge graphs follow the open-world assumption, so training and evaluation must be careful about unknown triples used as negatives.",
+        "Entity resolution, deciding whether two records are the same thing, usually takes more effort than any modelling."
+      ],
+      "tryIt": "Open the Wikidata query service and write a SPARQL query for Indian physicists and their doctoral advisers. Follow one chain as far back as it goes.",
+      "links": [
+        "graphrag",
+        "link-prediction-and-node-embeddings",
+        "symbolic-ai-and-expert-systems",
+        "neuro-symbolic-ai",
+        "hallucination",
+        "ontologies-and-graph-databases"
+      ],
+      "resources": [
+        {
+          "title": "Knowledge graph",
+          "url": "https://en.wikipedia.org/wiki/Knowledge_graph",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Wikidata: introduction",
+          "url": "https://www.wikidata.org/wiki/Wikidata:Introduction",
+          "type": "dataset"
+        },
+        {
+          "title": "A Review of Relational Machine Learning for Knowledge Graphs",
+          "url": "https://arxiv.org/abs/1503.00759",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "link-prediction-and-node-embeddings",
+      "title": "Link prediction and node embeddings",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2013",
+      "what": "Node embeddings give each node a vector so that related nodes are close. DeepWalk and node2vec run random walks and treat them as sentences for word2vec. For knowledge graphs, TransE makes subject + relation land near the object. Link prediction then scores pairs that have no edge yet.",
+      "why": "They are simple baselines for friend suggestion, drug repurposing and filling gaps in knowledge graphs. Embedding tables cannot score new nodes, so use a graph network when nodes keep arriving.",
+      "deeper": [
+        "TransE cannot represent symmetric relations such as married to, because the relation vector would have to be zero. RotatE models relations as rotations and handles them.",
+        "Random negatives are far too easy. Results look excellent until you test against plausible non-edges, such as nodes two steps apart."
+      ],
+      "tryIt": "Hide 10% of edges in a social graph. Compare node2vec with counting common neighbours, using random negatives first and two-step negatives second.",
+      "links": [
+        "word-embeddings",
+        "knowledge-graphs",
+        "contrastive-learning",
+        "matrix-factorization",
+        "hyperbolic-geometry"
+      ],
+      "resources": [
+        {
+          "title": "node2vec: Scalable Feature Learning for Networks",
+          "url": "https://arxiv.org/abs/1607.00653",
+          "type": "paper"
+        },
+        {
+          "title": "Translating Embeddings for Modeling Multi-relational Data",
+          "url": "https://papers.nips.cc/paper/2013/hash/1cecc7a77928ca8133fa24680a88d2f9-Abstract.html",
+          "type": "paper"
+        },
+        {
+          "title": "RotatE: Knowledge Graph Embedding by Relational Rotation in Complex Space",
+          "url": "https://arxiv.org/abs/1902.10197",
+          "type": "paper"
+        },
+        {
+          "title": "PyKEEN",
+          "url": "https://github.com/pykeen/pykeen",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "graph-transformers",
+      "title": "Graph transformers",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "A graph transformer lets every node attend to every other, so distant nodes interact in one step. Attention alone ignores the edges, so structure is put back in through positional encodings, distance-based biases, or by mixing in message passing layers.",
+      "why": "It avoids over-squashing and does well on molecules. Full attention costs O(n²), so large graphs need sparse or sampled versions, and a plain graph network is often the better start.",
+      "deeper": [
+        "Laplacian eigenvectors are the graph version of sine and cosine positions, but each is defined only up to sign, so models must be trained to ignore the flip.",
+        "GraphGPS became a common recipe: run local message passing and global attention in parallel, plus positional or structural encodings."
+      ],
+      "tryIt": "Compute the first four Laplacian eigenvectors of a grid graph and of a path graph and plot them. They look like waves, which is the point.",
+      "links": [
+        "transformer",
+        "positional-encodings-and-rope",
+        "graph-laplacians",
+        "over-smoothing-and-over-squashing",
+        "molecular-property-prediction"
+      ],
+      "resources": [
+        {
+          "title": "Do Transformers Really Perform Bad for Graph Representation?",
+          "url": "https://arxiv.org/abs/2106.05234",
+          "type": "paper"
+        },
+        {
+          "title": "Recipe for a General, Powerful, Scalable Graph Transformer",
+          "url": "https://arxiv.org/abs/2205.12454",
+          "type": "paper"
+        },
+        {
+          "title": "Exphormer: Sparse Transformers for Graphs",
+          "url": "https://arxiv.org/abs/2303.06147",
+          "type": "paper"
+        },
+        {
+          "title": "Where Did the Gap Go? Reassessing the Long-Range Graph Benchmark",
+          "url": "https://arxiv.org/abs/2309.00367",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "temporal-and-dynamic-graphs",
+      "title": "Temporal and dynamic graphs",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "In many graphs edges have times: payments, messages, visits. A temporal graph model predicts the next interactions from past ones, usually by giving each node a memory that updates at each event. Snapshots taken at fixed intervals are the simpler alternative.",
+      "why": "It fits fraud, recommendation and traffic. The main danger is leakage: any feature computed from the whole graph quietly includes the future.",
+      "deeper": [
+        "EdgeBank simply predicts that edges seen before will appear again. It has no parameters and was close to published models under the usual random negatives, which showed the evaluation was too easy.",
+        "Batching events hides those in the same batch from each other, so results can change with batch size."
+      ],
+      "tryIt": "Take a Temporal Graph Benchmark dataset, implement EdgeBank in ten lines, and compare it with the leaderboard.",
+      "links": [
+        "event-sequences-and-point-processes",
+        "fraud-detection",
+        "data-leakage",
+        "streaming-data-and-concept-drift",
+        "relational-deep-learning"
+      ],
+      "resources": [
+        {
+          "title": "Temporal Graph Networks for Deep Learning on Dynamic Graphs",
+          "url": "https://arxiv.org/abs/2006.10637",
+          "type": "paper"
+        },
+        {
+          "title": "Towards Better Evaluation for Dynamic Link Prediction",
+          "url": "https://arxiv.org/abs/2207.10128",
+          "type": "paper"
+        },
+        {
+          "title": "Temporal Graph Benchmark",
+          "url": "https://tgb.complexdatalab.com/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "geometric-deep-learning",
+      "title": "Geometric deep learning",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "2021",
+      "what": "Geometric deep learning designs networks from symmetry. If shifting, rotating or relabelling the input should not change the answer, build that into the architecture. Convolutions come from translation, graph networks from permutation, and equivariant networks for molecules from rotation.",
+      "why": "It explains many architectures with one idea, and saves data in physics and chemistry. With enough data and augmentation, less constrained models sometimes catch up, so symmetry is a trade and not a law.",
+      "deeper": [
+        "Invariant means the output stays the same; equivariant means it transforms along with the input. Energy is invariant under rotation, forces are equivariant.",
+        "Wrong symmetry hurts. A digit classifier that ignores rotation cannot tell 6 from 9."
+      ],
+      "tryIt": "Write a function of 3D points using only pairwise distances. Test that it survives random rotations. Then find two mirror-image shapes it cannot separate.",
+      "links": [
+        "group-theory-and-symmetry",
+        "equivariant-networks",
+        "representation-theory",
+        "convolutional-neural-networks",
+        "neural-force-fields"
+      ],
+      "resources": [
+        {
+          "title": "Geometric Deep Learning: Grids, Groups, Graphs, Geodesics, and Gauges",
+          "url": "https://arxiv.org/abs/2104.13478",
+          "type": "paper"
+        },
+        {
+          "title": "Geometric Deep Learning: book, course and talks",
+          "url": "https://geometricdeeplearning.com/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "multimodal-fusion",
+      "title": "Multimodal fusion",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "Fusion is how a model combines different signals such as image, sound, text and sensors. Early fusion mixes raw or lightly processed inputs in one network. Late fusion trains separate models and combines their outputs. Intermediate fusion lets separate streams exchange information part way, often by cross-attention.",
+      "why": "Start with the best single modality, then late fusion, and add complexity only if it wins. A re-test of 19 published methods on nine datasets, first posted in December 2025, found that complex designs did not reliably beat single-modality models or a simple baseline.",
+      "deeper": [
+        "Joint training can be worse than using one modality, because the easier signal is learned first and the other stops improving. Checking each modality alone reveals this.",
+        "Real inputs go missing. Drop whole modalities at random during training so that a dead camera does not take the system down."
+      ],
+      "tryIt": "On a dataset with text and images, train each alone, then a late average, then a joint model. Then blank out one input at test time and compare the damage.",
+      "links": [
+        "sensor-fusion",
+        "ensembles-and-stacking",
+        "missing-data",
+        "vision-language-models",
+        "perceiver"
+      ],
+      "resources": [
+        {
+          "title": "Foundations and Trends in Multimodal Machine Learning: Principles, Challenges, and Open Questions",
+          "url": "https://arxiv.org/abs/2209.03430",
+          "type": "paper"
+        },
+        {
+          "title": "Attention Bottlenecks for Multimodal Fusion",
+          "url": "https://arxiv.org/abs/2107.00135",
+          "type": "paper"
+        },
+        {
+          "title": "What Makes Training Multi-Modal Classification Networks Hard?",
+          "url": "https://arxiv.org/abs/1905.12681",
+          "type": "paper"
+        },
+        {
+          "title": "Fusion or Confusion? Multimodal Complexity Is Not All You Need",
+          "url": "https://arxiv.org/abs/2512.22991",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "vision-language-models",
+      "title": "Vision-language models",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2022",
+      "what": "A vision-language model (VLM) reads images and text and answers in text. The common recipe has three parts: a vision encoder turns an image into patch vectors, a small connector maps them into the language model's space, and the language model treats them as extra tokens. It is then tuned on image and instruction pairs.",
+      "why": "VLMs replaced separate systems for captioning, reading documents and answering questions about images, and they are the base for screen agents and robot models. For a fixed detection task at high volume, a small specialised model is still cheaper and more precise.",
+      "deeper": [
+        "Resolution is often the real limit. A page shrunk to 336 pixels is unreadable whatever the language model. Current models keep the native aspect ratio and spend more tokens on larger images, so image size drives cost.",
+        "Designs still differ. Qwen3-VL feeds features from several encoder layers into the language model and spreads time, height and width evenly across rotary position frequencies. Qwen3.5 (February 2026) is described by its makers as trained with early text-vision fusion."
+      ],
+      "tryIt": "Train nanoVLM on a free GPU, or freeze a small language model and CLIP and train only the linear connector. Then ask it to read text at three image sizes.",
+      "links": [
+        "clip-and-joint-embeddings",
+        "vision-transformer",
+        "instruction-tuning",
+        "visual-question-answering",
+        "vlm-perception-failures",
+        "vision-language-action-models"
+      ],
+      "resources": [
+        {
+          "title": "Visual Instruction Tuning",
+          "url": "https://arxiv.org/abs/2304.08485",
+          "type": "paper"
+        },
+        {
+          "title": "Qwen3-VL Technical Report",
+          "url": "https://arxiv.org/abs/2511.21631",
+          "type": "paper"
+        },
+        {
+          "title": "Molmo and PixMo: Open Weights and Open Data for State-of-the-Art Vision-Language Models",
+          "url": "https://arxiv.org/abs/2409.17146",
+          "type": "paper"
+        },
+        {
+          "title": "nanoVLM",
+          "url": "https://github.com/huggingface/nanoVLM",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "any-to-any-models",
+      "title": "Any-to-any models",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2024",
+      "what": "An any-to-any or omni model takes in and produces several modalities, for example listening and replying in speech or editing an image during a conversation. Some turn everything into discrete tokens and predict the next one. Others keep text as tokens and generate images or sound with diffusion or flow matching inside the same network.",
+      "why": "Removing the hand-offs between separate models cuts delay and keeps tone, layout and timing that a transcript would lose. Pipelines remain easier to debug, swap and control.",
+      "deeper": [
+        "Discrete image tokens lose detail, and training on them can destabilise text learning; Chameleon needed extra normalisation to stay stable. Transfusion avoided image tokens by combining next-token loss with a diffusion loss.",
+        "Many speech systems split thinking from talking. Qwen3.5-Omni (April 2026) has a Thinker that writes text and a Talker that streams speech."
+      ],
+      "tryIt": "Compare a speech pipeline (transcribe, answer, synthesise) with a native voice model on ten prompts whose meaning depends on tone or background sound.",
+      "links": [
+        "image-tokenizers",
+        "speech-to-speech-models",
+        "flow-matching-and-rectified-flow",
+        "multimodal-fusion",
+        "vision-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Chameleon: Mixed-Modal Early-Fusion Foundation Models",
+          "url": "https://arxiv.org/abs/2405.09818",
+          "type": "paper"
+        },
+        {
+          "title": "Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model",
+          "url": "https://arxiv.org/abs/2408.11039",
+          "type": "paper"
+        },
+        {
+          "title": "Emerging Properties in Unified Multimodal Pretraining",
+          "url": "https://arxiv.org/abs/2505.14683",
+          "type": "paper"
+        },
+        {
+          "title": "Qwen3.5-Omni Technical Report",
+          "url": "https://arxiv.org/abs/2604.15804",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cross-modal-retrieval",
+      "title": "Cross-modal retrieval",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2021",
+      "what": "Cross-modal retrieval searches one kind of data with another: find photos from a sentence, or a video from a sound. Both sides are encoded into the same vector space with matching pairs close together, and nearest-neighbour search does the rest. CLIP is the standard starting point.",
+      "why": "It powers photo search, product search and retrieval for multimodal assistants. For scanned documents, retrieving page images directly can avoid fragile text extraction.",
+      "deeper": [
+        "CLIP-style spaces have a modality gap: image vectors and text vectors sit in separate regions. Scores across modalities are not comparable with scores within one, which breaks mixed search results.",
+        "One vector per page is a tight squeeze. ColPali keeps one vector per patch and matches each query word to its best patch, gaining accuracy at a large storage cost."
+      ],
+      "tryIt": "Index 1,000 of your photos with OpenCLIP. Try queries with negation (no people), counting (three dogs) and relations (cup left of laptop) and note which fail.",
+      "links": [
+        "clip-and-joint-embeddings",
+        "contrastive-learning",
+        "embedding-models-and-rerankers",
+        "two-tower-retrieval",
+        "nearest-neighbour-search"
+      ],
+      "resources": [
+        {
+          "title": "Learning Transferable Visual Models From Natural Language Supervision",
+          "url": "https://arxiv.org/abs/2103.00020",
+          "type": "paper"
+        },
+        {
+          "title": "Mind the Gap: Understanding the Modality Gap in Multi-modal Contrastive Representation Learning",
+          "url": "https://arxiv.org/abs/2203.02053",
+          "type": "paper"
+        },
+        {
+          "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+          "url": "https://arxiv.org/abs/2407.01449",
+          "type": "paper"
+        },
+        {
+          "title": "Gemini Embedding 2: A Native Multimodal Embedding Model from Gemini",
+          "url": "https://arxiv.org/abs/2605.27295",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "collaborative-filtering",
+      "title": "Collaborative filtering",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1994",
+      "what": "Collaborative filtering recommends from behaviour alone: people who agreed before will probably agree again. Early versions compared users or items directly. Matrix factorisation gives each user and item a short vector whose dot product predicts the rating or click.",
+      "why": "It needs no description of the items and is still a hard baseline to beat. It fails for new users and items, and it tends to favour what is already popular.",
+      "deeper": [
+        "Most data is implicit: a click means some interest, but no click means unseen or disliked. Weighting all unobserved pairs lightly, as implicit ALS does, works better than ignoring them.",
+        "Two studies by Rendle and colleagues showed that a well-tuned dot product or iALS matched or beat many later neural methods on standard benchmarks."
+      ],
+      "tryIt": "Fit implicit ALS on MovieLens with 64 dimensions and compare with recommending the most popular films. Then double the regularisation tuning effort and see how far it moves.",
+      "links": [
+        "matrix-factorization",
+        "two-tower-retrieval",
+        "cold-start",
+        "singular-value-decomposition",
+        "recommender-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "Matrix Factorization Techniques for Recommender Systems",
+          "url": "https://datajobs.com/data-science-repo/Recommender-Systems-%5BNetflix%5D.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Neural Collaborative Filtering vs. Matrix Factorization Revisited",
+          "url": "https://arxiv.org/abs/2005.09683",
+          "type": "paper"
+        },
+        {
+          "title": "Revisiting the Performance of iALS on Item Recommendation Benchmarks",
+          "url": "https://arxiv.org/abs/2110.14037",
+          "type": "paper"
+        },
+        {
+          "title": "MovieLens datasets",
+          "url": "https://grouplens.org/datasets/movielens/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "two-tower-retrieval",
+      "title": "Two-tower retrieval",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2016",
+      "what": "A two-tower model encodes the user (or query) with one network and the item with another, and scores a pair by their dot product. Item vectors are computed in advance and stored in an approximate nearest-neighbour index, so a request can pull hundreds of candidates from millions in milliseconds.",
+      "why": "It is the standard first stage in recommendation, ads and search. Because the towers meet only at the final dot product, it cannot model fine interactions, so a heavier ranker follows it.",
+      "deeper": [
+        "Using other items in the batch as negatives over-penalises popular items, since they appear more often. Subtracting the log of each item's sampling probability corrects this, and forgetting it is a frequent mistake.",
+        "Both towers must be deployed together. If the query tower updates before the item index is rebuilt, the vectors no longer match and quality drops silently."
+      ],
+      "tryIt": "Train two small towers on MovieLens with in-batch softmax. Compare recall and the share of popular items recommended with and without the sampling correction.",
+      "links": [
+        "hnsw",
+        "contrastive-learning",
+        "ranking-models-and-ctr-prediction",
+        "embedding-models-and-rerankers",
+        "training-serving-skew"
+      ],
+      "resources": [
+        {
+          "title": "Deep Neural Networks for YouTube Recommendations",
+          "url": "https://research.google/pubs/deep-neural-networks-for-youtube-recommendations/",
+          "type": "paper"
+        },
+        {
+          "title": "Sampling-Bias-Corrected Neural Modeling for Large Corpus Item Recommendations",
+          "url": "https://research.google/pubs/sampling-bias-corrected-neural-modeling-for-large-corpus-item-recommendations/",
+          "type": "paper"
+        },
+        {
+          "title": "System Design for Recommendations and Search",
+          "url": "https://eugeneyan.com/writing/system-design-for-discovery/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "ranking-models-and-ctr-prediction",
+      "title": "Ranking models and CTR prediction",
+      "kind": "model",
+      "priority": "must",
+      "level": 3,
+      "year": "2010",
+      "what": "The ranker scores a few hundred candidates by the probability of a click, purchase or watch. Inputs are mostly categorical IDs, each with a learned embedding, plus numbers and recent behaviour. The central modelling problem is feature crosses: this user, on this device, at this hour, with this item.",
+      "why": "Click-through rate prediction funds much of the internet, and tiny gains in log loss are worth real money. Gradient boosting is a strong start for small data; deep models win with huge ID vocabularies and long histories.",
+      "deeper": [
+        "The line of descent is logistic regression with hand crosses, factorisation machines, Wide & Deep, DeepFM, DCN with explicit cross layers, then attention over user history (DIN).",
+        "Position bias: items at the top get clicked because they are at the top. Feed position to the model in training and fix it to one value when serving."
+      ],
+      "tryIt": "Train logistic regression, LightGBM and DeepFM on a sample of the Criteo or Avazu data. Compare log loss and calibration, not just AUC.",
+      "links": [
+        "multi-task-ranking-and-calibration",
+        "logistic-regression",
+        "advertising-systems",
+        "embedding-tables-and-hashing",
+        "feature-engineering",
+        "learning-to-rank"
+      ],
+      "resources": [
+        {
+          "title": "Wide & Deep Learning for Recommender Systems",
+          "url": "https://arxiv.org/abs/1606.07792",
+          "type": "paper"
+        },
+        {
+          "title": "DCN V2: Improved Deep & Cross Network and Practical Lessons for Web-scale Learning to Rank Systems",
+          "url": "https://arxiv.org/abs/2008.13535",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Learning Recommendation Model for Personalization and Recommendation Systems",
+          "url": "https://arxiv.org/abs/1906.00091",
+          "type": "paper"
+        },
+        {
+          "title": "Ad Click Prediction: a View from the Trenches",
+          "url": "https://research.google/pubs/ad-click-prediction-a-view-from-the-trenches/",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sequential-and-generative-recommendation",
+      "title": "Sequential and generative recommendation",
+      "kind": "model",
+      "priority": "must",
+      "level": 4,
+      "year": "2018",
+      "what": "Sequential recommenders treat a person's history like a sentence and predict the next item with a transformer. Generative recommenders go further: each item gets a short code of learned tokens, called a semantic ID, and the model writes out the code of the next item. Similar items share prefixes, so new items inherit something from old ones.",
+      "why": "It promises one model in place of several stages, and scaling behaviour like a language model's. Kuaishou, JD, Netflix and Meta have all reported production or near-production results since 2024. Cascades remain easier to control and debug.",
+      "deeper": [
+        "Scaling is real but uneven. Netflix grew a model from 2 million to 1 billion parameters and found that some tasks levelled off while others kept improving.",
+        "Beam search can write codes that belong to no real item, so generation is constrained to valid codes. Retraining the code book invalidates every stored history."
+      ],
+      "tryIt": "Train SASRec on MovieLens, then build semantic IDs with k-means applied three times to residuals of text embeddings and train a small model to generate them.",
+      "links": [
+        "transformer",
+        "vq-vae-and-discrete-latents",
+        "scaling-laws",
+        "two-tower-retrieval",
+        "cold-start",
+        "structured-output-and-constrained-decoding"
+      ],
+      "resources": [
+        {
+          "title": "Self-Attentive Sequential Recommendation",
+          "url": "https://arxiv.org/abs/1808.09781",
+          "type": "paper"
+        },
+        {
+          "title": "Recommender Systems with Generative Retrieval",
+          "url": "https://arxiv.org/abs/2305.05065",
+          "type": "paper"
+        },
+        {
+          "title": "Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations",
+          "url": "https://arxiv.org/abs/2402.17152",
+          "type": "paper"
+        },
+        {
+          "title": "OneRec Technical Report",
+          "url": "https://arxiv.org/abs/2506.13695",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cold-start",
+      "title": "Cold start",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "A new user or item has no history, so methods based on past behaviour have nothing to use. The usual answers are to use content (text, image, price), ask a few questions, show popular items in the person's context, and spend a little traffic on exploration.",
+      "why": "Every growing product has it all the time, since new items are often the most valuable. Report results for new and old items separately, because an average hides the failure.",
+      "deeper": [
+        "Dropping ID embeddings at random during training forces the model to learn from content too, which gives new items a sensible starting vector.",
+        "Without reserved exploration, a new item gets no impressions, so it gets no data, so it never gets impressions."
+      ],
+      "tryIt": "Split MovieLens so that 10% of films appear only in the test set. Compare popularity, a text-embedding model, and a mixture that shifts towards behaviour as clicks arrive.",
+      "links": [
+        "contextual-bandits",
+        "collaborative-filtering",
+        "transfer-learning-and-fine-tuning",
+        "meta-learning",
+        "exploration-and-exploitation"
+      ],
+      "resources": [
+        {
+          "title": "Cold start (recommender systems)",
+          "url": "https://en.wikipedia.org/wiki/Cold_start_(recommender_systems)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "MeLU: Meta-Learned User Preference Estimator for Cold-Start Recommendation",
+          "url": "https://arxiv.org/abs/1908.00413",
+          "type": "paper"
+        },
+        {
+          "title": "System Design for Recommendations and Search",
+          "url": "https://eugeneyan.com/writing/system-design-for-discovery/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "feedback-loops-and-filter-bubbles",
+      "title": "Feedback loops and filter bubbles",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "A recommender trains on clicks that it caused. Items it showed gather data and look better; items it hid stay unknown. Over time this can narrow choice and amplify small early advantages. A filter bubble is the claim that such systems wall people off from other views.",
+      "why": "The loop is a well-established technical problem and biases every offline metric. The social claim is less clear, so separate the two when you argue about it.",
+      "deeper": [
+        "In a 2020 election study on Facebook and Instagram, switching people to a chronological feed for three months changed what they saw but not measurably their polarisation. Critics note that three months is short.",
+        "Technical remedies are a small share of randomised traffic, logging display probabilities, correcting for them in training, and explicit diversity in the final list."
+      ],
+      "tryIt": "Simulate 100 users and 100 equally good items with a recommender that retrains daily on its own clicks. Plot how concentrated exposure becomes, then add 2% random traffic.",
+      "links": [
+        "goodharts-law",
+        "off-policy-evaluation",
+        "contextual-bandits",
+        "deepfakes-and-misinformation",
+        "multi-objective-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Degenerate Feedback Loops in Recommender Systems",
+          "url": "https://arxiv.org/abs/1902.10730",
+          "type": "paper"
+        },
+        {
+          "title": "How do social media feed algorithms affect attitudes and behavior in an election campaign?",
+          "url": "https://doi.org/10.1126/science.abp9364",
+          "type": "paper"
+        },
+        {
+          "title": "Filter bubble",
+          "url": "https://en.wikipedia.org/wiki/Filter_bubble",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Building Human Values into Recommender Systems: An Interdisciplinary Synthesis",
+          "url": "https://arxiv.org/abs/2207.10192",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "community-detection",
+      "title": "Community detection",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2002",
+      "what": "Community detection splits a graph into groups with many links inside and few between. The Louvain method greedily moves nodes to raise modularity, a score comparing links inside groups with what chance would give. Leiden improves it by guaranteeing that every group is connected.",
+      "why": "It finds customer segments, protein modules and fraud rings, and GraphRAG uses it to summarise a document collection. There is no single true answer, so judge the groups by whether they help the task.",
+      "deeper": [
+        "Modularity has a resolution limit: in large networks it merges small, clear communities. Use a resolution parameter and look at several scales.",
+        "The Leiden paper reported that Louvain could leave up to 25% of communities badly connected and up to 16% disconnected."
+      ],
+      "tryIt": "Run Leiden on a co-authorship or character network at three resolutions. Then run it on a random graph and notice that it still reports communities.",
+      "links": [
+        "hierarchical-and-density-clustering",
+        "graph-laplacians",
+        "graphrag",
+        "network-science",
+        "greedy-algorithms"
+      ],
+      "resources": [
+        {
+          "title": "From Louvain to Leiden: guaranteeing well-connected communities",
+          "url": "https://doi.org/10.1038/s41598-019-41695-z",
+          "type": "paper"
+        },
+        {
+          "title": "Resolution limit in community detection",
+          "url": "https://doi.org/10.1073/pnas.0605965104",
+          "type": "paper"
+        },
+        {
+          "title": "leidenalg documentation",
+          "url": "https://leidenalg.readthedocs.io/en/stable/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "pagerank",
+      "title": "PageRank",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1998",
+      "what": "PageRank scores a page by the chance that a bored surfer ends up there: mostly following random links, sometimes jumping to a random page. A link from an important page counts for more. The scores are the leading eigenvector of a huge matrix, found by repeated multiplication.",
+      "why": "It made Google's search better than its rivals' and is still useful for ranking papers, proteins or accounts. Personalised PageRank, where the surfer keeps returning to you, is a strong and cheap recommender.",
+      "deeper": [
+        "The jump probability, usually 15%, is not cosmetic. It guarantees a unique answer and sets how fast the iteration converges.",
+        "People attack it with link farms. TrustRank answers by letting the surfer jump only to a vetted set of pages."
+      ],
+      "tryIt": "Compute PageRank by power iteration on a Wikipedia links subset in 20 lines. Then personalise it to one article and read the top ten.",
+      "links": [
+        "eigenvalues-and-eigenvectors",
+        "markov-chains",
+        "search-engines",
+        "network-science"
+      ],
+      "resources": [
+        {
+          "title": "PageRank",
+          "url": "https://en.wikipedia.org/wiki/PageRank",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Networks, Crowds, and Markets (Easley and Kleinberg)",
+          "url": "https://www.cs.cornell.edu/home/kleinber/networks-book/",
+          "type": "book"
+        },
+        {
+          "title": "SNAP network datasets",
+          "url": "https://snap.stanford.edu/data/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "neuro-symbolic-ai",
+      "title": "Neuro-symbolic AI",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "what": "Neuro-symbolic AI combines neural networks, which handle messy input and intuition, with symbolic systems, which follow rules exactly. The network may propose and the symbolic part check, or the rules may be made differentiable and trained together.",
+      "why": "The propose-and-check pattern is the successful one: AlphaGeometry pairs a language model with a deduction engine, AlphaProof searches for proofs that Lean verifies, and a coding agent running tests is the same idea. Fully differentiable logic has been harder to scale.",
+      "deeper": [
+        "AlphaGeometry solved 25 of 30 olympiad geometry problems. The language model's job was narrow: suggest an extra point to draw when deduction gets stuck.",
+        "The bottleneck is translation. If the formal statement does not match the question, the checker will happily verify the wrong thing."
+      ],
+      "tryIt": "Ask a language model to translate five logic puzzles into Z3 constraints and solve them. Compare with its direct answers and inspect every translation error.",
+      "links": [
+        "symbolic-ai-and-expert-systems",
+        "sat-and-smt-solvers",
+        "neural-theorem-proving",
+        "proof-assistants-and-formal-maths",
+        "knowledge-graphs",
+        "symbol-grounding"
+      ],
+      "resources": [
+        {
+          "title": "Solving olympiad geometry without human demonstrations",
+          "url": "https://doi.org/10.1038/s41586-023-06747-5",
+          "type": "paper"
+        },
+        {
+          "title": "Olympiad-level formal mathematical reasoning with reinforcement learning",
+          "url": "https://doi.org/10.1038/s41586-025-09833-y",
+          "type": "paper"
+        },
+        {
+          "title": "DeepProbLog: Neural Probabilistic Logic Programming",
+          "url": "https://arxiv.org/abs/1805.10872",
+          "type": "paper"
+        },
+        {
+          "title": "Logic-LM: Empowering Large Language Models with Symbolic Solvers for Faithful Logical Reasoning",
+          "url": "https://arxiv.org/abs/2305.12295",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "search-engines",
+      "title": "Search engines",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "1990s",
+      "what": "A search engine crawls or ingests documents, builds an inverted index from each word to the documents containing it, finds candidates quickly, then ranks them with increasingly expensive models. Modern engines add vector search beside the word index and may write an answer on top.",
+      "why": "It is the parent of recommendation pipelines and of retrieval-augmented generation. BM25 word matching remains a baseline that dense retrieval does not always beat, especially for names, codes and rare terms.",
+      "deeper": [
+        "Speed comes from skipping. Algorithms such as WAND keep upper bounds on scores so that most matching documents are never fully scored.",
+        "Relevance labels are incomplete. A new system can be marked down for finding good documents that nobody judged."
+      ],
+      "tryIt": "Build an inverted index with BM25 in 100 lines of Python over a few thousand articles. Add dense retrieval and inspect the queries where they disagree.",
+      "links": [
+        "hybrid-search-and-bm25",
+        "learning-to-rank",
+        "pagerank",
+        "retrieval-augmented-generation",
+        "e-commerce-search",
+        "string-algorithms-and-edit-distance"
+      ],
+      "resources": [
+        {
+          "title": "Introduction to Information Retrieval (Manning, Raghavan and Schütze)",
+          "url": "https://nlp.stanford.edu/IR-book/",
+          "type": "book"
+        },
+        {
+          "title": "Search engine",
+          "url": "https://en.wikipedia.org/wiki/Search_engine",
+          "type": "wikipedia"
+        },
+        {
+          "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT",
+          "url": "https://arxiv.org/abs/2004.12832",
+          "type": "paper"
+        },
+        {
+          "title": "Apache Lucene",
+          "url": "https://lucene.apache.org/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "multi-task-ranking-and-calibration",
+      "title": "Multi-task ranking and calibration",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "A ranker usually predicts several outcomes at once: click, like, long watch, purchase, complaint. Shared layers feed separate heads, and a formula combines the predictions into one score. Calibration means that when the model says 10%, the event happens about 10% of the time.",
+      "why": "Optimising clicks alone rewards clickbait, so real systems trade several signals off. Ads need calibrated probabilities because the bid is multiplied by them, and good ordering alone is not enough.",
+      "deeper": [
+        "Tasks can hurt each other. MMoE gives each task its own mixture over shared experts, and PLE adds private experts to reduce the conflict.",
+        "Purchases are seen only after clicks. ESMM trains on all impressions by predicting click and click-then-buy together, avoiding that selection bias. Down-sampling negatives also breaks calibration and must be corrected."
+      ],
+      "tryIt": "Train one model with two heads, click and purchase, and two separate models. Compare AUC and draw reliability curves before and after down-sampling the negatives.",
+      "links": [
+        "calibration",
+        "multi-task-learning",
+        "mixture-of-experts",
+        "multi-objective-optimization",
+        "ranking-models-and-ctr-prediction"
+      ],
+      "resources": [
+        {
+          "title": "Modeling Task Relationships in Multi-task Learning with Multi-gate Mixture-of-Experts",
+          "url": "https://doi.org/10.1145/3219819.3220007",
+          "type": "paper"
+        },
+        {
+          "title": "Entire Space Multi-Task Model: An Effective Approach for Estimating Post-Click Conversion Rate",
+          "url": "https://arxiv.org/abs/1804.07931",
+          "type": "paper"
+        },
+        {
+          "title": "Recommending What Video to Watch Next: A Multitask Ranking System",
+          "url": "https://research.google/pubs/recommending-what-video-to-watch-next-a-multitask-ranking-system/",
+          "type": "paper"
+        },
+        {
+          "title": "X's For You feed algorithm",
+          "url": "https://github.com/xai-org/x-algorithm",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "relational-deep-learning",
+      "title": "Relational deep learning",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "Company data lives in many linked tables: customers, orders, products. The usual approach flattens them into one table by hand. Relational deep learning treats each row as a node and each foreign key as an edge, then trains a graph network on the database directly, respecting timestamps.",
+      "why": "It attacks the most common and most tedious job in applied machine learning, feature engineering across joins. Gradient boosting on good hand-made features is still the baseline to beat.",
+      "deeper": [
+        "Time is the trap. For each prediction you may only use rows that existed at that moment, so neighbour sampling must be aware of time.",
+        "RelBench v2 (2026) covers 11 datasets with over 22 million rows across 29 tables, and adds tasks that predict existing columns, called autocomplete."
+      ],
+      "tryIt": "Take one RelBench task. Spend an hour on SQL features plus LightGBM, then run the provided graph baseline, and compare both score and effort.",
+      "links": [
+        "tabular-data",
+        "feature-engineering",
+        "temporal-and-dynamic-graphs",
+        "tabular-foundation-models",
+        "databases-for-ml-engineers"
+      ],
+      "resources": [
+        {
+          "title": "Relational Deep Learning: Graph Representation Learning on Relational Databases",
+          "url": "https://arxiv.org/abs/2312.04615",
+          "type": "paper"
+        },
+        {
+          "title": "RelBench v2: A Large-Scale Benchmark and Repository for Relational Data",
+          "url": "https://arxiv.org/abs/2602.12606",
+          "type": "paper"
+        },
+        {
+          "title": "RelBench",
+          "url": "https://relbench.stanford.edu/",
+          "type": "dataset"
+        },
+        {
+          "title": "Relational Deep Learning: Challenges, Foundations and Next-Generation Architectures",
+          "url": "https://arxiv.org/abs/2506.16654",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "graph-foundation-models-and-benchmarks",
+      "title": "Graph foundation models and benchmarks",
+      "kind": "problem",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "A graph foundation model would be pretrained once and work on new graphs. That is hard because graphs share no common vocabulary: atoms, users and web pages have unrelated features. Current attempts encode text descriptions, learn relations between relations as ULTRA does for knowledge graphs, or focus on one domain.",
+      "why": "Progress is hard to judge because graph benchmarks are weak. A 2025 position paper argued that the field will lose relevance unless it moves to larger, more realistic tasks where the graph matters.",
+      "deeper": [
+        "A 2026 benchmark of eight models on 33 datasets separated two kinds of shift: what the graph is about and how it is represented. Most earlier tests varied only the first.",
+        "Cora has 2,708 nodes. Differences of one percent there are usually noise from the split, yet many papers rest on them."
+      ],
+      "tryIt": "Take a recent graph paper, find its datasets, and train an MLP that ignores edges on each one. Count how many datasets need the graph at all.",
+      "links": [
+        "benchmarks-and-their-decay",
+        "transfer-learning-and-fine-tuning",
+        "knowledge-graphs",
+        "baselines-and-fair-comparison",
+        "graph-convolution-and-attention"
+      ],
+      "resources": [
+        {
+          "title": "Position: Graph Learning Will Lose Relevance Due To Poor Benchmarks",
+          "url": "https://arxiv.org/abs/2502.14546",
+          "type": "paper"
+        },
+        {
+          "title": "Towards Foundation Models for Knowledge Graph Reasoning",
+          "url": "https://arxiv.org/abs/2310.04562",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating Progress in Graph Foundation Models: A Comprehensive Benchmark and New Insights",
+          "url": "https://arxiv.org/abs/2603.10033",
+          "type": "paper"
+        },
+        {
+          "title": "Open Graph Benchmark",
+          "url": "https://ogb.stanford.edu/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "scaling-gnns-and-sampling",
+      "title": "Scaling graph networks with sampling",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "A graph with a billion edges does not fit on a GPU, and the neighbourhood of one node can reach most of the graph in a few steps. Solutions sample a fixed number of neighbours per layer (GraphSAGE), train on clusters or sampled subgraphs (Cluster-GCN, GraphSAINT), or precompute neighbour averages and train a plain network.",
+      "why": "Without this, graph networks stay toys. Pinterest's PinSage used random-walk sampling to serve recommendations over billions of nodes and edges. Try precomputed averages first, since they need no special infrastructure.",
+      "deeper": [
+        "Data loading is the usual bottleneck, not the GPU: sampling is random memory access on the CPU.",
+        "Full-neighbour inference and sampled training give slightly different results. Predictions for a user can also change between requests if you sample at serving time."
+      ],
+      "tryIt": "On ogbn-products, compare neighbour sampling with fan-outs of 5 and 15 against precomputed two-step averages plus an MLP. Record accuracy, time and GPU utilisation.",
+      "links": [
+        "message-passing",
+        "data-loading-at-scale",
+        "sparse-matrices",
+        "batch-and-real-time-prediction",
+        "monte-carlo-methods"
+      ],
+      "resources": [
+        {
+          "title": "Inductive Representation Learning on Large Graphs",
+          "url": "https://arxiv.org/abs/1706.02216",
+          "type": "paper"
+        },
+        {
+          "title": "Graph Convolutional Neural Networks for Web-Scale Recommender Systems",
+          "url": "https://arxiv.org/abs/1806.01973",
+          "type": "paper"
+        },
+        {
+          "title": "Cluster-GCN: An Efficient Algorithm for Training Deep and Large Graph Convolutional Networks",
+          "url": "https://arxiv.org/abs/1905.07953",
+          "type": "paper"
+        },
+        {
+          "title": "GraphSAINT: Graph Sampling Based Inductive Learning Method",
+          "url": "https://arxiv.org/abs/1907.04931",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "graph-generation",
+      "title": "Graph generation",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2018",
+      "what": "Graph generation creates new graphs, such as candidate molecules, circuits or realistic social networks. Models add nodes and edges one at a time (GraphRNN), or start from noise and clean up node and edge types together (DiGress).",
+      "why": "Its main use is chemistry, where a valid and novel structure is worth testing. For stress-testing software, classic random graph models are simpler and well understood.",
+      "deeper": [
+        "The same graph can be written in n! node orders. Sequential models must pick an order, while diffusion models that respect permutation avoid the issue.",
+        "Validity, novelty and uniqueness can all be near 100% for useless molecules. Property and synthesis checks matter more."
+      ],
+      "tryIt": "Generate graphs with Erdős-Rényi, Watts-Strogatz and Barabási-Albert models to match a real network. Compare degree, clustering and path length and see what each misses.",
+      "links": [
+        "discrete-and-masked-diffusion",
+        "molecular-property-prediction",
+        "gflownets",
+        "evaluating-generative-models",
+        "network-science"
+      ],
+      "resources": [
+        {
+          "title": "GraphRNN: Generating Realistic Graphs with Deep Auto-regressive Models",
+          "url": "https://arxiv.org/abs/1802.08773",
+          "type": "paper"
+        },
+        {
+          "title": "DiGress: Discrete Denoising diffusion for graph generation",
+          "url": "https://arxiv.org/abs/2209.14734",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "vlm-perception-failures",
+      "title": "What vision-language models fail to see",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2024",
+      "what": "Vision-language models can explain a chart and then miscount the bars. They fail on tasks that need exact position, counting, or comparing small details, and may describe objects that are not there. Often the detail was lost in the vision encoder; sometimes it is present but the language model relies on what usually appears.",
+      "why": "It decides where you can trust them. For measurement, counting or safety checks, add a detector, crop and zoom, or have the model write code that inspects the pixels.",
+      "deeper": [
+        "Vision Language Models Are Blind tested tasks such as whether two circles overlap. In a 2026 study, models read a grid far better when cells held text characters than when they were filled squares, pointing at the visual pathway.",
+        "Run every visual benchmark with the image removed. A surprising share of questions can be answered from the text alone."
+      ],
+      "tryIt": "Draw 50 images of 1 to 12 random dots and test a current model. Plot accuracy against count, then repeat with the image cut into four tiles.",
+      "links": [
+        "vision-language-models",
+        "hallucination",
+        "visual-question-answering",
+        "object-detection",
+        "benchmark-design",
+        "spurious-correlations"
+      ],
+      "resources": [
+        {
+          "title": "Vision language models are blind: Failing to translate detailed visual features into words",
+          "url": "https://arxiv.org/abs/2407.06581",
+          "type": "paper"
+        },
+        {
+          "title": "Eyes Wide Shut? Exploring the Visual Shortcomings of Multimodal LLMs",
+          "url": "https://arxiv.org/abs/2401.06209",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating Object Hallucination in Large Vision-Language Models",
+          "url": "https://arxiv.org/abs/2305.10355",
+          "type": "paper"
+        },
+        {
+          "title": "Can Vision-Language Models See Squares? Text-Recognition Mediates Spatial Reasoning Across Three Model Families",
+          "url": "https://arxiv.org/abs/2602.15950",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "recommender-evaluation",
+      "title": "Evaluating recommender systems",
+      "kind": "practice",
+      "priority": "must",
+      "level": 3,
+      "year": "2019",
+      "what": "Offline evaluation hides some past interactions and checks whether the model ranks them highly, using recall or NDCG at k. It is cheap but flawed: the data came from an older recommender, and a good item nobody was shown counts as wrong. Online A/B tests measure real effect, but slowly.",
+      "why": "Choices of split, metric and baseline can reverse which model wins. Treat offline numbers as a filter for what to test online.",
+      "deeper": [
+        "Split by time across all users. Leaving out each user's last item lets the model train on events later than the ones it predicts.",
+        "Scoring against 100 random negatives instead of the full catalogue can change the order of models. A 2019 study could reproduce only 7 of 18 neural recommenders with reasonable effort, and simple methods beat 6 of those 7."
+      ],
+      "tryIt": "Evaluate popularity, iALS and SASRec on one dataset under four settings: leave-one-out or time split, sampled or full ranking. Write down each winner.",
+      "links": [
+        "off-policy-evaluation",
+        "randomized-experiments-and-a-b-testing",
+        "data-leakage",
+        "baselines-and-fair-comparison",
+        "collaborative-filtering"
+      ],
+      "resources": [
+        {
+          "title": "Are We Really Making Much Progress? A Worrying Analysis of Recent Neural Recommendation Approaches",
+          "url": "https://arxiv.org/abs/1907.06902",
+          "type": "paper"
+        },
+        {
+          "title": "On Sampled Metrics for Item Recommendation",
+          "url": "https://research.google/pubs/on-sampled-metrics-for-item-recommendation/",
+          "type": "paper"
+        },
+        {
+          "title": "A Critical Study on Data Leakage in Recommender System Offline Evaluation",
+          "url": "https://arxiv.org/abs/2010.11060",
+          "type": "paper"
+        },
+        {
+          "title": "Time to Split: Exploring Data Splitting Strategies for Offline Evaluation of Sequential Recommenders",
+          "url": "https://arxiv.org/abs/2507.16289",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "embedding-tables-and-hashing",
+      "title": "Embedding tables and feature hashing",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2009",
+      "what": "Industrial recommenders have hundreds of millions of IDs, each with its own learned vector, so the embedding tables can reach terabytes while the network on top is small. The hashing trick maps IDs into a fixed number of slots and accepts collisions. Using two hash functions and combining the results makes collisions less harmful.",
+      "why": "This is why recommendation training looks unlike language model training: memory and network traffic dominate, not matrix multiplication. Tables are split across machines and updated sparsely.",
+      "deeper": [
+        "Making embeddings wider often fails to help because they collapse into a low-dimensional subspace. This embedding collapse is one reason recommenders were slow to benefit from scale.",
+        "Rare IDs barely train. Give them a shared bucket, a smaller dimension or content features. X's open-sourced feed model uses several hash functions, so a brand new post has a vector at once."
+      ],
+      "tryIt": "Train DeepFM with full tables, then hashed to 10% and 1% of the size, with one and two hash functions. Plot log loss against memory.",
+      "links": [
+        "hashing-and-bloom-filters",
+        "embeddings",
+        "categorical-and-high-cardinality-features",
+        "memory-hierarchy",
+        "ranking-models-and-ctr-prediction"
+      ],
+      "resources": [
+        {
+          "title": "Deep Learning Recommendation Model for Personalization and Recommendation Systems",
+          "url": "https://arxiv.org/abs/1906.00091",
+          "type": "paper"
+        },
+        {
+          "title": "On the Embedding Collapse when Scaling up Recommendation Models",
+          "url": "https://arxiv.org/abs/2310.04400",
+          "type": "paper"
+        },
+        {
+          "title": "TorchRec",
+          "url": "https://github.com/pytorch/torchrec",
+          "type": "code"
+        },
+        {
+          "title": "Feature hashing",
+          "url": "https://en.wikipedia.org/wiki/Feature_hashing",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "network-science",
+      "title": "Network science and small worlds",
+      "kind": "field",
+      "priority": "fun",
+      "level": 1,
+      "year": "1998",
+      "what": "Network science looks for patterns shared by very different networks. Many have short paths between any two nodes, more triangles than chance would give, and a few hubs with huge numbers of links. Watts and Strogatz explained the first two in 1998, and Barabási and Albert proposed that hubs arise because new nodes prefer popular ones.",
+      "why": "It gives you instincts about spreading, robustness and influence before you train anything. These instincts help in epidemics, power grids, fraud and social products.",
+      "deeper": [
+        "The friendship paradox: on average your friends have more friends than you do, because popular people appear in many friend lists. It can be used to find people who will catch an epidemic early.",
+        "Claims of power laws are often made from a straight-looking line on log axes. Proper tests find that strict ones are less common than once claimed."
+      ],
+      "tryIt": "Verify the friendship paradox on any SNAP graph, then delete the top 1% of nodes by degree and compare the damage with deleting 1% at random.",
+      "links": [
+        "graph-data",
+        "pagerank",
+        "community-detection",
+        "extreme-value-theory-and-heavy-tails",
+        "graph-generation"
+      ],
+      "resources": [
+        {
+          "title": "Collective dynamics of 'small-world' networks",
+          "url": "https://doi.org/10.1038/30918",
+          "type": "paper"
+        },
+        {
+          "title": "Network Science (Barabási), free online book",
+          "url": "https://networksciencebook.com/",
+          "type": "book"
+        },
+        {
+          "title": "Friendship paradox",
+          "url": "https://en.wikipedia.org/wiki/Friendship_paradox",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "ontologies-and-graph-databases",
+      "title": "Ontologies and graph databases",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 2,
+      "what": "An ontology is an agreed list of the kinds of things in a domain and how they may relate, such as 'a drug treats a disease'. A graph database stores the actual things and relations and answers questions that follow many links.",
+      "why": "They give language model systems checked facts and names that different teams share. Use one when questions really hop across relations. For ordinary records a relational database is simpler.",
+      "deeper": [
+        "The hard cost is keeping it correct and deciding when two entries are the same thing, not choosing the database.",
+        "The Semantic Web of the 2000s wanted the whole web described this way. Wikidata and schema.org are the parts that lasted."
+      ],
+      "tryIt": "Query Wikidata with SPARQL for all scientists born in Pune, then try the same question with two joins in SQL.",
+      "links": [
+        "knowledge-graphs",
+        "graphrag",
+        "entity-resolution",
+        "databases-for-ml-engineers",
+        "symbolic-ai-and-expert-systems"
+      ],
+      "resources": [
+        {
+          "title": "Ontology (information science)",
+          "url": "https://en.wikipedia.org/wiki/Ontology_(information_science)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Graph database",
+          "url": "https://en.wikipedia.org/wiki/Graph_database",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Wikidata",
+          "url": "https://en.wikipedia.org/wiki/Wikidata",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

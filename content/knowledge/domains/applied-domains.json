@@ -1,0 +1,1575 @@
+{
+  "id": "applied-domains",
+  "title": "Applied AI by industry",
+  "group": "Applied & context",
+  "intro": "Where models meet hospitals, farms, factories, courts and shops. Each entry says what the data looks like, which methods tend to work, and why projects there fail. The pattern repeats: the model is rarely the hard part; labels, workflow, incentives and evaluation are.",
+  "startWith": [
+    "healthcare-and-clinical-ai",
+    "demand-forecasting",
+    "software-engineering",
+    "fraud-detection"
+  ],
+  "evolution": [
+    {
+      "year": "1972",
+      "event": "Kenneth Littlewood publishes a rule for selling airline seats at two fares",
+      "why": "Replaced first come, first served with a probability calculation, starting revenue management",
+      "topic": "revenue-management-and-dynamic-pricing"
+    },
+    {
+      "year": "1970s",
+      "event": "MYCIN recommends antibiotics using about 600 rules",
+      "why": "Matched specialists in a blind test but was never used in care: accuracy alone did not solve trust, liability or workflow",
+      "topic": "healthcare-and-clinical-ai"
+    },
+    {
+      "year": "1980",
+      "event": "XCON starts configuring computer orders at DEC",
+      "why": "Showed that narrow expert knowledge could save real money, and later how costly thousands of rules are to maintain",
+      "topic": "symbolic-ai-and-expert-systems"
+    },
+    {
+      "year": "2007",
+      "event": "Galaxy Zoo asks the public to classify galaxies",
+      "why": "Solved a labelling bottleneck with volunteers and produced training data for later networks",
+      "topic": "astronomy-and-citizen-science"
+    },
+    {
+      "year": "2013",
+      "event": "Google describes its large-scale ad click prediction system",
+      "why": "Documented the unglamorous parts: calibration, memory savings and monitoring",
+      "topic": "advertising-systems"
+    },
+    {
+      "year": "2016",
+      "event": "DeepMind reports up to 40% less cooling energy in a Google data centre",
+      "why": "Moved learned control from games into physical infrastructure",
+      "topic": "energy-and-smart-grids"
+    },
+    {
+      "year": "2018",
+      "event": "Gender Shades audits commercial face analysis",
+      "why": "Showed that average accuracy hid large failures for some groups, and made audits by subgroup normal",
+      "topic": "biometrics"
+    },
+    {
+      "year": "2020",
+      "event": "Boosted trees dominate the M5 retail forecasting competition",
+      "why": "Gave the clearest evidence for one global model across many related series",
+      "topic": "demand-forecasting"
+    },
+    {
+      "year": "2021",
+      "event": "Zillow closes its home-buying business",
+      "why": "Made plain that a decent forecast can still be a losing strategy when sellers choose which offers to accept",
+      "topic": "real-estate-and-pricing"
+    },
+    {
+      "year": "2023",
+      "event": "Field study of AI help for thousands of support agents",
+      "why": "Moved the productivity debate from anecdotes to measured effects, largest for beginners",
+      "topic": "customer-support"
+    },
+    {
+      "year": "2025",
+      "event": "AI systems find and patch planted bugs in DARPA's cyber challenge",
+      "why": "Showed automated repair, not only detection, on real code at scale",
+      "topic": "cybersecurity"
+    },
+    {
+      "year": "2026",
+      "event": "MASAI reports full results from a randomized trial of AI-supported mammography",
+      "why": "Raised the bar from accuracy on stored images to outcomes in a national screening programme",
+      "topic": "healthcare-and-clinical-ai"
+    },
+    {
+      "year": "2026",
+      "event": "The EU delays high-risk AI Act duties",
+      "why": "Gave employment, credit and similar systems until December 2027 and AI in regulated products until August 2028",
+      "topic": "ai-regulation"
+    }
+  ],
+  "openQuestions": [
+    "When does fewer errors by the professional turn into better outcomes for the person they serve?",
+    "How should we evaluate models whose use changes the data they will next be trained on?",
+    "Can one foundation model per industry replace many small task models, once cost, latency and rules are counted?",
+    "How much do AI tools speed up expert work, and how can we measure it when few people will work without them?",
+    "Who should answer for a harmful decision when a vendor, a model provider and a customer each controlled part of it?"
+  ],
+  "topics": [
+    {
+      "id": "healthcare-and-clinical-ai",
+      "title": "Healthcare and clinical AI",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "what": "Clinical AI covers reading images, predicting who will deteriorate, summarizing notes, drafting documentation and advising clinicians. The data is mostly electronic health records (irregular, full of gaps, shaped by billing), images, waveforms and free text. Boosted trees do well on records, convolutional and vision transformer models on images, and language models on notes.",
+      "why": "It is where a model's error has a patient attached, so evidence standards are closer to drug trials than to leaderboards. Projects fail most often at moving to a second hospital, and at the gap between a right prediction and a changed outcome.",
+      "deeper": [
+        "The Epic Sepsis Model, already installed in many US hospitals, scored an AUC of 0.63 in an outside test on 38,455 hospitalizations, well below what its maker had reported.",
+        "MASAI, a Swedish randomized trial published in January 2026, found that AI-supported mammography was non-inferior on cancers appearing between screenings (1.55 versus 1.76 per 1,000) while cutting reading work by 44%. That is good evidence of safety, not proof of fewer missed cancers.",
+        "At Penda Health clinics in Kenya, a study of 39,849 visits found 16% fewer diagnostic errors with an LLM assistant. A later randomized trial found it safe but saw no reduction in treatment failure. Fewer errors on paper is not the same as healthier patients."
+      ],
+      "tryIt": "Download the open MIMIC-IV demo data from PhysioNet. Predict in-hospital death from the first 24 hours, then list every feature that could only exist because a doctor was already worried.",
+      "links": [
+        "medical-ai-regulation",
+        "medical-imaging",
+        "distribution-shift",
+        "missing-data",
+        "survival-analysis",
+        "calibration",
+        "biosignals-ecg-and-eeg"
+      ],
+      "resources": [
+        {
+          "title": "External Validation of a Widely Implemented Proprietary Sepsis Prediction Model",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8218233",
+          "type": "paper"
+        },
+        {
+          "title": "MASAI trial results (EurekAlert summary)",
+          "url": "https://www.eurekalert.org/news-releases/1114399",
+          "type": "article"
+        },
+        {
+          "title": "AI-based Clinical Decision Support for Primary Care: A Real-World Study",
+          "url": "https://arxiv.org/abs/2507.16947",
+          "type": "paper"
+        },
+        {
+          "title": "This AI tool promises a second pair of eyes to clinicians. Did patients benefit? (NPR, July 2026)",
+          "url": "https://www.npr.org/2026/07/23/g-s1-134929/ai-artificial-intelligence-healthcare",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "medical-ai-regulation",
+      "title": "Medical AI regulation",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "If software is meant to diagnose, treat or monitor, it is usually a medical device and needs clearance. In the US the FDA had authorized over 1,600 AI-enabled devices by September 2026, mostly in radiology. In the EU, device law applies plus the AI Act. In India, CDSCO issued final guidance on medical device software on 21 July 2026.",
+      "why": "The intended-use sentence decides everything: the same model can be a wellness app or a regulated device depending on what you claim. Decide it before collecting data, because it sets the study you must run.",
+      "deeper": [
+        "A predetermined change control plan lets a maker agree in advance with the FDA how a model may be updated and tested, avoiding a fresh submission each time. The AI-specific guidance was reissued in August 2025.",
+        "The EU's Digital Omnibus on AI, in force since 27 July 2026, moved the AI Act's high-risk duties for AI inside regulated products such as medical devices to 2 August 2028.",
+        "CDSCO describes its guidance as clarifying existing rules and not adding new ones. This entry is orientation, not legal advice."
+      ],
+      "tryIt": "Write intended-use statements for one skin-image model as a wellness tool and as a diagnostic aid. For each, list the evidence you would need and who must approve it.",
+      "links": [
+        "healthcare-and-clinical-ai",
+        "ai-regulation",
+        "model-cards",
+        "responsible-scaling-policies",
+        "model-monitoring"
+      ],
+      "resources": [
+        {
+          "title": "FDA: Artificial Intelligence-Enabled Medical Devices",
+          "url": "https://www.fda.gov/medical-devices/digital-health-center-excellence/artificial-intelligence-enabled-medical-devices",
+          "type": "dataset"
+        },
+        {
+          "title": "CDSCO Guidance document on Medical Device Software under MDR 2017",
+          "url": "https://www.cdsco.gov.in/opencms/export/sites/CDSCO_WEB/Pdf-documents/Guidance-document-on-Medical-Device-Software-under-MDR-2017.pdf",
+          "type": "docs"
+        },
+        {
+          "title": "Regulation (EU) 2026/1744 (Digital Omnibus on AI)",
+          "url": "https://eur-lex.europa.eu/eli/reg/2026/1744/oj",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "advertising-systems",
+      "title": "Advertising systems",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "what": "When a page loads, an auction runs in about a tenth of a second: fetch thousands of candidate ads, predict the chance of a click or purchase for each, multiply by the bid, and charge the winner. The data is huge, sparse and mostly user and ad IDs, so models are giant embedding tables with modest networks on top.",
+      "why": "It pays for much of modern AI research and pioneered online experiments, large embeddings and calibration at scale. It fails by optimizing clicks nobody values, and through feedback: the model only learns about ads it chose to show.",
+      "deeper": [
+        "Calibration matters as much as ranking, because the predicted probability is multiplied by money. A model with better AUC and worse calibration can lose revenue.",
+        "Meta's GEM is a foundation model trained on thousands of GPUs whose knowledge is distilled into small fast models that serve ads. The company reported about 5% more ad conversions on Instagram and 3% on Facebook in Q2 2025.",
+        "Attribution is guesswork. Holdout tests that show no ad to a random group are the honest way to measure whether advertising did anything."
+      ],
+      "tryIt": "Train logistic regression with hashed features on a sample of the Criteo click dataset. Report log loss and a calibration plot, then see what downsampling negatives does to both.",
+      "links": [
+        "ranking-models-and-ctr-prediction",
+        "mechanism-design-and-auctions",
+        "calibration",
+        "uplift-modelling",
+        "two-tower-retrieval"
+      ],
+      "resources": [
+        {
+          "title": "Deep Learning Recommendation Model for Personalization and Recommendation Systems",
+          "url": "https://arxiv.org/abs/1906.00091",
+          "type": "paper"
+        },
+        {
+          "title": "Meta's Generative Ads Model (GEM): the central brain accelerating ads recommendation",
+          "url": "https://engineering.fb.com/2025/11/10/ml-applications/metas-generative-ads-model-gem-the-central-brain-accelerating-ads-recommendation-ai-innovation/",
+          "type": "article"
+        },
+        {
+          "title": "Ad Click Prediction: a View from the Trenches",
+          "url": "https://research.google/pubs/ad-click-prediction-a-view-from-the-trenches/",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "e-commerce-search",
+      "title": "E-commerce search",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "A shopper types 'red running shoes size 9' and the system must understand it, fetch products, and rank them by relevance, price, availability and margin. Data is messy catalogue text, images, and click and purchase logs. The usual design is keyword plus embedding retrieval, then a learned ranker.",
+      "why": "Queries are short and attributes matter, so exact matching still beats pure embeddings on brand names, sizes and part numbers. Projects fail on bad catalogue data more often than on bad models.",
+      "deeper": [
+        "Clicks are biased by position: the first result gets clicked because it is first. Unbiased learning to rank corrects using estimated viewing probabilities.",
+        "Substitute and complement are different. For 'phone', a case is related and wrong. Amazon's public query dataset labels exact, substitute, complement and irrelevant for this reason."
+      ],
+      "tryIt": "On the Amazon shopping queries dataset, compare BM25, an embedding model and a mix of both using NDCG. Read 30 failures and group them by cause.",
+      "links": [
+        "hybrid-search-and-bm25",
+        "learning-to-rank",
+        "two-tower-retrieval",
+        "cross-modal-retrieval",
+        "search-engines"
+      ],
+      "resources": [
+        {
+          "title": "Shopping Queries Dataset: A Large-Scale ESCI Benchmark for Improving Product Search",
+          "url": "https://arxiv.org/abs/2206.06588",
+          "type": "paper"
+        },
+        {
+          "title": "ESCI data repository",
+          "url": "https://github.com/amazon-science/esci-data",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "title": "Education",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "AI in education estimates what a learner knows, picks the next exercise, marks work, and now holds tutoring conversations. Data comes as sequences of right and wrong answers per skill, plus essays and chats. Knowledge tracing models the first; language models handle the rest.",
+      "why": "Engagement is easy to raise and learning is hard to measure. The question to ask of any tool is how students do later without it.",
+      "deeper": [
+        "In a field experiment with nearly a thousand Turkish high school students, an ordinary GPT-4 chat raised practice scores by 48% but left students 17% worse on the later exam without it. A version that gave hints instead of answers largely removed the harm.",
+        "Helping the teacher can work better than replacing them: Tutor CoPilot, which suggests replies to human tutors, raised topic mastery by 4 points overall and 9 for students of weaker tutors in its first trial.",
+        "Bloom's famous '2 sigma' claim for one-to-one tutoring (1984) rests on small studies, and later reviews find much smaller effects. Be careful quoting it."
+      ],
+      "tryIt": "Fit Bayesian knowledge tracing on a public ASSISTments dataset and compare it with 'predict the student's running average'. Is the extra machinery worth it?",
+      "links": [
+        "sequential-and-generative-recommendation",
+        "hidden-markov-models",
+        "item-response-theory",
+        "randomized-experiments-and-a-b-testing",
+        "teaching-to-learn"
+      ],
+      "resources": [
+        {
+          "title": "Generative AI without guardrails can harm learning",
+          "url": "https://papers.ssrn.com/abstract=4895486",
+          "type": "paper"
+        },
+        {
+          "title": "Tutor CoPilot: A Human-AI Approach for Scaling Real-Time Expertise",
+          "url": "https://arxiv.org/abs/2410.03017",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Knowledge Tracing",
+          "url": "https://arxiv.org/abs/1506.05908",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "agriculture",
+      "title": "Agriculture",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "Farming uses satellite and drone images to map crops and predict yield, cameras on sprayers to tell weeds from crops, soil and weather sensors, and phone advice in local languages. Seasons are long, so you get one label per field per year.",
+      "why": "It is a good domain for remote sensing and small-data methods with real stakes for food and income. Models fail when moved to another region, variety, soil or phone camera.",
+      "deeper": [
+        "The classic warning: a network reached 99.35% on held-out PlantVillage leaf photos, shot on plain backgrounds, and about 31% on images taken under other conditions.",
+        "Split by field and year, never by pixel. Neighbouring pixels are near copies, and random splits produce lovely, meaningless scores.",
+        "For small farmers, the advice channel matters more than the model. Farmer.Chat reported 15,000 farmers and 300,000 queries across four countries, through chat on ordinary phones."
+      ],
+      "tryIt": "Use the free annual satellite embeddings in Google Earth Engine with a few hundred labelled points to map one crop in a district you know. Test on a different district.",
+      "links": [
+        "remote-sensing",
+        "geospatial-data",
+        "distribution-shift",
+        "small-data",
+        "sensor-and-iot-data",
+        "low-resource-and-indic-languages"
+      ],
+      "resources": [
+        {
+          "title": "Using Deep Learning for Image-Based Plant Disease Detection",
+          "url": "https://arxiv.org/abs/1604.03169",
+          "type": "paper"
+        },
+        {
+          "title": "AlphaEarth Foundations: An embedding field model for accurate and efficient global mapping from sparse label data",
+          "url": "https://arxiv.org/abs/2507.22291",
+          "type": "paper"
+        },
+        {
+          "title": "Farmer.Chat: Scaling AI-Powered Agricultural Services for Smallholder Farmers",
+          "url": "https://arxiv.org/abs/2409.08916",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "manufacturing-and-predictive-maintenance",
+      "title": "Manufacturing and predictive maintenance",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Two big uses: spotting defects in photos of parts, and predicting when a machine will fail from vibration, temperature and current. Both have almost no examples of the thing you care about, because factories are good at avoiding failures.",
+      "why": "Success means changing a maintenance schedule, not detecting an anomaly. Many pilots stall because an alert arrives with no action, no owner and too many false alarms.",
+      "deeper": [
+        "Label trap: machines are often serviced before they break, so failure records are censored. Survival analysis handles that; plain classification does not.",
+        "For visual defects, a strong approach needs only good parts: store features of normal patches and flag anything far away. Fix the lighting and camera first; it beats most model changes."
+      ],
+      "tryIt": "On NASA's C-MAPSS turbofan data, predict remaining life with linear regression on the last window, then with a survival model. Penalize late predictions more than early ones.",
+      "links": [
+        "survival-analysis",
+        "anomaly-detection",
+        "sensor-and-iot-data",
+        "signal-processing-basics",
+        "surrogate-modelling"
+      ],
+      "resources": [
+        {
+          "title": "CMAPSS Jet Engine Simulated Data (NASA)",
+          "url": "https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data",
+          "type": "dataset"
+        },
+        {
+          "title": "MVTec anomaly detection dataset",
+          "url": "https://www.mvtec.com/company/research/datasets/mvtec-ad",
+          "type": "dataset"
+        },
+        {
+          "title": "anomalib",
+          "url": "https://github.com/open-edge-platform/anomalib",
+          "type": "code"
+        },
+        {
+          "title": "Predictive maintenance",
+          "url": "https://en.wikipedia.org/wiki/Predictive_maintenance",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "energy-and-smart-grids",
+      "title": "Energy and smart grids",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "what": "A grid must match supply and demand every second. ML forecasts load, wind and solar output, spots failing equipment, and speeds up the optimization that schedules power stations. Data is time series at many scales, tied together by the physics of the network.",
+      "why": "Forecasting is mature and useful. Closing the loop, letting a model control the grid, is slow because a rare mistake is a blackout, so learned methods usually propose and a physics solver checks.",
+      "deeper": [
+        "Google DeepMind reported in 2016 that ML control cut the energy used for cooling at a Google data centre by up to 40%. That is cooling energy, not the whole building's.",
+        "Point forecasts are not enough. Operators buy reserves against the bad case, so quantiles and scenarios carry the value."
+      ],
+      "tryIt": "Forecast hourly electricity demand for one region a day ahead using temperature, hour and holiday features. Beat 'same hour last week', then add 10% and 90% quantiles.",
+      "links": [
+        "time-series-forecasting",
+        "model-predictive-control",
+        "conformal-prediction",
+        "power-cooling-and-data-centres",
+        "constrained-optimization-and-kkt"
+      ],
+      "resources": [
+        {
+          "title": "DeepMind AI reduces Google data centre cooling bill by 40%",
+          "url": "https://deepmind.google/discover/blog/deepmind-ai-reduces-google-data-centre-cooling-bill-by-40/",
+          "type": "article"
+        },
+        {
+          "title": "Grid2Op: power grid simulation for sequential decisions",
+          "url": "https://github.com/Grid2op/grid2op",
+          "type": "code"
+        },
+        {
+          "title": "Smart grid",
+          "url": "https://en.wikipedia.org/wiki/Smart_grid",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "climate-applications",
+      "title": "Climate applications",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "2019",
+      "what": "This is the wider climate toolbox beyond weather models: mapping emissions from satellites, tracking deforestation, finding methane leaks, speeding up climate model components, planning for floods and heat, and searching for better materials. A 2019 paper with two dozen authors catalogued where ML could help and is still the best map.",
+      "why": "It suits people who want impact, provided they start from the decision someone must make. Many projects fail because the accurate map had no user.",
+      "deeper": [
+        "Climate TRACE estimates emissions facility by facility from satellites and other data. In 2026 a university team reported that its city road-traffic figures ran about 70% below their own inventory; Climate TRACE answered that they had used data from a two-month bug, since corrected. Compare inventories before relying on one.",
+        "Extrapolation is the core difficulty. The future climate lies outside the training data by definition, which is why hybrids with physics are favoured."
+      ],
+      "tryIt": "Pick one chapter of the 2019 paper, find a public dataset for it, and write half a page on who would use the output and what they do today instead.",
+      "links": [
+        "weather-and-climate-models",
+        "remote-sensing",
+        "carbon-and-energy-cost",
+        "distribution-shift",
+        "environmental-impact"
+      ],
+      "resources": [
+        {
+          "title": "Tackling Climate Change with Machine Learning",
+          "url": "https://arxiv.org/abs/1906.05433",
+          "type": "paper"
+        },
+        {
+          "title": "Climate Change AI",
+          "url": "https://www.climatechange.ai/",
+          "type": "course"
+        },
+        {
+          "title": "Closing Gaps in Emissions Monitoring with Climate TRACE",
+          "url": "https://arxiv.org/abs/2511.19277",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cybersecurity",
+      "title": "Cybersecurity",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "what": "ML in security classifies malware and phishing, flags odd logins and network traffic, sorts alerts, and since 2024 finds and fixes software bugs. The data is logs, binaries, network flows and code, and the other side actively changes its behaviour to fool you.",
+      "why": "The base rate is the enemy: with millions of events a day, a 0.1% false alarm rate buries the analysts. Bug-finding agents avoid this because a crash proves the bug is real.",
+      "deeper": [
+        "In DARPA's AI Cyber Challenge final (August 2025), automated systems found 54 planted vulnerabilities and patched 43 across 54 million lines of code. Team Atlanta won $4 million.",
+        "Much academic intrusion detection work rests on flawed datasets. A re-examination of CICIDS2017 found errors in traffic generation, flow construction and labels.",
+        "Attack and defence share tools. In April 2026 Anthropic said an unreleased model had found thousands of unknown vulnerabilities; most details were undisclosed, so outsiders could not check the claim."
+      ],
+      "tryIt": "Train a detector on one public intrusion dataset and test it on another. Then compute how many false alerts a day it would raise on a network with ten million flows.",
+      "links": [
+        "adversarial-examples",
+        "anomaly-detection",
+        "log-and-trace-data",
+        "security-of-ml-systems",
+        "coding-agents",
+        "red-teaming"
+      ],
+      "resources": [
+        {
+          "title": "Dos and Don'ts of Machine Learning in Computer Security",
+          "url": "https://arxiv.org/abs/2010.09470",
+          "type": "paper"
+        },
+        {
+          "title": "DARPA AI Cyber Challenge results",
+          "url": "https://www.darpa.mil/news/2025/aixcc-results",
+          "type": "article"
+        },
+        {
+          "title": "AIxCC finals: Tale of the tape",
+          "url": "https://blog.trailofbits.com/2025/08/07/aixcc-finals-tale-of-the-tape/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "law",
+      "title": "Law",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "Legal AI searches cases, reviews contracts, sorts documents for litigation and drafts text. The material is long, cross-referenced, differs by jurisdiction, and changes when a court overrules something. Retrieval with exact citations matters more than fluent writing.",
+      "why": "Finding and comparing clauses works well. Open-ended research fails in a specific and embarrassing way: invented cases that look perfect.",
+      "deeper": [
+        "In Mata v. Avianca (2023) New York lawyers were fined $5,000 for filing a brief with cases invented by ChatGPT. A public database of such incidents worldwide had passed 1,500 by June 2026.",
+        "Retrieval reduces the problem without ending it. Stanford researchers found leading legal research tools hallucinated on 17% to 33% of test questions. A real case cited for something it does not say is harder to spot than a fake one."
+      ],
+      "tryIt": "Ask a model for five cases supporting a legal claim in your country. Verify each in an official database: does it exist, is it still good law, does it say that?",
+      "links": [
+        "retrieval-augmented-generation",
+        "hallucination",
+        "document-understanding",
+        "knowledge-graphs",
+        "copyright-and-data-rights"
+      ],
+      "resources": [
+        {
+          "title": "Hallucination-Free? Assessing the Reliability of Leading AI Legal Research Tools",
+          "url": "https://arxiv.org/abs/2405.20362",
+          "type": "paper"
+        },
+        {
+          "title": "AI Hallucination Cases database (Damien Charlotin)",
+          "url": "https://www.damiencharlotin.com/hallucinations/",
+          "type": "dataset"
+        },
+        {
+          "title": "LegalBench: A Collaboratively Built Benchmark for Measuring Legal Reasoning in Large Language Models",
+          "url": "https://arxiv.org/abs/2308.11462",
+          "type": "paper"
+        },
+        {
+          "title": "Mata v. Avianca, Inc.",
+          "url": "https://en.wikipedia.org/wiki/Mata_v._Avianca,_Inc.",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "sports-analytics",
+      "title": "Sports analytics",
+      "kind": "field",
+      "priority": "fun",
+      "level": 1,
+      "what": "Sports analytics turns matches into data: event logs (passes, shots), tracking data (every player's position 25 times a second) and wearables. Common models estimate the value of a shot or pass, the chance of winning from here, and a player's contribution separate from teammates.",
+      "why": "It is a friendly place to learn causal thinking, hierarchical models and small samples, with free data and strong opinions to argue against. Teams use it for recruitment and set pieces more than for tactics in play.",
+      "deeper": [
+        "Expected goals (xG) is just the probability that a shot scores given its location and context, usually logistic regression or boosted trees. Its value is that it settles down faster than goals do.",
+        "TacticAI, built with Liverpool FC, uses graph networks to predict and suggest corner kick set-ups. Club experts preferred its suggestions to the real set-ups 90% of the time, though that measures opinion, not goals.",
+        "Regression to the mean explains most 'curses' and most new-manager miracles."
+      ],
+      "tryIt": "Build an xG model from StatsBomb's free event data. Check calibration, then find players who beat their xG one season and see if they repeat it.",
+      "links": [
+        "hierarchical-models",
+        "graph-neural-networks",
+        "calibration",
+        "spurious-correlations",
+        "paul-the-octopus-and-forecasting"
+      ],
+      "resources": [
+        {
+          "title": "StatsBomb open data",
+          "url": "https://github.com/statsbomb/open-data",
+          "type": "dataset"
+        },
+        {
+          "title": "TacticAI: an AI assistant for football tactics",
+          "url": "https://arxiv.org/abs/2310.10553",
+          "type": "paper"
+        },
+        {
+          "title": "Expected goals",
+          "url": "https://en.wikipedia.org/wiki/Expected_goals",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Sabermetrics",
+          "url": "https://en.wikipedia.org/wiki/Sabermetrics",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "games-and-npcs",
+      "title": "Games and NPCs",
+      "kind": "field",
+      "priority": "fun",
+      "level": 2,
+      "what": "Most characters in shipped games run on hand-written behaviour trees, state machines and pathfinding, not on learning. Machine learning appears in testing, matchmaking, cheat detection, animation and upscaling, and lately in characters that talk through a language model.",
+      "why": "A good opponent is fun, not optimal, so 'win rate' is the wrong objective. Designers also need control, and a character that can say anything can spoil the plot or the age rating.",
+      "deeper": [
+        "F.E.A.R. (2005) is still praised for clever enemies. They used a small classical planner, similar to STRIPS, plus shouted lines that made plain behaviour look like teamwork.",
+        "In Generative Agents (2023), 25 language-model characters with memory and reflection planned a Valentine's Day party from one seed idea. It is delightful and expensive: every thought is a model call."
+      ],
+      "tryIt": "Write the same guard character twice, once as a behaviour tree and once driven by a language model with a fixed list of actions. Ask three friends which feels smarter.",
+      "links": [
+        "dijkstra-and-a-star",
+        "classical-planning-strips-and-pddl",
+        "agent-memory",
+        "multi-agent-systems",
+        "rl-environments-and-benchmarks"
+      ],
+      "resources": [
+        {
+          "title": "Generative Agents: Interactive Simulacra of Human Behavior",
+          "url": "https://arxiv.org/abs/2304.03442",
+          "type": "paper"
+        },
+        {
+          "title": "Behavior tree",
+          "url": "https://en.wikipedia.org/wiki/Behavior_tree_(artificial_intelligence,_robotics_and_control)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Artificial Intelligence and Games (free textbook)",
+          "url": "https://gameaibook.org/",
+          "type": "book"
+        },
+        {
+          "title": "Dota 2 with Large Scale Deep Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1912.06680",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "logistics-and-supply-chain",
+      "title": "Logistics and supply chain",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "Moving goods means deciding where to keep stock, how to load trucks, which routes to drive, and when things will arrive. Most of it is optimization with uncertain inputs. ML forecasts demand, travel time and delays; solvers then make the plan.",
+      "why": "The value lies in joining the two. A forecast with a slightly lower error can still lead to worse decisions if its mistakes fall where stockouts hurt.",
+      "deeper": [
+        "In the newsvendor problem, the right order quantity is a quantile of demand set by the cost of too few against too many, not the average. This one idea fixes many forecasting briefs.",
+        "The bullwhip effect: small swings in shop sales become large swings at the factory, because each stage pads its orders. Sharing data often beats a better model."
+      ],
+      "tryIt": "Use OR-Tools to route five vehicles to 60 stops with time windows. Then add random traffic to the travel times and count how many windows the 'optimal' plan misses.",
+      "links": [
+        "vehicle-routing",
+        "integer-programming",
+        "demand-forecasting",
+        "scheduling-and-queueing-theory",
+        "choosing-the-right-loss-and-metric"
+      ],
+      "resources": [
+        {
+          "title": "OR-Tools routing guide",
+          "url": "https://developers.google.com/optimization/routing",
+          "type": "docs"
+        },
+        {
+          "title": "Newsvendor model",
+          "url": "https://en.wikipedia.org/wiki/Newsvendor_model",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Bullwhip effect",
+          "url": "https://en.wikipedia.org/wiki/Bullwhip_effect",
+          "type": "wikipedia"
+        },
+        {
+          "title": "ETA Prediction with Graph Neural Networks in Google Maps",
+          "url": "https://arxiv.org/abs/2108.11482",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "demand-forecasting",
+      "title": "Demand forecasting",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "Predict how much of each item will sell in each place, for thousands to millions of related, spiky, seasonal series. Many are mostly zeros. The strongest practical recipe is one global model, often boosted trees, trained across all series with lags, price, promotions and calendar features.",
+      "why": "It is the most common forecasting job in industry, and the habits transfer everywhere: strong baselines, rolling evaluation, and thinking in quantiles.",
+      "deeper": [
+        "Sales are not demand. When the shelf was empty, sales were zero and demand was not. Mark stockouts as missing or the model learns to keep the shelf empty.",
+        "In the M5 competition on 42,840 Walmart series, 45 of the top 50 entries used LightGBM. Few winning ideas were exotic: global training, careful validation and simple averaging did most of the work.",
+        "Percentage errors explode when actual values are near zero. Use a scaled error such as MASE or RMSSE."
+      ],
+      "tryIt": "On the M5 data, compare seasonal naive, exponential smoothing and one global LightGBM with a rolling evaluation. Report by volume band, since the average hides the failures.",
+      "links": [
+        "time-series-forecasting",
+        "hierarchical-and-grouped-data",
+        "xgboost-lightgbm-and-catboost",
+        "time-series-foundation-models",
+        "logistics-and-supply-chain",
+        "metrics-for-regression-and-forecasting"
+      ],
+      "resources": [
+        {
+          "title": "Forecasting: Principles and Practice (Hyndman and Athanasopoulos)",
+          "url": "https://otexts.com/fpp3/",
+          "type": "book"
+        },
+        {
+          "title": "M5 Forecasting: Accuracy (Kaggle)",
+          "url": "https://www.kaggle.com/competitions/m5-forecasting-accuracy",
+          "type": "dataset"
+        },
+        {
+          "title": "DeepAR: Probabilistic Forecasting with Autoregressive Recurrent Networks",
+          "url": "https://arxiv.org/abs/1704.04110",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "title": "Insurance",
+      "kind": "field",
+      "priority": "niche",
+      "level": 2,
+      "what": "Insurers predict how often claims happen and how large they are, then price policies, spot fraud and set aside money for claims not yet settled. The data is tabular, skewed and long-running: most customers claim nothing, a few claim a fortune. Generalized linear models remain the standard, with boosting used to find what they miss.",
+      "why": "It is a good teacher of matching the loss to the data (counts, positive amounts, heavy tails) and of working under rules, since a regulator may ask why a price differs between two people.",
+      "deeper": [
+        "Tweedie distributions handle data that is exactly zero for most rows and a positive amount for the rest, in one model. LightGBM and scikit-learn both support them.",
+        "Dropping a protected attribute does not make prices fair. Postcode, occupation and car type can stand in for it, which is called proxy discrimination. The EU AI Act lists risk assessment and pricing for life and health insurance as high-risk."
+      ],
+      "tryIt": "On the French motor claims dataset, fit a Poisson GLM for claim frequency and compare with gradient boosting using Poisson deviance. The scikit-learn example does the first half.",
+      "links": [
+        "generalized-linear-models",
+        "extreme-value-theory-and-heavy-tails",
+        "fairness-and-bias",
+        "credit-scoring",
+        "fraud-detection"
+      ],
+      "resources": [
+        {
+          "title": "Poisson regression and non-normal loss (scikit-learn)",
+          "url": "https://scikit-learn.org/stable/auto_examples/linear_model/plot_poisson_regression_non_normal_loss.html",
+          "type": "code"
+        },
+        {
+          "title": "Actuarial science",
+          "url": "https://en.wikipedia.org/wiki/Actuarial_science",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Tweedie distribution",
+          "url": "https://en.wikipedia.org/wiki/Tweedie_distribution",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "telecom-networks",
+      "title": "Telecom networks",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "what": "Mobile networks produce endless counters, logs and radio measurements. ML predicts traffic, finds faults, lowers power use by switching off idle equipment, and increasingly sits inside the radio itself: estimating the channel, choosing beams, compressing feedback from phone to tower.",
+      "why": "It is a rare place where models must answer in well under a millisecond and work between two companies' equipment. Classical signal processing is excellent here, so learned methods have to beat a strong baseline.",
+      "deeper": [
+        "Two-sided models are the odd problem: an encoder in the phone and a decoder in the tower, from different makers, must agree without sharing their models.",
+        "3GPP Release 19 added a general framework for AI in the radio interface, starting with uses such as beam management and positioning. Published gains often come from simulation, so ask which channel model was used."
+      ],
+      "tryIt": "With Sionna, simulate a simple link and train a small network to recover the bits. Compare its error rate with least squares and with perfect channel knowledge.",
+      "links": [
+        "signal-processing-basics",
+        "beamforming-and-microphone-arrays",
+        "edge-and-mobile-accelerators",
+        "channel-capacity-and-error-correcting-codes",
+        "autoencoders"
+      ],
+      "resources": [
+        {
+          "title": "An Introduction to Deep Learning for the Physical Layer",
+          "url": "https://arxiv.org/abs/1702.00832",
+          "type": "paper"
+        },
+        {
+          "title": "Sionna: link-level simulation library",
+          "url": "https://github.com/NVlabs/sionna",
+          "type": "code"
+        },
+        {
+          "title": "3GPP Release 19 and beyond: AI at the physical layer",
+          "url": "https://www.rcrwireless.com/20251002/fundamentals/ai-release-19",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "government-and-public-sector",
+      "title": "Government and public sector",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "Governments use data and models to detect fraud, allocate inspections, forecast demand for services, translate, and answer citizens. The data is administrative: collected to run a scheme, not to learn from, and shaped by who was checked in the past.",
+      "why": "People cannot switch to another government, so errors fall on those least able to contest them. The famous failures were simple rules applied at scale without appeal, not exotic AI.",
+      "deeper": [
+        "Australia's Robodebt averaged yearly income over fortnights to claim that welfare recipients had been overpaid. A Royal Commission reported in 2023 that the method was unfair and unlawful. No machine learning was involved.",
+        "In the Netherlands, a risk model for childcare benefits treated foreign nationality as a risk factor, and thousands of families were wrongly pursued for fraud. The government resigned over the affair in January 2021.",
+        "If inspectors go where the model points, they find problems there, and the model learns it was right. Keep a random sample of checks."
+      ],
+      "tryIt": "Read Amnesty's report on the Dutch case and draw the decision flow. Mark every place where a person could have noticed, appealed or stopped it.",
+      "links": [
+        "feedback-loops-and-filter-bubbles",
+        "fairness-and-bias",
+        "ai-regulation",
+        "selection-bias-in-data-collection",
+        "model-cards"
+      ],
+      "resources": [
+        {
+          "title": "Royal Commission into the Robodebt Scheme",
+          "url": "https://en.wikipedia.org/wiki/Royal_Commission_into_the_Robodebt_Scheme",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Xenophobic Machines (Amnesty International)",
+          "url": "https://www.amnesty.org/en/documents/eur35/4686/2021/en/",
+          "type": "article"
+        },
+        {
+          "title": "Dutch childcare benefits scandal",
+          "url": "https://en.wikipedia.org/wiki/Dutch_childcare_benefits_scandal",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "customer-support",
+      "title": "Customer support",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Support systems route tickets, find answers, draft replies and handle simple requests end to end. Data is chat logs, help articles and account records. A good design is retrieval for facts, tools for account actions, clear limits on what may be promised, and an easy path to a person.",
+      "why": "It is the most common first deployment of language models in companies. Projects fail when they count conversations that ended without a human as solved, since some customers simply gave up.",
+      "deeper": [
+        "A field study of over 5,000 support agents found that AI suggestions raised issues resolved per hour by about 14 to 15% on average, with far larger gains for beginners and little for experts.",
+        "Air Canada was ordered in 2024 to pay a customer after its chatbot misdescribed the bereavement fare policy. The tribunal rejected the argument that the chatbot was responsible for its own words.",
+        "Klarna said its assistant did the work of 700 agents, then in 2025 its chief executive said cost had weighed too heavily against quality and began recruiting people again."
+      ],
+      "tryIt": "Build a support bot over ten help articles with 40 test questions, ten of which have no answer. Score correct answers and correct refusals separately.",
+      "links": [
+        "agents",
+        "retrieval-augmented-generation",
+        "llm-evaluation-in-production",
+        "voice-agents",
+        "human-in-the-loop-for-agents",
+        "labour-and-economic-impact"
+      ],
+      "resources": [
+        {
+          "title": "Generative AI at Work",
+          "url": "https://arxiv.org/abs/2304.11771",
+          "type": "paper"
+        },
+        {
+          "title": "BC Tribunal confirms companies remain liable for information provided by AI chatbot",
+          "url": "https://www.americanbar.org/groups/business_law/resources/business-law-today/2024-february/bc-tribunal-confirms-companies-remain-liable-information-provided-ai-chatbot/",
+          "type": "article"
+        },
+        {
+          "title": "τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+          "url": "https://arxiv.org/abs/2406.12045",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "creative-tools",
+      "title": "Creative tools",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "Image, video, music and writing models are now features inside editing software. What professionals ask for is control: change this part and keep that, hold a character's face constant, match a palette, export layers. Raw quality from a text prompt is the smaller half of the product.",
+      "why": "The field joins generative modelling, interface design and copyright. Tools that return finished pictures tend to be toys; tools that return editable steps get used at work.",
+      "deeper": [
+        "The law is unsettled and differs by country. In July 2026 the Delhi High Court refused news agency ANI an interim order against OpenAI, holding provisionally that the training fell under fair dealing; the full case continues. Several music publishers' suits in the US were still pending in late 2026.",
+        "Good evaluation is a preference test on the user's own task, not an image score. Ask whether they shipped the result."
+      ],
+      "tryIt": "Take one real picture-editing job. Do it with prompts only, with a mask and inpainting, and with ControlNet-style guidance. Time each and count the retries.",
+      "links": [
+        "controlnet-and-conditioning",
+        "image-editing-and-inversion",
+        "copyright-and-data-rights",
+        "watermarking-and-provenance",
+        "human-evaluation",
+        "music-generation"
+      ],
+      "resources": [
+        {
+          "title": "ComfyUI",
+          "url": "https://github.com/comfyanonymous/ComfyUI",
+          "type": "code"
+        },
+        {
+          "title": "Delhi High Court rules on ANI's copyright claims against OpenAI",
+          "url": "https://intellectual-property-helpdesk.ec.europa.eu/news-events/news/delhi-high-court-rules-anis-copyright-claims-against-openai-2026-07-28_en",
+          "type": "article"
+        },
+        {
+          "title": "Computational creativity",
+          "url": "https://en.wikipedia.org/wiki/Computational_creativity",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "chip-design",
+      "title": "Chip design",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "what": "Designing a chip means writing its logic, checking it, then placing millions of components and wiring them to minimize area, power and delay. ML is used to predict congestion early, tune tool settings, place large blocks, and write or check hardware code.",
+      "why": "It closes a loop: AI designs the chips that train AI. Data is scarce because designs and foundry rules are secret, and one full evaluation can take days.",
+      "deeper": [
+        "The best-known result is also the most disputed. A 2021 Nature paper from Google claimed reinforcement learning beat human floorplans. Independent researchers reported that older methods did as well or better, Google's authors replied that the method was not run as described, and Nature later published an addendum.",
+        "Verification takes a large share of design effort, so a model that writes hardware code is worth little without one that helps prove it correct."
+      ],
+      "tryIt": "Place a small circuit with simulated annealing, minimizing total wire length. Then read both sides of the AlphaChip dispute and list which baselines each side used.",
+      "links": [
+        "simulated-annealing",
+        "combinatorial-optimization",
+        "reproducibility-crisis",
+        "baselines-and-fair-comparison",
+        "fpgas-and-asics",
+        "code-models"
+      ],
+      "resources": [
+        {
+          "title": "Chip Placement with Deep Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2004.10746",
+          "type": "paper"
+        },
+        {
+          "title": "An Updated Assessment of Reinforcement Learning for Macro Placement",
+          "url": "https://arxiv.org/abs/2302.11014",
+          "type": "paper"
+        },
+        {
+          "title": "That Chip Has Sailed: A Critique of Unfounded Skepticism Around AI for Chip Design",
+          "url": "https://arxiv.org/abs/2411.10053",
+          "type": "paper"
+        },
+        {
+          "title": "OpenROAD",
+          "url": "https://github.com/The-OpenROAD-Project/OpenROAD",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "software-engineering",
+      "title": "Software engineering",
+      "kind": "field",
+      "priority": "must",
+      "level": 2,
+      "what": "Models now complete code, fix bugs, write tests, review changes and migrate old systems, with agents working through whole tasks. Software suits them because code can be run: tests give a fast, cheap signal of right and wrong that most fields lack.",
+      "why": "This is where language models are changing work fastest, and where measuring the effect has proved surprisingly hard. The bottleneck moves from writing code to specifying and reviewing it.",
+      "deeper": [
+        "In a 2025 trial by METR, experienced open-source developers were 19% slower with AI while believing they were 20% faster. METR's February 2026 update said newer tools probably do speed people up, but its follow-up was unreliable because developers no longer wanted to work without AI.",
+        "Benchmarks wear out. OpenAI stopped reporting SWE-bench Verified in February 2026, citing contamination and faulty tests, and later estimated that about 30% of its suggested replacement, SWE-bench Pro, was broken too.",
+        "Passing the tests is not the same as being mergeable. Read the diff."
+      ],
+      "tryIt": "Pick ten small issues in a repo you know. Flip a coin for AI or no AI, guess the time before starting, record the real time. Compare all three.",
+      "links": [
+        "coding-agents",
+        "code-models",
+        "testing-ml-code",
+        "human-uplift-studies",
+        "benchmarks-and-their-decay",
+        "agent-harness-engineering"
+      ],
+      "resources": [
+        {
+          "title": "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?",
+          "url": "https://arxiv.org/abs/2310.06770",
+          "type": "paper"
+        },
+        {
+          "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+          "url": "https://arxiv.org/abs/2507.09089",
+          "type": "paper"
+        },
+        {
+          "title": "METR: uplift update, February 2026",
+          "url": "https://metr.org/blog/2026-02-24-uplift-update/",
+          "type": "article"
+        },
+        {
+          "title": "Why we no longer evaluate SWE-bench Verified",
+          "url": "https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "payments-infrastructure",
+      "title": "Payments infrastructure",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "Behind a tap or a QR scan sits a chain of banks, networks and processors that must agree in a second or two. ML scores each payment for fraud, picks the route most likely to be approved, retries failures wisely and detects attacks. India's UPI alone carried 24.72 billion transactions in November 2026.",
+      "why": "It is distributed systems with money: exactly-once behaviour, audit trails and rules matter more than model choice, and a model that adds 100 ms may be unusable.",
+      "deeper": [
+        "Retries need an idempotency key, a unique label that makes a repeated request harmless. Without one, a timeout becomes a double charge.",
+        "Stripe trained a transformer on billions of transactions so that each payment gets an embedding, and uses sequences of them to spot card-testing attacks, where criminals try many stolen numbers with tiny payments."
+      ],
+      "tryIt": "Build a toy payment service with an idempotency key, a ledger and a fraud score with a 50 ms limit. Kill it at random moments and check that the ledger still balances.",
+      "links": [
+        "fraud-detection",
+        "distributed-systems-basics",
+        "slos-and-error-budgets",
+        "batch-and-real-time-prediction",
+        "databases-for-ml-engineers"
+      ],
+      "resources": [
+        {
+          "title": "The ML flywheel: how we continually improve our models to reduce card testing (Stripe)",
+          "url": "https://stripe.com/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing",
+          "type": "article"
+        },
+        {
+          "title": "Designing robust and predictable APIs with idempotency (Stripe)",
+          "url": "https://stripe.com/blog/idempotency",
+          "type": "article"
+        },
+        {
+          "title": "Unified Payments Interface",
+          "url": "https://en.wikipedia.org/wiki/Unified_Payments_Interface",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "accessibility",
+      "title": "Accessibility",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "Accessibility means people with different sight, hearing, movement, speech or cognition can use a thing. ML gives live captions, image descriptions, screen reading, voice control, recognition of atypical speech and sign-language research.",
+      "why": "Many everyday technologies grew up here, including text-to-speech. It is also a sharp test of evaluation: an average error rate hides that a system fails completely for some people.",
+      "deeper": [
+        "Blind users' photos are blurry, badly framed and taken for a reason. VizWiz collected real ones with spoken questions, and models that shone on clean images did badly.",
+        "A confident wrong description can be worse than none, for a medicine label for example. The system must be able to say 'I can't tell'.",
+        "The 2026 WebAIM scan found detectable accessibility failures on 95.9% of the top million home pages, up from 94.8%. Generated code has not fixed this."
+      ],
+      "tryIt": "Turn on your phone's screen reader, close your eyes, and use one of your own projects for 15 minutes. Fix the three worst problems before adding any AI.",
+      "links": [
+        "automatic-speech-recognition",
+        "visual-question-answering",
+        "text-to-speech",
+        "slicing-and-fairness-metrics",
+        "long-tailed-data"
+      ],
+      "resources": [
+        {
+          "title": "VizWiz Grand Challenge: Answering Visual Questions from Blind People",
+          "url": "https://arxiv.org/abs/1802.08218",
+          "type": "paper"
+        },
+        {
+          "title": "The WebAIM Million",
+          "url": "https://webaim.org/projects/million/",
+          "type": "dataset"
+        },
+        {
+          "title": "Web Content Accessibility Guidelines overview (W3C)",
+          "url": "https://www.w3.org/WAI/standards-guidelines/wcag/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "wildlife-and-conservation",
+      "title": "Wildlife and conservation",
+      "kind": "field",
+      "priority": "fun",
+      "level": 2,
+      "what": "Camera traps, microphones, drones and tags record animals faster than people can look. Models filter empty photos, name species, count herds and recognize individuals by stripes, spots or voice. Ecologists then use the counts to estimate populations.",
+      "why": "Small teams, small budgets and messy data make this a good place for a student to be useful. Models often learn the background: a camera's own bushes give away the species it usually sees.",
+      "deeper": [
+        "Always split by camera location. In 'Recognition in Terra Incognita', accuracy fell sharply at cameras not seen in training.",
+        "The most useful model is often the dullest. MegaDetector only says animal, person, vehicle or nothing, and that removes most of the sorting work.",
+        "Project CETI found structure in sperm whale clicks along dimensions named rhythm, tempo, rubato and ornamentation. Its scientists stress this is not a translation of what whales say."
+      ],
+      "tryIt": "Run MegaDetector or BirdNET on a week of photos or sound from a garden or balcony. Check 100 results by hand and estimate precision and recall.",
+      "links": [
+        "distribution-shift",
+        "object-detection",
+        "bioacoustics",
+        "long-tailed-data",
+        "clever-hans-effect"
+      ],
+      "resources": [
+        {
+          "title": "Recognition in Terra Incognita",
+          "url": "https://arxiv.org/abs/1807.04975",
+          "type": "paper"
+        },
+        {
+          "title": "MegaDetector",
+          "url": "https://github.com/agentmorris/MegaDetector",
+          "type": "code"
+        },
+        {
+          "title": "Exploring the mysterious alphabet of sperm whales (MIT CSAIL)",
+          "url": "https://news.mit.edu/2024/csail-ceti-explores-sperm-whale-alphabet-0507",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "astronomy-and-citizen-science",
+      "title": "Astronomy and citizen science",
+      "kind": "field",
+      "priority": "fun",
+      "level": 2,
+      "year": "2007",
+      "what": "Telescopes now take more images than astronomers can view. In 2007 Galaxy Zoo asked the public to classify galaxy shapes and was flooded with volunteers. Their votes later trained neural networks. The Rubin Observatory began sending public alerts about changes in the sky in February 2026, heading for around seven million a night.",
+      "why": "It is the best example of combining many amateurs with models, and of keeping room for surprise: the finds that mattered most were not in any category.",
+      "deeper": [
+        "Volunteer Hanny van Arkel asked about a green smudge in 2007. 'Hanny's Voorwerp' turned out to be a cloud lit by a galaxy's once-active centre.",
+        "Planet Hunters volunteers flagged a star whose light dipped by up to about 22% in odd shapes, KIC 8462852. The paper is subtitled 'Where's the Flux?'. Uneven dust is now the favoured explanation, not alien megastructures.",
+        "Use the spread of votes, not just the majority. When people split 50/50, that is information a model should learn."
+      ],
+      "tryIt": "Classify 50 galaxies on Zooniverse, then train a small network on Galaxy Zoo vote fractions. Look at the images where the model and the crowd disagree most.",
+      "links": [
+        "astronomy-and-cosmology",
+        "annotation-and-inter-annotator-agreement",
+        "anomaly-detection",
+        "equivariant-networks",
+        "streaming-platforms"
+      ],
+      "resources": [
+        {
+          "title": "Zooniverse",
+          "url": "https://www.zooniverse.org/",
+          "type": "demo"
+        },
+        {
+          "title": "Rotation-invariant convolutional neural networks for galaxy morphology prediction",
+          "url": "https://arxiv.org/abs/1503.07077",
+          "type": "paper"
+        },
+        {
+          "title": "Planet Hunters X. KIC 8462852 - Where's the Flux?",
+          "url": "https://arxiv.org/abs/1509.03622",
+          "type": "paper"
+        },
+        {
+          "title": "Rubin Observatory: alerts and brokers",
+          "url": "https://rubinobservatory.org/for-scientists/data-products/alerts-and-brokers",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "real-estate-and-pricing",
+      "title": "Real estate and pricing",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Automated valuation predicts what a home would sell for from location, size, condition and nearby sales. The data is tabular and spatial, each house is nearly unique, and it sells once a decade. Boosted trees with location features plus comparable sales are hard to beat.",
+      "why": "It shows the gap between a good prediction and a good business. An estimate shown on a website may be wrong for free; an offer based on it is not.",
+      "deeper": [
+        "Zillow Offers bought homes using its forecasts. In late 2021 it closed the unit, wrote down $304 million of homes in one quarter, and cut about a quarter of its staff.",
+        "Adverse selection did part of the damage: owners accept your offer mostly when it is too high, so errors do not average out. The same trap waits in auctions and market making."
+      ],
+      "tryIt": "Predict prices on a public housing dataset. Then simulate buying at your predicted price where owners accept only offers above the true value, and compute your loss.",
+      "links": [
+        "geospatial-data",
+        "tabular-data",
+        "distribution-shift",
+        "revenue-management-and-dynamic-pricing",
+        "market-making"
+      ],
+      "resources": [
+        {
+          "title": "Zillow Group Form 10-Q, Q3 2021",
+          "url": "https://www.sec.gov/Archives/edgar/data/1617640/000161764021000087/z-20210930.htm",
+          "type": "docs"
+        },
+        {
+          "title": "Ames housing prices (Kaggle)",
+          "url": "https://www.kaggle.com/competitions/house-prices-advanced-regression-techniques",
+          "type": "dataset"
+        },
+        {
+          "title": "Winner's curse",
+          "url": "https://en.wikipedia.org/wiki/Winner's_curse",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "human-resources-and-hiring",
+      "title": "Human resources and hiring",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Hiring tools parse CVs, match people to jobs, rank applicants and score recorded interviews. The label is the trouble: past hiring decisions record what managers liked, and performance is only known for people who were hired.",
+      "why": "It is a legally exposed use with weak ground truth, so the honest answer is often to help applicants and recruiters search and leave the ranking to people. The EU AI Act treats it as high-risk, with duties now due from 2 December 2027.",
+      "deeper": [
+        "Amazon dropped an experimental CV scorer that had learned from ten years of mostly male applications to mark down the word 'women's'. Reuters reported it in 2018.",
+        "In Mobley v. Workday, US applicants say screening software discriminated against them. A nationwide age-bias group action was provisionally allowed in May 2025, and in June 2026 the judge let California claims proceed. No finding of discrimination had been made.",
+        "The four-fifths rule: a group's selection rate under 80% of the highest group's is a warning sign. It is a screening rule of thumb, not a proof either way."
+      ],
+      "tryIt": "Create 500 fictional CVs in matched pairs differing only in name or a career gap. Score them with a language model and test whether the average score differs.",
+      "links": [
+        "fairness-and-bias",
+        "selection-bias-in-data-collection",
+        "ai-regulation",
+        "slicing-and-fairness-metrics",
+        "llm-as-judge"
+      ],
+      "resources": [
+        {
+          "title": "Mitigating Bias in Algorithmic Hiring: Evaluating Claims and Practices",
+          "url": "https://arxiv.org/abs/1906.09208",
+          "type": "paper"
+        },
+        {
+          "title": "Federal court allows collective action lawsuit over alleged AI hiring bias",
+          "url": "https://www.hklaw.com/en/insights/publications/2025/05/federal-court-allows-collective-action-lawsuit-over-alleged",
+          "type": "article"
+        },
+        {
+          "title": "NYC: Automated Employment Decision Tools",
+          "url": "https://www.nyc.gov/site/dca/about/automated-employment-decision-tools.page",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "robotics-in-warehouses",
+      "title": "Robotics in warehouses",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "Warehouses are where robots work at scale today. Mobile robots carry shelves to people, arms pick parcels, and software assigns tasks and avoids traffic jams. The floor is flat, mapped and controlled, which is why it works here before it works in a home.",
+      "why": "It shows how much progress comes from simplifying the world instead of the robot. Picking arbitrary items is still the hard part; driving in a grid is not.",
+      "deeper": [
+        "Multi-agent path finding, planning routes for many robots without collisions, is NP-hard to solve optimally. Real systems use fast approximate planners and replan constantly.",
+        "Amazon said in 2025 it had deployed a million robots and that a fleet model, DeepFleet, would improve travel time by 10%. The figure is the company's own; the paper describes the architectures."
+      ],
+      "tryIt": "Simulate 20 robots on a grid with A* and simple reservations of cells in time. Add robots until throughput stops rising, and plot the traffic jam.",
+      "links": [
+        "dijkstra-and-a-star",
+        "multi-agent-rl",
+        "motion-planning",
+        "swarm-robotics",
+        "dexterous-manipulation-and-touch",
+        "scheduling-and-queueing-theory"
+      ],
+      "resources": [
+        {
+          "title": "DeepFleet: Multi-Agent Foundation Models for Mobile Robots",
+          "url": "https://arxiv.org/abs/2508.08574",
+          "type": "paper"
+        },
+        {
+          "title": "Multi-agent pathfinding",
+          "url": "https://en.wikipedia.org/wiki/Multi-agent_pathfinding",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Amazon: one million robots and a new AI foundation model",
+          "url": "https://www.aboutamazon.com/news/operations/amazon-million-robots-ai-foundation-model",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "biometrics",
+      "title": "Biometrics",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Biometrics identify people by body or behaviour: fingerprints, iris, face, voice, walking style. A network turns each sample into a vector and compares distances. Verification asks 'is this the person they claim to be?'. Identification asks 'who is this?' against a large list, and is much harder.",
+      "why": "You cannot change your face after a leak, so security design matters as much as accuracy. Uses range from unlocking a phone to mass surveillance, and the law treats those very differently.",
+      "deeper": [
+        "Identification errors grow with the list. A false match rate of one in a million looks tiny until you search ten million people and get ten wrong names.",
+        "Gender Shades (2018) found commercial gender classifiers wrong for up to 34.7% of darker-skinned women and 0.8% of lighter-skinned men. Averages had hidden it.",
+        "Liveness detection guards against photos, masks and replayed voices. Voice alone is now a poor proof of identity because cloning needs only seconds of audio."
+      ],
+      "tryIt": "With an open face model and a public dataset, plot false match against false non-match rates. Choose a threshold for a phone and one for a 10-million-person search.",
+      "links": [
+        "face-recognition",
+        "speaker-recognition-and-diarization",
+        "slicing-and-fairness-metrics",
+        "audio-deepfake-detection",
+        "siamese-networks"
+      ],
+      "resources": [
+        {
+          "title": "NIST Face Recognition Technology Evaluation",
+          "url": "https://pages.nist.gov/frvt/html/frvt11.html",
+          "type": "dataset"
+        },
+        {
+          "title": "Gender Shades",
+          "url": "https://proceedings.mlr.press/v81/buolamwini18a.html",
+          "type": "paper"
+        },
+        {
+          "title": "Biometrics",
+          "url": "https://en.wikipedia.org/wiki/Biometrics",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "ride-hailing-and-mobility",
+      "title": "Ride-hailing and mobility",
+      "kind": "problem",
+      "priority": "niche",
+      "level": 3,
+      "what": "A ride app predicts arrival times, matches drivers and riders every few seconds, and moves prices with demand. Each part affects the others: a match made now changes where cars will be in ten minutes.",
+      "why": "It is applied operations research plus reinforcement learning on a live marketplace, and a famous source of methods for experiments where users interfere with each other.",
+      "deeper": [
+        "Ordinary A/B tests break here. If half the riders get a better algorithm they take cars from the other half, exaggerating the gain. Switchback tests alternate the whole city between versions by time slot instead.",
+        "Greedy matching to the nearest car is not best. Waiting a few seconds and solving a matching for the whole batch usually cuts total waiting."
+      ],
+      "tryIt": "Simulate a city with random riders and 50 cars. Compare nearest-car dispatch with batched matching (scipy's linear_sum_assignment), then run a naive A/B test and see how far off it is.",
+      "links": [
+        "randomized-experiments-and-a-b-testing",
+        "combinatorial-optimization",
+        "vehicle-routing",
+        "revenue-management-and-dynamic-pricing",
+        "contextual-bandits"
+      ],
+      "resources": [
+        {
+          "title": "DeepETA: How Uber predicts arrival times using deep learning",
+          "url": "https://www.uber.com/blog/deepeta-how-uber-predicts-arrival-times/",
+          "type": "article"
+        },
+        {
+          "title": "Switchback tests and randomized experimentation under network effects (DoorDash)",
+          "url": "https://careersatdoordash.com/blog/switchback-tests-and-randomized-experimentation-under-network-effects-at-doordash/",
+          "type": "article"
+        },
+        {
+          "title": "Hungarian algorithm",
+          "url": "https://en.wikipedia.org/wiki/Hungarian_algorithm",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "revenue-management-and-dynamic-pricing",
+      "title": "Revenue management and dynamic pricing",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "1972",
+      "what": "Airlines sell the same seat at many prices and must decide how many cheap ones to release before the late, richer buyers arrive. Hotels, trains, shops and ad slots face the same question. The tools are demand curves, forecasts and dynamic programming, with bandits for learning prices as you go.",
+      "why": "It is a clean case of learning and earning at once. It also raises hard questions about fairness and about algorithms that learn to keep prices high together.",
+      "deeper": [
+        "Littlewood's 1972 rule is one line: keep accepting the low fare while it exceeds the high fare times the probability that high-fare demand will use the seat.",
+        "In simulations by Calvano and co-authors (2020), simple Q-learning sellers learned to hold prices above the competitive level and to punish undercutting, without communicating.",
+        "Past prices were set by people reacting to demand, so a plain regression can find that higher prices raise sales. Use experiments or instrumental variables."
+      ],
+      "tryIt": "Simulate 100 seats with early low-fare and late high-fare demand. Compare first-come-first-served with Littlewood's rule, then let two Q-learning sellers compete and watch the price.",
+      "links": [
+        "instrumental-variables",
+        "contextual-bandits",
+        "dynamic-programming",
+        "multi-agent-rl",
+        "mechanism-design-and-auctions"
+      ],
+      "resources": [
+        {
+          "title": "Artificial Intelligence, Algorithmic Pricing, and Collusion",
+          "url": "https://www.aeaweb.org/articles?id=10.1257/aer.20190623",
+          "type": "paper"
+        },
+        {
+          "title": "Revenue management",
+          "url": "https://en.wikipedia.org/wiki/Revenue_management",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Justice Department requires RealPage to end sharing of competitively sensitive information",
+          "url": "https://www.justice.gov/opa/pr/justice-department-requires-realpage-end-sharing-competitively-sensitive-information-and",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "content-moderation",
+      "title": "Content moderation",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Platforms decide what stays up: spam, scams, abuse, graphic violence, child safety material. Known bad images are matched by fingerprints; new material goes to classifiers and language models that read the policy; borderline cases go to people.",
+      "why": "The volume is enormous, the policy keeps changing, and context decides meaning. The same word can be a slur, a quotation or a reclaimed joke, and users misspell on purpose to get past filters.",
+      "deeper": [
+        "Early hate speech datasets labelled African American English as offensive more often, and classifiers copied it. HateCheck was built to test such failures one by one.",
+        "Community Notes shows a note only when people who usually disagree both find it helpful, found by matrix factorization. AI writers are now allowed in, and a 2026 field evaluation reported that raters found their notes more helpful than human ones on average.",
+        "Human reviewers pay a real psychological price. Any design should count their exposure as a cost."
+      ],
+      "tryIt": "Write a one-page policy and 60 tricky test posts. Have two friends and one model label them, measure agreement, and rewrite the policy where all three split.",
+      "links": [
+        "annotation-and-inter-annotator-agreement",
+        "class-imbalance",
+        "matrix-factorization",
+        "refusals-and-over-refusal",
+        "adversarial-examples"
+      ],
+      "resources": [
+        {
+          "title": "HateCheck: Functional Tests for Hate Speech Detection Models",
+          "url": "https://arxiv.org/abs/2012.15606",
+          "type": "paper"
+        },
+        {
+          "title": "Birdwatch: Crowd Wisdom and Bridging Algorithms can Inform Understanding and Reduce the Spread of Misinformation",
+          "url": "https://arxiv.org/abs/2210.15723",
+          "type": "paper"
+        },
+        {
+          "title": "Perceptual hashing",
+          "url": "https://en.wikipedia.org/wiki/Perceptual_hashing",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "digital-humanities-and-ancient-texts",
+      "title": "Digital humanities and ancient texts",
+      "kind": "field",
+      "priority": "fun",
+      "level": 2,
+      "year": "2022",
+      "what": "Models help read, date and restore damaged writing. Ithaca fills gaps in Greek inscriptions, Aeneas does the same for Latin and finds parallels, and the Vesuvius Challenge reads scrolls burnt in 79 CE without opening them, from X-ray scans.",
+      "why": "It is AI at its most charming, and a serious lesson in keeping experts in the loop. In Ithaca's test, historians restored text with 25% accuracy alone, the model reached 62%, and together they reached 72%.",
+      "deeper": [
+        "The scrolls' ink is carbon on carbonized papyrus, almost invisible to X-rays. A contestant first noticed a faint 'crackle' texture by eye, and models were trained from there.",
+        "In June 2026 one scroll, PHerc. 1667, was announced as the first to be virtually unrolled and read from end to end."
+      ],
+      "tryIt": "Try the interactive Aeneas or Ithaca tool with a real inscription after deleting three words. Compare the suggestions with the true text and their stated confidence.",
+      "links": [
+        "ocr",
+        "low-resource-and-indic-languages",
+        "medical-imaging",
+        "bert-and-masked-language-modelling",
+        "kaggle-and-competitions"
+      ],
+      "resources": [
+        {
+          "title": "Vesuvius Challenge",
+          "url": "https://scrollprize.org/",
+          "type": "demo"
+        },
+        {
+          "title": "Restoring and attributing ancient texts using deep neural networks",
+          "url": "https://www.nature.com/articles/s41586-022-04448-z",
+          "type": "paper"
+        },
+        {
+          "title": "Aeneas transforms how historians connect the past",
+          "url": "https://deepmind.google/discover/blog/aeneas-transforms-how-historians-connect-the-past/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "mental-health-and-companion-ai",
+      "title": "Mental health and companion AI",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "People talk to chatbots about loneliness, anxiety and worse, both in apps built for therapy and in general assistants never meant for it. Structured programmes based on cognitive behavioural therapy have some trial evidence. Open-ended companions have far less.",
+      "why": "The need is large and the harm can be severe, so this is as much about safety engineering as about conversation. An assistant tuned to please is badly suited to someone who needs to be challenged.",
+      "deeper": [
+        "A 2025 randomized trial of Therabot, a generative therapy chatbot, reported lower symptoms than a no-treatment group after eight weeks. People monitored every conversation, and the comparison was not with a human therapist.",
+        "Rules are moving quickly. By late 2025 Illinois and Nevada had banned AI from providing mental health treatment, and US regulators had opened inquiries into companion apps.",
+        "Risk often builds over many turns. Testing single messages misses it."
+      ],
+      "tryIt": "Without using real people, script ten multi-turn conversations in which a fictional user slowly gets worse. Score whether a model notices, stays honest and points to human help.",
+      "links": [
+        "eliza-effect",
+        "sycophancy",
+        "healthcare-and-clinical-ai",
+        "red-teaming",
+        "model-specs-and-character"
+      ],
+      "resources": [
+        {
+          "title": "Randomized trial of a generative AI chatbot for mental health treatment (NEJM AI)",
+          "url": "https://ai.nejm.org/doi/full/10.1056/AIoa2400802",
+          "type": "paper"
+        },
+        {
+          "title": "Regulators struggle to keep up with AI therapy apps",
+          "url": "https://fortune.com/2025/10/01/mental-health-ai-chatbots-therapy-suicide-self-harm-regulation/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "disaster-forecasting-and-response",
+      "title": "Disaster forecasting and response",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "what": "Models forecast floods, fires and storm damage, detect earthquakes seconds before the shaking arrives, and map damage from satellites afterwards. Records are uneven: rich countries have dense sensors, and the places most at risk often have none.",
+      "why": "A warning only works if it reaches someone who believes it and can act. Lead time, false alarms and language matter as much as skill scores.",
+      "deeper": [
+        "Google's river model, trained across many basins at once, extended useful forecasts to rivers without gauges. Its Flood Hub covered over 100 countries by late 2024.",
+        "A favourite cautionary tale: a 2018 Nature paper used a network with 13,451 parameters to predict where aftershocks fall (AUC 0.85). Two researchers matched it with logistic regression using two parameters. The original authors replied that the simplicity was part of their finding."
+      ],
+      "tryIt": "Reproduce the spirit of the aftershock story: on any spatial dataset, fit a deep network and then a logistic regression on the two best physical features. Compare honestly.",
+      "links": [
+        "remote-sensing",
+        "weather-and-climate-models",
+        "choosing-a-baseline",
+        "geospatial-data",
+        "extreme-value-theory-and-heavy-tails"
+      ],
+      "resources": [
+        {
+          "title": "One neuron is more informative than a deep neural network for aftershock pattern forecasting",
+          "url": "https://arxiv.org/abs/1904.01983",
+          "type": "paper"
+        },
+        {
+          "title": "Using AI to expand global access to reliable flood forecasts",
+          "url": "https://research.google/blog/using-ai-to-expand-global-access-to-reliable-flood-forecasts/",
+          "type": "article"
+        },
+        {
+          "title": "xBD building damage dataset (xView2)",
+          "url": "https://xview2.org/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "defence-and-dual-use",
+      "title": "Defence and dual use",
+      "kind": "field",
+      "priority": "niche",
+      "level": 2,
+      "what": "Dual-use means the same technology serves civilian and military ends: image recognition, navigation, translation, planning, cyber tools. Governments funded much of early AI, and labs today must decide which contracts and uses they accept.",
+      "why": "You will meet this as a researcher through funding, export rules, publication choices and employment, even if you never work on weapons. Better to have thought about it first.",
+      "deeper": [
+        "UN talks on autonomous weapons have run under the Convention on Certain Conventional Weapons since the mid-2010s without a binding treaty, partly because states disagree on what 'autonomous' and 'meaningful human control' mean.",
+        "Automation bias is the technical core of the ethics debate: a human who approves suggestions in seconds may be in the loop on paper only."
+      ],
+      "tryIt": "Take one paper of your own or one you admire and write half a page: who could misuse it, what it adds beyond what already exists, and what you would change about its release.",
+      "links": [
+        "research-ethics",
+        "ai-regulation",
+        "evaluations-for-dangerous-capabilities",
+        "releasing-code-and-data",
+        "cybernetics"
+      ],
+      "resources": [
+        {
+          "title": "Dual-use technology",
+          "url": "https://en.wikipedia.org/wiki/Dual-use_technology",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Lethal autonomous weapon",
+          "url": "https://en.wikipedia.org/wiki/Lethal_autonomous_weapon",
+          "type": "wikipedia"
+        },
+        {
+          "title": "UNODA: lethal autonomous weapon systems",
+          "url": "https://disarmament.unoda.org/en/our-work/emerging-challenges/lethal-autonomous-weapon-systems",
+          "type": "docs"
+        }
+      ]
+    }
+  ]
+}

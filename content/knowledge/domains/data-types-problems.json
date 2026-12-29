@@ -1,0 +1,1966 @@
+{
+  "id": "data-types-problems",
+  "title": "Kinds of data & how to approach them",
+  "group": "Data & modalities",
+  "intro": "Most of the work in applied machine learning is deciding what kind of problem and data you have before choosing a model. Each kind of data (tables, series, sensors, events, graphs, text, point clouds) has its own signs, first things to try, traps and correct way to validate. This area is the practical handbook: start with the problem type atlas, then follow the links.",
+  "startWith": [
+    "problem-type-atlas",
+    "framing-a-problem",
+    "choosing-a-baseline",
+    "exploratory-data-analysis",
+    "data-leakage",
+    "choosing-the-right-loss-and-metric"
+  ],
+  "evolution": [
+    {
+      "year": "1854",
+      "event": "John Snow maps cholera deaths in London",
+      "why": "Showed that plotting data by place can reveal a cause that tables hide.",
+      "topic": "geospatial-data"
+    },
+    {
+      "year": "1960",
+      "event": "Kalman publishes his filter",
+      "why": "Gave a recursive way to combine noisy measurements with a model of motion. It was used in Apollo navigation.",
+      "topic": "sensor-fusion"
+    },
+    {
+      "year": "1970",
+      "event": "Box and Jenkins publish their time-series method",
+      "why": "Turned forecasting into a repeatable procedure of identifying, fitting and checking ARIMA models.",
+      "topic": "time-series-forecasting"
+    },
+    {
+      "year": "1976",
+      "event": "Rubin classifies missing data",
+      "why": "Before this, gaps were deleted or filled without asking why they existed. The reason for missingness decides what is safe.",
+      "topic": "missing-data"
+    },
+    {
+      "year": "1977",
+      "event": "Tukey publishes Exploratory Data Analysis",
+      "why": "Argued for looking at data before testing hypotheses and popularised the box plot.",
+      "topic": "exploratory-data-analysis"
+    },
+    {
+      "year": "2001",
+      "event": "Breiman contrasts data models with algorithmic models",
+      "why": "Pushed prediction on held-out data as the test of a model, not goodness of fit.",
+      "topic": "choosing-a-baseline"
+    },
+    {
+      "year": "2016-2017",
+      "event": "Snorkel and data programming",
+      "why": "Labels had become the bottleneck. Users could now write noisy rules and let a model combine them.",
+      "topic": "weak-supervision"
+    },
+    {
+      "year": "2017",
+      "event": "PointNet and Deep Sets",
+      "why": "Unordered data had been forced on to grids. These networks take sets directly and ignore order by design.",
+      "topic": "set-and-point-cloud-data"
+    },
+    {
+      "year": "2018",
+      "event": "Datasheets for Datasets is proposed",
+      "why": "Datasets travelled without any record of origin or limits. This gave them something like the data sheets of electronic parts.",
+      "topic": "dataset-documentation"
+    },
+    {
+      "year": "2020",
+      "event": "M5 forecasting competition",
+      "why": "On about 42,000 Walmart sales series, machine learning methods, above all LightGBM trained across series, beat the statistical benchmarks for the first time in the M series.",
+      "topic": "time-series-forecasting"
+    },
+    {
+      "year": "2021-2023",
+      "event": "Label errors and leakage are measured at scale",
+      "why": "Studies estimated at least 3.3% label errors on average in ten common test sets, and found leakage in published work across 17 scientific fields, later 30.",
+      "topic": "data-leakage"
+    },
+    {
+      "year": "2024-2026",
+      "event": "Pretrained models for tables, series and relational databases",
+      "why": "Zero-shot prediction reached structured data: Chronos, TimesFM, TabPFN and KumoRFM. Arguments about leakage in their benchmarks followed.",
+      "topic": "time-series-foundation-models"
+    }
+  ],
+  "openQuestions": [
+    "How can we test a pretrained time-series or tabular model fairly when nobody knows exactly which public datasets it has seen?",
+    "Can distribution shift be detected early and cheaply without labels, and without constant false alarms?",
+    "When experts disagree about a label, should a model predict the majority, the spread of opinions, or a particular person's view?",
+    "Is there one architecture for structured data, or will tables, series, events and graphs keep separate models?",
+    "How do we estimate the accuracy of a model for places, people or conditions from which we have no data at all?"
+  ],
+  "topics": [
+    {
+      "id": "framing-a-problem",
+      "title": "Framing a problem",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Turning a vague wish (\"reduce churn\") into a precise prediction task: who, predicted when, using what is known at that moment, about which outcome, over what period, and what someone will do with the answer. If nobody would act differently on the output, there is no useful model to build.",
+      "why": "Most failed projects fail here, not in modelling. Good framing often shows that a rule, a query or an experiment is enough.",
+      "deeper": [
+        "Write one row of the training table by hand, with its timestamp. It exposes missing labels, future information and wrong units faster than any discussion.",
+        "Predicting who will leave is not the same as knowing whom a discount would keep. The second is a causal question and needs an experiment or uplift modelling.",
+        "Agree on the cost of a false alarm and of a miss before training, because they set the threshold and the metric."
+      ],
+      "tryIt": "Take \"predict which students need help\". Write three different framings with label, time of prediction and action, and note how the right model changes.",
+      "links": [
+        "problem-type-atlas",
+        "choosing-the-right-loss-and-metric",
+        "delayed-feedback-and-proxy-labels",
+        "uplift-modelling",
+        "ml-system-design",
+        "when-not-to-use-an-llm"
+      ],
+      "resources": [
+        {
+          "title": "Introduction to Machine Learning Problem Framing",
+          "url": "https://developers.google.com/machine-learning/problem-framing",
+          "type": "course"
+        },
+        {
+          "title": "Rules of Machine Learning",
+          "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "tabular-data",
+      "title": "Tabular data",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Rows are cases and columns are named features of mixed type: ages, prices, categories, dates. You recognise it because swapping two columns changes nothing, and neighbouring columns have no spatial relation. It is the most common data in business, medicine and government.",
+      "why": "Try first: a linear model, then LightGBM or CatBoost, then a tabular foundation model if the table is within its limits. Validate with random folds only if rows are truly independent. Otherwise split by time or group.",
+      "deeper": [
+        "Trees do well because columns have individual meaning, targets jump at thresholds and many columns are useless. A 2022 benchmark traced the gap with neural nets to these properties.",
+        "The gap has narrowed. TabArena reports that well-tuned, ensembled deep models have caught up with boosted trees and that pretrained models lead on smaller data.",
+        "Common traps: IDs that encode time, duplicate people across splits, and columns filled in only after the outcome is known."
+      ],
+      "tryIt": "On one Kaggle table, spend a day: baseline, boosted tree, TabICL or TabPFN, and a plain average of the three. Log score and time for each.",
+      "links": [
+        "xgboost-lightgbm-and-catboost",
+        "tabular-foundation-models",
+        "categorical-and-high-cardinality-features",
+        "missing-data",
+        "relational-and-multi-table-data",
+        "feature-engineering"
+      ],
+      "resources": [
+        {
+          "title": "Why do tree-based models still outperform deep learning on tabular data?",
+          "url": "https://arxiv.org/abs/2207.08815",
+          "type": "paper"
+        },
+        {
+          "title": "TabArena: A Living Benchmark for Machine Learning on Tabular Data",
+          "url": "https://arxiv.org/abs/2506.16791",
+          "type": "paper"
+        },
+        {
+          "title": "Better by Default: Strong Pre-Tuned MLPs and Boosted Trees on Tabular Data",
+          "url": "https://arxiv.org/abs/2407.04491",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "time-series",
+      "title": "Time series",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Measurements in time order, where the order carries information: sales per day, heart rate per second. Typical parts are trend, repeating seasons, sudden changes and noise. Tasks include forecasting, classification, anomaly detection and filling gaps.",
+      "why": "The first step is to plot it, then plot it by hour, weekday and month. Then choose the family by task, not by the word \"time series\". Always validate on later data than you trained on.",
+      "deeper": [
+        "Neighbouring points are correlated, so 10,000 readings may hold the information of only a few hundred independent ones. Ordinary error bars are too narrow.",
+        "Two unrelated trending series correlate strongly. Compare changes rather than levels before claiming a link.",
+        "Scaling with the mean of the whole series, or filling gaps from the future, leaks the future."
+      ],
+      "tryIt": "Download hourly electricity demand, split it into trend, daily and weekly parts with STL, and look at what is left over.",
+      "links": [
+        "time-series-forecasting",
+        "time-series-classification",
+        "irregularly-sampled-time-series",
+        "signal-processing-basics",
+        "anomaly-detection",
+        "returns-and-stylized-facts"
+      ],
+      "resources": [
+        {
+          "title": "Forecasting: Principles and Practice",
+          "url": "https://otexts.com/fpp3/",
+          "type": "book"
+        },
+        {
+          "title": "Time series",
+          "url": "https://en.wikipedia.org/wiki/Time_series",
+          "type": "wikipedia"
+        },
+        {
+          "title": "aeon toolkit",
+          "url": "https://www.aeon-toolkit.org/en/stable/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "time-series-forecasting",
+      "title": "Time-series forecasting",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "1970",
+      "what": "Predicting future values of a series, ideally with a range and not one number. Start with the seasonal naive forecast (same hour last week), then exponential smoothing or ARIMA. With many related series, train one model across all of them, using boosted trees on lagged values or a neural forecaster.",
+      "why": "It drives stock, staffing, energy and finance decisions. Validate with rolling origins: train up to a date, forecast the horizon, move forward and repeat.",
+      "deeper": [
+        "Compare with seasonal naive every time. MASE is an error divided by the error of a naive forecast, so above 1 means you lost. Avoid MAPE: it explodes near zero and rewards forecasting too low.",
+        "A 2022 paper found that one-layer linear models beat the transformer forecasters of the time on nine standard datasets. Later models such as PatchTST improved on that, but the baseline lesson stands.",
+        "Features known in advance, such as holidays, price and promotions, often help more than a better model."
+      ],
+      "tryIt": "On 100 M4 or M5 series compare seasonal naive, AutoETS and a global LightGBM with rolling origins, reporting MASE and time spent.",
+      "links": [
+        "time-series",
+        "time-series-foundation-models",
+        "demand-forecasting",
+        "quantile-regression",
+        "choosing-a-baseline",
+        "metrics-for-regression-and-forecasting",
+        "arima-and-exponential-smoothing"
+      ],
+      "resources": [
+        {
+          "title": "Forecasting: Principles and Practice",
+          "url": "https://otexts.com/fpp3/",
+          "type": "book"
+        },
+        {
+          "title": "Are Transformers Effective for Time Series Forecasting?",
+          "url": "https://arxiv.org/abs/2205.13504",
+          "type": "paper"
+        },
+        {
+          "title": "StatsForecast",
+          "url": "https://nixtlaverse.nixtla.io/statsforecast/",
+          "type": "code"
+        },
+        {
+          "title": "Makridakis Competitions",
+          "url": "https://en.wikipedia.org/wiki/Makridakis_Competitions",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "time-series-foundation-models",
+      "title": "Time-series foundation models",
+      "kind": "model",
+      "priority": "should",
+      "level": 4,
+      "year": "2023",
+      "what": "Models pretrained on very many series that forecast a new one without training on it. Examples are Chronos (Amazon), TimesFM (Google) and Moirai (Salesforce). Recent versions also accept related series and known future inputs such as promotions.",
+      "why": "They are a fast, strong first forecast, above all when a series has little history. Check them against seasonal naive and a cheap statistical model on your own recent data before relying on them. Read the licence too: the TimesFM-3 weights (August 2026) were released for non-commercial use only.",
+      "deeper": [
+        "A 2025 study traced 22 models and found that only 6% of 401 benchmark datasets had never been used to train any of them. Test on data recorded after the model's release.",
+        "On retail data absent from every pretraining set, a December 2026 study found Chronos-2, TimesFM-2.5, AutoARIMA and N-HiTS statistically tied at four weeks, with compute costs three orders of magnitude apart.",
+        "Good average error does not mean a usable forecast: outputs can break known rules, such as a running total that must never fall."
+      ],
+      "tryIt": "Run Chronos-2 zero-shot on a series you recorded yourself (steps, power use) and compare with seasonal naive over ten rolling origins.",
+      "links": [
+        "time-series-forecasting",
+        "tabular-foundation-models",
+        "data-contamination",
+        "in-context-learning",
+        "choosing-a-baseline",
+        "paper-trading-and-live-drift"
+      ],
+      "resources": [
+        {
+          "title": "Chronos-2: From Univariate to Universal Forecasting",
+          "url": "https://arxiv.org/abs/2510.15821",
+          "type": "paper"
+        },
+        {
+          "title": "TimesFM-3: a zero-shot foundation model for multivariate forecasting",
+          "url": "https://research.google/blog/timesfm-3-a-zero-shot-foundation-model-for-multivariate-forecasting/",
+          "type": "article"
+        },
+        {
+          "title": "Rethinking Evaluation in the Era of Time Series Foundation Models: (Un)known Information Leakage Challenges",
+          "url": "https://arxiv.org/abs/2510.13654",
+          "type": "paper"
+        },
+        {
+          "title": "Cost-Aware Benchmarking of Local, Global, and Foundation Models for Time Series Forecasting",
+          "url": "https://arxiv.org/abs/2612.08361",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sensor-and-iot-data",
+      "title": "Sensor and IoT data",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Streams from devices such as accelerometers, temperature probes, vibration sensors and meters. You recognise it by high, regular sampling rates, several channels, drift, dropouts and stuck values. Labels are rare and often recorded late.",
+      "why": "Try first: cut into windows, compute simple statistics and frequency features, then a boosted tree. Move to 1D convolutions or pretrained encoders if that falls short. Split by device, person or machine, and by time, never by random window.",
+      "deeper": [
+        "Overlapping windows from one recording in both train and test nearly guarantee a false high score.",
+        "Check physical problems first: clock drift between devices, a changed sampling rate, a remounted sensor, saturation at the range limit.",
+        "A model on a small device must fit in kilobytes and save battery. Often the best design wakes a larger model only when a tiny one sees something."
+      ],
+      "tryIt": "With the UCI smartphone activity data, compare random splits with leave-one-person-out for the same random forest.",
+      "links": [
+        "signal-processing-basics",
+        "sensor-fusion",
+        "time-series-classification",
+        "hierarchical-and-grouped-data",
+        "manufacturing-and-predictive-maintenance",
+        "edge-deployment"
+      ],
+      "resources": [
+        {
+          "title": "Human Activity Recognition Using Smartphones",
+          "url": "https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones",
+          "type": "dataset"
+        },
+        {
+          "title": "The need to approximate the use-case in clinical machine learning",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5441397/",
+          "type": "paper"
+        },
+        {
+          "title": "MOMENT: A Family of Open Time-series Foundation Models",
+          "url": "https://arxiv.org/abs/2402.03885",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sensor-fusion",
+      "title": "Sensor fusion",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1960",
+      "what": "Combining several imperfect sensors into one better estimate. A gyroscope is smooth but drifts, while an accelerometer is noisy but does not. Together they give stable orientation. The Kalman filter weights each source by how uncertain it is.",
+      "why": "It runs in phones, drones, cars and robots. Use filters when you can write down the motion and noise. Use learned fusion when the sensors are cameras and lidar and the relation is complex.",
+      "deeper": [
+        "Timing and alignment errors usually hurt more than the choice of algorithm. A 50 ms offset at 20 m/s is a metre of error.",
+        "If two sources share the same error and you treat them as independent, the filter becomes confidently wrong.",
+        "Test with each sensor removed. Learned fusion models often lean on one input and collapse when it fails."
+      ],
+      "tryIt": "Log your phone's accelerometer and gyroscope, then estimate tilt with a complementary filter (one line of code) and with a Kalman filter.",
+      "links": [
+        "kalman-filters",
+        "state-estimation",
+        "multimodal-fusion",
+        "autonomous-driving",
+        "signal-processing-basics",
+        "slam"
+      ],
+      "resources": [
+        {
+          "title": "Kalman and Bayesian Filters in Python",
+          "url": "https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python",
+          "type": "book"
+        },
+        {
+          "title": "BEVFusion: Multi-Task Multi-Sensor Fusion with Unified Bird's-Eye View Representation",
+          "url": "https://arxiv.org/abs/2205.13542",
+          "type": "paper"
+        },
+        {
+          "title": "Sensor fusion",
+          "url": "https://en.wikipedia.org/wiki/Sensor_fusion",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "signal-processing-basics",
+      "title": "Signal processing basics",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "The toolkit for signals sampled over time: filtering out unwanted frequencies, resampling, windowing and moving between time and frequency with the Fourier transform. A spectrogram shows how frequency content changes over time.",
+      "why": "Clean, well-chosen inputs beat bigger models on vibration, audio and biosignals. Many \"AI\" sensor problems turn out to be one filter and a threshold.",
+      "deeper": [
+        "Sampling must be faster than twice the highest frequency present. Otherwise high frequencies fold down and look like real low ones (aliasing), and no later step can undo it.",
+        "Longer windows give finer frequency detail but blur timing. You cannot have both.",
+        "Filters that run forward and backward (filtfilt) use future samples. That is fine for analysis and is leakage for a live system."
+      ],
+      "tryIt": "Record a hum with your phone, find mains frequency (50 or 60 Hz) in the spectrum and remove it with a notch filter in SciPy.",
+      "links": [
+        "fourier-analysis",
+        "fast-fourier-transform",
+        "sound-sampling-and-nyquist",
+        "wavelets",
+        "biosignals-ecg-and-eeg",
+        "sensor-and-iot-data"
+      ],
+      "resources": [
+        {
+          "title": "The Scientist and Engineer's Guide to Digital Signal Processing",
+          "url": "https://www.dspguide.com/",
+          "type": "book"
+        },
+        {
+          "title": "Think DSP",
+          "url": "https://greenteapress.com/wp/think-dsp/",
+          "type": "book"
+        },
+        {
+          "title": "Digital signal processing",
+          "url": "https://en.wikipedia.org/wiki/Digital_signal_processing",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "missing-data",
+      "title": "Missing data",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "1976",
+      "what": "Values are absent, and the reason matters. Missing completely at random means a dropped test tube. Missing at random means that the gap depends on things you did record. Missing not at random means it depends on the missing value itself, as when high earners skip the income question.",
+      "why": "For prediction, first try a tree model that accepts gaps, plus a column saying \"this was missing\". For estimating effects or averages, use multiple imputation. Dropping rows is safe only in special cases. Fit any imputer inside each training fold.",
+      "deeper": [
+        "The data alone cannot tell you whether missingness is random or depends on the hidden value. You need to know how it was collected.",
+        "A 2024 study of 19 datasets found that better imputation gives only small gains in prediction with strong models, while the missing-indicator helped even when gaps were random.",
+        "Missingness can itself be the signal: a lab test that was never ordered says that the doctor was not worried."
+      ],
+      "tryIt": "Delete values from a complete dataset in the three ways, fill them with the mean and with multiple imputation, and compare the estimated averages with the truth.",
+      "links": [
+        "xgboost-lightgbm-and-catboost",
+        "data-leakage",
+        "expectation-maximization",
+        "irregularly-sampled-time-series",
+        "selection-bias-in-data-collection",
+        "tabular-data"
+      ],
+      "resources": [
+        {
+          "title": "Flexible Imputation of Missing Data",
+          "url": "https://stefvanbuuren.name/fimd/",
+          "type": "book"
+        },
+        {
+          "title": "Imputation for prediction: beware of diminishing returns",
+          "url": "https://arxiv.org/abs/2407.19804",
+          "type": "paper"
+        },
+        {
+          "title": "What's a good imputation to predict with missing values?",
+          "url": "https://arxiv.org/abs/2106.00311",
+          "type": "paper"
+        },
+        {
+          "title": "scikit-learn: Imputation of missing values",
+          "url": "https://scikit-learn.org/stable/modules/impute.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "noisy-labels",
+      "title": "Noisy labels",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Some training or test labels are wrong because of tired annotators, ambiguous cases or automatic labelling. Large networks can memorise wrong labels, though they usually learn the clean pattern first.",
+      "why": "Cleaning the test set comes first, since errors there can change which model looks best. For training, more data, early stopping and removing the worst offenders often suffice.",
+      "deeper": [
+        "A study of ten popular test sets estimated at least 3.3% wrong labels on average, and at least 6% in the ImageNet validation set.",
+        "Random noise is fairly harmless given enough data. Systematic noise, where one class is regularly mistaken for another, teaches the wrong boundary.",
+        "Confident learning finds suspects by comparing out-of-sample predictions with given labels. About half of the flagged cases in that study were real errors, so have a person check."
+      ],
+      "tryIt": "Run cleanlab on a dataset you use, review the 50 most suspicious labels by hand, and count how many are truly wrong.",
+      "links": [
+        "annotation-and-inter-annotator-agreement",
+        "weak-supervision",
+        "benign-overfitting",
+        "labelling-operations",
+        "test-set-discipline",
+        "curriculum-learning"
+      ],
+      "resources": [
+        {
+          "title": "Pervasive Label Errors in Test Sets Destabilize Machine Learning Benchmarks",
+          "url": "https://arxiv.org/abs/2103.14749",
+          "type": "paper"
+        },
+        {
+          "title": "cleanlab",
+          "url": "https://github.com/cleanlab/cleanlab",
+          "type": "code"
+        },
+        {
+          "title": "Learning from Noisy Labels with Deep Neural Networks: A Survey",
+          "url": "https://arxiv.org/abs/2007.08199",
+          "type": "paper"
+        },
+        {
+          "title": "Are we done with ImageNet?",
+          "url": "https://arxiv.org/abs/2006.07159",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "weak-supervision",
+      "title": "Weak supervision",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2016",
+      "what": "Instead of labelling examples one by one, you write rough rules (\"contains 'refund' → complaint\"), use existing databases, or ask a language model. A statistical model estimates how reliable each source is and combines their votes into training labels.",
+      "why": "It fits when experts are scarce and rules are easy to state. Language models now act as one of the labellers, but combining and checking noisy sources is still the core problem.",
+      "deeper": [
+        "Accuracies can be estimated without true labels from how often sources agree, provided that their mistakes are not strongly correlated.",
+        "The final model should cover cases that no rule touches. If it only copies the rules, you gained nothing.",
+        "Keep a few hundred hand-labelled examples for testing. Weak labels cannot evaluate themselves."
+      ],
+      "tryIt": "Write five labelling functions for spam on YouTube comments, combine them by majority vote and with Snorkel, and compare with 100 hand labels.",
+      "links": [
+        "noisy-labels",
+        "semi-supervised-learning",
+        "small-data",
+        "synthetic-data",
+        "expectation-maximization",
+        "labelling-operations"
+      ],
+      "resources": [
+        {
+          "title": "Snorkel: Rapid Training Data Creation with Weak Supervision",
+          "url": "https://arxiv.org/abs/1711.10160",
+          "type": "paper"
+        },
+        {
+          "title": "WRENCH: A Comprehensive Benchmark for Weak Supervision",
+          "url": "https://arxiv.org/abs/2109.11377",
+          "type": "paper"
+        },
+        {
+          "title": "snorkel",
+          "url": "https://github.com/snorkel-team/snorkel",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "distribution-shift",
+      "title": "Distribution shift",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "The data a model meets in use differs from its training data. The inputs may change (covariate shift), the mix of classes may change (label shift), or the relation between input and output may change (concept shift). Each needs a different response.",
+      "why": "It is the normal state of deployed systems. Test on the shift you expect: a new hospital, year, country or camera, held out entirely.",
+      "deeper": [
+        "Covariate shift can be handled by reweighting examples only if the training data covers the new region. No weighting fixes a region with no data.",
+        "DomainBed found in 2020 that plain empirical risk minimisation, carefully tuned, matched specialised domain-generalisation methods.",
+        "A widely used hospital sepsis model scored an AUC of 0.63 in an outside validation, against the 0.76 to 0.83 its developer had reported."
+      ],
+      "tryIt": "Train a classifier to tell training data from live data. If it succeeds, its most important features show you what has shifted.",
+      "links": [
+        "drift-detection",
+        "simplicity-bias",
+        "data-leakage",
+        "calibration",
+        "robustness-benchmarks",
+        "streaming-data-and-concept-drift"
+      ],
+      "resources": [
+        {
+          "title": "WILDS: A Benchmark of in-the-Wild Distribution Shifts",
+          "url": "https://arxiv.org/abs/2012.07421",
+          "type": "paper"
+        },
+        {
+          "title": "In Search of Lost Domain Generalization",
+          "url": "https://arxiv.org/abs/2007.01434",
+          "type": "paper"
+        },
+        {
+          "title": "Accuracy on the Line: On the Strong Correlation Between Out-of-Distribution and In-Distribution Generalization",
+          "url": "https://arxiv.org/abs/2107.04649",
+          "type": "paper"
+        },
+        {
+          "title": "External Validation of a Widely Implemented Proprietary Sepsis Prediction Model in Hospitalized Patients",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/34152373/",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "data-leakage",
+      "title": "Data leakage",
+      "kind": "problem",
+      "priority": "must",
+      "level": 1,
+      "what": "The model sees information during training or testing that it will not have in real use. Examples are a column filled in after the outcome, the same patient in both splits, or scaling with statistics from the test set. Scores look excellent and then collapse.",
+      "why": "It is the first thing to suspect when a result is surprisingly good. It has invalidated published findings in many scientific fields.",
+      "deeper": [
+        "Kapoor and Narayanan's survey found leakage affecting 294 papers in 17 fields. Their running list, last updated in May 2024, counts 648 papers in 30 fields.",
+        "Near-duplicates are the sneaky form: resized images, reposted text, or two rows for the same event.",
+        "A useful check is to train on each feature alone. One feature with near-perfect accuracy deserves an investigation, not a celebration."
+      ],
+      "tryIt": "Take a public Kaggle notebook with a very high score and look for three leaks: preprocessing before the split, grouped rows, and future information.",
+      "links": [
+        "cross-validation",
+        "look-ahead-and-survivorship-bias",
+        "test-set-discipline",
+        "data-contamination",
+        "training-serving-skew",
+        "reproducibility-crisis"
+      ],
+      "resources": [
+        {
+          "title": "Leakage and the Reproducibility Crisis in ML-based Science",
+          "url": "https://arxiv.org/abs/2207.07048",
+          "type": "paper"
+        },
+        {
+          "title": "Leakage and the Reproducibility Crisis: running list of affected fields",
+          "url": "https://reproducible.cs.princeton.edu/",
+          "type": "article"
+        },
+        {
+          "title": "scikit-learn: Common pitfalls and recommended practices",
+          "url": "https://scikit-learn.org/stable/common_pitfalls.html",
+          "type": "docs"
+        },
+        {
+          "title": "Leakage (machine learning)",
+          "url": "https://en.wikipedia.org/wiki/Leakage_(machine_learning)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "outliers-and-robust-statistics",
+      "title": "Outliers and robust statistics",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1964",
+      "what": "A few extreme values can dominate averages, variances and squared-error fits. Robust methods limit their influence: the median instead of the mean, the median absolute deviation instead of the standard deviation, the Huber loss instead of squared error.",
+      "why": "Use them whenever data contains errors or heavy tails, as in finance, sensors and income. Do not delete extremes automatically, because in fraud or floods they are the point.",
+      "deeper": [
+        "The breakdown point is the share of bad data an estimator can survive: 0% for the mean and 50% for the median.",
+        "The \"3 standard deviations\" rule can miss outliers, because they inflate the standard deviation used to find them.",
+        "In high dimensions a point can be ordinary in every column and still be extreme in combination."
+      ],
+      "tryIt": "Fit a line with ordinary least squares, Huber and RANSAC on data in which 20% of the points are corrupted.",
+      "links": [
+        "anomaly-detection",
+        "extreme-value-theory-and-heavy-tails",
+        "linear-regression",
+        "loss-functions",
+        "exploratory-data-analysis",
+        "risk-measures-var-and-cvar"
+      ],
+      "resources": [
+        {
+          "title": "Robust statistics",
+          "url": "https://en.wikipedia.org/wiki/Robust_statistics",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Robust regression",
+          "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "small-data",
+      "title": "Small data",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "You have tens to a few thousand labelled examples. The way forward is to borrow information: pretrained models, prior knowledge, simulation, related tasks. Then keep what you fit yourself very simple.",
+      "why": "Medicine, materials, manufacturing and most new projects live here. Try a linear model on pretrained embeddings, a tabular foundation model or a Gaussian process before training any network from scratch.",
+      "deeper": [
+        "Your measurement is noisy too. With 100 samples, cross-validated accuracy can be off by about ±10 percentage points, so small differences between models mean nothing.",
+        "Use repeated cross-validation and report the spread. Do not search hundreds of settings on 80 rows.",
+        "Plot a learning curve. If error is still falling, collecting more data beats further modelling."
+      ],
+      "tryIt": "Take 60 labelled images, compare a small CNN from scratch with logistic regression on DINO features, and repeat over 20 random splits.",
+      "links": [
+        "transfer-learning-and-fine-tuning",
+        "gaussian-processes",
+        "tabular-foundation-models",
+        "high-dimensional-low-sample-data",
+        "priors-and-posterior-predictive-checks",
+        "data-augmentation"
+      ],
+      "resources": [
+        {
+          "title": "Cross-validation failure: small sample sizes lead to large error bars",
+          "url": "https://arxiv.org/abs/1706.07581",
+          "type": "paper"
+        },
+        {
+          "title": "Efficient Few-Shot Learning Without Prompts",
+          "url": "https://arxiv.org/abs/2209.11055",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "long-tailed-data",
+      "title": "Long-tailed data",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "A few classes have many examples and a great many classes have very few, as with species, products, words or road situations. A model trained normally does well on the head and badly on the tail. The average score hides it.",
+      "why": "Real catalogues look like this, unlike balanced benchmarks. Report accuracy for head, middle and tail separately, and decide which matters.",
+      "deeper": [
+        "Learn features from the natural distribution and rebalance only the final classifier. A 2019 study found this simple split competitive with complex methods.",
+        "Logit adjustment adds an offset based on class frequency and costs nothing at inference.",
+        "Feldman argued that on long-tailed data, memorising rare examples is necessary for good accuracy. That creates tension with privacy and compression."
+      ],
+      "tryIt": "Use iNaturalist or a long-tailed CIFAR-100, apply logit adjustment after training, and plot accuracy against class frequency.",
+      "links": [
+        "class-imbalance",
+        "memorization",
+        "extreme-value-theory-and-heavy-tails",
+        "cold-start",
+        "multi-label-and-extreme-classification",
+        "autonomous-driving"
+      ],
+      "resources": [
+        {
+          "title": "Decoupling Representation and Classifier for Long-Tailed Recognition",
+          "url": "https://arxiv.org/abs/1910.09217",
+          "type": "paper"
+        },
+        {
+          "title": "Long-tail learning via logit adjustment",
+          "url": "https://arxiv.org/abs/2007.07314",
+          "type": "paper"
+        },
+        {
+          "title": "Does Learning Require Memorization? A Short Tale about a Long Tail",
+          "url": "https://arxiv.org/abs/1906.05271",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "geospatial-data",
+      "title": "Geospatial data",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Data tied to places: points, routes, regions, or satellite and elevation grids. Nearby places resemble each other, which helps prediction and breaks random validation. Coordinates also need a map projection, because the Earth is not flat.",
+      "why": "Try first: features for distance and surroundings with a boosted tree, or kriging (a Gaussian process) for smooth fields. For land cover and similar maps, try pretrained satellite embeddings: Google publishes a yearly 64-number vector for each 10 m square.",
+      "deeper": [
+        "Raw latitude and longitude mislead models. One degree of longitude is about 111 km at the equator and zero at the pole.",
+        "Results change with how areas are drawn. This is the modifiable areal unit problem, a relative of gerrymandering.",
+        "Validation is debated. Holding out spatial blocks tests extrapolation to new places. Critics show that it can be too pessimistic for map accuracy, which is best measured with a random sample of locations."
+      ],
+      "tryIt": "Predict house prices by location with random folds and with spatial blocks, then map the errors.",
+      "links": [
+        "remote-sensing",
+        "gaussian-processes",
+        "cross-validation",
+        "agriculture",
+        "climate-applications",
+        "vehicle-routing"
+      ],
+      "resources": [
+        {
+          "title": "Geographic Data Science with Python",
+          "url": "https://geographicdata.science/book/",
+          "type": "book"
+        },
+        {
+          "title": "Evaluation Challenges for Geospatial ML",
+          "url": "https://arxiv.org/abs/2303.18087",
+          "type": "paper"
+        },
+        {
+          "title": "AlphaEarth Foundations: An embedding field model for accurate and efficient global mapping from sparse label data",
+          "url": "https://arxiv.org/abs/2507.22291",
+          "type": "paper"
+        },
+        {
+          "title": "Spatial cross-validation is not the right way to evaluate map accuracy",
+          "url": "https://researchonline.jcu.edu.au/94210/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "event-sequences-and-point-processes",
+      "title": "Event sequences and point processes",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1971",
+      "what": "Things that happen at irregular moments: purchases, earthquakes, clicks, neuron spikes. The gaps carry information. A point process models the rate at which events occur, given everything so far. In a Hawkes process each event temporarily raises the chance of more.",
+      "why": "Use it when timing is the question. If you only need counts per hour, bin them and use a forecasting model. Split by time or by user.",
+      "deeper": [
+        "Binning too coarsely hides bursts, and binning too finely gives mostly zeros.",
+        "Hawkes processes were developed in 1971, are used for earthquake aftershocks, and were later applied to trades and crime.",
+        "\"No event\" is information as well. The likelihood includes a term for the quiet time, and leaving it out makes the model predict too many events."
+      ],
+      "tryIt": "Fit a Hawkes process to an earthquake catalogue or your own message timestamps and estimate how many follow-up events each event triggers.",
+      "links": [
+        "survival-analysis",
+        "log-and-trace-data",
+        "limit-order-books",
+        "sequential-and-generative-recommendation",
+        "irregularly-sampled-time-series",
+        "temporal-and-dynamic-graphs"
+      ],
+      "resources": [
+        {
+          "title": "The Neural Hawkes Process: A Neurally Self-Modulating Multivariate Point Process",
+          "url": "https://arxiv.org/abs/1612.09328",
+          "type": "paper"
+        },
+        {
+          "title": "EasyTPP: Towards Open Benchmarking Temporal Point Processes",
+          "url": "https://arxiv.org/abs/2307.08097",
+          "type": "paper"
+        },
+        {
+          "title": "Point process",
+          "url": "https://en.wikipedia.org/wiki/Point_process",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "text-data",
+      "title": "Text data",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Sequences of words or characters of varying length. Before choosing a model, ask what you need: sorting documents, extracting fields, finding similar items or generating text. Look at length, language, duplicates and encoding first.",
+      "why": "Try in this order: TF-IDF with logistic regression, embeddings with a linear model, a fine-tuned small encoder, then a large language model. For millions of simple classifications the first three are far cheaper and often as good.",
+      "deeper": [
+        "Keyword features still win when exact terms matter, such as part numbers, statutes or error codes.",
+        "Split by author, source or time. Models easily learn who wrote something or its boilerplate instead of the topic.",
+        "Public text may be in a language model's training data, so a zero-shot score on an old benchmark may be partly memory."
+      ],
+      "tryIt": "On a 10,000-ticket dataset compare TF-IDF plus logistic regression, SetFit and a language-model prompt for accuracy, cost per 1,000 items and delay.",
+      "links": [
+        "tokenization",
+        "embeddings",
+        "naive-bayes",
+        "when-not-to-use-an-llm",
+        "data-contamination",
+        "document-understanding",
+        "classic-nlp-tasks"
+      ],
+      "resources": [
+        {
+          "title": "Bag of Tricks for Efficient Text Classification",
+          "url": "https://arxiv.org/abs/1607.01759",
+          "type": "paper"
+        },
+        {
+          "title": "Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference",
+          "url": "https://arxiv.org/abs/2412.13663",
+          "type": "paper"
+        },
+        {
+          "title": "Efficient Few-Shot Learning Without Prompts",
+          "url": "https://arxiv.org/abs/2209.11055",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "log-and-trace-data",
+      "title": "Log and trace data",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 2,
+      "what": "Text lines and timed spans written by software. Logs are half language, half template: \"Connection from <IP> failed after <N> ms\". Traces link the steps of one request across services. Volumes are huge and useful lines are rare.",
+      "why": "Try first: parse lines into templates, count each template per time window, and alert on new or unusually frequent ones. Sequence models and language models come later, mostly to explain and summarise.",
+      "deeper": [
+        "Drain is a fast parser that groups lines with a fixed-depth tree. Recent work uses a language model only to write or cache templates, since calling one on every line is too slow.",
+        "A 2022 review found that published deep log detectors do much worse when split by time and tested under realistic noise and imbalance.",
+        "Logs often contain secrets and personal data. Mask them before sending anything to an external model."
+      ],
+      "tryIt": "Parse the HDFS logs from Loghub with Drain, plot template counts and find the failure blocks using only counts.",
+      "links": [
+        "observability",
+        "anomaly-detection",
+        "event-sequences-and-point-processes",
+        "on-call-and-incidents",
+        "text-data",
+        "streaming-platforms"
+      ],
+      "resources": [
+        {
+          "title": "Loghub: A Large Collection of System Log Datasets for AI-driven Log Analytics",
+          "url": "https://arxiv.org/abs/2008.06448",
+          "type": "dataset"
+        },
+        {
+          "title": "Log-based Anomaly Detection with Deep Learning: How Far Are We?",
+          "url": "https://arxiv.org/abs/2202.04301",
+          "type": "paper"
+        },
+        {
+          "title": "logparser",
+          "url": "https://github.com/logpai/logparser",
+          "type": "code"
+        },
+        {
+          "title": "OpenTelemetry documentation",
+          "url": "https://opentelemetry.io/docs/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "high-dimensional-low-sample-data",
+      "title": "High-dimensional low-sample data",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "Far more columns than rows: 20,000 genes for 80 patients, or thousands of wavelengths for 50 samples. With so many columns, some will match the target by pure luck. A linear model can then fit any labels perfectly.",
+      "why": "Common in genomics, brain imaging and chemistry. Try first: ridge or lasso, or PCA or partial least squares followed by a linear model. Put every selection step inside nested cross-validation.",
+      "deeper": [
+        "Choosing the genes that differ between groups on all samples, then cross-validating, gives high accuracy even on random labels.",
+        "Batch effects often dominate. If patients were measured on Monday and controls on Tuesday, you have built a weekday detector.",
+        "Run a permutation test: shuffle the labels, repeat the whole pipeline, and see how often it matches your score."
+      ],
+      "tryIt": "Take 60 samples with 10,000 random columns, compute 10,000 p-values, and count how many fall below 0.05. Then apply the Benjamini-Hochberg correction.",
+      "links": [
+        "feature-selection",
+        "ridge-lasso-and-elastic-net",
+        "curse-of-dimensionality",
+        "genomics-models",
+        "hypothesis-testing",
+        "small-data"
+      ],
+      "resources": [
+        {
+          "title": "High-dimensional statistics",
+          "url": "https://en.wikipedia.org/wiki/High-dimensional_statistics",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Partial least squares regression",
+          "url": "https://en.wikipedia.org/wiki/Partial_least_squares_regression",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Cross-validation failure: small sample sizes lead to large error bars",
+          "url": "https://arxiv.org/abs/1706.07581",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "privacy-sensitive-data",
+      "title": "Privacy-sensitive data",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Data about people, such as health, location, messages and payments, where the data or the trained model can expose someone. Removing names is not enough, since a few ordinary facts together often identify a person.",
+      "why": "Decide early what you may collect, how long you keep it and who can query it. Options run from collecting less, through access control, to differential privacy, federated learning and synthetic data.",
+      "deeper": [
+        "ZIP code, birth date and sex were estimated to single out 87% of people in the United States from 1990 census data. A later study using 2000 data put it at 63%.",
+        "Synthetic data is not private by default, because generators can copy training rows. A 2025 paper showed that the usual \"distance to closest record\" check misses this, and recommended testing with membership inference attacks.",
+        "Differential privacy costs most accuracy on small groups and rare cases."
+      ],
+      "tryIt": "Take a public dataset with names removed and count how many rows are unique on three harmless-looking columns.",
+      "links": [
+        "differential-privacy",
+        "federated-learning",
+        "membership-inference-and-extraction",
+        "synthetic-data",
+        "healthcare-and-clinical-ai",
+        "homomorphic-encryption-and-secure-computation"
+      ],
+      "resources": [
+        {
+          "title": "Revisiting the Uniqueness of Simple Demographics in the US Population",
+          "url": "https://crypto.stanford.edu/~pgolle/papers/census.html",
+          "type": "article"
+        },
+        {
+          "title": "The DCR Delusion: Measuring the Privacy Risk of Synthetic Data",
+          "url": "https://arxiv.org/abs/2505.01524",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Learning with Differential Privacy",
+          "url": "https://arxiv.org/abs/1607.00133",
+          "type": "paper"
+        },
+        {
+          "title": "Opacus",
+          "url": "https://opacus.ai/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "streaming-data-and-concept-drift",
+      "title": "Streaming data and concept drift",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "Data arrives without end and the pattern itself changes: fraudsters adapt, tastes move, machines wear. A model trained once slowly becomes wrong. You must learn, evaluate and forget as you go.",
+      "why": "Try first: retrain on a schedule with a sliding window, and compare with a model that is never updated. Move to true online learning only if the pattern shifts faster than you can retrain.",
+      "deeper": [
+        "Evaluate by testing on each new item before training on it (called prequential evaluation). Random splits have no meaning here.",
+        "Drift in the inputs does not always hurt accuracy, and accuracy can fall with no visible input drift. Monitor both.",
+        "The model may cause its own drift: once you block a type of fraud, its labels vanish."
+      ],
+      "tryIt": "Use River on the electricity-price stream. Compare a static model, one with a sliding window, and one with the ADWIN drift detector.",
+      "links": [
+        "drift-detection",
+        "online-learning-and-regret",
+        "online-learning-systems",
+        "distribution-shift",
+        "continual-learning-and-forgetting",
+        "regime-detection"
+      ],
+      "resources": [
+        {
+          "title": "Learning under Concept Drift: A Review",
+          "url": "https://arxiv.org/abs/2004.05785",
+          "type": "paper"
+        },
+        {
+          "title": "River: machine learning for streaming data in Python",
+          "url": "https://arxiv.org/abs/2012.04740",
+          "type": "paper"
+        },
+        {
+          "title": "Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift",
+          "url": "https://arxiv.org/abs/1810.11953",
+          "type": "paper"
+        },
+        {
+          "title": "River documentation",
+          "url": "https://riverml.xyz/latest/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "choosing-a-baseline",
+      "title": "Choosing a baseline",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "A baseline is the simple method your model must beat. Use at least three: a trivial one (predict the average or the most common class), a rule an expert would use, and a well-tuned standard model. Without them a score has no meaning.",
+      "why": "It tells you whether the problem is learnable and what the extra complexity buys. Many published gains disappeared when someone tuned the baseline as carefully as the new method.",
+      "deeper": [
+        "Persistence is the baseline to fear: tomorrow's temperature equals today's, next week's sales equal last week's.",
+        "In a 2019 study of 18 neural recommenders, 7 could be reproduced with reasonable effort, and 6 of those were often beaten by simple methods.",
+        "Give the baseline the same tuning budget, features and data as your model, and say so in the write-up."
+      ],
+      "tryIt": "For your current project build three baselines in one afternoon and put them in the first rows of every results table.",
+      "links": [
+        "baselines-and-fair-comparison",
+        "linear-regression",
+        "time-series-forecasting",
+        "framing-a-problem",
+        "reproducibility-crisis",
+        "paper-reimplementation"
+      ],
+      "resources": [
+        {
+          "title": "Are We Really Making Much Progress? A Worrying Analysis of Recent Neural Recommendation Approaches",
+          "url": "https://arxiv.org/abs/1907.06902",
+          "type": "paper"
+        },
+        {
+          "title": "A Metric Learning Reality Check",
+          "url": "https://arxiv.org/abs/2003.08505",
+          "type": "paper"
+        },
+        {
+          "title": "Rules of Machine Learning",
+          "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "exploratory-data-analysis",
+      "title": "Exploratory data analysis",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "year": "1977",
+      "what": "Looking at data before modelling: raw rows, distributions, missing values, duplicates, changes over time and relations between columns. The purpose is to find surprises and form questions, not to prove anything.",
+      "why": "An hour here often saves weeks. Read fifty random examples yourself, whatever the data type. For images and text this is still the most useful step.",
+      "deeper": [
+        "Same summary, different data: Anscombe's four sets share means, variances and correlation, yet look nothing alike. The Datasaurus set repeats the trick with a dinosaur.",
+        "Explore only the training portion. Patterns noticed in the test set leak through your own decisions.",
+        "Plot every feature against time. Sudden steps reveal logging changes, new devices or a changed definition."
+      ],
+      "tryIt": "Take a dataset you think you know. Read 50 random rows, list ten surprises, and check how many affect your model.",
+      "links": [
+        "data-quality-checks",
+        "figures-and-visualization",
+        "simpsons-paradox",
+        "outliers-and-robust-statistics",
+        "t-sne-and-umap",
+        "units-dates-and-encodings"
+      ],
+      "resources": [
+        {
+          "title": "Anscombe's quartet",
+          "url": "https://en.wikipedia.org/wiki/Anscombe%27s_quartet",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Same Stats, Different Graphs",
+          "url": "https://www.research.autodesk.com/publications/same-stats-different-graphs/",
+          "type": "article"
+        },
+        {
+          "title": "NIST Handbook: Exploratory Data Analysis",
+          "url": "https://www.itl.nist.gov/div898/handbook/eda/eda.htm",
+          "type": "book"
+        },
+        {
+          "title": "A Recipe for Training Neural Networks",
+          "url": "https://karpathy.github.io/2019/04/25/recipe/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "annotation-and-inter-annotator-agreement",
+      "title": "Annotation and inter-annotator agreement",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "1960",
+      "what": "Having people label data, and measuring how much they agree beyond chance. Cohen's kappa handles two annotators. Krippendorff's alpha handles many annotators, gaps and ordered scales.",
+      "why": "Labels define the task, so vague guidelines make a vague model. Low agreement means unclear instructions, a truly ambiguous question or poor annotators, and each needs a different fix.",
+      "deeper": [
+        "With rare classes kappa can be low even when raw agreement is 95%. Report both.",
+        "Write guidelines, have two people label 50 items, discuss the disagreements, revise, and repeat before scaling up.",
+        "Disagreement can be information. For toxicity or humour, keep all votes and predict the spread."
+      ],
+      "tryIt": "Label 50 tweets for sarcasm with a friend, compute kappa, then write one page of rules and repeat on 50 new ones.",
+      "links": [
+        "labelling-operations",
+        "noisy-labels",
+        "human-evaluation",
+        "preference-data-collection",
+        "llm-as-judge",
+        "active-learning"
+      ],
+      "resources": [
+        {
+          "title": "Inter-Coder Agreement for Computational Linguistics",
+          "url": "https://aclanthology.org/J08-4004/",
+          "type": "paper"
+        },
+        {
+          "title": "The 'Problem' of Human Label Variation: On Ground Truth in Data, Modeling and Evaluation",
+          "url": "https://arxiv.org/abs/2211.02570",
+          "type": "paper"
+        },
+        {
+          "title": "Cohen's kappa",
+          "url": "https://en.wikipedia.org/wiki/Cohen%27s_kappa",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "set-and-point-cloud-data",
+      "title": "Set and point-cloud data",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "Data that is a collection with no order: 3D points from a laser scanner, particles in a detector, items in a basket. The answer must not change when you shuffle the elements. Networks achieve this by processing each element with the same function and then pooling with a sum, mean or max.",
+      "why": "Try first: summary statistics plus a boosted tree for small sets, a Deep Sets or PointNet model as a neural baseline, then a point transformer for large scenes. Split by object or by scene, not by point.",
+      "deeper": [
+        "Sum pooling can count, max pooling finds the presence of something, and mean pooling ignores size. Choose to suit the question.",
+        "Point density falls with distance from a lidar, so models quietly learn range. Test on a different sensor.",
+        "Pretrained 3D encoders are arriving: Sonata (2025) trained on about 140,000 scenes, and Utonia (2026) mixes indoor, outdoor and object data."
+      ],
+      "tryIt": "Train a small PointNet on ModelNet10, then drop half the points at test time and shuffle the rest. Only one of the two should matter.",
+      "links": [
+        "point-clouds",
+        "graph-neural-networks",
+        "equivariant-networks",
+        "group-theory-and-symmetry",
+        "autonomous-driving",
+        "geometric-deep-learning"
+      ],
+      "resources": [
+        {
+          "title": "PointNet: Deep Learning on Point Sets for 3D Classification and Segmentation",
+          "url": "https://arxiv.org/abs/1612.00593",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Sets",
+          "url": "https://arxiv.org/abs/1703.06114",
+          "type": "paper"
+        },
+        {
+          "title": "Sonata: Self-Supervised Learning of Reliable Point Representations",
+          "url": "https://arxiv.org/abs/2503.16429",
+          "type": "paper"
+        },
+        {
+          "title": "Open3D documentation",
+          "url": "https://www.open3d.org/docs/release/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "biosignals-ecg-and-eeg",
+      "title": "Biosignals (ECG and EEG)",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "what": "Electrical signals from the body. ECG records the heart and has a clear repeating shape. EEG records brain activity from the scalp and is weak, noisy and different in every person. EMG records muscles.",
+      "why": "ECG: 1D convolutional networks work well given enough labelled recordings. EEG: start with band power or covariance features and a linear classifier. Always hold out whole people, and ideally a whole hospital or device.",
+      "deeper": [
+        "Putting windows from one person in both train and test lets the model recognise the person. This error has inflated many published results.",
+        "Muscle and eye movements are far larger than brain signals in EEG. A \"mind reading\" model may be reading blinks.",
+        "A 2026 comparison of 12 EEG foundation models found that specialist models trained from scratch stay competitive on many tasks, and that bigger was not reliably better."
+      ],
+      "tryIt": "Load PTB-XL, train a small 1D CNN for abnormal versus normal using the official patient-separated folds, then see what a random split by window would have claimed.",
+      "links": [
+        "signal-processing-basics",
+        "hierarchical-and-grouped-data",
+        "independent-component-analysis",
+        "neuroscience-and-connectomes",
+        "healthcare-and-clinical-ai",
+        "linear-discriminant-analysis"
+      ],
+      "resources": [
+        {
+          "title": "PTB-XL, a large publicly available electrocardiography dataset",
+          "url": "https://physionet.org/content/ptb-xl/",
+          "type": "dataset"
+        },
+        {
+          "title": "MNE-Python",
+          "url": "https://mne.tools/stable/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "EEG-FM-Compass: Progress, Benchmarking, and Future Directions for EEG Foundation Models",
+          "url": "https://arxiv.org/abs/2601.17883",
+          "type": "paper"
+        },
+        {
+          "title": "ECG-FM: An Open Electrocardiogram Foundation Model",
+          "url": "https://arxiv.org/abs/2408.05178",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "dataset-documentation",
+      "title": "Dataset documentation",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "year": "2018",
+      "what": "A short written record of where a dataset came from: who collected it, why, how cases were chosen, how labels were made, known gaps, licence and consent. Datasheets and data cards are common templates. Croissant is a machine-readable format for the technical part.",
+      "why": "It stops people using data for things it cannot support and saves the next person weeks. Reviewers and regulators increasingly expect it.",
+      "deeper": [
+        "The most useful section is usually the limits: who is missing, and what the data must not be used for.",
+        "Record a version and a checksum. Datasets change silently, and results then stop matching."
+      ],
+      "tryIt": "Write a one-page datasheet for a dataset you use, then ask a colleague to find one question it does not answer.",
+      "links": [
+        "model-cards",
+        "data-versioning",
+        "selection-bias-in-data-collection",
+        "copyright-and-data-rights",
+        "reproducible-pipelines"
+      ],
+      "resources": [
+        {
+          "title": "Datasheets for Datasets",
+          "url": "https://arxiv.org/abs/1803.09010",
+          "type": "paper"
+        },
+        {
+          "title": "Data Cards: Purposeful and Transparent Dataset Documentation for Responsible AI",
+          "url": "https://arxiv.org/abs/2204.01075",
+          "type": "paper"
+        },
+        {
+          "title": "Croissant: A Metadata Format for ML-Ready Datasets",
+          "url": "https://arxiv.org/abs/2403.19546",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "categorical-and-high-cardinality-features",
+      "title": "Categorical and high-cardinality features",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Columns that hold names, not numbers, such as city, product or browser. With a few values, use one column per value (one-hot). With thousands, you need something compact: the average target for each value, a hash into buckets, or a learned vector.",
+      "why": "They are where tabular models are often won or lost. Try CatBoost's built-in handling or target encoding computed out of fold.",
+      "deeper": [
+        "Target encoding without care leaks the label: a category seen once is encoded by its own answer. Shrink towards the overall mean and compute it on other folds.",
+        "Plan for values never seen in training. Every ID column will meet one in its first week of use.",
+        "Numbering categories 1, 2, 3 invents an order. Trees can live with it, linear models cannot."
+      ],
+      "tryIt": "On a dataset with a column of 1,000+ values compare one-hot, naive target encoding and out-of-fold target encoding, on validation and on test.",
+      "links": [
+        "xgboost-lightgbm-and-catboost",
+        "embeddings",
+        "hashing-and-bloom-filters",
+        "data-leakage",
+        "hierarchical-models",
+        "cold-start"
+      ],
+      "resources": [
+        {
+          "title": "Regularized target encoding outperforms traditional methods in supervised machine learning with high cardinality features",
+          "url": "https://arxiv.org/abs/2104.00629",
+          "type": "paper"
+        },
+        {
+          "title": "Entity Embeddings of Categorical Variables",
+          "url": "https://arxiv.org/abs/1604.06737",
+          "type": "paper"
+        },
+        {
+          "title": "Feature Hashing for Large Scale Multitask Learning",
+          "url": "https://arxiv.org/abs/0902.2206",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hierarchical-and-grouped-data",
+      "title": "Hierarchical and grouped data",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Rows that belong together: pupils in schools, visits by one patient, stores in regions. Rows within a group resemble each other, so they are not independent evidence. Mixed-effects models give each group its own offset, pulled towards the overall average.",
+      "why": "You recognise it by an ID that repeats. First ask whether the model must work for new groups or only for known ones, since that decides both the split and the features. Forecasts for stores, regions and the country should also add up, which reconciliation methods enforce.",
+      "deeper": [
+        "New groups: hold out whole groups (GroupKFold). Known groups in the future: split by time within groups.",
+        "The effective sample size is nearer the number of groups than the number of rows. A million rows from 12 hospitals is 12 hospitals.",
+        "Partial pooling fixes the \"best school is always a tiny school\" effect, where small groups have extreme averages by chance."
+      ],
+      "tryIt": "Rank schools or shops by raw average, then with a mixed model, and see what happens to the smallest ones.",
+      "links": [
+        "hierarchical-models",
+        "cross-validation",
+        "simpsons-paradox",
+        "demand-forecasting",
+        "sensor-and-iot-data",
+        "federated-learning"
+      ],
+      "resources": [
+        {
+          "title": "Multilevel model",
+          "url": "https://en.wikipedia.org/wiki/Multilevel_model",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Forecasting: Principles and Practice (hierarchical and grouped series)",
+          "url": "https://otexts.com/fpp3/hierarchical.html",
+          "type": "book"
+        },
+        {
+          "title": "Using and understanding cross-validation strategies. Perspectives on Saeb et al.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5441396/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "compositional-and-count-data",
+      "title": "Compositional and count data",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1982",
+      "what": "Counts are whole numbers from zero up: visits, defects, gene reads. Compositions are parts of a whole that add to 100%: budget shares, soil make-up, gut bacteria. Both break methods that assume free-ranging, bell-shaped numbers.",
+      "why": "Counts: use a Poisson or negative binomial model, or boosting with a Poisson loss. Compositions: take log-ratios of the parts first (Aitchison, 1982), then use ordinary methods.",
+      "deeper": [
+        "In a composition, if one part rises the others must fall, so negative correlations appear from arithmetic alone.",
+        "Sequencing machines return a fixed total of reads, so microbiome and gene counts are compositions in disguise.",
+        "Many zeros may come from two processes: \"never buys\" and \"did not buy this week\". Zero-inflated or two-step models separate them."
+      ],
+      "tryIt": "Simulate five independent abundances, convert them to percentages, and look at the correlations that appear.",
+      "links": [
+        "generalized-linear-models",
+        "single-cell-biology",
+        "probability-distributions",
+        "demand-forecasting",
+        "genomics-models"
+      ],
+      "resources": [
+        {
+          "title": "Microbiome Datasets Are Compositional: And This Is Not Optional",
+          "url": "https://www.frontiersin.org/articles/10.3389/fmicb.2017.02224/full",
+          "type": "paper"
+        },
+        {
+          "title": "Compositional data",
+          "url": "https://en.wikipedia.org/wiki/Compositional_data",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Zero-inflated model",
+          "url": "https://en.wikipedia.org/wiki/Zero-inflated_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "choosing-the-right-loss-and-metric",
+      "title": "Choosing the right loss and metric",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "The loss is what training minimises. The metric is what you report and decide on. They can differ, but both should follow from what a mistake costs. Squared error targets the mean, absolute error the median, pinball loss a percentile and log loss honest probabilities.",
+      "why": "A wrong metric sends months of work in the wrong direction. Decide it with the people who use the output, before you see any results.",
+      "deeper": [
+        "Rare positives: use precision and recall at your real threshold, or precision among the top k that someone can review.",
+        "Forecast scored by absolute error with mostly zero demand: the best forecast is zero, which is useless for stock.",
+        "Proper scoring rules, such as log loss and Brier, are best in expectation when you report your true belief. Accuracy and AUC do not check probabilities."
+      ],
+      "tryIt": "For one dataset, train with squared, absolute and pinball loss and compare the three predictions on the most skewed rows.",
+      "links": [
+        "loss-functions",
+        "metrics-for-classification",
+        "metrics-for-regression-and-forecasting",
+        "calibration",
+        "quantile-regression",
+        "goodharts-law"
+      ],
+      "resources": [
+        {
+          "title": "scikit-learn: Metrics and scoring",
+          "url": "https://scikit-learn.org/stable/modules/model_evaluation.html",
+          "type": "docs"
+        },
+        {
+          "title": "Metrics reloaded: Recommendations for image analysis validation",
+          "url": "https://arxiv.org/abs/2206.01653",
+          "type": "paper"
+        },
+        {
+          "title": "Scoring rule",
+          "url": "https://en.wikipedia.org/wiki/Scoring_rule",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "problem-type-atlas",
+      "title": "Problem type atlas",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "A lookup table from kinds of problem to first approaches. Ask four things: what is one example (row, series, graph, state), what is the output (number, class, order, sequence, plan), do your actions change what happens next, and are the rules known? Those answers narrow the choice more than the industry does.",
+      "why": "Most wrong starts come from using a favourite tool on the wrong kind of problem, such as reinforcement learning for a maze with a known map, or a language model for a table. Find the row that matches, try the first method, then follow the links.",
+      "deeper": [
+        "Known rules, find a path or plan (maze, routes, sliding puzzles): use search, not learning. BFS for equal steps, Dijkstra or A* for costs, constraint or integer solvers for schedules. Learn only a heuristic. Check that the solution is valid and compare its cost with the optimum on small cases.",
+        "Two-player games (chess, Go): minimax with alpha-beta plus a learned evaluation, or tree search with self-play. Poker hides information, so it needs regret minimisation. Evaluate by playing many games against fixed opponents, with Elo and error bars.",
+        "Your actions change the future (robots, pricing, dosing): use control theory if you can write the dynamics, bandits if each choice stands alone, and reinforcement learning only with a simulator or a lot of safe data. Validate off-policy, then in a small live trial.",
+        "Predict from tables: linear model, then boosted trees, then a tabular foundation model. For gaps, keep a missing-flag and let trees handle it. Split by time or by group if either exists.",
+        "Series and sensors: seasonal naive, then smoothing or boosted lags, then a pretrained model. To classify signals, use ROCKET or frequency features. For faults, count alerts per day, not accuracy. Test on later time and unseen devices.",
+        "Relations (friends, molecules, roads, linked tables): first try simple neighbour counts in a boosted tree, then a graph network. Decide whether test nodes are new, and hide future edges when predicting links.",
+        "Ordering and matching (search, feeds, duplicates): fetch candidates cheaply, then re-rank. Split by query or user, score with NDCG or recall at k, and correct for position bias. For duplicates, block first, then compare pairs.",
+        "Images, audio and text: start from a pretrained model with a linear head, then fine-tune. Rare events: tune the threshold and rank for review. \"What if we intervene?\" is a causal question: run an experiment, because no predictive score can answer it."
+      ],
+      "tryIt": "Write down ten problems from your week, from planning a trip to spotting spam. Give each its four answers and a first method, then implement the easiest.",
+      "links": [
+        "framing-a-problem",
+        "solving-a-maze",
+        "chess-engines",
+        "time-series-forecasting",
+        "graph-data",
+        "learning-to-rank"
+      ],
+      "resources": [
+        {
+          "title": "scikit-learn: Choosing the right estimator",
+          "url": "https://scikit-learn.org/stable/machine_learning_map.html",
+          "type": "docs"
+        },
+        {
+          "title": "Artificial Intelligence: A Modern Approach",
+          "url": "https://aima.cs.berkeley.edu/",
+          "type": "book"
+        },
+        {
+          "title": "Introduction to Machine Learning Problem Framing",
+          "url": "https://developers.google.com/machine-learning/problem-framing",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "time-series-classification",
+      "title": "Time-series classification",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "Giving a label to a whole series or window: which gesture, which machine fault, which heartbeat type. What matters is shape, not the next value. Methods compare shapes directly, extract many features, or apply convolution filters.",
+      "why": "Try first: ROCKET, which applies thousands of random convolution filters and then a linear classifier. It trains in seconds to minutes and is close to the best on standard benchmarks. Split by subject or device.",
+      "deeper": [
+        "The old baseline, nearest neighbour with dynamic time warping, matches series that are stretched in time. Restrict the warping window, or it matches nonsense.",
+        "A 2023 comparison on 112 UCR datasets and 30 new ones found Hydra+MultiROCKET and HIVE-COTE 2 clearly ahead of the others, deep models included.",
+        "Benchmark series are neatly cut and aligned. Real streams are not, so finding the start of an event may be the harder half."
+      ],
+      "tryIt": "Run MiniROCKET from the aeon library on three UCR datasets and compare with DTW nearest neighbour for accuracy and time.",
+      "links": [
+        "time-series",
+        "sensor-and-iot-data",
+        "convolutional-neural-networks",
+        "kernel-methods",
+        "biosignals-ecg-and-eeg",
+        "string-algorithms-and-edit-distance",
+        "dynamic-time-warping"
+      ],
+      "resources": [
+        {
+          "title": "ROCKET: Exceptionally fast and accurate time series classification using random convolutional kernels",
+          "url": "https://arxiv.org/abs/1910.13051",
+          "type": "paper"
+        },
+        {
+          "title": "Bake off redux: a review and experimental evaluation of recent time series classification algorithms",
+          "url": "https://arxiv.org/abs/2304.13029",
+          "type": "paper"
+        },
+        {
+          "title": "UCR Time Series Classification Archive",
+          "url": "https://www.cs.ucr.edu/~eamonn/time_series_data_2018/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "irregularly-sampled-time-series",
+      "title": "Irregularly sampled time series",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2016",
+      "what": "Several measurements taken at uneven times and rarely together, such as hospital records with pulse every hour and blood tests every other day. There is no natural grid. Forcing one creates either many gaps or lost detail.",
+      "why": "Try first: for each variable take the last value, time since it was measured, count and trend, then use a boosted tree. If that falls short, try GRU-D, attention over (time, variable, value) triples or continuous-time models.",
+      "deeper": [
+        "When something was measured is often as predictive as the value, because staff test more when worried. A model that relies on this breaks if practice changes.",
+        "Interpolating between points uses the later value. For a live system, only carry forward what was already known.",
+        "Latent ODE models treat the hidden state as moving continuously. They are elegant and slow to train."
+      ],
+      "tryIt": "Drop 70% of the points at random from a multichannel dataset and compare forward filling plus gradient boosting with a GRU-D model.",
+      "links": [
+        "missing-data",
+        "neural-odes",
+        "time-series",
+        "event-sequences-and-point-processes",
+        "healthcare-and-clinical-ai",
+        "gaussian-processes"
+      ],
+      "resources": [
+        {
+          "title": "Recurrent Neural Networks for Multivariate Time Series with Missing Values",
+          "url": "https://arxiv.org/abs/1606.01865",
+          "type": "paper"
+        },
+        {
+          "title": "Latent ODEs for Irregularly-Sampled Time Series",
+          "url": "https://arxiv.org/abs/1907.03907",
+          "type": "paper"
+        },
+        {
+          "title": "Set Functions for Time Series",
+          "url": "https://arxiv.org/abs/1909.12064",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "selection-bias-in-data-collection",
+      "title": "Selection bias in how data was collected",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "1943",
+      "what": "The rows you have are not a fair sample of the cases you care about. A lender only sees repayment for loans it approved. A survey only hears from people who answer. A famous wartime example is studying bullet holes only on the bombers that came back.",
+      "why": "More data does not fix it, and ordinary validation cannot see it, since the test set has the same bias. Ask how each row came to exist and who could never appear.",
+      "deeper": [
+        "Reject inference in lending tries to guess outcomes for refused applicants. The reliable fix is to approve a small random share and learn from it.",
+        "Conditioning on a common effect creates false links (Berkson's paradox). Among admitted patients, two unrelated diseases can look negatively correlated.",
+        "If you know the chance that each case was included, weight by its inverse. If some chance is zero, no weighting helps."
+      ],
+      "tryIt": "Simulate loans where default depends on income and a hidden trait. Approve by income only, train on approved loans, and test on everyone.",
+      "links": [
+        "simpsons-paradox",
+        "potential-outcomes",
+        "credit-scoring",
+        "look-ahead-and-survivorship-bias",
+        "missing-data",
+        "feedback-loops-and-filter-bubbles"
+      ],
+      "resources": [
+        {
+          "title": "Selection bias",
+          "url": "https://en.wikipedia.org/wiki/Selection_bias",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Survivorship bias",
+          "url": "https://en.wikipedia.org/wiki/Survivorship_bias",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Berkson's paradox",
+          "url": "https://en.wikipedia.org/wiki/Berkson%27s_paradox",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "entity-resolution",
+      "title": "Entity resolution and record linkage",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "1969",
+      "what": "Deciding which records refer to the same real thing when there is no shared ID: \"R. Sharma, Pune\" and \"Rahul Sharma, Poona\". The steps are to pick likely pairs (blocking), score each pair, then group matches into entities.",
+      "why": "Every company with more than one database needs it, as do censuses, hospitals and knowledge graphs. It is also how you find the near-duplicates that leak between training and test sets. Language models match pairs well with few or no examples, but only after cheap filters have cut the number of pairs.",
+      "deeper": [
+        "Comparing all pairs is impossible: a million records make about 500 billion pairs. Blocking sets the ceiling on recall, so measure it separately.",
+        "Matches chain together. One wrong link can merge two people and everything attached to them, so check the largest clusters by hand.",
+        "The Fellegi-Sunter model (1969) weighs each field by how surprising an agreement is: sharing a rare surname counts for more than sharing a common one. Splink implements it at scale."
+      ],
+      "tryIt": "Deduplicate a messy contact list with Splink, then review the 30 most uncertain pairs by hand.",
+      "links": [
+        "deduplication-and-data-filtering",
+        "knowledge-graphs",
+        "hashing-and-bloom-filters",
+        "string-algorithms-and-edit-distance",
+        "data-leakage",
+        "nearest-neighbour-search"
+      ],
+      "resources": [
+        {
+          "title": "Splink documentation",
+          "url": "https://moj-analytical-services.github.io/splink/",
+          "type": "docs"
+        },
+        {
+          "title": "Entity Matching using Large Language Models",
+          "url": "https://arxiv.org/abs/2310.11244",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Entity Matching with Pre-Trained Language Models",
+          "url": "https://arxiv.org/abs/2004.00584",
+          "type": "paper"
+        },
+        {
+          "title": "Record linkage",
+          "url": "https://en.wikipedia.org/wiki/Record_linkage",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "multi-label-and-extreme-classification",
+      "title": "Multi-label and extreme classification",
+      "kind": "problem",
+      "priority": "niche",
+      "level": 3,
+      "what": "Each item can carry several labels at once, such as film genres, medical codes or product tags. Extreme classification is the same with hundreds of thousands of possible labels. It then resembles search more than ordinary classification.",
+      "why": "With few labels, use one sigmoid output per label, not a softmax, and set a threshold for each. With very many labels, retrieve candidates with embeddings or a label tree and re-rank them.",
+      "deeper": [
+        "\"Not tagged\" rarely means \"does not apply\". Missing labels are more common for rare tags, so propensity-scored precision gives more credit for finding them.",
+        "Micro-averaged F1 is driven by common labels, macro-averaged F1 by rare ones. Always say which you report.",
+        "Requiring all labels to be right (subset accuracy) is very harsh with more than a few labels."
+      ],
+      "tryIt": "Tag arXiv abstracts with their categories. Compare a sigmoid classifier with nearest-neighbour voting over embeddings, by macro and micro F1.",
+      "links": [
+        "long-tailed-data",
+        "metrics-for-classification",
+        "two-tower-retrieval",
+        "positive-unlabelled-learning",
+        "learning-to-rank",
+        "text-data"
+      ],
+      "resources": [
+        {
+          "title": "The Extreme Classification Repository",
+          "url": "http://manikvarma.org/downloads/XC/XMLRepository.html",
+          "type": "dataset"
+        },
+        {
+          "title": "Fast Multi-Resolution Transformer Fine-tuning for Extreme Multi-label Text Classification",
+          "url": "https://arxiv.org/abs/2110.00685",
+          "type": "paper"
+        },
+        {
+          "title": "Multi-label classification",
+          "url": "https://en.wikipedia.org/wiki/Multi-label_classification",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "delayed-feedback-and-proxy-labels",
+      "title": "Delayed feedback and proxy labels",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "2014",
+      "what": "The outcome you care about arrives late or cannot be measured, so you train on a stand-in: clicks for satisfaction, arrests for crime, spending for illness. Late labels cause a related error, since recent \"no\" cases may simply not have become \"yes\" yet.",
+      "why": "It decides whether a technically good model does the right thing. Write down how the proxy differs from the goal, and check the model against a small sample of the real outcome.",
+      "deeper": [
+        "A US health algorithm predicted cost as a proxy for need. Less was spent on Black patients at equal sickness, so they were under-selected. Fixing it would have raised their share of extra help from 17.7% to 46.5%.",
+        "For delayed labels, either wait for a fixed window before labelling, or model the delay itself as survival analysis does.",
+        "Training on yesterday's ad clicks without this correction makes conversion rates look as if they are falling."
+      ],
+      "tryIt": "For a model you know, write the proxy, the true goal, and one group of people for whom the two differ.",
+      "links": [
+        "goodharts-law",
+        "survival-analysis",
+        "fairness-and-bias",
+        "framing-a-problem",
+        "advertising-systems",
+        "reward-hacking"
+      ],
+      "resources": [
+        {
+          "title": "Dissecting racial bias in an algorithm used to manage the health of populations",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/31649194/",
+          "type": "paper"
+        },
+        {
+          "title": "Modeling delayed feedback in display advertising",
+          "url": "https://dl.acm.org/doi/10.1145/2623330.2623634",
+          "type": "paper"
+        },
+        {
+          "title": "Goodhart's law",
+          "url": "https://en.wikipedia.org/wiki/Goodhart%27s_law",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "units-dates-and-encodings",
+      "title": "Units, dates and encodings: how files betray you",
+      "kind": "story",
+      "priority": "fun",
+      "level": 1,
+      "year": "1999",
+      "what": "Many data disasters are clerical. Units are mixed, dates are read in the wrong order, time zones and daylight saving shift hours, leading zeros vanish from postcodes, and text turns into \"Ã©\". Software changes values without telling you.",
+      "why": "No model can recover from it, and errors often look plausible. Checks on ranges, types and row counts at every import catch most of them. Store times in UTC with the original zone, dates as YYYY-MM-DD, text as UTF-8 and IDs as text.",
+      "deeper": [
+        "NASA lost the Mars Climate Orbiter in 1999 because one program produced pound-force seconds and another expected newton seconds.",
+        "Excel turns gene names such as SEPT2 into dates. A 2021 study found errors in 30.9% of papers with supplementary Excel gene lists. In 2020 the naming committee said it had renamed 27 human genes, so SEPT1 became SEPTIN1.",
+        "In 2020 England left 15,841 COVID-19 cases out of its daily figures. Press reports blamed the old XLS format's limit of 65,536 rows."
+      ],
+      "tryIt": "Open a CSV with postcodes, long IDs and dates in a spreadsheet, save it, and compare it with the original line by line.",
+      "links": [
+        "data-quality-checks",
+        "exploratory-data-analysis",
+        "etl-and-orchestration",
+        "floating-point-arithmetic",
+        "genomics-models"
+      ],
+      "resources": [
+        {
+          "title": "Gene name errors: Lessons not learned",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8357140/",
+          "type": "paper"
+        },
+        {
+          "title": "Mars Climate Orbiter",
+          "url": "https://en.wikipedia.org/wiki/Mars_Climate_Orbiter",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Excel: Why using Microsoft's tool caused Covid-19 results to be lost",
+          "url": "https://www.bbc.com/news/technology-54423988",
+          "type": "article"
+        },
+        {
+          "title": "The Absolute Minimum Every Software Developer Must Know About Unicode and Character Sets",
+          "url": "https://www.joelonsoftware.com/2003/10/08/the-absolute-minimum-every-software-developer-absolutely-positively-must-know-about-unicode-and-character-sets-no-excuses/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "relational-and-multi-table-data",
+      "title": "Relational and multi-table data",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "Real company data is not one table but many, linked by keys: customers, orders, products, visits. The usual approach joins and summarises everything into one flat table. Relational deep learning instead treats each row as a node and each key as an edge, and trains a graph network on the database.",
+      "why": "Most of the work and many of the leaks in business modelling happen while flattening. Try first: careful time-aware aggregates plus a boosted tree. Then test whether a graph or relational model finds anything more.",
+      "deeper": [
+        "Every join needs a cut-off time. Counting a customer's orders without a date limit includes orders from the future.",
+        "Joining two one-to-many tables multiplies rows and silently inflates sums. Aggregate before joining.",
+        "KumoRFM-2 (April 2026) reports that a pretrained few-shot model beat supervised ones on common relational tasks. These are the vendor's own results."
+      ],
+      "tryIt": "Take one RelBench task, build ten SQL aggregates with a time cut-off and a LightGBM model, and compare with the published graph baseline.",
+      "links": [
+        "tabular-data",
+        "graph-neural-networks",
+        "feature-stores",
+        "databases-for-ml-engineers",
+        "tabular-foundation-models",
+        "data-leakage"
+      ],
+      "resources": [
+        {
+          "title": "Relational Deep Learning: Graph Representation Learning on Relational Databases",
+          "url": "https://arxiv.org/abs/2312.04615",
+          "type": "paper"
+        },
+        {
+          "title": "RelBench: A Benchmark for Deep Learning on Relational Databases",
+          "url": "https://arxiv.org/abs/2407.20060",
+          "type": "paper"
+        },
+        {
+          "title": "KumoRFM-2: Scaling Foundation Models for Relational Learning",
+          "url": "https://arxiv.org/abs/2604.12596",
+          "type": "paper"
+        },
+        {
+          "title": "RelBench",
+          "url": "https://relbench.stanford.edu/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "dynamic-time-warping",
+      "title": "Dynamic time warping",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1978",
+      "what": "A distance between two time series that may run at different speeds. It stretches and squeezes time to line the two up as well as possible, then adds up the remaining differences. Dynamic programming finds the best alignment.",
+      "why": "One nearest neighbour with this distance is a famously hard baseline for time-series classification. It also aligns speech, gestures and musical performances.",
+      "deeper": [
+        "Always limit how far time may bend, for example to 10% of the length. The limit makes it faster and usually more accurate.",
+        "It is not a true metric because the triangle inequality can fail, so some indexing tricks do not apply directly.",
+        "Soft-DTW replaces the minimum by a smooth one, which makes it usable as a training loss."
+      ],
+      "tryIt": "Implement the table-filling version, align two recordings of the same spoken word, and draw the path.",
+      "links": [
+        "dynamic-programming",
+        "time-series-classification",
+        "string-algorithms-and-edit-distance",
+        "forced-alignment-and-phonemes",
+        "k-nearest-neighbours"
+      ],
+      "resources": [
+        {
+          "title": "Dynamic time warping",
+          "url": "https://en.wikipedia.org/wiki/Dynamic_time_warping",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Soft-DTW: a Differentiable Loss Function for Time-Series",
+          "url": "https://arxiv.org/abs/1703.01541",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "arima-and-exponential-smoothing",
+      "title": "ARIMA and exponential smoothing",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1970",
+      "what": "Two classical families for forecasting one series. ARIMA predicts from recent values and recent errors after differencing away the trend. Exponential smoothing keeps running estimates of level, trend and season, and gives recent data more weight.",
+      "why": "They are cheap, need little data and give forecast intervals, so any learned model should have to beat them. They struggle with many related series, long horizons and rich extra inputs.",
+      "deeper": [
+        "Try the seasonal naive forecast first (repeat last week or last year). A surprising number of models lose to it.",
+        "Differencing a series that did not need it adds noise. Plot the series and its autocorrelation before you choose an order."
+      ],
+      "tryIt": "Forecast a monthly series with seasonal naive, ETS and automatic ARIMA using rolling-origin evaluation, and compare the errors at 1 and 12 months ahead.",
+      "links": [
+        "time-series-forecasting",
+        "time-series-foundation-models",
+        "choosing-a-baseline",
+        "kalman-filters",
+        "pairs-trading-and-cointegration"
+      ],
+      "resources": [
+        {
+          "title": "Forecasting: Principles and Practice",
+          "url": "https://otexts.com/fpp3/",
+          "type": "book"
+        },
+        {
+          "title": "Autoregressive integrated moving average",
+          "url": "https://en.wikipedia.org/wiki/Autoregressive_integrated_moving_average",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Exponential smoothing",
+          "url": "https://en.wikipedia.org/wiki/Exponential_smoothing",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "benfords-law",
+      "title": "Benford's law",
+      "kind": "concept",
+      "priority": "fun",
+      "level": 1,
+      "year": "1938",
+      "what": "In many real collections of numbers the first digit is 1 about 30% of the time and 9 less than 5% of the time. The probability of first digit d is log₁₀(1 + 1/d). Simon Newcomb noticed it in 1881 from the worn first pages of logarithm tables, and Frank Benford tested it widely in 1938.",
+      "why": "Auditors use it as a cheap first screen for invented numbers. A mismatch is a reason to look closer, never proof of fraud.",
+      "deeper": [
+        "It works for data that spans several orders of magnitude, such as populations or invoices. It fails for heights, phone numbers and anything with a fixed range."
+      ],
+      "tryIt": "Check the first digits of file sizes on your disk, then of your own made-up list of 200 'random' amounts.",
+      "links": [
+        "exploratory-data-analysis",
+        "fraud-detection",
+        "probability-distributions",
+        "extreme-value-theory-and-heavy-tails"
+      ],
+      "resources": [
+        {
+          "title": "Benford's law",
+          "url": "https://en.wikipedia.org/wiki/Benford%27s_law",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

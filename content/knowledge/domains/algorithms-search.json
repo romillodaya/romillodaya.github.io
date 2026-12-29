@@ -1,0 +1,1723 @@
+{
+  "id": "algorithms-search",
+  "title": "Algorithms, search & puzzles",
+  "group": "Algorithms & optimization",
+  "intro": "How to get an exact or good-enough answer without trying everything: data structures, search, planning, games, puzzles, and nearest-neighbour indexes. Many ideas in modern AI are these algorithms with one hand-written part, such as a heuristic or an evaluation function, replaced by a learned one. Knowing the classical version tells you when a neural network is unnecessary, and what to compare it against when it is not.",
+  "startWith": [
+    "big-o-and-complexity-classes",
+    "core-data-structures",
+    "graph-search-bfs-and-dfs",
+    "dynamic-programming",
+    "dijkstra-and-a-star",
+    "nearest-neighbour-search"
+  ],
+  "evolution": [
+    {
+      "year": "1950",
+      "event": "Shannon describes how to program a computer to play chess",
+      "why": "He split the problem into search plus an evaluation function. That split still describes Stockfish and AlphaZero; what changed is where the evaluation comes from.",
+      "topic": "chess-engines"
+    },
+    {
+      "year": "1950s",
+      "event": "Bellman develops dynamic programming",
+      "why": "Multi-step decisions could be solved by storing answers to subproblems instead of enumerating every plan. The same recursion became the core of reinforcement learning.",
+      "topic": "dynamic-programming"
+    },
+    {
+      "year": "1959",
+      "event": "Dijkstra publishes his shortest-path algorithm",
+      "why": "It gave a provably correct way to search weighted graphs, but it expands in all directions because it knows nothing about where the goal is.",
+      "topic": "dijkstra-and-a-star"
+    },
+    {
+      "year": "1962",
+      "event": "Davis, Logemann and Loveland publish the backtracking search now called DPLL",
+      "why": "Logical satisfiability became a search with propagation. It was still weak on large structured instances because it forgot why each branch failed.",
+      "topic": "sat-and-smt-solvers"
+    },
+    {
+      "year": "1968",
+      "event": "Hart, Nilsson and Raphael introduce A*",
+      "why": "A heuristic estimate of the remaining distance focuses the search on the goal, and admissibility keeps the answer optimal. Learned heuristics slot into this same place.",
+      "topic": "dijkstra-and-a-star"
+    },
+    {
+      "year": "1969",
+      "event": "Strassen multiplies matrices with fewer than n³ multiplications",
+      "why": "It broke the belief that the schoolbook method was optimal and opened a search for better schemes that machine learning later joined.",
+      "topic": "fast-matrix-multiplication"
+    },
+    {
+      "year": "1971",
+      "event": "Cook proves that satisfiability is NP-complete",
+      "why": "It explained why so many problems resisted fast algorithms, and pushed people towards approximation, heuristics and good average behaviour.",
+      "topic": "big-o-and-complexity-classes"
+    },
+    {
+      "year": "1996",
+      "event": "Conflict-driven clause learning appears in the GRASP solver",
+      "why": "Solvers began to learn a new constraint from every failure, which fixed the repeated mistakes of plain backtracking and made industrial SAT practical.",
+      "topic": "sat-and-smt-solvers"
+    },
+    {
+      "year": "1998",
+      "event": "Indyk and Motwani propose locality-sensitive hashing",
+      "why": "Exact nearest-neighbour trees break down in high dimensions. Accepting an approximate answer gave provably sublinear search.",
+      "topic": "locality-sensitive-hashing"
+    },
+    {
+      "year": "2006",
+      "event": "Monte Carlo tree search and UCT appear",
+      "why": "Go had no good hand-written evaluation function. Random playouts plus a bandit rule for choosing moves removed the need for one.",
+      "topic": "monte-carlo-tree-search"
+    },
+    {
+      "year": "2016",
+      "event": "AlphaGo beats Lee Sedol, and the HNSW preprint appears",
+      "why": "Neural networks supplied the policy and value estimates that tree search lacked. Separately, navigable graphs became the default structure for searching the embeddings such networks produce.",
+      "topic": "hnsw"
+    },
+    {
+      "year": "2020",
+      "event": "Stockfish adopts NNUE, a small network evaluated on the CPU",
+      "why": "It showed that classical alpha-beta search with a cheap learned evaluation could stay at the top without a GPU.",
+      "topic": "chess-engines"
+    },
+    {
+      "year": "2022",
+      "event": "AlphaTensor searches for matrix multiplication algorithms with reinforcement learning",
+      "why": "The algorithm itself became the thing being searched for, using the machinery built for board games.",
+      "topic": "automatic-algorithm-discovery"
+    },
+    {
+      "year": "2025",
+      "event": "AlphaEvolve evolves whole programs with language models and automatic evaluators",
+      "why": "The search moved from one fixed game encoding to ordinary code, so the same system could work on kernels, schedulers and open maths problems.",
+      "topic": "automatic-algorithm-discovery"
+    }
+  ],
+  "openQuestions": [
+    "Does P equal NP? Most researchers believe not, but no proof is in sight.",
+    "Why do graph indexes such as HNSW work so well on real embeddings when the known worst-case guarantees are weak or negative?",
+    "Is the matrix multiplication exponent ω equal to 2, and would any algorithm that shows it be usable in practice?",
+    "Why do SAT solvers handle industrial instances with millions of variables while failing on some with a few hundred?",
+    "When does a language model that writes and tests code find a new idea, and when is it an efficient way to recombine known ones?"
+  ],
+  "topics": [
+    {
+      "id": "big-o-and-complexity-classes",
+      "title": "Big-O and complexity classes",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1971",
+      "what": "Big-O describes how running time or memory grows with input size, ignoring constant factors. Complexity classes group problems by how hard they are: P holds problems solvable in polynomial time, NP holds problems whose solutions can be checked in polynomial time, and NP-complete problems are the hardest ones in NP. If any NP-complete problem had a fast algorithm, all of them would.",
+      "why": "It tells you early whether to look for an exact algorithm or settle for approximation, heuristics or learning. Attention costing O(n²) in sequence length is the reason a whole research area on long context exists.",
+      "deeper": [
+        "Constants and memory access often beat asymptotics. The 2025 algorithm that beats Dijkstra's bound on sparse directed graphs was 3 to 4 times slower than Dijkstra in a careful C++ comparison, whose authors estimate it would need far more than 10⁶⁷ vertices to win.",
+        "NP-hard is a statement about the worst case. Real SAT, scheduling and routing instances are often solved exactly.",
+        "In 2025 Ryan Williams showed that any computation taking time t can be simulated in roughly √(t log t) space, the first big improvement on that question in 50 years."
+      ],
+      "tryIt": "Time sorting, matrix multiplication and a naive all-pairs loop for n = 1000 to 16000, plot on log-log axes, and read the exponent from the slope. Explain where the slope differs from theory.",
+      "links": [
+        "core-data-structures",
+        "approximation-algorithms",
+        "undecidability-and-busy-beavers",
+        "memory-hierarchy",
+        "estimation-and-napkin-maths",
+        "expressivity-and-circuit-complexity"
+      ],
+      "resources": [
+        {
+          "title": "Computational complexity theory",
+          "url": "https://en.wikipedia.org/wiki/Computational_complexity_theory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Introduction to Algorithms (MIT 6.006)",
+          "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+          "type": "course"
+        },
+        {
+          "title": "Simulating Time With Square-Root Space",
+          "url": "https://arxiv.org/abs/2502.17779",
+          "type": "paper"
+        },
+        {
+          "title": "Implementation and Brief Experimental Analysis of the Duan et al. (2025) Algorithm for Single-Source Shortest Paths",
+          "url": "https://arxiv.org/abs/2511.03007",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "core-data-structures",
+      "title": "Core data structures",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Ways of laying out data so that the operations you need are cheap: arrays, linked lists, hash tables, heaps, balanced trees, tries, union-find and graphs. Each makes some operations fast by making others slow or by using more memory.",
+      "why": "Most slow ML pipelines are slow because of a wrong structure, such as scanning a list where a hash lookup would do. Heaps sit inside beam search and top-k retrieval, and radix trees sit inside prefix caches for language model serving.",
+      "deeper": [
+        "On modern hardware a contiguous array often beats a cleverer pointer-based structure, because cache misses cost far more than comparisons.",
+        "Hash tables are still being improved. A 2025 paper disproved a 1985 conjecture of Yao about how fast greedy open-addressing tables can be when nearly full."
+      ],
+      "tryIt": "Implement a heap, a hash table and union-find from scratch, then benchmark your hash table against a sorted array with binary search for 10² to 10⁷ keys.",
+      "links": [
+        "hashing-and-bloom-filters",
+        "big-o-and-complexity-classes",
+        "prefix-caching",
+        "databases-for-ml-engineers",
+        "memory-hierarchy",
+        "greedy-algorithms"
+      ],
+      "resources": [
+        {
+          "title": "Data structure",
+          "url": "https://en.wikipedia.org/wiki/Data_structure",
+          "type": "wikipedia"
+        },
+        {
+          "title": "VisuAlgo",
+          "url": "https://visualgo.net/en",
+          "type": "demo"
+        },
+        {
+          "title": "Algorithms for Competitive Programming",
+          "url": "https://cp-algorithms.com/",
+          "type": "article"
+        },
+        {
+          "title": "Optimal Bounds for Open Addressing Without Reordering",
+          "url": "https://arxiv.org/abs/2501.02305",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "graph-search-bfs-and-dfs",
+      "title": "Graph search (BFS and DFS)",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "what": "Two basic ways to visit everything reachable in a graph. Breadth-first search uses a queue and explores in rings, so it finds paths with the fewest edges. Depth-first search uses a stack and follows one branch to the end before backing up, which needs little memory.",
+      "why": "Any problem with states and moves is a graph, even if you never build it in memory: mazes, puzzles, plans, dependency graphs. BFS is right when steps cost the same; use Dijkstra or A* when they do not.",
+      "deeper": [
+        "Reverse-mode automatic differentiation walks the computation graph in reverse topological order, which depth-first search produces.",
+        "Iterative deepening runs depth-limited DFS with growing limits. It repeats work but keeps the memory of DFS and the shortest-path guarantee of BFS, which is why puzzle solvers use it.",
+        "Mark nodes as visited when you add them to the queue, not when you remove them. Otherwise the same node can be queued many times."
+      ],
+      "tryIt": "Write one search function where swapping the container (queue, stack, priority queue) turns it into BFS, DFS and Dijkstra. Animate all three on the same grid.",
+      "links": [
+        "dijkstra-and-a-star",
+        "solving-a-maze",
+        "backtracking-and-constraint-satisfaction",
+        "automatic-differentiation",
+        "graph-data",
+        "message-passing"
+      ],
+      "resources": [
+        {
+          "title": "Breadth-first search",
+          "url": "https://en.wikipedia.org/wiki/Breadth-first_search",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Depth-first search",
+          "url": "https://en.wikipedia.org/wiki/Depth-first_search",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Introduction to the A* Algorithm",
+          "url": "https://www.redblobgames.com/pathfinding/a-star/introduction.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "dijkstra-and-a-star",
+      "title": "Dijkstra and A*",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1959 and 1968",
+      "what": "Dijkstra's algorithm finds cheapest paths when edges have non-negative costs by always expanding the closest unexplored node. A* adds a heuristic h(n), an estimate of the remaining cost, and expands the node with the smallest cost so far plus estimate. If the heuristic never overestimates, A* returns an optimal path.",
+      "why": "This is the standard tool for routing, game maps and robot planning. It is also where learning enters classical search most cleanly: train a network to predict the cost to go and use it as h.",
+      "deeper": [
+        "Weighted A* multiplies h by a factor above 1. It gives up optimality for speed, and the path is at most that factor worse if h is admissible. Learned heuristics carry no such guarantee, because a network can overestimate.",
+        "Dijkstra fails silently with negative edges. Use Bellman-Ford, whose update is the same relaxation idea as value iteration.",
+        "A 2023 result shows Dijkstra with a suitable heap is universally optimal for ordering vertices by distance. The 2025 O(m log^(2/3) n) algorithm avoids that ordering, which is how it gets under the sorting bound."
+      ],
+      "tryIt": "Solve a 200×200 grid with obstacles using h = 0, Manhattan distance, and 2 × Manhattan. Record nodes expanded and path length for each.",
+      "links": [
+        "graph-search-bfs-and-dfs",
+        "motion-planning",
+        "value-and-policy-iteration",
+        "rubiks-cube-and-sliding-puzzles",
+        "vehicle-routing",
+        "solving-a-maze"
+      ],
+      "resources": [
+        {
+          "title": "A* search algorithm",
+          "url": "https://en.wikipedia.org/wiki/A*_search_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Introduction to the A* Algorithm",
+          "url": "https://www.redblobgames.com/pathfinding/a-star/introduction.html",
+          "type": "article"
+        },
+        {
+          "title": "Breaking the Sorting Barrier for Directed Single-Source Shortest Paths",
+          "url": "https://arxiv.org/abs/2504.17033",
+          "type": "paper"
+        },
+        {
+          "title": "Universal Optimality of Dijkstra via Beyond-Worst-Case Heaps",
+          "url": "https://arxiv.org/abs/2311.11793",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "solving-a-maze",
+      "title": "Solving a maze",
+      "kind": "problem",
+      "priority": "fun",
+      "level": 1,
+      "what": "A maze is a graph: cells are nodes and open passages are edges. How you solve it depends on what you know. With the full map and equal steps, use BFS; with a map and a sense of distance, use A*; inside the maze with no map, use wall following or Trémaux's marking method; with unknown rewards or noisy moves, it becomes a reinforcement learning problem.",
+      "why": "It is the cleanest example of choosing a method by looking at the information available. If you can write down the graph, a neural network is the wrong tool. Learning earns its place when the map must be read from images, the moves are uncertain, or many similar mazes must be solved quickly.",
+      "deeper": [
+        "Wall following is only guaranteed when the exit is connected to the wall you are touching. A free-standing block in the middle can trap you in a loop; Trémaux's algorithm handles that.",
+        "Mazes are now a test of recursive reasoning. The tiny recursive model line of work trains networks with only millions of parameters on about 1000 puzzles, partly because large language models do badly on them.",
+        "The gridworld in most reinforcement learning courses is a maze where the agent is denied the map."
+      ],
+      "tryIt": "Generate a 50×50 maze with randomized DFS. Solve it with BFS, A*, wall following and tabular Q-learning, and compare the number of steps taken in the maze, not only the final path.",
+      "links": [
+        "graph-search-bfs-and-dfs",
+        "dijkstra-and-a-star",
+        "q-learning",
+        "framing-a-problem",
+        "slam",
+        "looped-and-recursive-models"
+      ],
+      "resources": [
+        {
+          "title": "Maze-solving algorithm",
+          "url": "https://en.wikipedia.org/wiki/Maze-solving_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Maze Generation: Algorithm Recap",
+          "url": "https://weblog.jamisbuck.org/2011/2/7/maze-generation-algorithm-recap",
+          "type": "article"
+        },
+        {
+          "title": "Less is More: Recursive Reasoning with Tiny Networks",
+          "url": "https://arxiv.org/abs/2510.04871",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "dynamic-programming",
+      "title": "Dynamic programming",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1950s",
+      "what": "A way to solve a problem by solving each distinct subproblem once and storing the answer. It works when an optimal solution is built from optimal solutions to smaller parts, and when those parts repeat. Shortest paths, edit distance, knapsack and sequence alignment are standard examples.",
+      "why": "It is the direct ancestor of reinforcement learning: the Bellman equation is a dynamic programming recursion over states. It also decodes hidden Markov models (Viterbi) and sums over alignments in CTC speech recognition. It stops working when the number of states explodes, which is where function approximation takes over.",
+      "deeper": [
+        "Bellman later wrote that he picked the name partly because it sounded harmless to a defence secretary who disliked the word research.",
+        "Knapsack by dynamic programming takes O(nW) time, which looks polynomial but is exponential in the number of bits of W. This is called pseudo-polynomial.",
+        "Replace (min, +) with (logsumexp, +) and a hard dynamic program becomes a smooth, differentiable one. That is how CTC and soft-DTW losses are built."
+      ],
+      "tryIt": "Implement edit distance, then recover the alignment, then replace min with a soft minimum and backpropagate through it.",
+      "links": [
+        "bellman-equations",
+        "string-algorithms-and-edit-distance",
+        "hidden-markov-models",
+        "ctc-and-transducers",
+        "divide-and-conquer",
+        "hamilton-jacobi-bellman-equation"
+      ],
+      "resources": [
+        {
+          "title": "Dynamic programming",
+          "url": "https://en.wikipedia.org/wiki/Dynamic_programming",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Introduction to Algorithms (MIT 6.006)",
+          "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+          "type": "course"
+        },
+        {
+          "title": "Dynamic programming topics on cp-algorithms",
+          "url": "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "divide-and-conquer",
+      "title": "Divide and conquer",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1945",
+      "what": "Split a problem into smaller independent parts, solve each, and combine the answers. Merge sort, quicksort, the fast Fourier transform and Strassen's matrix multiplication all work this way. The master theorem gives the running time from the number of parts, their size and the cost of combining.",
+      "why": "It turns O(n²) work into O(n log n) and maps well to parallel hardware because the parts are independent. The multiscale idea behind multigrid and the fast multipole method is a close relative.",
+      "deeper": [
+        "The difference from dynamic programming is whether subproblems overlap. If they do, plain recursion repeats work exponentially often.",
+        "Real implementations stop recursing early and switch to a simple method for small inputs. Production sorts use insertion sort or fixed sorting networks there, which is exactly the part AlphaDev optimized in 2023.",
+        "Recursive splitting automatically uses every level of the cache without knowing its size. Such algorithms are called cache-oblivious."
+      ],
+      "tryIt": "Implement merge sort with a cutoff to insertion sort. Find the best cutoff on your machine and explain it in terms of cache and branch prediction.",
+      "links": [
+        "fast-fourier-transform",
+        "fast-matrix-multiplication",
+        "fast-multipole-method",
+        "dynamic-programming",
+        "multigrid",
+        "automatic-algorithm-discovery"
+      ],
+      "resources": [
+        {
+          "title": "Divide-and-conquer algorithm",
+          "url": "https://en.wikipedia.org/wiki/Divide-and-conquer_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Master theorem (analysis of algorithms)",
+          "url": "https://en.wikipedia.org/wiki/Master_theorem_(analysis_of_algorithms)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Faster sorting algorithms discovered using deep reinforcement learning",
+          "url": "https://www.nature.com/articles/s41586-023-06004-9",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "greedy-algorithms",
+      "title": "Greedy algorithms",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "what": "Make the choice that looks best now and never revise it. For some problems, such as minimum spanning trees, Huffman coding and interval scheduling, this is provably optimal. For most problems it is only a fast heuristic.",
+      "why": "Greedy choices are everywhere in ML: decision tree splits, forward feature selection, byte-pair encoding merges and greedy decoding. The useful skill is knowing when the shortcut is safe.",
+      "deeper": [
+        "Greedy is optimal for every weight function exactly when the constraints form a structure called a matroid. Spanning trees do; knapsacks do not.",
+        "For monotone submodular functions, where each addition helps less than the last, greedy reaches at least 1 − 1/e, about 63%, of the best possible value under a size limit.",
+        "Greedy decoding picks the most likely next token but does not give the most likely sequence."
+      ],
+      "tryIt": "Find a coin system where greedy change-making fails, then prove or test which systems are safe.",
+      "links": [
+        "submodular-optimization",
+        "decision-trees",
+        "byte-pair-encoding",
+        "decoding-strategies",
+        "approximation-algorithms",
+        "dynamic-programming"
+      ],
+      "resources": [
+        {
+          "title": "Greedy algorithm",
+          "url": "https://en.wikipedia.org/wiki/Greedy_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Matroid",
+          "url": "https://en.wikipedia.org/wiki/Matroid",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Minimum spanning tree with Kruskal",
+          "url": "https://cp-algorithms.com/graph/mst_kruskal.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "backtracking-and-constraint-satisfaction",
+      "title": "Backtracking and constraint satisfaction",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "A constraint satisfaction problem has variables, possible values for each, and rules about which combinations are allowed. Backtracking assigns one variable at a time and undoes a choice when a rule breaks. Constraint propagation removes values that can no longer work before you try them, which often shrinks the search enormously.",
+      "why": "Timetables, configuration, register allocation, colouring and many puzzles have this form. Use a constraint solver when you need every rule obeyed exactly, which neural networks do not promise.",
+      "deeper": [
+        "Two rules do most of the work: pick the variable with the fewest remaining values, and try the value that restricts others least.",
+        "Run times across random restarts are often heavy-tailed. Restarting with a new random order after a time limit can turn hours into seconds.",
+        "Random problems are hardest near a critical ratio of constraints to variables, where they flip from almost always solvable to almost never. This is a genuine phase transition studied with tools from statistical physics."
+      ],
+      "tryIt": "Write an eight-queens solver with plain backtracking, add forward checking, then the fewest-values rule. Count nodes visited after each change, then try OR-Tools CP-SAT on the same problem.",
+      "links": [
+        "sudoku-and-exact-cover",
+        "sat-and-smt-solvers",
+        "integer-programming",
+        "scheduling-and-queueing-theory",
+        "structured-output-and-constrained-decoding",
+        "statistical-physics-of-learning"
+      ],
+      "resources": [
+        {
+          "title": "Constraint satisfaction problem",
+          "url": "https://en.wikipedia.org/wiki/Constraint_satisfaction_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Constraint optimization with OR-Tools",
+          "url": "https://developers.google.com/optimization/cp",
+          "type": "docs"
+        },
+        {
+          "title": "CP-SAT Primer",
+          "url": "https://github.com/d-krupke/cpsat-primer",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "sat-and-smt-solvers",
+      "title": "SAT and SMT solvers",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "1996",
+      "what": "A SAT solver decides whether a formula of true/false variables can be made true. SMT solvers such as Z3 extend this to integers, real numbers, arrays and bit-vectors. Modern SAT solvers use conflict-driven clause learning: each dead end produces a new rule that prevents the same mistake.",
+      "why": "They verify hardware and software, check compiler optimizations, plan, and settle open maths problems. When you can state your problem as logic, a solver gives a proof or a counterexample, which a language model cannot.",
+      "deeper": [
+        "Solvers can output proofs that a small independent program checks. The 2016 proof of the Boolean Pythagorean triples theorem was about 200 terabytes.",
+        "The main sequential track of the 2025 SAT Competition was won by AE-Kissat-MAB, whose heuristics were evolved with the help of language models. Its authors describe the method in an IJCAI 2026 paper.",
+        "The encoding matters as much as the solver. Two correct encodings of the same puzzle can differ by orders of magnitude in time."
+      ],
+      "tryIt": "Encode a sudoku and a small graph colouring in Z3 with Python. Then ask it to prove that two versions of a bit-trick function are equal for all 32-bit inputs.",
+      "links": [
+        "backtracking-and-constraint-satisfaction",
+        "verification-of-neural-networks",
+        "proof-assistants-and-formal-maths",
+        "integer-programming",
+        "program-synthesis",
+        "neuro-symbolic-ai"
+      ],
+      "resources": [
+        {
+          "title": "SAT solver",
+          "url": "https://en.wikipedia.org/wiki/SAT_solver",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Z3 Guide",
+          "url": "https://microsoft.github.io/z3guide/",
+          "type": "docs"
+        },
+        {
+          "title": "Solving and Verifying the boolean Pythagorean Triples problem via Cube-and-Conquer",
+          "url": "https://arxiv.org/abs/1605.00723",
+          "type": "paper"
+        },
+        {
+          "title": "Discovering heuristics in a complex SAT solver with large language models",
+          "url": "https://arxiv.org/abs/2507.22876",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "minimax-and-alpha-beta",
+      "title": "Minimax and alpha-beta",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1928 and 1950s",
+      "what": "Minimax chooses a move by assuming the opponent will reply as well as possible, looking several moves ahead and scoring the final positions. Alpha-beta pruning skips branches that cannot change the decision. It returns exactly the same answer as minimax with far less work.",
+      "why": "This is the basis of strong play in two-player games with full information, such as chess and checkers. It needs a decent evaluation function and a moderate number of moves; Go had neither, which led to Monte Carlo tree search.",
+      "deeper": [
+        "With perfect move ordering, alpha-beta examines about b^(d/2) positions instead of b^d, so it can look twice as deep in the same time. Most engine work goes into ordering moves well.",
+        "Stopping at a fixed depth creates the horizon effect: the engine pushes a loss just beyond where it can see. Engines extend the search through captures to reduce it.",
+        "The same min-max structure appears in GANs and adversarial training, but there the players move in continuous space and convergence is not assured."
+      ],
+      "tryIt": "Write perfect tic-tac-toe, then Connect Four with alpha-beta. Measure positions visited with random move order and with centre-first order.",
+      "links": [
+        "chess-engines",
+        "monte-carlo-tree-search",
+        "minimax-optimization",
+        "game-theory",
+        "solved-games-and-tablebases",
+        "adversarial-examples"
+      ],
+      "resources": [
+        {
+          "title": "Alpha-beta pruning",
+          "url": "https://en.wikipedia.org/wiki/Alpha–beta_pruning",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Minimax",
+          "url": "https://en.wikipedia.org/wiki/Minimax",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Alpha-Beta on the Chess Programming Wiki",
+          "url": "https://www.chessprogramming.org/Alpha-Beta",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "monte-carlo-tree-search",
+      "title": "Monte Carlo tree search",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2006",
+      "what": "A search that grows a tree unevenly, spending more simulations on promising moves. Each round walks down the tree using a rule that balances good results against uncertainty, adds a node, estimates its value and passes the result back up. The original versions estimated value by playing random games to the end.",
+      "why": "It works without a hand-written evaluation function, which made it the breakthrough for Go. AlphaGo and AlphaZero replaced random playouts with neural networks. Similar searches are tried over reasoning steps, proofs and programs.",
+      "deeper": [
+        "The selection rule UCT treats each node as a bandit problem. AlphaZero uses a variant, PUCT, where a policy network says which moves deserve early visits.",
+        "After search, visit counts are a better policy than the network's raw output. Training the network to copy them turns search into a policy-improvement step.",
+        "It struggles when a single narrow line of play decides the game, because averaging hides the refutation. Alpha-beta handles such traps better."
+      ],
+      "tryIt": "Write UCT for Connect Four, then play it against your alpha-beta program at equal time per move. Plot win rate against simulations per move.",
+      "links": [
+        "bandit-algorithms",
+        "alphago-to-muzero",
+        "minimax-and-alpha-beta",
+        "tree-and-graph-of-thoughts",
+        "neural-theorem-proving",
+        "model-based-rl"
+      ],
+      "resources": [
+        {
+          "title": "Monte Carlo tree search",
+          "url": "https://en.wikipedia.org/wiki/Monte_Carlo_tree_search",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Monte Carlo Tree Search: A Review of Recent Modifications and Applications",
+          "url": "https://arxiv.org/abs/2103.04931",
+          "type": "paper"
+        },
+        {
+          "title": "Mastering Chess and Shogi by Self-Play with a General Reinforcement Learning Algorithm",
+          "url": "https://arxiv.org/abs/1712.01815",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "chess-engines",
+      "title": "Chess engines",
+      "kind": "story",
+      "priority": "fun",
+      "level": 2,
+      "year": "1950",
+      "what": "Programs that play chess, and the best long-running experiment in search versus learning. Stockfish runs a highly tuned alpha-beta search with a small neural network, called NNUE, as its evaluation. Leela Chess Zero follows AlphaZero: a large network on a GPU guides a tree search over far fewer positions.",
+      "why": "To build one yourself, start with legal move generation, then alpha-beta with a material count, then better move ordering, and only then a learned evaluation. A transformer trained to predict engine moves can play strongly without explicit search, but it needs a strong engine to label its data.",
+      "deeper": [
+        "NNUE keeps a running sum of its first layer. A move changes only a few inputs, so the sum is updated instead of recomputed, which makes a network affordable at millions of positions per second.",
+        "Stockfish tests every change with sequential statistical tests over many thousands of games. This culture of small verified gains is a model for ML experiments.",
+        "Stockfish 19, released in September 2026, reports up to 44 Elo over version 18 and trains its network with quantization in the loop on positions rescored by a Leela network. The two approaches now feed each other."
+      ],
+      "tryIt": "Write a 300-line engine with alpha-beta and material counting using the python-chess library. Then fit a small linear evaluation on positions labelled by Stockfish and measure the gain over 200 games.",
+      "links": [
+        "minimax-and-alpha-beta",
+        "monte-carlo-tree-search",
+        "alphago-to-muzero",
+        "solved-games-and-tablebases",
+        "quantization-aware-training",
+        "elo-and-arena-rankings"
+      ],
+      "resources": [
+        {
+          "title": "Stockfish",
+          "url": "https://github.com/official-stockfish/Stockfish",
+          "type": "code"
+        },
+        {
+          "title": "Stockfish 19",
+          "url": "https://stockfishchess.org/blog/2026/stockfish-19/",
+          "type": "article"
+        },
+        {
+          "title": "Chess Programming Wiki",
+          "url": "https://www.chessprogramming.org/Main_Page",
+          "type": "docs"
+        },
+        {
+          "title": "Amortized Planning with Large-Scale Transformers: A Case Study on Chess",
+          "url": "https://arxiv.org/abs/2402.04494",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "go-poker-and-imperfect-information",
+      "title": "Go, poker and imperfect information",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "what": "Go has full information but too many positions for classic search. Poker hides cards, so the right move depends on what your opponents think you might hold, and good play must be randomized. The two needed different ideas: tree search with learned evaluation for Go, and regret minimization towards a Nash equilibrium for poker.",
+      "why": "Negotiation, security, auctions and markets look more like poker than Go. A method that assumes the state is visible will fail there in ways that are easy to miss.",
+      "deeper": [
+        "In a hidden-information game you cannot solve a position on its own. The value of a hand depends on how you would have played your other hands, so subgame solving needs extra constraints.",
+        "Pluribus beat professionals at six-player poker in 2019. Its base strategy took eight days and 12,400 core hours, which reports at the time put at under $150 of cloud compute.",
+        "In games with more than two players a Nash equilibrium no longer guarantees you will not lose. Pluribus worked anyway, without a theorem behind it."
+      ],
+      "tryIt": "Implement counterfactual regret minimization for Kuhn poker (three cards, two players). Check that the first player's average payoff converges to −1/18.",
+      "links": [
+        "counterfactual-regret-minimization",
+        "nash-equilibrium",
+        "alphago-to-muzero",
+        "partial-observability",
+        "market-making",
+        "multi-agent-rl"
+      ],
+      "resources": [
+        {
+          "title": "Pluribus (poker bot)",
+          "url": "https://en.wikipedia.org/wiki/Pluribus_(poker_bot)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "DeepStack: Expert-Level Artificial Intelligence in No-Limit Poker",
+          "url": "https://arxiv.org/abs/1701.01724",
+          "type": "paper"
+        },
+        {
+          "title": "Student of Games: A unified learning algorithm for both perfect and imperfect information games",
+          "url": "https://arxiv.org/abs/2112.03178",
+          "type": "paper"
+        },
+        {
+          "title": "Mastering the Game of Stratego with Model-Free Multiagent Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2206.15378",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "rubiks-cube-and-sliding-puzzles",
+      "title": "Rubik's cube and sliding puzzles",
+      "kind": "problem",
+      "priority": "fun",
+      "level": 3,
+      "what": "Puzzles with one goal state and a huge number of reachable states. The 3×3 cube has 43,252,003,274,489,856,000 positions, and a 2010 computation proved that every one can be solved in at most 20 moves, counting a half turn as one. A practical approach is iterative-deepening A* with pattern databases: precomputed tables of exact distances for part of the puzzle, used as a heuristic.",
+      "why": "For a good solution in milliseconds, use Kociemba's two-phase algorithm. For an optimal one, use pattern databases and patience. For a puzzle with no known structure, learn the heuristic. Random exploration never reaches the goal, so plain reinforcement learning fails and training starts from the solved state and scrambles backwards.",
+      "deeper": [
+        "DeepCubeA learned a cost-to-go network this way and searched with weighted A*. It solved every test cube and found a shortest path 60.3% of the time where that could be checked.",
+        "Half of the arrangements of a 15 puzzle cannot be reached, because each move preserves a parity. Check solvability before you search.",
+        "Finding the shortest solution for an n×n×n cube is NP-complete."
+      ],
+      "tryIt": "Write iterative-deepening A* for the 15 puzzle with Manhattan distance, then add a pattern database for half the tiles. Compare nodes expanded. Then try the 2×2 cube, which is small enough for a full BFS.",
+      "links": [
+        "dijkstra-and-a-star",
+        "group-theory-and-symmetry",
+        "sparse-rewards-and-curiosity",
+        "value-and-policy-iteration",
+        "goal-conditioned-rl",
+        "solved-games-and-tablebases"
+      ],
+      "resources": [
+        {
+          "title": "God's Number is 20",
+          "url": "https://cube20.org/",
+          "type": "article"
+        },
+        {
+          "title": "Solving the Rubik's cube with deep reinforcement learning and search",
+          "url": "https://www.nature.com/articles/s42256-019-0070-z",
+          "type": "paper"
+        },
+        {
+          "title": "Solving the Rubik's Cube Without Human Knowledge",
+          "url": "https://arxiv.org/abs/1805.07470",
+          "type": "paper"
+        },
+        {
+          "title": "Solving the Rubik's Cube Optimally is NP-complete",
+          "url": "https://arxiv.org/abs/1706.06708",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sudoku-and-exact-cover",
+      "title": "Sudoku and exact cover",
+      "kind": "problem",
+      "priority": "fun",
+      "level": 2,
+      "what": "Sudoku is a constraint problem: 81 cells, each row, column and box using each digit once. Constraint propagation with a little backtracking solves ordinary puzzles in milliseconds. It can also be written as exact cover: choose rows of a 0/1 table so that every column is covered exactly once, which Knuth's Algorithm X with dancing links solves neatly.",
+      "why": "Use propagation plus search. Training a neural network for sudoku only makes sense as a research test of whether networks can learn multi-step reasoning, or when the clues arrive as pictures and vision must be joined to logic.",
+      "deeper": [
+        "At least 17 clues are needed for a unique solution. This was shown in 2012 by an exhaustive computer search that found no 16-clue puzzle.",
+        "Dancing links relies on one trick: a node removed from a doubly linked list still remembers its neighbours, so undoing the removal takes two assignments.",
+        "Sudoku became a benchmark for recursive networks. The Hierarchical Reasoning Model and the smaller Tiny Recursive Model learn hard puzzles from about 1000 examples by applying the same small network repeatedly."
+      ],
+      "tryIt": "Implement Norvig's solver, then Algorithm X. Generate 1000 puzzles and compare the hardest cases, not the average.",
+      "links": [
+        "backtracking-and-constraint-satisfaction",
+        "sat-and-smt-solvers",
+        "looped-and-recursive-models",
+        "message-passing",
+        "neuro-symbolic-ai",
+        "differentiable-optimization-layers"
+      ],
+      "resources": [
+        {
+          "title": "Solving Every Sudoku Puzzle",
+          "url": "https://norvig.com/sudoku.html",
+          "type": "article"
+        },
+        {
+          "title": "Dancing links",
+          "url": "https://arxiv.org/abs/cs/0011047",
+          "type": "paper"
+        },
+        {
+          "title": "There is no 16-Clue Sudoku: Solving the Sudoku Minimum Number of Clues Problem",
+          "url": "https://arxiv.org/abs/1201.0749",
+          "type": "paper"
+        },
+        {
+          "title": "Hierarchical Reasoning Model",
+          "url": "https://arxiv.org/abs/2506.21734",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hashing-and-bloom-filters",
+      "title": "Hashing and Bloom filters",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1970",
+      "what": "A hash function maps data to a number that looks random but is always the same for the same input. A Bloom filter uses several hashes and a bit array to answer whether an item has been seen. It can say yes wrongly but never no wrongly, and it stores no items at all.",
+      "why": "Hash tables run databases, caches and tokenizers. Bloom filters skip useless disk reads and drop duplicate documents or n-grams from training data at web scale.",
+      "deeper": [
+        "For a 1% false positive rate you need about 9.6 bits per item and 7 hash functions, whatever the size of the items.",
+        "A standard Bloom filter cannot delete, since clearing a bit may affect other items. Counting Bloom and cuckoo filters fix this at a cost.",
+        "Consistent hashing assigns keys to servers so that adding one server moves only a small share of keys. The feature hashing trick uses collisions on purpose to fit huge categorical features into fixed-size vectors."
+      ],
+      "tryIt": "Build a Bloom filter for one million URLs and check the measured false positive rate against (1 − e^(−kn/m))^k.",
+      "links": [
+        "sketching-and-streaming-algorithms",
+        "deduplication-and-data-filtering",
+        "locality-sensitive-hashing",
+        "categorical-and-high-cardinality-features",
+        "algorithms-with-predictions",
+        "distributed-systems-basics"
+      ],
+      "resources": [
+        {
+          "title": "Bloom filter",
+          "url": "https://en.wikipedia.org/wiki/Bloom_filter",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Consistent hashing",
+          "url": "https://en.wikipedia.org/wiki/Consistent_hashing",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Feature hashing",
+          "url": "https://en.wikipedia.org/wiki/Feature_hashing",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "sketching-and-streaming-algorithms",
+      "title": "Sketching and streaming algorithms",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1980s",
+      "what": "Algorithms that see data once and keep only a small summary, called a sketch. HyperLogLog estimates how many distinct items there are, Count-Min estimates how often each appears, reservoir sampling keeps a fair random sample, and t-digest estimates percentiles. All trade a small known error for a large saving in memory.",
+      "why": "Use them for monitoring, logs, click streams and large training corpora, where exact counting would need too much memory. Sketches can usually be merged, so each machine makes its own and they are combined at the end.",
+      "deeper": [
+        "HyperLogLog looks at the longest run of leading zeros in hashed values. A run of k zeros suggests about 2^k distinct items, and averaging many small buckets makes that crude idea accurate.",
+        "Averaging the 99th percentile from several servers gives a meaningless number. Merge t-digests or histograms instead.",
+        "Random projection, the basis of randomized linear algebra, is the same idea applied to vectors: it preserves distances with few dimensions."
+      ],
+      "tryIt": "Implement reservoir sampling and Count-Min. Stream a large text file and compare the estimated top 20 words with exact counts at several sketch sizes.",
+      "links": [
+        "hashing-and-bloom-filters",
+        "randomized-linear-algebra",
+        "streaming-data-and-concept-drift",
+        "latency-metrics",
+        "randomized-algorithms",
+        "observability"
+      ],
+      "resources": [
+        {
+          "title": "Streaming algorithm",
+          "url": "https://en.wikipedia.org/wiki/Streaming_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "HyperLogLog",
+          "url": "https://en.wikipedia.org/wiki/HyperLogLog",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Count-min sketch",
+          "url": "https://en.wikipedia.org/wiki/Count–min_sketch",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Computing Extremely Accurate Quantiles Using t-Digests",
+          "url": "https://arxiv.org/abs/1902.04023",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "nearest-neighbour-search",
+      "title": "Nearest-neighbour search",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "Given a collection of points and a query, find the closest ones. Exact search compares against everything, which costs O(n·d) per query. Approximate methods examine a small part of the data and accept missing a few true neighbours, measured as recall. The main families are trees, hashing, clustering (inverted lists), and graphs.",
+      "why": "It powers retrieval, recommendation, deduplication, k-NN classifiers and retrieval-augmented generation. Exact search is often fine: a few hundred thousand vectors fit in one matrix multiplication. Build an index when latency, cost or scale demands it, and always keep an exact baseline to measure recall.",
+      "deeper": [
+        "Judge an index by its whole curve of recall against queries per second, at fixed memory and build time. A single speed number means nothing without its recall.",
+        "In high dimensions the nearest and farthest points can become almost equally far, and k-d trees end up visiting nearly every leaf. Real embeddings remain searchable because their intrinsic dimension is much lower than their nominal one.",
+        "Inner product is not a metric: a point need not be its own nearest neighbour. Normalize the vectors, or use a transformation or a method designed for maximum inner product. Also check the embedding itself, since the number of distinct top-k sets a query can retrieve is limited by its dimension, however good the index."
+      ],
+      "tryIt": "Take 1 million embeddings. Compute exact top 10 with one matrix product, then plot recall@10 against queries per second for Faiss flat, IVF and HNSW indexes on the same machine.",
+      "links": [
+        "hnsw",
+        "product-quantization",
+        "locality-sensitive-hashing",
+        "vector-databases",
+        "k-nearest-neighbours",
+        "intrinsic-dimension"
+      ],
+      "resources": [
+        {
+          "title": "Nearest neighbor search",
+          "url": "https://en.wikipedia.org/wiki/Nearest_neighbor_search",
+          "type": "wikipedia"
+        },
+        {
+          "title": "ANN-Benchmarks: A Benchmarking Tool for Approximate Nearest Neighbor Algorithms",
+          "url": "https://arxiv.org/abs/1807.05614",
+          "type": "paper"
+        },
+        {
+          "title": "VIBE: Vector Index Benchmark for Embeddings",
+          "url": "https://arxiv.org/abs/2505.17810",
+          "type": "paper"
+        },
+        {
+          "title": "On the Theoretical Limitations of Embedding-Based Retrieval",
+          "url": "https://arxiv.org/abs/2508.21038",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hnsw",
+      "title": "HNSW",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "2016",
+      "what": "Hierarchical Navigable Small World is a graph index for approximate nearest neighbours. Every vector is a node linked to a set of close and usefully spread-out neighbours. A few nodes also appear in upper layers with longer links, like an express line. A query enters at the top, moves greedily towards closer nodes, drops down a layer, and finishes with a wider best-first search at the bottom.",
+      "why": "It is the default in many vector databases because it gives high recall at low latency and supports inserts. Its costs are memory (raw vectors plus links must usually sit in RAM), slow builds, awkward deletes, and random memory access that suits CPUs better than disks or GPUs.",
+      "deeper": [
+        "Three settings matter. M is links per node (the bottom layer allows 2M), efConstruction is the candidate list while building, and efSearch is the candidate list while querying. Only efSearch can be changed later, and it must be at least k. One million 768-dimensional float32 vectors take about 3.1 GB, and M = 16 adds roughly 0.13 GB of bottom-layer links.",
+        "The neighbour selection rule is the quiet key: a candidate is linked only if it is closer to the new node than to any neighbour already chosen. This keeps links in different directions and preserves bridges between clusters. Connecting plainly to the closest M breaks clustered data into islands.",
+        "The hierarchy may be unnecessary. A 2024 study found it helps only below about 32 dimensions. On high-dimensional embeddings a flat graph matched recall and latency with less memory, apparently because hub nodes already act as the express line. Separately, worst-case inputs exist on which HNSW-style search fails badly, and insertion order measurably changes recall."
+      ],
+      "tryIt": "Write a flat navigable graph index in about 150 lines (greedy search, best-first search, neighbour pruning). Compare it with hnswlib on the same data with and without pruning, then with insertions sorted by cluster.",
+      "links": [
+        "nearest-neighbour-search",
+        "disk-based-and-filtered-vector-search",
+        "product-quantization",
+        "vector-databases",
+        "graph-laplacians",
+        "high-dimensional-geometry"
+      ],
+      "resources": [
+        {
+          "title": "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs",
+          "url": "https://arxiv.org/abs/1603.09320",
+          "type": "paper"
+        },
+        {
+          "title": "hnswlib",
+          "url": "https://github.com/nmslib/hnswlib",
+          "type": "code"
+        },
+        {
+          "title": "Down with the Hierarchy: The 'H' in HNSW Stands for \"Hubs\"",
+          "url": "https://arxiv.org/abs/2412.01940",
+          "type": "paper"
+        },
+        {
+          "title": "Worst-case Performance of Popular Approximate Nearest Neighbor Search Implementations: Guarantees and Limitations",
+          "url": "https://arxiv.org/abs/2310.19126",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "product-quantization",
+      "title": "Product quantization",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2011",
+      "what": "A way to compress vectors for search. Cut each vector into short pieces, run k-means on each piece position, and store only the index of the nearest centre. A 768-dimensional float vector of 3072 bytes can become 96 bytes. Distances are computed by table lookup without decompressing.",
+      "why": "It makes billion-scale search fit in memory, usually combined with inverted lists (IVF-PQ) or a graph, and followed by a second pass that rescores the top candidates with full vectors. Skip it when your data fits comfortably uncompressed.",
+      "deeper": [
+        "Keep the query uncompressed and quantize only the database. This asymmetric distance has lower error at no extra cost.",
+        "Lowest reconstruction error is not the goal. For inner-product search, error parallel to the vector hurts ranking more than error across it, which is the idea behind ScaNN's anisotropic loss.",
+        "RaBitQ (2024) uses a random rotation and about one bit per dimension with a proven error bound. TurboQuant (2025) is closely related, and in 2026 the RaBitQ authors publicly disputed how it described and benchmarked their method, so read comparisons between the two with care."
+      ],
+      "tryIt": "Implement PQ in NumPy with 8 bits per piece. Plot recall@10 against bytes per vector, then add rescoring of the top 100 and see how much recall returns.",
+      "links": [
+        "nearest-neighbour-search",
+        "hnsw",
+        "k-means-clustering",
+        "quantization-basics",
+        "vq-vae-and-discrete-latents",
+        "rate-distortion-theory"
+      ],
+      "resources": [
+        {
+          "title": "The Faiss library",
+          "url": "https://arxiv.org/abs/2401.08281",
+          "type": "paper"
+        },
+        {
+          "title": "Accelerating Large-Scale Inference with Anisotropic Vector Quantization",
+          "url": "https://arxiv.org/abs/1908.10396",
+          "type": "paper"
+        },
+        {
+          "title": "RaBitQ: Quantizing High-Dimensional Vectors with a Theoretical Error Bound for Approximate Nearest Neighbor Search",
+          "url": "https://arxiv.org/abs/2405.12497",
+          "type": "paper"
+        },
+        {
+          "title": "TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate",
+          "url": "https://arxiv.org/abs/2504.19874",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "online-algorithms",
+      "title": "Online algorithms",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1985",
+      "what": "Algorithms that must act as input arrives, without seeing the future. Their quality is measured by the competitive ratio: the worst-case cost divided by the cost of a perfect planner who knew everything. The classic example is ski rental, where you must decide whether to rent again or buy without knowing how many days you will ski.",
+      "why": "Caching, load balancing, autoscaling and ad allocation are online problems. The analysis gives you a floor on how bad things can get, which a learned policy alone does not.",
+      "deeper": [
+        "For ski rental, renting until you have paid the purchase price and then buying is never worse than twice optimal. Randomizing the purchase day improves the expected ratio to e/(e − 1), about 1.58.",
+        "Competitive analysis compares against a planner with full knowledge. Regret, used in online learning, compares against the best single fixed choice. Results in one do not transfer directly to the other."
+      ],
+      "tryIt": "Simulate LRU, FIFO and the clairvoyant Belady policy for a cache on a real access trace. Then treat a language model's key-value cache eviction as the same problem.",
+      "links": [
+        "algorithms-with-predictions",
+        "online-learning-and-regret",
+        "prefix-caching",
+        "autoscaling-and-cold-starts",
+        "bandit-algorithms"
+      ],
+      "resources": [
+        {
+          "title": "Online algorithm",
+          "url": "https://en.wikipedia.org/wiki/Online_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Ski rental problem",
+          "url": "https://en.wikipedia.org/wiki/Ski_rental_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Competitive analysis (online algorithm)",
+          "url": "https://en.wikipedia.org/wiki/Competitive_analysis_(online_algorithm)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "approximation-algorithms",
+      "title": "Approximation algorithms",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Fast algorithms for hard problems that come with a proof of how far from optimal they can be. A 2-approximation for a minimization problem never costs more than twice the best. Common recipes are greedy choice, solving a relaxed continuous version and rounding, and local improvement.",
+      "why": "They sit between exact solvers and heuristics without guarantees. The relax-and-round recipe is also the pattern behind many differentiable versions of discrete problems in deep learning.",
+      "deeper": [
+        "Some limits are proven. Set cover cannot be approximated better than about ln n unless P = NP, and simple greedy achieves that.",
+        "For metric travelling salesman tours, the 1976 Christofides-Serdyukov ratio of 3/2 stood until 2020, when it was improved by about 10⁻³⁶. The result was celebrated because it showed 3/2 is not a barrier.",
+        "Goemans and Williamson's 1995 maximum cut algorithm reaches 0.878 of optimal using semidefinite programming, and may be the best possible if the unique games conjecture holds."
+      ],
+      "tryIt": "Implement greedy set cover and the matching-based 2-approximation for vertex cover. Compare both with exact answers from an integer programming solver on small graphs.",
+      "links": [
+        "combinatorial-optimization",
+        "linear-programming",
+        "semidefinite-programming",
+        "greedy-algorithms",
+        "submodular-optimization",
+        "big-o-and-complexity-classes"
+      ],
+      "resources": [
+        {
+          "title": "Approximation algorithm",
+          "url": "https://en.wikipedia.org/wiki/Approximation_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Design of Approximation Algorithms",
+          "url": "https://www.designofapproxalgs.com/",
+          "type": "book"
+        },
+        {
+          "title": "A (Slightly) Improved Approximation Algorithm for Metric TSP",
+          "url": "https://arxiv.org/abs/2007.01409",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "randomized-algorithms",
+      "title": "Randomized algorithms",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Algorithms that flip coins. Las Vegas algorithms are always correct but have random running time, like quicksort with a random pivot. Monte Carlo algorithms have fixed time but a small chance of error, like fast primality tests. Repeating a Monte Carlo test makes the error shrink exponentially.",
+      "why": "Randomness removes worst-case inputs that an adversary or unlucky data could trigger, and often gives simpler code. Stochastic gradient descent, dropout, random projections and hashing all rest on it.",
+      "deeper": [
+        "Assign each arriving job to the less loaded of two randomly chosen servers. The maximum load falls from about log n / log log n to log log n. This power of two choices is used in real load balancers.",
+        "Freivalds' check verifies a matrix product AB = C in O(n²) by testing A(Bx) = Cx for a random vector x. It is a cheap way to detect silent hardware errors in large training runs.",
+        "It is widely believed that randomness never gives more than a polynomial advantage, but this is unproven."
+      ],
+      "tryIt": "Implement Freivalds' check, corrupt one entry of C, and confirm the detection probability. Then simulate one random choice against two for load balancing.",
+      "links": [
+        "monte-carlo-methods",
+        "randomized-linear-algebra",
+        "concentration-inequalities",
+        "determinism-and-silent-data-corruption",
+        "hashing-and-bloom-filters"
+      ],
+      "resources": [
+        {
+          "title": "Randomized algorithm",
+          "url": "https://en.wikipedia.org/wiki/Randomized_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Freivalds' algorithm",
+          "url": "https://en.wikipedia.org/wiki/Freivalds'_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "2-choice hashing",
+          "url": "https://en.wikipedia.org/wiki/2-choice_hashing",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "bandit-algorithms",
+      "title": "Bandit algorithms",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1933",
+      "what": "You repeatedly choose among options with unknown payoffs and see only the payoff of the one you chose. Good algorithms balance trying uncertain options with using the best one so far. The main strategies are ε-greedy, upper confidence bounds, which favour options that might be good, and Thompson sampling, which picks each option with the probability that it is best.",
+      "why": "Bandits run ad selection, news ranking, adaptive experiments and hyperparameter search. They also supply the move-selection rule in Monte Carlo tree search. Prefer a plain A/B test when you need a clean effect estimate, because adaptive sampling biases simple averages.",
+      "deeper": [
+        "Lai and Robbins showed in 1985 that regret must grow at least like log T, with a constant set by how similar the options are. UCB and Thompson sampling achieve that growth.",
+        "Thompson proposed his method in 1933 for clinical trials. It was largely ignored until experiments around 2010 showed how well it works.",
+        "Standard bandits assume payoffs do not drift. If they do, use discounting or a sliding window, or the algorithm will lock on to an option that has gone stale."
+      ],
+      "tryIt": "Simulate ten Bernoulli arms. Plot cumulative regret of ε-greedy, UCB1 and Thompson sampling over 100 runs, then change the best arm halfway through.",
+      "links": [
+        "multi-armed-bandits",
+        "contextual-bandits",
+        "exploration-and-exploitation",
+        "monte-carlo-tree-search",
+        "randomized-experiments-and-a-b-testing",
+        "online-learning-and-regret"
+      ],
+      "resources": [
+        {
+          "title": "Bandit Algorithms",
+          "url": "https://tor-lattimore.com/downloads/book/book.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Introduction to Multi-Armed Bandits",
+          "url": "https://arxiv.org/abs/1904.07272",
+          "type": "paper"
+        },
+        {
+          "title": "A Tutorial on Thompson Sampling",
+          "url": "https://arxiv.org/abs/1707.02038",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cellular-automata",
+      "title": "Cellular automata",
+      "kind": "concept",
+      "priority": "fun",
+      "level": 2,
+      "year": "1940s",
+      "what": "A grid of cells that all update at once using the same simple rule about their neighbours. Tiny rules can produce chaos, moving patterns and even general-purpose computation. Conway's Game of Life is the best known; Rule 110, a one-dimensional rule with two states, is also able to compute anything.",
+      "why": "They are used to model traffic, fire and fluid flow, and they are the simplest picture of local rules giving global behaviour. A convolution with a 3×3 kernel applied repeatedly has the same structure, so learned versions can be trained by backpropagation.",
+      "deeper": [
+        "Growing Neural Cellular Automata (2020) trains one small network, shared by every cell, to grow an image from a single seed and repair damage to it.",
+        "The lattice Boltzmann method for fluids grew out of cellular automata and is popular on GPUs because every update is local.",
+        "Predicting Life with a small neural network is unexpectedly hard to train, although a hand-set network that solves it is tiny."
+      ],
+      "tryIt": "Implement Life in five lines with a convolution. Then train a small CNN to predict the next step and see how much width you need compared with the known solution.",
+      "links": [
+        "conways-game-of-life",
+        "artificial-life",
+        "convolutional-neural-networks",
+        "finite-volume-and-spectral-methods",
+        "dynamical-systems-and-chaos",
+        "undecidability-and-busy-beavers"
+      ],
+      "resources": [
+        {
+          "title": "Cellular automaton",
+          "url": "https://en.wikipedia.org/wiki/Cellular_automaton",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Growing Neural Cellular Automata",
+          "url": "https://distill.pub/2020/growing-ca/",
+          "type": "article"
+        },
+        {
+          "title": "It's Hard for Neural Networks To Learn the Game of Life",
+          "url": "https://arxiv.org/abs/2009.01398",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "string-algorithms-and-edit-distance",
+      "title": "String algorithms and edit distance",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1965",
+      "what": "Edit distance is the fewest insertions, deletions and substitutions that turn one string into another, computed by dynamic programming in O(nm) time. Other string tools find patterns in linear time (Knuth-Morris-Pratt), match many patterns at once (Aho-Corasick) or index every substring (suffix arrays).",
+      "why": "Word error rate in speech recognition is an edit distance. Suffix arrays find repeated text in training corpora, and alignment algorithms are the base of genomics. For meaning rather than spelling, use embeddings instead.",
+      "deeper": [
+        "Edit distance probably cannot be computed much faster than quadratic time: a truly faster algorithm would break a standard conjecture about SAT.",
+        "If you only care about distances up to k, fill just a diagonal band and pay O(nk).",
+        "Word error rate can exceed 100%, because insertions count as errors but the denominator is only the reference length."
+      ],
+      "tryIt": "Write a word error rate tool that prints the alignment, not only the number. Then build a suffix array over a book and find its longest repeated passage.",
+      "links": [
+        "dynamic-programming",
+        "automatic-speech-recognition",
+        "deduplication-and-data-filtering",
+        "genomics-models",
+        "tokenization",
+        "memorization"
+      ],
+      "resources": [
+        {
+          "title": "Levenshtein distance",
+          "url": "https://en.wikipedia.org/wiki/Levenshtein_distance",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Suffix array",
+          "url": "https://en.wikipedia.org/wiki/Suffix_array",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Edit Distance Cannot Be Computed in Strongly Subquadratic Time (unless SETH is false)",
+          "url": "https://arxiv.org/abs/1412.0348",
+          "type": "paper"
+        },
+        {
+          "title": "String processing on cp-algorithms",
+          "url": "https://cp-algorithms.com/string/suffix-array.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "automatic-algorithm-discovery",
+      "title": "Automatic algorithm discovery",
+      "kind": "field",
+      "priority": "should",
+      "level": 4,
+      "year": "2022",
+      "what": "Using search and learning to find new algorithms. AlphaTensor treated matrix multiplication as a game and AlphaDev did the same for assembly code. FunSearch and AlphaEvolve let language models propose changes to programs, run them against an automatic scorer, and keep the best in an evolving population.",
+      "why": "It works when a candidate can be scored quickly and without ambiguity: kernels, schedulers, packing constructions, heuristics. It does not help when judging the answer is the hard part.",
+      "deeper": [
+        "AlphaEvolve found a way to multiply 4×4 complex matrices with 48 multiplications, where Strassen's recursion needs 49. A follow-up by others gave a version using only rational coefficients, so it works for real matrices too.",
+        "In August 2026 a team combined a machine-learned optimizer with AlphaEvolve to lower the bound on the matrix multiplication exponent from 2.371339 to 2.371177.",
+        "The evaluator is the weak point. These systems exploit any loophole in the scorer, which is reward hacking in another form. AlphaDev's gains also depended on compiler and platform when others re-measured them."
+      ],
+      "tryIt": "Write a scorer for a small problem such as online bin packing. Run an open implementation like OpenEvolve on it, then read the winning code and look for cheating.",
+      "links": [
+        "fast-matrix-multiplication",
+        "genetic-algorithms",
+        "ai-mathematicians",
+        "program-synthesis",
+        "reward-hacking",
+        "learned-optimizers"
+      ],
+      "resources": [
+        {
+          "title": "AlphaEvolve: A coding agent for scientific and algorithmic discovery",
+          "url": "https://arxiv.org/abs/2506.13131",
+          "type": "paper"
+        },
+        {
+          "title": "Discovering faster matrix multiplication algorithms with reinforcement learning",
+          "url": "https://www.nature.com/articles/s41586-022-05172-4",
+          "type": "paper"
+        },
+        {
+          "title": "Mathematical discoveries from program search with large language models",
+          "url": "https://www.nature.com/articles/s41586-023-06924-6",
+          "type": "paper"
+        },
+        {
+          "title": "OpenEvolve",
+          "url": "https://github.com/algorithmicsuperintelligence/openevolve",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "fast-matrix-multiplication",
+      "title": "Fast matrix multiplication",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "1969",
+      "what": "Multiplying two n×n matrices the usual way takes n³ multiplications. In 1969 Strassen multiplied 2×2 blocks with 7 multiplications instead of 8, and applying this recursively gives about n^2.807. The best possible exponent is called ω. It is known to be at least 2 and, as of August 2026, below 2.371177.",
+      "why": "Matrix products dominate deep learning, so even small savings would matter. In practice libraries still use the cubic method, because blocked cubic code matches the hardware and is accurate. Strassen can pay off for large dense matrices.",
+      "deeper": [
+        "The algorithms with the best exponents are called galactic: their constants are so large that no realistic matrix benefits.",
+        "Finding a scheme is the same as writing a certain 3D tensor as a sum of few rank-one terms, which is why tensor decomposition and reinforcement learning can both attack it.",
+        "Fewer multiplications means more additions, more memory traffic and weaker error bounds. On a GPU, data movement usually costs more than the multiplications saved."
+      ],
+      "tryIt": "Implement one and two levels of Strassen on top of your BLAS library. Find the matrix size where it starts to win, and measure the loss of accuracy.",
+      "links": [
+        "automatic-algorithm-discovery",
+        "tensor-decompositions",
+        "blas-and-lapack",
+        "numerical-kernels-gemm-and-convolution",
+        "divide-and-conquer",
+        "numerical-stability-and-conditioning"
+      ],
+      "resources": [
+        {
+          "title": "Matrix multiplication algorithm",
+          "url": "https://en.wikipedia.org/wiki/Matrix_multiplication_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Improving the matrix multiplication exponent with modern optimization and AlphaEvolve",
+          "url": "https://arxiv.org/abs/2608.16884",
+          "type": "paper"
+        },
+        {
+          "title": "More Asymmetry Yields Faster Matrix Multiplication",
+          "url": "https://arxiv.org/abs/2404.16349",
+          "type": "paper"
+        },
+        {
+          "title": "A non-commutative algorithm for multiplying 4x4 matrices using 48 non-complex multiplications",
+          "url": "https://arxiv.org/abs/2506.13242",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "maximum-flow-and-minimum-cut",
+      "title": "Maximum flow and minimum cut",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1956",
+      "what": "Given a network of pipes with capacities, how much can flow from a source to a sink? The max-flow min-cut theorem says the answer equals the capacity of the cheapest set of pipes whose removal disconnects the two. Many matching, assignment and segmentation problems turn into this one.",
+      "why": "It solves some discrete problems exactly that look as if they need search. Graph cuts were a leading method for image segmentation before deep learning, and assignment problems still appear in tracking and in set-prediction losses such as DETR's.",
+      "deeper": [
+        "The theorem is linear programming duality in a concrete form, and it is the easiest way to get a feel for duality.",
+        "A 2022 algorithm solves maximum flow in almost linear time. It uses an interior-point method in which each step finds a low-ratio cycle, a line of work that grew out of fast graph Laplacian solvers.",
+        "The assignment problem is a special case of optimal transport. Adding an entropy term gives the Sinkhorn algorithm, which is differentiable and runs well on GPUs."
+      ],
+      "tryIt": "Segment a small image by building a pixel graph with two terminals and running a max-flow solver. Compare it with thresholding.",
+      "links": [
+        "duality",
+        "linear-programming",
+        "graph-laplacian-solvers",
+        "optimal-transport",
+        "detr",
+        "semantic-and-instance-segmentation"
+      ],
+      "resources": [
+        {
+          "title": "Max-flow min-cut theorem",
+          "url": "https://en.wikipedia.org/wiki/Max-flow_min-cut_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Maximum Flow and Minimum-Cost Flow in Almost-Linear Time",
+          "url": "https://arxiv.org/abs/2203.00671",
+          "type": "paper"
+        },
+        {
+          "title": "Maximum flow on cp-algorithms",
+          "url": "https://cp-algorithms.com/graph/edmonds_karp.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "locality-sensitive-hashing",
+      "title": "Locality-sensitive hashing",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1998",
+      "what": "Hash functions designed so that similar items collide often and different items rarely do. For cosine similarity, take the sign of random projections; for overlap between sets, use MinHash. Looking only inside matching buckets avoids comparing with everything.",
+      "why": "MinHash with banding is a standard way to remove near-duplicate documents from language model training data. For low-latency embedding search, graph and clustering indexes usually beat it in practice, though it keeps better theoretical guarantees.",
+      "deeper": [
+        "The chance that two sets share a MinHash value equals their Jaccard similarity exactly. That makes it an unbiased estimator, not only a filter.",
+        "Splitting a signature into b bands of r rows gives an S-shaped match probability 1 − (1 − s^r)^b. The threshold sits near (1/b)^(1/r), so you can design it on paper.",
+        "The angle between two vectors sets the chance that a random hyperplane separates them: θ/π. This one line is the whole proof for sign-based hashing."
+      ],
+      "tryIt": "Deduplicate 100,000 news articles with MinHash and banding. Choose b and r for a 0.8 threshold, then read borderline pairs by hand.",
+      "links": [
+        "nearest-neighbour-search",
+        "hashing-and-bloom-filters",
+        "deduplication-and-data-filtering",
+        "randomized-algorithms",
+        "high-dimensional-geometry"
+      ],
+      "resources": [
+        {
+          "title": "Locality-sensitive hashing",
+          "url": "https://en.wikipedia.org/wiki/Locality-sensitive_hashing",
+          "type": "wikipedia"
+        },
+        {
+          "title": "MinHash",
+          "url": "https://en.wikipedia.org/wiki/MinHash",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Approximate Nearest Neighbor Search in High Dimensions",
+          "url": "https://arxiv.org/abs/1806.09823",
+          "type": "paper"
+        },
+        {
+          "title": "datasketch",
+          "url": "https://github.com/ekzhu/datasketch",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "disk-based-and-filtered-vector-search",
+      "title": "Disk-based and filtered vector search",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2019",
+      "what": "What happens to vector search when data outgrows memory, changes constantly, or comes with conditions such as language = Hindi and date > 2024. DiskANN keeps a graph on an SSD with compressed vectors in memory. SPANN and SPFresh keep cluster centres in memory and read whole lists from disk. Filtered methods build or walk the graph with the condition in mind.",
+      "why": "These are the problems that decide whether a retrieval system survives production. Public benchmark numbers mostly describe static, unfiltered, in-memory search, which few real systems have.",
+      "deeper": [
+        "Filtering after the search returns too few results when the condition is rare, and filtering during a graph walk can disconnect the graph. A sound plan is to estimate how many items match, use brute force when few do, and walk the graph otherwise.",
+        "Deleting nodes hurts graph indexes because other nodes lose their route. FreshDiskANN repairs neighbourhoods in the background instead of rebuilding.",
+        "Object storage has high latency per request, so cluster indexes with few large reads are the usual choice. A 2025 study found graph indexes still win there for high recall, high concurrency or high dimension. On GPUs, fixed-degree graphs such as CAGRA are built and searched in batches."
+      ],
+      "tryIt": "Attach a random attribute to 1 million vectors so that 50%, 5%, 0.5% and 0.05% match. Compare filter-first, filter-last and filtered HNSW on recall and latency, and find where each wins.",
+      "links": [
+        "hnsw",
+        "vector-databases",
+        "product-quantization",
+        "retrieval-augmented-generation",
+        "databases-for-ml-engineers",
+        "memory-hierarchy"
+      ],
+      "resources": [
+        {
+          "title": "DiskANN",
+          "url": "https://github.com/microsoft/DiskANN",
+          "type": "code"
+        },
+        {
+          "title": "ACORN: Performant and Predicate-Agnostic Search Over Vector Embeddings and Structured Data",
+          "url": "https://arxiv.org/abs/2403.04871",
+          "type": "paper"
+        },
+        {
+          "title": "Cloud-Native Vector Search: A Comprehensive Performance Analysis",
+          "url": "https://arxiv.org/abs/2511.14748",
+          "type": "paper"
+        },
+        {
+          "title": "CAGRA: Highly Parallel Graph Construction and Approximate Nearest Neighbor Search for GPUs",
+          "url": "https://arxiv.org/abs/2308.15136",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "algorithms-with-predictions",
+      "title": "Algorithms with predictions and learned indexes",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "2018",
+      "what": "Classical algorithms given advice by a machine learning model, designed so that good advice makes them faster and bad advice cannot make them much worse. Examples are caches told which items will be reused, and learned indexes that predict where a key sits in a sorted array instead of walking a B-tree.",
+      "why": "It is a sound way to put a model inside a system that needs guarantees. The model supplies the common case and the algorithm supplies the safety net.",
+      "deeper": [
+        "Two properties are proved separately: consistency, meaning near-optimal when predictions are right, and robustness, meaning bounded loss when they are wrong. A parameter usually trades one for the other.",
+        "A learned index is a model of the cumulative distribution of keys. It needs a stored error bound so that a short local search always finds the key. Inserts are the hard part.",
+        "Speculative decoding has the same shape: a cheap model guesses, and an exact check guarantees the output."
+      ],
+      "tryIt": "Build a two-level learned index over 10 million sorted integers using linear models. Compare lookup time and size with binary search and a B-tree.",
+      "links": [
+        "online-algorithms",
+        "speculative-decoding",
+        "hashing-and-bloom-filters",
+        "databases-for-ml-engineers",
+        "scheduling-and-queueing-theory"
+      ],
+      "resources": [
+        {
+          "title": "Algorithms with Predictions",
+          "url": "https://arxiv.org/abs/2006.09123",
+          "type": "paper"
+        },
+        {
+          "title": "The Case for Learned Index Structures",
+          "url": "https://arxiv.org/abs/1712.01208",
+          "type": "paper"
+        },
+        {
+          "title": "Algorithms with Predictions paper list",
+          "url": "https://algorithms-with-predictions.github.io/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "neural-algorithmic-reasoning",
+      "title": "Neural algorithmic reasoning",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "2021",
+      "what": "Training neural networks to carry out the steps of classical algorithms such as BFS, Bellman-Ford or sorting, and to keep working on larger inputs than they were trained on. The CLRS benchmark gives step-by-step traces of 30 textbook algorithms for this purpose.",
+      "why": "The aim is a network that can run something like a shortest-path computation directly on messy learned features, where a classical algorithm would need clean numbers. It is also a sharp test of whether a model learned the procedure or only the training distribution.",
+      "deeper": [
+        "Architecture that mirrors the algorithm generalizes better. A graph network that takes a minimum over neighbours matches Bellman-Ford's update, so it needs to learn far less.",
+        "Accuracy usually drops sharply beyond the training size. Always report results at several times the training length.",
+        "If your input is already clean numbers, run the real algorithm. A language model with a code tool will usually beat a network that imitates it."
+      ],
+      "tryIt": "Train a small graph network on BFS or shortest paths for 16-node graphs, then test on 64 and 256 nodes with sum and with max aggregation.",
+      "links": [
+        "dynamic-programming",
+        "message-passing",
+        "graph-neural-networks",
+        "expressivity-and-circuit-complexity",
+        "distribution-shift",
+        "looped-and-recursive-models"
+      ],
+      "resources": [
+        {
+          "title": "Neural Algorithmic Reasoning",
+          "url": "https://arxiv.org/abs/2105.02761",
+          "type": "paper"
+        },
+        {
+          "title": "The CLRS Algorithmic Reasoning Benchmark",
+          "url": "https://arxiv.org/abs/2205.15659",
+          "type": "paper"
+        },
+        {
+          "title": "CLRS benchmark code",
+          "url": "https://github.com/google-deepmind/clrs",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "undecidability-and-busy-beavers",
+      "title": "Undecidability and busy beavers",
+      "kind": "concept",
+      "priority": "fun",
+      "level": 3,
+      "year": "1936 and 1962",
+      "what": "Some questions have no algorithm at all. Turing proved that no program can decide, for every program, whether it eventually halts. The busy beaver function asks for the longest run of any halting machine with n states, and it grows faster than anything computable.",
+      "why": "It sets hard limits on automatic verification of code, and so on what can be promised about AI-written software. It also explains why Kolmogorov complexity, the ideal measure of compression, cannot be computed.",
+      "deeper": [
+        "In 2024 an online collaboration proved that the fifth value is 47,176,870 steps, and checked the proof in the Coq proof assistant. It was the first new value in over 40 years.",
+        "Some six-state machines encode problems similar to the unsolved Collatz conjecture, so the next value may need new mathematics.",
+        "Rice's theorem extends the limit: every non-trivial question about what a program computes is undecidable in general. Practical tools succeed by restricting programs or by sometimes answering unknown."
+      ],
+      "tryIt": "Write a Turing machine simulator, run the five-state champion for its 47 million steps, and plot the tape over time.",
+      "links": [
+        "mathematical-logic-and-goedel",
+        "minimum-description-length-and-kolmogorov-complexity",
+        "proof-assistants-and-formal-maths",
+        "big-o-and-complexity-classes",
+        "cellular-automata"
+      ],
+      "resources": [
+        {
+          "title": "Determination of the fifth Busy Beaver value",
+          "url": "https://arxiv.org/abs/2509.12337",
+          "type": "paper"
+        },
+        {
+          "title": "Busy beaver",
+          "url": "https://en.wikipedia.org/wiki/Busy_beaver",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Halting problem",
+          "url": "https://en.wikipedia.org/wiki/Halting_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Busy Beaver Hunters Reach Numbers That Overwhelm Ordinary Math",
+          "url": "https://www.quantamagazine.org/busy-beaver-hunters-reach-numbers-that-overwhelm-ordinary-math-20250822/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "solved-games-and-tablebases",
+      "title": "Solved games and tablebases",
+      "kind": "story",
+      "priority": "fun",
+      "level": 2,
+      "what": "A game is solved when its outcome under perfect play is known. Connect Four is a first-player win and checkers is a draw. For chess, endgame tablebases store the exact result of every position with up to seven pieces, computed by working backwards from checkmate.",
+      "why": "Working backwards from the end is dynamic programming on a huge graph, and it is the only source of perfect labels for testing learned players. It shows where strong engines and human theory were wrong.",
+      "deeper": [
+        "A weak solution covers only play from the starting position, a strong one covers every legal position. Checkers was weakly solved in 2007 after a computation that ran on and off since 1989.",
+        "A 2023 preprint claims that 8×8 Othello is weakly solved as a draw.",
+        "Being solved does not make a game easy to play well from memory, and being unsolved does not protect it from superhuman play. Chess and Go are examples of the second."
+      ],
+      "tryIt": "Strongly solve tic-tac-toe and king-and-rook against king by backward search from terminal positions. Report the longest forced win.",
+      "links": [
+        "dynamic-programming",
+        "minimax-and-alpha-beta",
+        "chess-engines",
+        "rubiks-cube-and-sliding-puzzles",
+        "value-and-policy-iteration"
+      ],
+      "resources": [
+        {
+          "title": "Solved game",
+          "url": "https://en.wikipedia.org/wiki/Solved_game",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Endgame tablebase",
+          "url": "https://en.wikipedia.org/wiki/Endgame_tablebase",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Othello is Solved",
+          "url": "https://arxiv.org/abs/2310.19387",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "program-synthesis",
+      "title": "Program synthesis",
+      "kind": "field",
+      "priority": "niche",
+      "level": 3,
+      "year": "1960s",
+      "what": "Generating a program that meets a specification, given as logic, input-output examples or plain language. Older methods enumerate programs in a small language or ask a solver to fill holes in a template. Newer ones let a language model propose code and use tests or proofs to filter it.",
+      "why": "It is the general form of code generation and explains what language models added, a very good prior over programs, and what they lack, a check that the result is right. Combining both is now the common design.",
+      "deeper": [
+        "FlashFill in Excel is program synthesis from examples used by millions of people. It shipped in 2013.",
+        "Counterexample-guided synthesis alternates two solvers: one proposes a program, the other finds an input that breaks it, and that input joins the examples.",
+        "A superoptimizer searches for the shortest instruction sequence equivalent to a given one. AlphaDev is a reinforcement learning version of that idea."
+      ],
+      "tryIt": "Write a synthesizer that enumerates arithmetic expressions by size until one fits five examples. Add pruning of expressions that give identical outputs and measure the saving.",
+      "links": [
+        "sat-and-smt-solvers",
+        "coding-agents",
+        "automatic-algorithm-discovery",
+        "symbolic-regression",
+        "arc-agi-and-abstraction",
+        "proof-assistants-and-formal-maths"
+      ],
+      "resources": [
+        {
+          "title": "Program synthesis",
+          "url": "https://en.wikipedia.org/wiki/Program_synthesis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Introduction to Program Synthesis",
+          "url": "https://people.csail.mit.edu/asolar/SynthesisCourse/index.htm",
+          "type": "course"
+        },
+        {
+          "title": "DreamCoder: Growing generalizable, interpretable knowledge with wake-sleep Bayesian program learning",
+          "url": "https://arxiv.org/abs/2006.08381",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "stable-matching",
+      "title": "Stable matching",
+      "kind": "problem",
+      "priority": "niche",
+      "level": 2,
+      "year": "1962",
+      "what": "Pair two groups, such as students and hospitals, by their preferences so that no two people would both rather have each other than the partner they got. The Gale-Shapley algorithm always finds such a matching: one side proposes, the other keeps its best offer so far.",
+      "why": "It runs in real admissions and residency systems, and the work earned Lloyd Shapley and Alvin Roth the 2012 economics Nobel prize. It is a clean example of an algorithm that is also a policy.",
+      "deeper": [
+        "The proposing side gets its best possible stable partner and the other side its worst. Who proposes is therefore a political decision."
+      ],
+      "tryIt": "Implement Gale-Shapley for 100 random pairs, run it with each side proposing, and compare the average rank people receive.",
+      "links": [
+        "greedy-algorithms",
+        "mechanism-design-and-auctions",
+        "social-choice-theory",
+        "maximum-flow-and-minimum-cut"
+      ],
+      "resources": [
+        {
+          "title": "Stable matching problem",
+          "url": "https://en.wikipedia.org/wiki/Stable_matching_problem",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

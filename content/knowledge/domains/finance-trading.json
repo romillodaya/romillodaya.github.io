@@ -1,0 +1,1921 @@
+{
+  "id": "finance-trading",
+  "title": "Finance, trading & stock markets",
+  "group": "Applied & context",
+  "intro": "How prices form, how people try to predict them, and why that is so hard. For an AI researcher it is a brutal test bed: tiny signals, moving targets, adversaries and expensive mistakes, which teaches evaluation discipline better than most benchmarks. Everything here is educational: methods, evidence and failure modes, with exercises on historical or simulated data only.",
+  "startWith": [
+    "financial-markets-basics",
+    "why-most-trading-models-fail",
+    "returns-and-stylized-facts",
+    "backtesting"
+  ],
+  "evolution": [
+    {
+      "year": "1900",
+      "event": "Louis Bachelier models prices as Brownian motion in his Paris thesis",
+      "why": "Gave price changes a probability model. It allowed negative prices and was largely ignored for half a century",
+      "topic": "options-pricing-and-black-scholes"
+    },
+    {
+      "year": "1952",
+      "event": "Harry Markowitz publishes 'Portfolio Selection'",
+      "why": "Replaced 'pick good stocks' with an optimization over return and variance of the whole portfolio",
+      "topic": "portfolio-theory"
+    },
+    {
+      "year": "1956",
+      "event": "John Kelly links bet size to information",
+      "why": "Answered how much to bet, a question mean-variance thinking left open",
+      "topic": "kelly-criterion"
+    },
+    {
+      "year": "1964",
+      "event": "William Sharpe publishes the capital asset pricing model",
+      "why": "Cut Markowitz's huge covariance problem to one number per stock, its beta",
+      "topic": "factor-models"
+    },
+    {
+      "year": "1970",
+      "event": "Eugene Fama reviews the efficient market hypothesis",
+      "why": "Set the null hypothesis that every later strategy has to reject",
+      "topic": "efficient-market-hypothesis"
+    },
+    {
+      "year": "1973",
+      "event": "Black, Scholes and Merton price options by hedging",
+      "why": "Removed the need to guess expected returns when pricing derivatives",
+      "topic": "options-pricing-and-black-scholes"
+    },
+    {
+      "year": "1982",
+      "event": "Robert Engle introduces ARCH",
+      "why": "Dropped the false assumption that volatility is constant; GARCH followed in 1986",
+      "topic": "volatility-modelling-garch"
+    },
+    {
+      "year": "1985",
+      "event": "Kyle, and Glosten and Milgrom, model informed trading",
+      "why": "Explained why a bid-ask spread exists even without costs",
+      "topic": "market-microstructure"
+    },
+    {
+      "year": "1993",
+      "event": "Fama and French add size and value factors",
+      "why": "Patched what the one-factor model could not explain and began the hunt for more factors",
+      "topic": "factor-models"
+    },
+    {
+      "year": "2000",
+      "event": "Almgren and Chriss formalize optimal execution",
+      "why": "Turned 'sell it carefully' into a solvable trade-off between impact and risk",
+      "topic": "optimal-execution"
+    },
+    {
+      "year": "2010",
+      "event": "The Flash Crash",
+      "why": "Showed that interacting automated traders can fail together in minutes, and pushed regulators towards circuit breakers and audit trails",
+      "topic": "trading-disasters"
+    },
+    {
+      "year": "2014",
+      "event": "Bailey, Borwein, López de Prado and Zhu publish on backtest overfitting",
+      "why": "Named and measured the multiple-testing problem behind most published strategies",
+      "topic": "backtest-overfitting"
+    },
+    {
+      "year": "2018–2020",
+      "event": "Deep hedging, DeepLOB and large-scale ML return prediction appear",
+      "why": "Moved learning methods into hedging, order books and stock selection, with small but measurable gains",
+      "topic": "machine-learning-for-return-prediction"
+    },
+    {
+      "year": "2023–2026",
+      "event": "Finance language models, trading agents and India's retail algo framework",
+      "why": "Text became usable at scale, evaluation had to face models that remember history, and SEBI's rules for retail automation took full effect on 1 April 2026",
+      "topic": "llms-in-finance"
+    }
+  ],
+  "openQuestions": [
+    "How much of measured return predictability is real, how much is payment for risk, and how much is data mining?",
+    "Do very over-parameterized models truly help with return prediction, or do they rediscover simple momentum rules?",
+    "Why does market impact follow something close to a square-root law, and is it really universal?",
+    "How can a language model be backtested fairly on a past it has read about?",
+    "What happens to market stability when many participants run agents built on the same few foundation models?"
+  ],
+  "topics": [
+    {
+      "id": "financial-markets-basics",
+      "title": "Financial markets basics",
+      "kind": "field",
+      "priority": "must",
+      "level": 1,
+      "what": "A financial market is a place where claims change hands: shares (part-ownership of a company), bonds (loans that can be resold), currencies, commodities, and derivatives such as futures and options whose value depends on something else. Some people buy to fund a retirement, some to hedge a risk they already carry, some to supply liquidity, and some to speculate. The price is simply the last level at which two of them agreed.",
+      "why": "Every modelling choice here depends on who is on the other side of the trade and why. A model that ignores market hours, settlement, dividends, splits and taxes will look good on paper and fail on contact.",
+      "deeper": [
+        "A price series is not a return series. A 2-for-1 split halves the price overnight without anyone losing money, so raw prices contain fake crashes. Adjusted prices fix this but are rewritten every time a new split or dividend occurs, which quietly leaks later information into old rows.",
+        "Futures expire. A long history is stitched together from many contracts, and the stitching method (ratio, difference or none) changes the returns you compute."
+      ],
+      "tryIt": "Download ten years of daily data for one index and one stock. Compute total return with and without dividends, find every split, and explain the gap between the two curves.",
+      "links": [
+        "returns-and-stylized-facts",
+        "order-types-and-exchange-mechanics",
+        "time-series",
+        "data-leakage"
+      ],
+      "resources": [
+        {
+          "title": "Financial market",
+          "url": "https://en.wikipedia.org/wiki/Financial_market",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Financial Markets (Robert Shiller, Yale)",
+          "url": "https://oyc.yale.edu/economics/econ-252",
+          "type": "course"
+        },
+        {
+          "title": "NSE India: market data and product pages",
+          "url": "https://www.nseindia.com/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "returns-and-stylized-facts",
+      "title": "Returns and stylized facts",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2001",
+      "what": "A return is the relative change in price over a period. Across countries, assets and decades, returns share a set of patterns called stylized facts: almost no autocorrelation in the returns themselves, fat tails (extreme moves far more often than a Gaussian allows), volatility that clusters into calm and stormy periods, and larger volatility after falls than after rises.",
+      "why": "They tell you which modelling assumptions are already known to be false. Any simulator or generative model of prices should be judged on whether it reproduces them before anything else.",
+      "deeper": [
+        "Tail exponents for daily stock returns are typically estimated around 3 to 5, so variance exists but the fourth moment may not. That makes sample kurtosis a badly behaved number that jumps with every crash.",
+        "Log returns add over time, simple returns add across a portfolio. Mixing them up is a common small bug."
+      ],
+      "tryIt": "Take 20 years of daily index returns. Plot the autocorrelation of r and of |r|, and a QQ plot against a Gaussian. Then shuffle the days and repeat: see which facts vanish.",
+      "links": [
+        "extreme-value-theory-and-heavy-tails",
+        "volatility-modelling-garch",
+        "gaussian-distributions",
+        "time-series",
+        "evaluating-generative-models"
+      ],
+      "resources": [
+        {
+          "title": "Empirical properties of asset returns: stylized facts and statistical issues (Cont, 2001)",
+          "url": "https://doi.org/10.1080/713665670",
+          "type": "paper"
+        },
+        {
+          "title": "Stylized fact",
+          "url": "https://en.wikipedia.org/wiki/Stylized_fact",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "efficient-market-hypothesis",
+      "title": "Efficient market hypothesis",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1970",
+      "what": "The efficient market hypothesis says prices already reflect available information, so consistently beating the market after costs and risk is not possible. It comes in weak (past prices), semi-strong (all public information) and strong (even private information) forms. Eugene Fama's 1970 review gave it its standard shape.",
+      "why": "It is the null hypothesis of the whole field. You do not have to believe it, but you should treat every apparent edge as noise, a cost you forgot, or pay for a risk until shown otherwise.",
+      "deeper": [
+        "The joint hypothesis problem: a test of efficiency also tests the model of 'normal' return you used. A rejected test never tells you which of the two was wrong.",
+        "Grossman and Stiglitz (1980) argued that perfectly efficient markets are impossible: if prices held all information, nobody would be paid to collect it."
+      ],
+      "tryIt": "Fama and Robert Shiller shared the 2013 economics Nobel (with Lars Peter Hansen) while disagreeing on this. Read both Nobel lectures and write down one piece of evidence each finds convincing.",
+      "links": [
+        "machine-learning-for-return-prediction",
+        "factor-models",
+        "why-most-trading-models-fail",
+        "hypothesis-testing"
+      ],
+      "resources": [
+        {
+          "title": "Efficient-market hypothesis",
+          "url": "https://en.wikipedia.org/wiki/Efficient-market_hypothesis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Prize in Economic Sciences 2013",
+          "url": "https://www.nobelprize.org/prizes/economic-sciences/2013/summary/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "portfolio-theory",
+      "title": "Portfolio theory",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1952",
+      "what": "Harry Markowitz framed investing as an optimization: choose weights that give the highest expected return for a given variance. Because assets do not move together perfectly, mixing them lowers risk more than it lowers return. The set of best trade-offs is called the efficient frontier.",
+      "why": "It is a small quadratic program and the ancestor of every risk system. In practice the inputs are estimated so poorly that the raw optimizer behaves like an error maximizer, piling into whatever was mismeasured most.",
+      "deeper": [
+        "DeMiguel, Garlappi and Uppal (2009) tested 14 optimized models on 7 datasets and none was consistently better out of sample than putting 1/N in each asset. They estimated about 3,000 months of data would be needed for a 25-asset mean-variance portfolio to win.",
+        "Expected returns are much harder to estimate than covariances. Many practitioners drop them and solve for minimum variance or risk parity."
+      ],
+      "tryIt": "With ten historical return series, fit a mean-variance portfolio on the first half and test it on the second half against equal weights. Repeat over many random splits and plot the difference.",
+      "links": [
+        "covariance-estimation-and-hierarchical-risk-parity",
+        "convexity",
+        "constrained-optimization-and-kkt",
+        "factor-models",
+        "positive-definite-matrices"
+      ],
+      "resources": [
+        {
+          "title": "Modern portfolio theory",
+          "url": "https://en.wikipedia.org/wiki/Modern_portfolio_theory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Optimal Versus Naive Diversification: How Inefficient is the 1/N Portfolio Strategy?",
+          "url": "https://doi.org/10.1093/rfs/hhm075",
+          "type": "paper"
+        },
+        {
+          "title": "PyPortfolioOpt",
+          "url": "https://github.com/robertmartin8/PyPortfolioOpt",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "factor-models",
+      "title": "Factor models",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "1964",
+      "what": "A factor model explains many assets' returns with a few shared drivers. The capital asset pricing model uses one factor, the market. Fama and French added company size and value (cheap versus expensive) in 1993, and later profitability and investment. Whatever is left after the factors is called alpha.",
+      "why": "Factors separate skill from exposure: a fund that beats the index by holding small cheap companies has found a known factor, not a secret. The same maths is principal component analysis with names attached.",
+      "deeper": [
+        "Harvey, Liu and Zhu counted over 300 published factors and argued that, after that much searching, a new one should clear a t-statistic of about 3.0 instead of 2.0.",
+        "McLean and Pontiff (2016) followed 97 published predictors: long-short returns were 26% lower out of sample and 58% lower after publication."
+      ],
+      "tryIt": "Download the free factor files from Kenneth French's library, regress one mutual fund's historical returns on them, and see how much of its 'outperformance' survives.",
+      "links": [
+        "principal-component-analysis",
+        "linear-regression",
+        "hypothesis-testing",
+        "backtest-overfitting",
+        "portfolio-theory",
+        "crowding-and-alpha-decay"
+      ],
+      "resources": [
+        {
+          "title": "Kenneth R. French Data Library",
+          "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+          "type": "dataset"
+        },
+        {
+          "title": "... and the Cross-Section of Expected Returns",
+          "url": "https://www.nber.org/papers/w20592",
+          "type": "paper"
+        },
+        {
+          "title": "Does Academic Research Destroy Stock Return Predictability?",
+          "url": "https://doi.org/10.1111/jofi.12365",
+          "type": "paper"
+        },
+        {
+          "title": "Fama–French three-factor model",
+          "url": "https://en.wikipedia.org/wiki/Fama–French_three-factor_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "backtesting",
+      "title": "Backtesting",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "A backtest replays a trading rule over historical data to see what it would have done. A serious one simulates the information available at each moment, the orders sent, the fills received, and the costs paid. A quick one multiplies yesterday's signal by today's return and hopes.",
+      "why": "It is the only experiment most people can run, and the easiest one to fool yourself with. Use it to reject ideas, not to prove them.",
+      "deeper": [
+        "If the signal uses the closing price, you cannot also trade at that closing price. Shifting the signal by one bar is the cheapest honesty check there is.",
+        "Vectorized backtests are fast and good for screening. Event-driven ones process one message at a time and catch ordering bugs, partial fills and cash limits."
+      ],
+      "tryIt": "Backtest a moving-average rule on historical index data three ways: no costs, 5 basis points per trade, and signal delayed by one day. Report all three curves together.",
+      "links": [
+        "look-ahead-and-survivorship-bias",
+        "backtest-overfitting",
+        "transaction-costs-and-market-impact",
+        "paper-trading-and-live-drift",
+        "test-set-discipline"
+      ],
+      "resources": [
+        {
+          "title": "Backtesting",
+          "url": "https://en.wikipedia.org/wiki/Backtesting",
+          "type": "wikipedia"
+        },
+        {
+          "title": "backtrader",
+          "url": "https://github.com/mementum/backtrader",
+          "type": "code"
+        },
+        {
+          "title": "vectorbt",
+          "url": "https://github.com/polakowo/vectorbt",
+          "type": "code"
+        },
+        {
+          "title": "LEAN algorithmic trading engine",
+          "url": "https://github.com/QuantConnect/Lean",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "backtest-overfitting",
+      "title": "Backtest overfitting",
+      "kind": "problem",
+      "priority": "must",
+      "level": 3,
+      "year": "2014",
+      "what": "Try enough strategy variations on the same history and one will look excellent by chance. Backtest overfitting is choosing that one and believing it. It is ordinary multiple testing, made worse because the number of tries is rarely written down.",
+      "why": "It is the main reason attractive backtests die in live trading. The defence is to count trials, haircut the result, and keep data that nobody has looked at.",
+      "deeper": [
+        "Bailey and co-authors showed that with five years of daily data, trying more than about 45 independent variations is enough to expect an in-sample Sharpe ratio of 1 from strategies with no skill at all.",
+        "The deflated Sharpe ratio adjusts for the number of trials, track length, skew and kurtosis. The probability of backtest overfitting instead asks how often the in-sample winner lands below the median out of sample.",
+        "Researchers at Quantopian compared 888 user-written strategies with later data and found that the in-sample Sharpe ratio said almost nothing about out-of-sample performance."
+      ],
+      "tryIt": "Simulate 1,000 random strategies with zero true return over five years. Pick the best Sharpe ratio, then simulate one more year for it. Plot best-in-sample against number of trials.",
+      "links": [
+        "hypothesis-testing",
+        "purged-cross-validation",
+        "leaderboard-gaming",
+        "statistical-significance-in-ml",
+        "why-most-trading-models-fail"
+      ],
+      "resources": [
+        {
+          "title": "Pseudo-Mathematics and Financial Charlatanism",
+          "url": "https://www.ams.org/notices/201405/rnoti-p458.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "The Deflated Sharpe Ratio",
+          "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2460551",
+          "type": "paper"
+        },
+        {
+          "title": "The Probability of Backtest Overfitting",
+          "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2326253",
+          "type": "paper"
+        },
+        {
+          "title": "Quantopian's academic paper about in- vs. out-of-sample performance",
+          "url": "https://quantpedia.com/quantopians-academic-paper-about-in-vs-out-of-sample-performance-of-trading-alg/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "purged-cross-validation",
+      "title": "Purged cross-validation",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "Ordinary k-fold cross-validation assumes rows are independent. Financial labels often cover overlapping windows, such as the return over the next ten days, so neighbouring rows share the same future. Purging removes training rows whose label window overlaps the test fold, and an embargo also drops a short stretch after it.",
+      "why": "Without it a model can score well by remembering the overlap. The same fix applies to any forecasting task with multi-step labels, including sensors, demand and medical time series.",
+      "deeper": [
+        "Combinatorial purged cross-validation tests on many combinations of blocks, giving a distribution of backtest paths instead of one lucky line.",
+        "Purging does not protect you from repeated peeking. It fixes leakage inside one evaluation, not the hundred evaluations you ran."
+      ],
+      "tryIt": "Build ten-day-ahead labels from a simulated random walk. Compare shuffled k-fold with purged k-fold using a nearest-neighbour model. Only one should find 'skill'.",
+      "links": [
+        "cross-validation",
+        "data-leakage",
+        "triple-barrier-labelling",
+        "backtest-overfitting",
+        "time-series-forecasting"
+      ],
+      "resources": [
+        {
+          "title": "Advances in Financial Machine Learning (López de Prado, 2018)",
+          "url": "https://www.wiley.com/en-us/Advances+in+Financial+Machine+Learning-p-9781119482086",
+          "type": "book"
+        },
+        {
+          "title": "skfolio: portfolio optimization with purged cross-validation",
+          "url": "https://github.com/skfolio/skfolio",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "look-ahead-and-survivorship-bias",
+      "title": "Look-ahead and survivorship bias",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "Look-ahead bias is using information that was not yet available: a restated earnings figure, a closing price before the close, or index members chosen with hindsight. Survivorship bias is testing only on companies that still exist, which removes every bankruptcy from history.",
+      "why": "Both make bad strategies look good, silently. Point-in-time databases, which store what was known on each date, exist for this reason and are what professionals pay for.",
+      "deeper": [
+        "Language models bring a new form. A model trained on text up to 2024 already 'remembers' what happened in 2020, so a backtest on 2020 tests memory. Hiding company names helps only partly, because the model can still recognize the event.",
+        "Normalizing a feature with the mean and standard deviation of the full sample is look-ahead too."
+      ],
+      "tryIt": "Backtest a 'buy the ten worst performers' rule on today's index members, then on historical members including delisted names if you can find them. Compare the difference to the strategy's supposed edge.",
+      "links": [
+        "data-leakage",
+        "backtesting",
+        "llms-in-finance",
+        "memorization",
+        "data-contamination"
+      ],
+      "resources": [
+        {
+          "title": "Survivorship bias",
+          "url": "https://en.wikipedia.org/wiki/Survivorship_bias",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Detecting Lookahead Bias in LLM Forecasts",
+          "url": "https://arxiv.org/abs/2512.23847",
+          "type": "paper"
+        },
+        {
+          "title": "Look-Ahead Bias and Point-in-Time Modeling in LLM-Based Financial Forecasting: A Survey",
+          "url": "https://arxiv.org/abs/2612.13003",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "transaction-costs-and-market-impact",
+      "title": "Transaction costs and market impact",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Trading costs money in visible ways (brokerage, exchange fees, taxes) and less visible ones: the bid-ask spread, the price moving while you wait, and market impact, which is the price moving because of you. Impact grows with order size, so an idea that works on small capital may not work on large.",
+      "why": "Costs decide which signals are usable. Fast signals trade often, so a tiny error in the cost assumption changes the sign of the result.",
+      "deeper": [
+        "A widely observed rule: the impact of a large order is roughly σ√(Q/V), where σ is daily volatility, Q your size and V the daily volume. It grows with the square root of size, not linearly, and why is still debated.",
+        "Tax is a cost that rule changes can move. In India the securities transaction tax rose on 1 April 2026 to 0.05% on futures sales and 0.15% on option premiums. Old backtests using older rates are wrong for today."
+      ],
+      "tryIt": "Take any historical backtest you have and find the break-even cost: the cost per trade at which its profit becomes zero. Compare that with a realistic spread plus tax for the same instrument.",
+      "links": [
+        "optimal-execution",
+        "market-microstructure",
+        "backtesting",
+        "cost-engineering"
+      ],
+      "resources": [
+        {
+          "title": "Does the square-root price impact law hold universally?",
+          "url": "https://arxiv.org/abs/2411.13965",
+          "type": "paper"
+        },
+        {
+          "title": "Market impact",
+          "url": "https://en.wikipedia.org/wiki/Market_impact",
+          "type": "wikipedia"
+        },
+        {
+          "title": "STT hike on F&O trades effective April 1, 2026",
+          "url": "https://www.angelone.in/news/market-updates/stt-hike-on-f-o-trade-effective-today-april-1-check-revised-stt-on-nifty-50-lot",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "market-microstructure",
+      "title": "Market microstructure",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "year": "1985",
+      "what": "Microstructure studies how trading rules turn orders into prices. Its central idea is adverse selection: someone who wants to trade with you may know something you do not, so whoever quotes a price must charge a spread to survive.",
+      "why": "It explains why spreads exist, why they widen before news, and why the last traded price is a noisy measure of value. You need it before modelling anything faster than a day.",
+      "deeper": [
+        "Two classic 1985 models: Glosten and Milgrom derive the spread from informed traders alone, and Kyle shows how an informed trader hides by splitting orders. Kyle's λ, price move per unit of order flow, is still estimated daily.",
+        "At very short horizons the price bounces between bid and ask, which creates fake negative autocorrelation. Using the mid price removes most of it."
+      ],
+      "tryIt": "Simulate Glosten-Milgrom: a coin decides the true value, 20% of traders know it, and a market maker updates by Bayes' rule after each trade. Plot the spread shrinking.",
+      "links": [
+        "limit-order-books",
+        "market-making",
+        "bayes-rule",
+        "game-theory",
+        "high-frequency-trading"
+      ],
+      "resources": [
+        {
+          "title": "Market microstructure",
+          "url": "https://en.wikipedia.org/wiki/Market_microstructure",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Adverse selection",
+          "url": "https://en.wikipedia.org/wiki/Adverse_selection",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Trades, Quotes and Prices (Bouchaud and co-authors)",
+          "url": "https://www.cambridge.org/core/books/trades-quotes-and-prices/029A71078EE4C41C0D5D4574211AB1B5",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "limit-order-books",
+      "title": "Limit order books",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "A limit order book is the live list of all resting offers to buy (bids) and sell (asks) at each price. An incoming order either rests in the book or matches against it, usually by best price first and then earliest arrival. Most modern exchanges are a loop around this data structure.",
+      "why": "It is a rare case of a complete, high-frequency record of a complex system, which makes it a popular test bed for sequence models. It is also a favourite systems-programming interview question.",
+      "deeper": [
+        "Book imbalance, bid size divided by total size at the best prices, predicts the next mid-price move surprisingly well. Turning that into money is another matter, since the predicted move is usually smaller than the spread.",
+        "Results on the public FI-2010 dataset, five Finnish stocks over ten days in 2010, often fail to carry over to other stocks and periods."
+      ],
+      "tryIt": "Write a matching engine with price-time priority supporting add, cancel and market orders. Feed it random orders, plot the depth, and profile it: how many messages per second?",
+      "links": [
+        "core-data-structures",
+        "market-microstructure",
+        "high-frequency-trading",
+        "event-sequences-and-point-processes"
+      ],
+      "resources": [
+        {
+          "title": "Order book",
+          "url": "https://en.wikipedia.org/wiki/Order_book",
+          "type": "wikipedia"
+        },
+        {
+          "title": "DeepLOB: Deep Convolutional Neural Networks for Limit Order Books",
+          "url": "https://arxiv.org/abs/1808.03668",
+          "type": "paper"
+        },
+        {
+          "title": "LOBSTER limit order book data (samples)",
+          "url": "https://lobsterdata.com/info/DataSamples.php",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "high-frequency-trading",
+      "title": "High-frequency trading",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "what": "High-frequency trading uses automation and very low latency to make many small trades, holding positions for seconds or less. Much of it is market making and arbitrage between related prices. Firms compete with co-located servers, microwave links and FPGAs.",
+      "why": "It is where hardware, networking and statistics meet, and the reason other traders cannot win on speed. For an ML person, the lesson is that a simpler model that answers sooner can beat a better one that answers late.",
+      "deeper": [
+        "Aquilina, Budish and O'Neill used exchange message data, including failed orders, to watch races directly. In FTSE 100 stocks they found about one race per minute per symbol, typically lasting 5 to 10 millionths of a second, and extrapolated to roughly $5 billion a year worldwide.",
+        "One proposed fix is frequent batch auctions: clear all orders every fraction of a second at one price, so being a microsecond faster stops mattering."
+      ],
+      "tryIt": "On simulated data, write a signal that is right 55% of the time and add a delay before it can act. Plot profit against delay and find where the edge disappears.",
+      "links": [
+        "fpgas-and-asics",
+        "latency-and-throughput-numbers",
+        "limit-order-books",
+        "market-making",
+        "cpp-for-ml"
+      ],
+      "resources": [
+        {
+          "title": "Quantifying the High-Frequency Trading \"Arms Race\"",
+          "url": "https://www.nber.org/papers/w29011",
+          "type": "paper"
+        },
+        {
+          "title": "High-frequency trading",
+          "url": "https://en.wikipedia.org/wiki/High-frequency_trading",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "optimal-execution",
+      "title": "Optimal execution",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2000",
+      "what": "You must sell a million shares by the end of the day. Sell quickly and you push the price against yourself; sell slowly and the price may drift away. Almgren and Chriss turned this into an optimization that balances expected cost against risk and yields a schedule.",
+      "why": "It is one of the cleanest uses of control theory in finance, and large brokers run versions of it all day. It is also a sensible reinforcement learning problem, because the goal is clear and feedback arrives quickly.",
+      "deeper": [
+        "With linear impact, the Almgren-Chriss schedule is a hyperbolic sine curve, and with zero risk aversion it becomes a straight line: trade evenly.",
+        "VWAP and TWAP are the everyday benchmarks: match the volume-weighted or time-weighted average price. An algorithm can look good against VWAP simply because it was most of the volume."
+      ],
+      "tryIt": "Implement the Almgren-Chriss schedule on simulated prices, vary risk aversion, and plot the cost-versus-risk frontier. Then compare with an even schedule.",
+      "links": [
+        "optimal-control-and-lqr",
+        "rl-for-trading",
+        "transaction-costs-and-market-impact",
+        "dynamic-programming",
+        "calculus-of-variations"
+      ],
+      "resources": [
+        {
+          "title": "Optimal Execution of Portfolio Transactions (Almgren and Chriss)",
+          "url": "https://www.smallake.kr/wp-content/uploads/2016/03/optliq.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Almgren–Chriss model",
+          "url": "https://en.wikipedia.org/wiki/Almgren–Chriss_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "statistical-arbitrage",
+      "title": "Statistical arbitrage",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Statistical arbitrage holds many small long and short positions at once, betting that relative prices will drift back to normal while the market's overall direction cancels out. No single bet is reliable; the hope is that thousands of weak, partly independent ones average out.",
+      "why": "It grew from pairs trading at Morgan Stanley in the 1980s and is the pattern behind most large quant equity funds. It fails when many funds hold the same positions and all need to exit together.",
+      "deeper": [
+        "In August 2007 several quant equity funds lost heavily within days while the broad market barely moved. Khandani and Lo traced it to a likely forced unwind of one large portfolio, followed by everyone else holding similar ones.",
+        "Avellaneda and Lee's recipe is a good first implementation: remove the leading principal components, then model each residual as a mean-reverting process."
+      ],
+      "tryIt": "On historical data for 50 stocks, remove the top five principal components and backtest mean reversion in the residuals, with costs. Look at how performance changes by decade.",
+      "links": [
+        "pairs-trading-and-cointegration",
+        "principal-component-analysis",
+        "fundamental-law-of-active-management",
+        "momentum-and-mean-reversion",
+        "ordinary-differential-equations"
+      ],
+      "resources": [
+        {
+          "title": "Statistical arbitrage",
+          "url": "https://en.wikipedia.org/wiki/Statistical_arbitrage",
+          "type": "wikipedia"
+        },
+        {
+          "title": "What Happened to the Quants in August 2007?",
+          "url": "https://www.nber.org/papers/w14465",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "pairs-trading-and-cointegration",
+      "title": "Pairs trading and cointegration",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1987",
+      "what": "Two series are cointegrated when each wanders like a random walk but some combination of them keeps returning to a level, like a drunk and their dog on a leash. Pairs trading looks for such a combination and takes the opposite side when the gap stretches.",
+      "why": "It is the friendliest introduction to stationarity, hypothesis tests and mean reversion. Clive Granger shared the 2003 Nobel for cointegration.",
+      "deeper": [
+        "Correlation and cointegration are different. Two series can have highly correlated daily returns and drift apart forever, or be cointegrated with low daily correlation.",
+        "Testing all pairs among 500 stocks means about 125,000 tests. At a 5% level, over 6,000 will look cointegrated by luck."
+      ],
+      "tryIt": "Generate 100 independent random walks, run the Engle-Granger test on every pair, and count false positives. Then try the same on real historical prices and check whether the pairs persist a year later.",
+      "links": [
+        "hypothesis-testing",
+        "time-series",
+        "statistical-arbitrage",
+        "spurious-correlations",
+        "linear-regression"
+      ],
+      "resources": [
+        {
+          "title": "Cointegration",
+          "url": "https://en.wikipedia.org/wiki/Cointegration",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Pairs trade",
+          "url": "https://en.wikipedia.org/wiki/Pairs_trade",
+          "type": "wikipedia"
+        },
+        {
+          "title": "statsmodels: coint",
+          "url": "https://www.statsmodels.org/stable/generated/statsmodels.tsa.stattools.coint.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "momentum-and-mean-reversion",
+      "title": "Momentum and mean reversion",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1993",
+      "what": "Momentum is the tendency of recent winners to keep winning over months. Mean reversion is the tendency to snap back, seen at very short horizons (days) and very long ones (years). Both have been documented in many markets, which is awkward for the idea that past prices carry no information.",
+      "why": "They are the two simplest hypotheses about any price series and the baselines any learned model should beat. Many deep models turn out to have rediscovered one of them.",
+      "deeper": [
+        "Momentum has rare violent crashes. In spring 2009 the past losers rebounded sharply and long-short momentum portfolios lost years of gains in weeks.",
+        "The usual momentum signal skips the latest month, because one-month returns tend to reverse. Forgetting to skip mixes two opposite effects."
+      ],
+      "tryIt": "Using Kenneth French's historical momentum portfolios, plot the cumulative return and the worst twelve months since 1927. Then scale the exposure by recent volatility and compare the drawdowns.",
+      "links": [
+        "factor-models",
+        "regime-detection",
+        "returns-and-stylized-facts",
+        "choosing-a-baseline"
+      ],
+      "resources": [
+        {
+          "title": "Momentum (finance)",
+          "url": "https://en.wikipedia.org/wiki/Momentum_(finance)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Momentum Crashes (Daniel and Moskowitz)",
+          "url": "https://www.nber.org/papers/w20439",
+          "type": "paper"
+        },
+        {
+          "title": "Kenneth R. French Data Library",
+          "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "volatility-modelling-garch",
+      "title": "Volatility modelling (GARCH)",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "1986",
+      "what": "Volatility, the size of typical price moves, changes over time and is far more predictable than direction. GARCH models today's variance as a mix of a long-run level, yesterday's surprise and yesterday's variance. Robert Engle introduced ARCH in 1982 and Tim Bollerslev generalized it in 1986.",
+      "why": "Risk limits, option prices and position sizes all need a volatility forecast. It is also the honest place to start with ML in finance, because there is real signal to find.",
+      "deeper": [
+        "Three parameters are hard to beat. Hansen and Lunde compared 330 volatility models and nothing beat GARCH(1,1) for exchange rates, though models with asymmetry did for IBM stock.",
+        "Volatility is never observed. Judging a forecast against squared daily returns is so noisy that good models look useless. Use realized variance from intraday data and a loss such as QLIKE that tolerates a noisy target."
+      ],
+      "tryIt": "Fit GARCH(1,1) with the arch package on 15 years of historical index returns and compare its one-day forecasts with a 20-day rolling standard deviation using QLIKE.",
+      "links": [
+        "returns-and-stylized-facts",
+        "risk-measures-var-and-cvar",
+        "implied-volatility-surfaces",
+        "time-series-forecasting",
+        "maximum-likelihood-and-map"
+      ],
+      "resources": [
+        {
+          "title": "Autoregressive conditional heteroskedasticity",
+          "url": "https://en.wikipedia.org/wiki/Autoregressive_conditional_heteroskedasticity",
+          "type": "wikipedia"
+        },
+        {
+          "title": "arch: ARCH models in Python",
+          "url": "https://github.com/bashtage/arch",
+          "type": "code"
+        },
+        {
+          "title": "Volatility is rough",
+          "url": "https://arxiv.org/abs/1410.3394",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "options-pricing-and-black-scholes",
+      "title": "Options pricing and Black-Scholes",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "1973",
+      "what": "An option is the right, not the duty, to buy or sell something at a fixed price later. Black, Scholes and Merton showed that if you continuously hedge it with the underlying asset, the risk disappears, so the option must cost what the hedge costs. The answer solves a partial differential equation that is the heat equation in disguise.",
+      "why": "It is the best applied example of stochastic calculus, PDEs and Monte Carlo meeting one problem. Traders use it less as truth than as a unit of measure: they quote prices as implied volatility.",
+      "deeper": [
+        "The expected return of the stock does not appear in the formula. That surprises everyone the first time and is the whole point of hedging.",
+        "Louis Bachelier modelled prices with Brownian motion in his 1900 thesis, five years before Einstein's paper on it."
+      ],
+      "tryIt": "Price a European call three ways: the closed formula, a finite-difference grid, and Monte Carlo. Then get the delta by automatic differentiation and compare it with the formula.",
+      "links": [
+        "stochastic-calculus-and-sdes",
+        "partial-differential-equations",
+        "monte-carlo-methods",
+        "implied-volatility-surfaces",
+        "automatic-differentiation"
+      ],
+      "resources": [
+        {
+          "title": "Black–Scholes model",
+          "url": "https://en.wikipedia.org/wiki/Black–Scholes_model",
+          "type": "wikipedia"
+        },
+        {
+          "title": "QuantLib",
+          "url": "https://github.com/lballabio/QuantLib",
+          "type": "code"
+        },
+        {
+          "title": "Topics in Mathematics with Applications in Finance (MIT 18.S096)",
+          "url": "https://ocw.mit.edu/courses/18-s096-topics-in-mathematics-with-applications-in-finance-fall-2013/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "deep-hedging",
+      "title": "Deep hedging",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2018",
+      "what": "Textbook hedging assumes free, continuous trading. Deep hedging drops that: a neural network is trained on simulated price paths to choose hedge trades that minimize a risk measure after costs. The 'reward' is the final profit and loss distribution, not a formula's delta.",
+      "why": "It is one of the more convincing uses of learned policies in finance because the simulator, objective and constraints are all explicit. Its weakness is the simulator: the policy is only as good as the paths it was trained on.",
+      "deeper": [
+        "The training is just backpropagation through the simulated trading path, so it needs no value function or exploration.",
+        "Trained on the wrong market model, it will happily learn to exploit the model's flaws, which is reward hacking with a finance accent."
+      ],
+      "tryIt": "Simulate stock paths with a 0.1% trading cost and train a small network to hedge a short call under expected shortfall. Compare its profit distribution with daily Black-Scholes delta hedging.",
+      "links": [
+        "options-pricing-and-black-scholes",
+        "risk-measures-var-and-cvar",
+        "differentiable-simulation",
+        "policy-gradients-and-reinforce",
+        "reward-hacking"
+      ],
+      "resources": [
+        {
+          "title": "Deep Hedging",
+          "url": "https://arxiv.org/abs/1802.03042",
+          "type": "paper"
+        },
+        {
+          "title": "Hedge (finance)",
+          "url": "https://en.wikipedia.org/wiki/Hedge_(finance)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "risk-measures-var-and-cvar",
+      "title": "Risk measures (VaR and CVaR)",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1999",
+      "what": "Value at risk (VaR) answers: on the worst 1% of days, what is the least I would lose? Conditional VaR, also called expected shortfall, answers: on those days, what do I lose on average? The second looks inside the tail, the first only at its edge.",
+      "why": "Risk measures turn a distribution into one number a limit can be set on. Bank capital rules moved from VaR to expected shortfall because VaR can be satisfied by hiding risk just past the threshold.",
+      "deeper": [
+        "VaR can punish diversification: the VaR of two combined positions may exceed the sum of their separate VaRs. Artzner and co-authors (1999) listed the properties a sensible ('coherent') measure should have, and VaR fails one.",
+        "Rockafellar and Uryasev showed CVaR can be minimized as a convex problem, which is why it also turns up in robust machine learning and safe reinforcement learning.",
+        "Expected shortfall cannot be backtested alone with a simple scoring rule. It can be scored jointly with VaR."
+      ],
+      "tryIt": "Compute 99% one-day VaR and CVaR on historical index returns with a Gaussian, the empirical distribution and a Student-t. Count how often each was breached in 2008 and 2020.",
+      "links": [
+        "extreme-value-theory-and-heavy-tails",
+        "convexity",
+        "safe-and-constrained-rl",
+        "copulas",
+        "distributional-rl"
+      ],
+      "resources": [
+        {
+          "title": "Expected shortfall",
+          "url": "https://en.wikipedia.org/wiki/Expected_shortfall",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Value at risk",
+          "url": "https://en.wikipedia.org/wiki/Value_at_risk",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Coherent risk measure",
+          "url": "https://en.wikipedia.org/wiki/Coherent_risk_measure",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "kelly-criterion",
+      "title": "Kelly criterion",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1956",
+      "what": "If you have an edge, how much should you bet? John Kelly at Bell Labs answered: the fraction that maximizes the expected logarithm of wealth. For a bet paying b to 1 with win probability p, that is p − (1−p)/b. Bet more than about twice that and your long-run growth turns negative even though every bet is favourable.",
+      "why": "It connects information theory with gambling: the growth rate equals the information your signal carries. In use, people bet half or a quarter of it, because their estimate of the edge is wrong.",
+      "deeper": [
+        "Haghani and Dewey gave 61 quantitatively trained people $25 and a coin they were told lands heads 60% of the time. About 30% went bust.",
+        "Full Kelly is wild: the chance of at some point halving your money is 50%."
+      ],
+      "tryIt": "Simulate 10,000 gamblers on a 60/40 coin betting 5%, 20%, 40% and 60% of wealth each time. Plot the median and mean wealth, and explain why they disagree.",
+      "links": [
+        "entropy-and-cross-entropy",
+        "portfolio-theory",
+        "multi-armed-bandits",
+        "expectation-variance-and-covariance"
+      ],
+      "resources": [
+        {
+          "title": "Kelly criterion",
+          "url": "https://en.wikipedia.org/wiki/Kelly_criterion",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Rational Decision-Making Under Uncertainty: Observed Betting Patterns on a Biased Coin",
+          "url": "https://arxiv.org/abs/1701.01427",
+          "type": "paper"
+        },
+        {
+          "title": "A New Interpretation of Information Rate (Kelly, 1956)",
+          "url": "https://www.princeton.edu/~wbialek/rome/refs/kelly_56.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "machine-learning-for-return-prediction",
+      "title": "Machine learning for return prediction",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "This is supervised learning where the target is a future return. The signal is tiny, the noise is huge, the rules change, and other people are trying to remove the pattern. Trees and small networks do find some structure, mostly interactions among known features such as momentum, size and liquidity.",
+      "why": "It is a sobering test of ML instincts. An R² that would be a bug report in vision can be a career here, and a big one nearly always means leakage.",
+      "deeper": [
+        "Gu, Kelly and Xiu (2020) compared many methods on US stocks. Their best networks reached a monthly out-of-sample R² of about 0.4% for individual stocks.",
+        "Kelly, Malamud and Zhou argued that very over-parameterized models help prediction. Stefan Nagel replied in 2025 that in their short windows the method mostly acts like recency-weighted averaging, a volatility-timed momentum rule in disguise. The argument is worth reading as a lesson on baselines.",
+        "Recent tests of off-the-shelf time-series foundation models on returns report small or no gains over simple baselines."
+      ],
+      "tryIt": "Predict next-month returns with ridge and gradient boosting on historical data, walking forward in time. Report R² against a forecast of zero, not against the mean.",
+      "links": [
+        "time-series-foundation-models",
+        "gradient-boosting",
+        "double-descent",
+        "choosing-a-baseline",
+        "backtest-overfitting",
+        "factor-models"
+      ],
+      "resources": [
+        {
+          "title": "Empirical Asset Pricing via Machine Learning",
+          "url": "https://www.nber.org/papers/w25398",
+          "type": "paper"
+        },
+        {
+          "title": "Seemingly Virtuous Complexity in Return Prediction",
+          "url": "https://www.nber.org/papers/w34104",
+          "type": "paper"
+        },
+        {
+          "title": "Re(Visiting) Time Series Foundation Models in Finance",
+          "url": "https://arxiv.org/abs/2511.18578",
+          "type": "paper"
+        },
+        {
+          "title": "Machine Learning for Algorithmic Trading (code)",
+          "url": "https://github.com/stefan-jansen/machine-learning-for-trading",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "alternative-data",
+      "title": "Alternative data",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Alternative data is any information outside prices and company filings: satellite photos of car parks, card transactions, app downloads, shipping signals, job adverts. The bet is that it reveals a company's quarter before the company reports it.",
+      "why": "It is mostly a data engineering job: cleaning, mapping messy names to tickers, and rebuilding what was known when. It fails when history is short, the panel of users changes, or everyone buys the same feed.",
+      "deeper": [
+        "Vendors often start selling a dataset after a good period and fill in the past later. A 'history' that was assembled in hindsight cannot be backtested honestly.",
+        "Legality is a real gate: consent for personal data, website terms, and whether the information counts as material and non-public."
+      ],
+      "tryIt": "Use a free proxy: historical Google Trends or Wikipedia page views for a retailer against its reported quarterly sales. Test whether it adds anything beyond last year's same quarter.",
+      "links": [
+        "remote-sensing",
+        "data-quality-checks",
+        "look-ahead-and-survivorship-bias",
+        "privacy-sensitive-data",
+        "small-data"
+      ],
+      "resources": [
+        {
+          "title": "Alternative data (finance)",
+          "url": "https://en.wikipedia.org/wiki/Alternative_data_(finance)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Wikimedia pageviews tool",
+          "url": "https://pageviews.wmcloud.org/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "sentiment-and-news-signals",
+      "title": "Sentiment and news signals",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "2007",
+      "what": "Sentiment signals score text such as news, filings, earnings calls or posts as positive or negative and test whether the score relates to later returns. The field went from counting words in a list, to fine-tuned BERT models, to asking a large language model.",
+      "why": "It is a natural first project for someone who knows NLP, and a good lesson in timing: news is priced in minutes, so the time stamp matters more than the classifier.",
+      "deeper": [
+        "General word lists misfire in finance. Loughran and McDonald found that almost three-quarters of the 'negative' words by a standard dictionary, such as liability, tax and cost, are not negative in company filings.",
+        "Lopez-Lira and Tang reported that ChatGPT scores of headlines predicted next-day returns, concentrated in small stocks and bad news, and fading as such models spread."
+      ],
+      "tryIt": "Score a historical headline dataset with the Loughran-McDonald list, FinBERT and a language model. Compare agreement with human labels first, before looking at any return.",
+      "links": [
+        "text-data",
+        "look-ahead-and-survivorship-bias",
+        "llms-in-finance",
+        "bert-and-masked-language-modelling",
+        "event-sequences-and-point-processes"
+      ],
+      "resources": [
+        {
+          "title": "FinBERT: Financial Sentiment Analysis with Pre-trained Language Models",
+          "url": "https://arxiv.org/abs/1908.10063",
+          "type": "paper"
+        },
+        {
+          "title": "Loughran-McDonald Master Dictionary",
+          "url": "https://sraf.nd.edu/loughranmcdonald-master-dictionary/",
+          "type": "dataset"
+        },
+        {
+          "title": "Can ChatGPT Forecast Stock Price Movements? Return Predictability and Large Language Models",
+          "url": "https://arxiv.org/abs/2304.07619",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "rl-for-trading",
+      "title": "RL for trading",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "what": "Reinforcement learning treats trading as a game: the state is market data and your position, the action is an order, the reward is profit after costs. It fits execution and market making, where actions change your situation quickly. It fits 'which stock will rise' badly, because your actions barely affect the state and the reward is almost pure noise.",
+      "why": "It is a favourite student project and a graveyard of them. Learn it for the execution problem and for a hard lesson about simulators.",
+      "deeper": [
+        "In a replay of historical data the market never reacts to you. An agent trained there learns to trade sizes that would have moved the price.",
+        "Results swing enormously with the random seed. A paper showing one seed and one test year is showing you luck."
+      ],
+      "tryIt": "Use FinRL or your own small environment on historical data. Train ten seeds, plot all ten test curves, and add buy-and-hold and random agents to the plot.",
+      "links": [
+        "optimal-execution",
+        "reproducibility-in-rl",
+        "offline-rl",
+        "sim-to-real-transfer",
+        "seeds-and-variance",
+        "partial-observability"
+      ],
+      "resources": [
+        {
+          "title": "FinRL",
+          "url": "https://github.com/AI4Finance-Foundation/FinRL",
+          "type": "code"
+        },
+        {
+          "title": "FinRL: A Deep Reinforcement Learning Library for Automated Stock Trading in Quantitative Finance",
+          "url": "https://arxiv.org/abs/2011.09607",
+          "type": "paper"
+        },
+        {
+          "title": "A Deep Reinforcement Learning Framework for the Financial Portfolio Management Problem",
+          "url": "https://arxiv.org/abs/1706.10059",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "triple-barrier-labelling",
+      "title": "Triple-barrier labelling",
+      "kind": "method",
+      "priority": "niche",
+      "level": 2,
+      "year": "2018",
+      "what": "Instead of labelling a row by the return after a fixed time, set three barriers: a profit level above, a loss level below, and a time limit. The label is whichever is hit first. This matches how positions are actually closed and scales with current volatility.",
+      "why": "It fixes labels that ignore the path in between, such as a trade that ended up fine but would have been stopped out. The idea carries over to maintenance alarms and patient monitoring.",
+      "deeper": [
+        "Labels overlap in time, so samples are not independent. Weight each by how unique its window is, and use purged cross-validation.",
+        "Meta-labelling is the companion trick: a simple rule picks the side, and a second model predicts only whether to act on it. It improves precision, not recall."
+      ],
+      "tryIt": "Label a historical price series with fixed-horizon and triple-barrier labels. Compare class balance in calm and stormy years, and plot ten examples where the two disagree.",
+      "links": [
+        "purged-cross-validation",
+        "class-imbalance",
+        "survival-analysis",
+        "volatility-modelling-garch",
+        "weak-supervision"
+      ],
+      "resources": [
+        {
+          "title": "Advances in Financial Machine Learning (López de Prado, 2018)",
+          "url": "https://www.wiley.com/en-us/Advances+in+Financial+Machine+Learning-p-9781119482086",
+          "type": "book"
+        },
+        {
+          "title": "Triple-barrier and other labelling notes (mlfinpy docs)",
+          "url": "https://mlfinpy.readthedocs.io/en/latest/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "fractional-differentiation",
+      "title": "Fractional differentiation",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1980",
+      "what": "Models like stationary inputs, so people difference prices into returns, which also throws away all memory of the level. Fractional differentiation takes a derivative of order between 0 and 1, such as 0.4, leaving a series that is close to stationary but still remembers its past.",
+      "why": "The maths comes from long-memory models of 1980 and 1981 (Granger and Joyeux, Hosking), later used for river flows and network traffic. López de Prado popularized it as a feature for ML in finance.",
+      "deeper": [
+        "The weights come from expanding (1−B)^d, where B shifts the series back one step: w₀ = 1, wₖ = −wₖ₋₁(d−k+1)/k. They decay slowly, so a cut-off is needed.",
+        "Choosing d by testing stationarity on the full sample is look-ahead. Also check whether it helps your model at all; evidence for a gain is thin."
+      ],
+      "tryIt": "Compute the weights for d = 0.3, 0.6 and 1 in ten lines of code. Apply them to a historical log-price series and plot the correlation with the original against an ADF test statistic.",
+      "links": [
+        "time-series",
+        "feature-engineering",
+        "returns-and-stylized-facts",
+        "signal-processing-basics"
+      ],
+      "resources": [
+        {
+          "title": "Autoregressive fractionally integrated moving average",
+          "url": "https://en.wikipedia.org/wiki/Autoregressive_fractionally_integrated_moving_average",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Advances in Financial Machine Learning (López de Prado, 2018)",
+          "url": "https://www.wiley.com/en-us/Advances+in+Financial+Machine+Learning-p-9781119482086",
+          "type": "book"
+        },
+        {
+          "title": "fracdiff",
+          "url": "https://github.com/fracdiff/fracdiff",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "regime-detection",
+      "title": "Regime detection",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "year": "1989",
+      "what": "Markets seem to switch between moods: calm and rising, volatile and falling, stuck in a range. Regime detection infers which state we are in, usually with a hidden Markov model or change-point method, so that a strategy or risk limit can adapt.",
+      "why": "James Hamilton's 1989 model of business cycles made this standard. It is useful for risk and for explaining results, and dangerous for prediction, since regimes are clearest after they end.",
+      "deeper": [
+        "Smoothed probabilities use the whole series, including the future. Only filtered probabilities, which use data up to today, belong in a backtest. Many libraries return the smoothed ones by default.",
+        "With three or four crises in a sample, any regime model of crises has three or four data points."
+      ],
+      "tryIt": "Fit a two-state Gaussian HMM to historical index returns. Plot filtered and smoothed probabilities around March 2020 and measure how many days late the filtered one is.",
+      "links": [
+        "hidden-markov-models",
+        "drift-detection",
+        "streaming-data-and-concept-drift",
+        "distribution-shift",
+        "expectation-maximization"
+      ],
+      "resources": [
+        {
+          "title": "Markov switching models in statsmodels",
+          "url": "https://www.statsmodels.org/stable/examples/notebooks/generated/markov_regression.html",
+          "type": "docs"
+        },
+        {
+          "title": "hmmlearn",
+          "url": "https://github.com/hmmlearn/hmmlearn",
+          "type": "code"
+        },
+        {
+          "title": "Markov switching multifractal",
+          "url": "https://en.wikipedia.org/wiki/Markov_switching_multifractal",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "credit-scoring",
+      "title": "Credit scoring",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Credit scoring estimates the chance that a borrower will not repay. The data is a table: income, past loans, utilization, age of accounts. The classic answer is a scorecard, which is logistic regression on binned features; gradient boosting usually ranks better.",
+      "why": "It is one of the oldest production uses of statistics and the best place to learn calibration, explanation and fairness, because the decision affects a real person and can be challenged.",
+      "deeper": [
+        "Reject inference: you only see repayment for people you approved. A model trained on them is asked to judge people it has never seen outcomes for, a selection bias no amount of data fixes by itself.",
+        "The Reserve Bank of India's December 2026 AI guidance is voluntary, but its personal-loan example has the AI recommend and a credit officer decide, and it says customers should get an understandable account of the main factors."
+      ],
+      "tryIt": "On a public historical loan dataset, train a scorecard and a boosted model. Compare AUC, calibration, and the approval rate by group at the same default rate.",
+      "links": [
+        "logistic-regression",
+        "calibration",
+        "fairness-and-bias",
+        "xgboost-lightgbm-and-catboost",
+        "shap-and-lime",
+        "survival-analysis"
+      ],
+      "resources": [
+        {
+          "title": "Credit score",
+          "url": "https://en.wikipedia.org/wiki/Credit_score",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Statlog (German Credit Data)",
+          "url": "https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data",
+          "type": "dataset"
+        },
+        {
+          "title": "RBI Guidance on Responsible Adoption of Artificial Intelligence in the Financial Sector, 2026",
+          "url": "https://rbi.org.in/Scripts/BS_CircularIndexDisplay.aspx?Id=13782",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "fraud-detection",
+      "title": "Fraud detection",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "Fraud detection flags transactions or accounts that are probably criminal. Fraud is rare, often well below 1% of events, the criminals adapt, and the true label may arrive weeks later when a customer complains. Boosted trees on behavioural features, plus graph features linking shared devices and accounts, are the workhorses.",
+      "why": "It concentrates every awkward property of applied ML in one problem: imbalance, delay, adversaries, tight latency and a cost for annoying honest people.",
+      "deeper": [
+        "Accuracy is meaningless: on the well-known card dataset with 492 frauds in 284,807 transactions, predicting 'never fraud' is 99.8% accurate. Use precision at the number of cases your team can review.",
+        "Your blocks change your labels. If you decline a payment you never learn whether it was fraud, so let a small random share through to keep an unbiased sample."
+      ],
+      "tryIt": "On the public credit card dataset, split by time and pick a threshold for a review budget of 100 alerts a day. Report money saved, not AUC.",
+      "links": [
+        "class-imbalance",
+        "anomaly-detection",
+        "payments-infrastructure",
+        "temporal-and-dynamic-graphs",
+        "streaming-data-and-concept-drift"
+      ],
+      "resources": [
+        {
+          "title": "Reproducible Machine Learning for Credit Card Fraud Detection: Practical Handbook",
+          "url": "https://fraud-detection-handbook.github.io/fraud-detection-handbook/",
+          "type": "book"
+        },
+        {
+          "title": "Credit Card Fraud Detection dataset",
+          "url": "https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud",
+          "type": "dataset"
+        },
+        {
+          "title": "Fraud Dataset Benchmark and Applications",
+          "url": "https://arxiv.org/abs/2208.14417",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "order-types-and-exchange-mechanics",
+      "title": "Order types and exchange mechanics",
+      "kind": "concept",
+      "priority": "should",
+      "level": 1,
+      "what": "A market order takes whatever price is available now. A limit order sets the worst price you accept and may never fill. Stop orders wake up when a price is touched. Around them sit opening auctions, tick sizes, lot sizes, price bands and trading halts, all of which decide what really happens to an order.",
+      "why": "Backtests assume fills; exchanges have rules. The difference between touching your limit price and filling your order is where many paper strategies die.",
+      "deeper": [
+        "If the price merely touches your limit, you were probably behind others in the queue. A cautious backtest counts a fill only when the price trades through your level.",
+        "Limit orders suffer adverse selection: they fill most readily just when the price is about to move against you."
+      ],
+      "tryIt": "Write a toy simulator with a queue at each price. Place a passive order at the back and measure how often it fills, and what the mid price does in the ten events after a fill.",
+      "links": [
+        "limit-order-books",
+        "market-microstructure",
+        "backtesting",
+        "algorithmic-trading-rules-in-india"
+      ],
+      "resources": [
+        {
+          "title": "Order (exchange)",
+          "url": "https://en.wikipedia.org/wiki/Order_(exchange)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Investor.gov: types of orders",
+          "url": "https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders",
+          "type": "article"
+        },
+        {
+          "title": "Trading curb",
+          "url": "https://en.wikipedia.org/wiki/Trading_curb",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "algorithmic-trading-rules-in-india",
+      "title": "Algorithmic trading rules in India",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "year": "2025",
+      "what": "Retail algorithmic trading in India runs under a SEBI circular of 4 February 2025 plus exchange standards, in force for all brokers since 1 April 2026. Orders from an API carry an exchange-issued algo tag, brokers may not offer open APIs, and access needs a per-client key, OAuth login, two-factor authentication and, for people running their own code, a registered static IP address. This is an orientation as of December 2026, not legal advice.",
+      "why": "If you live in India and automate orders, this decides your architecture before any model does. The framework makes the broker responsible and vendors its agents.",
+      "deeper": [
+        "The key number is 10 orders per second per exchange or segment. Below it your self-written algo needs no registration and gets a generic tag; above it you register each algo through your broker. Exchanges can change the threshold after notice.",
+        "Vendors must be empanelled with the exchange and their strategies run on the broker's servers. If the logic is hidden from the user (a 'black box'), the provider must also register as a research analyst and keep a research report on it.",
+        "An NSE circular of 20 November 2026 reserves client static IPs for people who write their own algos, requires them to sign an undertaking saying so, and says they give up the exchange grievance route for losses from their own logic. NSE's FAQ adds that algo orders may not be market orders."
+      ],
+      "tryIt": "Read the six-page circular and the NSE FAQ, then draw a data-flow diagram for an imaginary paper-trading bot: key storage, static IP, daily logout, rate limiter under 10 per second, kill switch. Send no live orders.",
+      "links": [
+        "order-types-and-exchange-mechanics",
+        "market-manipulation-and-surveillance",
+        "paper-trading-and-live-drift",
+        "api-design-for-models",
+        "ai-regulation"
+      ],
+      "resources": [
+        {
+          "title": "SEBI circular: Safer participation of retail investors in Algorithmic trading (4 February 2025)",
+          "url": "https://www.sebi.gov.in/legal/circulars/feb-2025/safer-participation-of-retail-investors-in-algorithmic-trading_91614.html",
+          "type": "docs"
+        },
+        {
+          "title": "NSE implementation standards for retail algo trading (INVG67858)",
+          "url": "https://nsearchives.nseindia.com/content/circulars/INVG67858.pdf",
+          "type": "docs"
+        },
+        {
+          "title": "NSE FAQ on retail algo trading",
+          "url": "https://nsearchives.nseindia.com/web/sites/default/files/inline-files/FAQ_Retail_Algo_03112025_NSE.pdf",
+          "type": "docs"
+        },
+        {
+          "title": "NSE circular on tech-savvy retail investors and static IPs (20 November 2026)",
+          "url": "https://nsearchives.nseindia.com/content/circulars/INSP77559.pdf",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "llms-in-finance",
+      "title": "LLMs in finance",
+      "kind": "field",
+      "priority": "should",
+      "level": 2,
+      "year": "2023",
+      "what": "Language models are used in finance to read filings, extract tables, answer analysts' questions, draft reports and write code. BloombergGPT (2023) was a 50-billion-parameter model trained partly on Bloomberg's own archive; general models soon matched or passed such specialists on many tasks. Agents that decide trades are a separate and much weaker story.",
+      "why": "Reading and summarizing at scale is a real gain. Predicting prices with a chatbot is where most of the hype and most of the bad evaluation sits.",
+      "deeper": [
+        "StockBench (2025) tested agents on months after their training data and found most struggled to beat simply holding an equal-weight basket. Doing well on finance exams did not predict trading results.",
+        "A long-horizon study called FINSABER found that reported advantages of LLM strategies shrink sharply once tested over more stocks and longer periods.",
+        "For document questions, demand a page reference and recompute every ratio in code. Models still slip on units, fiscal years and restated figures."
+      ],
+      "tryIt": "Take ten historical annual reports and ask a model for revenue, net income and segment sales with page numbers. Score each field by hand and classify the errors.",
+      "links": [
+        "document-understanding",
+        "look-ahead-and-survivorship-bias",
+        "hallucination",
+        "retrieval-augmented-generation",
+        "agent-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "BloombergGPT: A Large Language Model for Finance",
+          "url": "https://arxiv.org/abs/2303.17564",
+          "type": "paper"
+        },
+        {
+          "title": "StockBench: Can LLM Agents Trade Stocks Profitably In Real-world Markets?",
+          "url": "https://arxiv.org/abs/2510.02209",
+          "type": "paper"
+        },
+        {
+          "title": "Can LLM-based Financial Investing Strategies Outperform the Market in Long Run?",
+          "url": "https://arxiv.org/abs/2505.07078",
+          "type": "paper"
+        },
+        {
+          "title": "FinanceBench: A New Benchmark for Financial Question Answering",
+          "url": "https://arxiv.org/abs/2311.11944",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "paper-trading-and-live-drift",
+      "title": "Paper trading and live drift",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Paper trading runs a strategy on live data with pretend money. It tests plumbing: data arriving late, restarts, clock errors, wrong symbols. It does not test fills, since imaginary orders move no prices. Live drift is the gap that opens between what the backtest promised and what happens.",
+      "why": "It is shadow deployment under another name, and the same discipline applies: decide in advance what gap would make you stop.",
+      "deeper": [
+        "Most early gaps are bugs, not markets. Replaying the live day through the backtester and comparing order by order finds them quickly.",
+        "Statistics are slow. Telling a true Sharpe ratio of 1 from 0 at the usual confidence takes about four years of returns, so a good month proves nothing."
+      ],
+      "tryIt": "Run a toy rule on simulated or delayed data for two weeks. Each night, replay the day through your backtester and explain every order that differs.",
+      "links": [
+        "shadow-canary-and-a-b-deployment",
+        "training-serving-skew",
+        "drift-detection",
+        "backtesting",
+        "power-analysis"
+      ],
+      "resources": [
+        {
+          "title": "QuantConnect documentation: paper trading",
+          "url": "https://www.quantconnect.com/docs/v2/cloud-platform/live-trading/brokerages/quantconnect-paper-trading",
+          "type": "docs"
+        },
+        {
+          "title": "Stock market simulator",
+          "url": "https://en.wikipedia.org/wiki/Stock_market_simulator",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "why-most-trading-models-fail",
+      "title": "Why most trading models fail",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "what": "They fail for ordinary reasons: the pattern was noise, the data leaked, costs were guessed, too many ideas were tried, or the pattern was real and then competed away. Leverage turns a survivable mistake into a final one.",
+      "why": "This is the page to read before writing any code. It also transfers: replace 'price' with 'click' or 'failure' and the list still holds.",
+      "deeper": [
+        "SEBI's August 2026 study of Indian equity derivatives found that 87.7% of about 78.6 lakh individual traders lost money in FY26. Among those active in all five years from FY22, 0.5% were profitable every year.",
+        "The same study found loss rates rising, not falling, with years of experience. The authors call the work descriptive, so it shows association and not cause.",
+        "In the M6 forecasting competition (2022 to 2023), a third of the teams that completed all twelve months beat the equal-weight benchmark's return, and forecasting skill had almost no correlation with investment results."
+      ],
+      "tryIt": "Write a pre-mortem for a strategy idea: ten ways it could be false, and the cheapest historical test for each. Run the three cheapest tests first.",
+      "links": [
+        "backtest-overfitting",
+        "transaction-costs-and-market-impact",
+        "look-ahead-and-survivorship-bias",
+        "negative-results",
+        "trading-disasters"
+      ],
+      "resources": [
+        {
+          "title": "Trading Behaviour of Individual Traders in the Equity Derivatives Segment (SEBI, August 2026)",
+          "url": "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787233601328.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "The M6 forecasting competition: Bridging the gap between forecasting and investment decisions",
+          "url": "https://arxiv.org/abs/2310.13357",
+          "type": "paper"
+        },
+        {
+          "title": "Pseudo-Mathematics and Financial Charlatanism",
+          "url": "https://www.ams.org/notices/201405/rnoti-p458.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "market-making",
+      "title": "Market making",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2008",
+      "what": "A market maker continuously quotes a price to buy and a higher price to sell, earning the gap when both fill. The two dangers are inventory (being stuck with a large position when prices move) and informed traders who only take the quote when it is wrong.",
+      "why": "It is an elegant control problem: Avellaneda and Stoikov (2008) derived quotes that lean against your inventory. It is also the business behind many of the firms that recruit ML graduates.",
+      "deeper": [
+        "In their model you quote around a 'reservation price' s − qγσ²(T−t): holding stock q makes you shade both quotes down so that you are more likely to sell.",
+        "Profit per trade is tiny and losses arrive in lumps, so average profit hides the risk. Look at the profit split into spread earned and price drift after each fill."
+      ],
+      "tryIt": "Simulate the Avellaneda-Stoikov model with random order arrivals. Compare it with fixed symmetric quotes: similar mean profit, very different spread of outcomes.",
+      "links": [
+        "limit-order-books",
+        "market-microstructure",
+        "hamilton-jacobi-bellman-equation",
+        "high-frequency-trading",
+        "event-sequences-and-point-processes"
+      ],
+      "resources": [
+        {
+          "title": "High-frequency trading in a limit order book (Avellaneda and Stoikov)",
+          "url": "https://people.orie.cornell.edu/sfs33/LimitOrderBook.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Market maker",
+          "url": "https://en.wikipedia.org/wiki/Market_maker",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "quant-careers",
+      "title": "Quant careers",
+      "kind": "people",
+      "priority": "niche",
+      "level": 1,
+      "what": "Quant roles split roughly into researchers (find and test signals), traders (run and adjust them), developers (build the low-latency systems and data pipelines) and risk or pricing quants, often at banks. Hiring draws on maths, physics, statistics and computer science, and a PhD helps most for research roles.",
+      "why": "It is the main competing path for people who could join an AI lab: similar skills, faster feedback, far less publishing. Weigh secrecy and non-compete clauses against that.",
+      "deeper": [
+        "Interviews lean on probability puzzles, mental arithmetic, coding and betting games. The betting games test whether you size a bet by your confidence, not whether you win.",
+        "Renaissance Technologies became famous for hiring scientists rather than finance people. Its Medallion fund holds only insiders' money, so its record is not something outsiders could have had."
+      ],
+      "tryIt": "Solve two archived Jane Street puzzles and ten probability problems under time limits. Note whether you enjoyed it; that is information too.",
+      "links": [
+        "research-scientist-and-research-engineer-roles",
+        "lab-interviews",
+        "kelly-criterion",
+        "high-frequency-trading",
+        "estimation-and-napkin-maths"
+      ],
+      "resources": [
+        {
+          "title": "Jane Street puzzles",
+          "url": "https://www.janestreet.com/puzzles/",
+          "type": "article"
+        },
+        {
+          "title": "Quantitative analysis (finance)",
+          "url": "https://en.wikipedia.org/wiki/Quantitative_analysis_(finance)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Renaissance Technologies",
+          "url": "https://en.wikipedia.org/wiki/Renaissance_Technologies",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "fundamental-law-of-active-management",
+      "title": "Fundamental law of active management",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1989",
+      "what": "Richard Grinold's rule of thumb says the information ratio (return per unit of risk relative to a benchmark) is about IC × √breadth. IC is the correlation between your forecasts and outcomes, breadth is the number of independent bets per year. Weak skill applied many times can match strong skill applied rarely.",
+      "why": "It explains why quant funds want thousands of small bets and why an IC of 0.03 is taken seriously. It is the central limit theorem wearing a suit.",
+      "deeper": [
+        "The word 'independent' does the damage. A hundred bank stocks are not a hundred bets, and effective breadth can be a small fraction of the count.",
+        "The same arithmetic explains ensembles: averaging N weak predictors helps by √N only while their errors stay uncorrelated."
+      ],
+      "tryIt": "Simulate forecasts with IC 0.03 on 1,000 assets, first with independent returns, then with a common factor of correlation 0.3. Compare the information ratio with the formula.",
+      "links": [
+        "central-limit-theorem-and-law-of-large-numbers",
+        "statistical-arbitrage",
+        "ensembles-and-stacking",
+        "portfolio-theory"
+      ],
+      "resources": [
+        {
+          "title": "Information ratio",
+          "url": "https://en.wikipedia.org/wiki/Information_ratio",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Fundamental Law of Active Management (Grinold, 1989)",
+          "url": "https://doi.org/10.3905/jpm.1989.409211",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "covariance-estimation-and-hierarchical-risk-parity",
+      "title": "Covariance estimation and hierarchical risk parity",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2004",
+      "what": "A portfolio of 500 stocks needs a 500×500 covariance matrix, about 125,000 numbers, often from a few hundred days of data. The sample estimate is then mostly noise in its small eigenvalues, exactly the ones an optimizer trusts. Shrinkage pulls it toward a simple target; random matrix theory clips the noise; hierarchical risk parity clusters assets and never inverts the matrix.",
+      "why": "It is the cleanest real-world case for regularization and random matrix theory. The same trouble appears whenever features outnumber samples.",
+      "deeper": [
+        "With independent data, sample eigenvalues spread over the Marchenko-Pastur range even when all true ones are equal. Anything inside that range is probably noise.",
+        "Hierarchical risk parity's advantage was shown mainly in simulations, and later comparisons are mixed. Treat it as a sturdy baseline and not a proven winner."
+      ],
+      "tryIt": "Draw 250 days for 200 independent simulated assets. Plot the sample eigenvalues, then compare the realized risk of minimum-variance portfolios with raw and Ledoit-Wolf covariances.",
+      "links": [
+        "random-matrix-theory",
+        "ridge-lasso-and-elastic-net",
+        "hierarchical-and-density-clustering",
+        "portfolio-theory",
+        "high-dimensional-low-sample-data"
+      ],
+      "resources": [
+        {
+          "title": "Covariance estimation in scikit-learn",
+          "url": "https://scikit-learn.org/stable/modules/covariance.html",
+          "type": "docs"
+        },
+        {
+          "title": "Building Diversified Portfolios that Outperform Out-of-Sample",
+          "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2708678",
+          "type": "paper"
+        },
+        {
+          "title": "Marchenko–Pastur distribution",
+          "url": "https://en.wikipedia.org/wiki/Marchenko–Pastur_distribution",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "implied-volatility-surfaces",
+      "title": "Implied volatility surfaces",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1994",
+      "what": "Put an option's market price into the Black-Scholes formula and solve for volatility: that is implied volatility. If the model were right it would be the same for every strike and date. It is not: it forms a curved surface, with crash protection priced dearer. Local volatility, stochastic volatility and neural models all try to fit that surface.",
+      "why": "It shows how practitioners use a wrong model well, as a coordinate system. It is also a nice constrained learning problem, since the surface must not allow free money.",
+      "deeper": [
+        "For equity indices the skew became pronounced after the crash of October 1987, when traders learned what tails cost.",
+        "No-arbitrage puts shape constraints on the surface: call prices must be convex in strike and total variance must not fall with maturity. A network fitted without them will break them."
+      ],
+      "tryIt": "Take one historical day of index option prices, compute implied volatilities by root finding, and plot them. Fit a smooth curve and test it for convexity violations.",
+      "links": [
+        "options-pricing-and-black-scholes",
+        "volatility-modelling-garch",
+        "inverse-problems-and-regularization",
+        "interpolation-and-splines"
+      ],
+      "resources": [
+        {
+          "title": "Volatility smile",
+          "url": "https://en.wikipedia.org/wiki/Volatility_smile",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Local volatility",
+          "url": "https://en.wikipedia.org/wiki/Local_volatility",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "trading-disasters",
+      "title": "Trading disasters",
+      "kind": "story",
+      "priority": "should",
+      "level": 1,
+      "what": "A short museum of expensive lessons. Long-Term Capital Management (1998): Nobel laureates, borrowed over $124 billion against under $5 billion of equity, rescued by 14 institutions. The Flash Crash (6 May 2010): the Dow fell almost 1,000 points and mostly recovered within about 36 minutes. Knight Capital (1 August 2012): a faulty software rollout lost about $440 million in 45 minutes.",
+      "why": "They are really stories about leverage, feedback loops and deployment. Knight is the best argument for canary releases and kill switches ever written.",
+      "deeper": [
+        "At Knight, new code reached seven of eight servers. A reused flag woke up old code on the eighth, which kept sending orders because the part that counted fills had been moved.",
+        "At LTCM the individual bets were mostly sensible. The size, and the fact that others held the same ones, were not."
+      ],
+      "tryIt": "Read the SEC order on Knight Capital and write a one-page post-mortem: five controls, any one of which would have limited the loss.",
+      "links": [
+        "on-call-and-incidents",
+        "shadow-canary-and-a-b-deployment",
+        "extreme-value-theory-and-heavy-tails",
+        "technical-debt-in-ml",
+        "why-most-trading-models-fail"
+      ],
+      "resources": [
+        {
+          "title": "SEC order: Knight Capital Americas LLC",
+          "url": "https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf",
+          "type": "docs"
+        },
+        {
+          "title": "2010 flash crash",
+          "url": "https://en.wikipedia.org/wiki/2010_flash_crash",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Long-Term Capital Management",
+          "url": "https://en.wikipedia.org/wiki/Long-Term_Capital_Management",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Knight Capital Group",
+          "url": "https://en.wikipedia.org/wiki/Knight_Capital_Group",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "agent-based-market-simulation",
+      "title": "Agent-based market simulation",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1990s",
+      "what": "Instead of fitting prices, build a small world: agents with simple rules (trend followers, value investors, market makers) who trade through a simulated exchange, and watch what emerges. Even crude agents can produce fat tails and volatility clustering that nobody programmed in.",
+      "why": "It gives something historical data cannot: a market that reacts to your orders. That makes it the right training ground for execution agents and a way to test rule changes.",
+      "deeper": [
+        "The Santa Fe Institute's artificial stock market of the 1990s let agents evolve their rules, and it switched between calm and bubbly behaviour depending on how fast they learned.",
+        "Calibration is the weak point: many different agent mixes produce the same statistics, so a realistic-looking market does not prove realistic agents."
+      ],
+      "tryIt": "Write a market with 50 noise traders and 50 trend followers in under 200 lines. Vary the share of trend followers and test the output for the stylized facts.",
+      "links": [
+        "multi-agent-rl",
+        "simulation-based-inference",
+        "returns-and-stylized-facts",
+        "artificial-life",
+        "limit-order-books"
+      ],
+      "resources": [
+        {
+          "title": "ABIDES: Towards High-Fidelity Market Simulation for AI Research",
+          "url": "https://arxiv.org/abs/1904.12066",
+          "type": "paper"
+        },
+        {
+          "title": "ABIDES simulator",
+          "url": "https://github.com/jpmorganchase/abides-jpmc-public",
+          "type": "code"
+        },
+        {
+          "title": "JAX-LOB: A GPU-Accelerated limit order book simulator to unlock large scale reinforcement learning for trading",
+          "url": "https://arxiv.org/abs/2308.13289",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "prediction-markets",
+      "title": "Prediction markets",
+      "kind": "concept",
+      "priority": "fun",
+      "level": 2,
+      "year": "1988",
+      "what": "A prediction market trades contracts that pay 1 if an event happens and 0 if not, so the price reads as a probability. The Iowa Electronic Markets have run small ones since 1988. In 2026 Kalshi and Polymarket carried most of the volume, much of it on sports.",
+      "why": "They are a live experiment in aggregating opinions and a source of forecasts to compare models against. They also raise blunt questions about insider trading and gambling law, and rules differ by country and are changing.",
+      "deeper": [
+        "Prices are not clean probabilities: fees, the cost of locking up money and a tendency to overprice long shots all bend them.",
+        "Reported accuracy depends on the metric. A 2026 study published by Kalshi found prices well calibrated near resolution, while a Vanderbilt study of 2024 political markets was far less flattering. Note who paid for each."
+      ],
+      "tryIt": "Download historical resolved questions from a forecasting platform. Plot a calibration curve and compute the Brier score at 30 days and 1 day before resolution. No betting needed.",
+      "links": [
+        "calibration",
+        "paul-the-octopus-and-forecasting",
+        "mechanism-design-and-auctions",
+        "metrics-for-classification"
+      ],
+      "resources": [
+        {
+          "title": "Prediction market",
+          "url": "https://en.wikipedia.org/wiki/Prediction_market",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Calibration in prediction markets (Kalshi Research)",
+          "url": "https://kalshi.com/research/publications/calibration",
+          "type": "article"
+        },
+        {
+          "title": "From Iran to Taylor Swift: Informed Trading in Prediction Markets",
+          "url": "https://corpgov.law.harvard.edu/?p=179899",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "crypto-markets-and-mev",
+      "title": "Crypto markets and MEV",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2019",
+      "what": "On public blockchains, pending trades can be visible before they are final, and whoever orders the block can place their own trades around yours. The profit from this is called maximal extractable value (MEV). Many exchanges there are also just code: an automated market maker sets prices with a formula such as x·y = k instead of an order book.",
+      "why": "It is microstructure with the lid off: every order, fee and attack is public data. That makes it a remarkable research dataset, whatever you think of the assets.",
+      "deeper": [
+        "In a sandwich attack a bot buys just before a victim's large order and sells just after. The victim's slippage tolerance sets the size of the theft.",
+        "Reported volumes on some venues are inflated by wash trading, meaning the same party on both sides. Filter before modelling."
+      ],
+      "tryIt": "Implement a constant-product market maker, simulate a sandwich attack, and plot the victim's loss against trade size and slippage limit.",
+      "links": [
+        "game-theory",
+        "limit-order-books",
+        "number-theory-and-cryptography",
+        "mechanism-design-and-auctions",
+        "market-manipulation-and-surveillance"
+      ],
+      "resources": [
+        {
+          "title": "Flash Boys 2.0: Frontrunning, Transaction Reordering, and Consensus Instability in Decentralized Exchanges",
+          "url": "https://arxiv.org/abs/1904.05234",
+          "type": "paper"
+        },
+        {
+          "title": "Maximal extractable value (ethereum.org)",
+          "url": "https://ethereum.org/en/developers/docs/mev/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "market-manipulation-and-surveillance",
+      "title": "Market manipulation and surveillance",
+      "kind": "problem",
+      "priority": "niche",
+      "level": 2,
+      "what": "Manipulation means creating a false price or a false impression of demand: spoofing (placing orders you intend to cancel), pump-and-dump, wash trades, or moving an index to profit on its options. Surveillance teams search order data for it, which is anomaly detection with an adversary and very few confirmed labels.",
+      "why": "Anyone writing trading bots should know where the line is, because an optimizer rewarded only for profit can find these patterns without being told to.",
+      "deeper": [
+        "In July 2025 SEBI issued an interim order against four Jane Street entities alleging manipulation around Indian index options and impounded ₹4,843 crore. Jane Street disputes it. In December 2026 the appellate tribunal ordered SEBI to share more trade data; the allegations themselves had not been decided.",
+        "Intent matters in law, and intent is not a column in the data. Models rank cases for humans, they do not convict."
+      ],
+      "tryIt": "Simulate an order book with normal traders plus one spoofer. Engineer three features, such as cancel ratio and distance from best price, and see how well a simple detector finds the spoofer.",
+      "links": [
+        "anomaly-detection",
+        "reward-hacking",
+        "limit-order-books",
+        "algorithmic-trading-rules-in-india",
+        "noisy-labels"
+      ],
+      "resources": [
+        {
+          "title": "Spoofing (finance)",
+          "url": "https://en.wikipedia.org/wiki/Spoofing_(finance)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Market manipulation",
+          "url": "https://en.wikipedia.org/wiki/Market_manipulation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "SAT directs SEBI to share missing trade logs with four Jane Street entities",
+          "url": "https://www.barandbench.com/amp/story/news/sat-directs-sebi-to-share-missing-trade-logs-with-four-jane-street-entities",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "bonds-and-yield-curves",
+      "title": "Bonds and yield curves",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "A bond is a loan that pays fixed amounts on fixed dates, so its price is the value today of those payments. When interest rates rise, existing bonds fall in price. The yield curve plots the interest rate against the length of the loan, from days to decades.",
+      "why": "Bond and rate markets are huge, and nearly every other valuation uses a rate from this curve. For modelling, a curve is a small functional dataset: many correlated points that mostly move in three ways.",
+      "deeper": [
+        "Principal component analysis of daily curve changes usually finds level, slope and curvature, and these three explain most of the movement.",
+        "Duration is the first derivative of price with respect to yield, and convexity is the second. It is a Taylor expansion with financial names.",
+        "Curves must be interpolated between traded maturities. A careless spline can imply negative or jagged forward rates."
+      ],
+      "tryIt": "Download historical daily US Treasury yields, run PCA on the daily changes, and plot the first three components against maturity.",
+      "links": [
+        "principal-component-analysis",
+        "interpolation-and-splines",
+        "risk-measures-var-and-cvar",
+        "factor-models",
+        "multivariable-calculus-and-taylor-expansion"
+      ],
+      "resources": [
+        {
+          "title": "Yield curve",
+          "url": "https://en.wikipedia.org/wiki/Yield_curve",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Bond duration",
+          "url": "https://en.wikipedia.org/wiki/Bond_duration",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Daily Treasury Par Yield Curve Rates",
+          "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "crowding-and-alpha-decay",
+      "title": "Crowding and alpha decay",
+      "kind": "problem",
+      "priority": "should",
+      "level": 3,
+      "what": "A pattern that makes money attracts others, and their trading removes it. This fading is alpha decay. Crowding is the dangerous part: when many funds hold the same positions and one must sell, all of them lose together.",
+      "why": "It is distribution shift caused by the model's own success and by its rivals. It explains why a good backtest can be true about the past and still useless now.",
+      "deeper": [
+        "A study of 97 published stock return predictors found returns about 26% lower out of sample and 58% lower after publication. The first number hints at overfitting, and the extra drop at investors acting on the paper.",
+        "In August 2007 many market-neutral equity funds lost heavily within days while the overall market barely moved. The leading explanation is that similar portfolios were being unwound at the same time."
+      ],
+      "tryIt": "Take one published factor from Kenneth French's public data library and compare its average return before and after the year it was published.",
+      "links": [
+        "factor-models",
+        "statistical-arbitrage",
+        "backtest-overfitting",
+        "distribution-shift",
+        "why-most-trading-models-fail",
+        "goodharts-law"
+      ],
+      "resources": [
+        {
+          "title": "Does Academic Research Destroy Stock Return Predictability?",
+          "url": "https://doi.org/10.1111/jofi.12365",
+          "type": "paper"
+        },
+        {
+          "title": "Kenneth R. French Data Library",
+          "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+          "type": "dataset"
+        }
+      ]
+    }
+  ]
+}

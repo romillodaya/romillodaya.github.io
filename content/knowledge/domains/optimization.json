@@ -1,0 +1,1924 @@
+{
+  "id": "optimization",
+  "title": "Optimization",
+  "group": "Algorithms & optimization",
+  "intro": "Finding the input that makes a function as small or as large as possible, sometimes under rules. Training a neural network is one optimization problem among many, and most of its tools came from operations research, statistics, physics and control. Knowing the wider field tells you which problems are easy, which only look hard, and why the optimizer in your training script behaves as it does.",
+  "startWith": [
+    "gradient-descent",
+    "convexity",
+    "stochastic-gradient-descent",
+    "momentum-and-nesterov-acceleration",
+    "adaptive-methods-adagrad-rmsprop-adam",
+    "constrained-optimization-and-kkt"
+  ],
+  "evolution": [
+    {
+      "year": "1847",
+      "event": "Cauchy describes steepest descent",
+      "why": "He needed to solve systems of equations from astronomy without heavy algebra. Following the slope downhill gave a general recipe, though a slow one on badly scaled problems.",
+      "topic": "gradient-descent"
+    },
+    {
+      "year": "1939 to 1951",
+      "event": "Karush, then Kuhn and Tucker, state optimality conditions for constrained problems",
+      "why": "Setting the gradient to zero fails when the best point lies on a boundary. These conditions extended calculus to inequality constraints.",
+      "topic": "constrained-optimization-and-kkt"
+    },
+    {
+      "year": "1947",
+      "event": "Dantzig devises the simplex method for linear programming",
+      "why": "Planning problems with thousands of limits became solvable by routine computation. Its worst case is exponential, which later work addressed.",
+      "topic": "linear-programming"
+    },
+    {
+      "year": "1951",
+      "event": "Robbins and Monro analyse stochastic approximation",
+      "why": "They showed that noisy measurements are enough if the step sizes shrink at the right rate. This is the theory under stochastic gradient descent.",
+      "topic": "stochastic-gradient-descent"
+    },
+    {
+      "year": "1964",
+      "event": "Polyak adds momentum",
+      "why": "Plain gradient descent zigzags across narrow valleys. Keeping a running velocity damps the zigzag and speeds progress along the valley floor.",
+      "topic": "momentum-and-nesterov-acceleration"
+    },
+    {
+      "year": "1983",
+      "event": "Nesterov publishes accelerated gradient descent, and simulated annealing appears in Science",
+      "why": "One reached the best possible rate for smooth convex problems using gradients only. The other borrowed cooling from physics to escape local minima in discrete problems.",
+      "topic": "momentum-and-nesterov-acceleration"
+    },
+    {
+      "year": "1984",
+      "event": "Karmarkar gives a practical polynomial-time interior-point method",
+      "why": "Linear programs could be solved through the inside of the feasible region, removing the exponential worst case and opening the way to modern convex solvers.",
+      "topic": "linear-programming"
+    },
+    {
+      "year": "1998",
+      "event": "Amari proposes the natural gradient for learning",
+      "why": "Ordinary gradients depend on how you write the parameters. Measuring distance between distributions removed that dependence, at a cost K-FAC later made affordable.",
+      "topic": "natural-gradient-and-k-fac"
+    },
+    {
+      "year": "2011",
+      "event": "AdaGrad gives each parameter its own step size",
+      "why": "Rare features received tiny updates under a single learning rate. Scaling by past gradients fixed that, but the steps only ever shrank.",
+      "topic": "adaptive-methods-adagrad-rmsprop-adam"
+    },
+    {
+      "year": "2014",
+      "event": "Adam combines momentum with a decaying average of squared gradients",
+      "why": "It fixed AdaGrad's vanishing steps and worked with little tuning, so it became the default for deep learning.",
+      "topic": "adaptive-methods-adagrad-rmsprop-adam"
+    },
+    {
+      "year": "2017",
+      "event": "AdamW separates weight decay from the gradient",
+      "why": "L2 regularization inside Adam was being rescaled in an unintended way. Applying decay directly restored its effect and AdamW became the default for transformers.",
+      "topic": "adamw-and-decoupled-weight-decay"
+    },
+    {
+      "year": "2021",
+      "event": "Cohen and co-authors document the edge of stability",
+      "why": "Classical theory requires a step size small enough for the curvature. Real training breaks this rule and still makes progress, so the theory had to change.",
+      "topic": "edge-of-stability"
+    },
+    {
+      "year": "2024",
+      "event": "Muon sets training speed records using orthogonalized updates",
+      "why": "It treats a weight matrix as a matrix and not as a list of numbers, which cheaply captured much of what Shampoo offered.",
+      "topic": "muon-and-shampoo"
+    },
+    {
+      "year": "2025",
+      "event": "Careful comparisons shrink the claimed gains of new optimizers",
+      "why": "Tuning the AdamW baseline properly cut many reported speedups of 1.4 to 2 times down to about 1.1 at 1.2 billion parameters. Evaluation became as important as invention.",
+      "topic": "benchmarking-optimizers"
+    }
+  ],
+  "openQuestions": [
+    "Why does stochastic gradient descent find solutions of huge non-convex networks that also generalize?",
+    "Why does Adam beat plain SGD on transformers but not clearly on convolutional image models? Noise, sign-like updates and rare tokens have each been proposed.",
+    "Do matrix-aware optimizers such as Muon and SOAP keep their advantage at the largest scales and after fine-tuning? Studies from 2025 and 2026 disagree.",
+    "Is there a useful theory that predicts the right learning rate schedule before training, without a sweep?",
+    "Can a learned optimizer be made reliable and cheap enough to replace AdamW in ordinary use?"
+  ],
+  "topics": [
+    {
+      "id": "gradient-descent",
+      "title": "Gradient descent",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1847",
+      "what": "To minimize a function, repeatedly step in the direction where it falls fastest: x ← x − η∇f(x). The number η is the learning rate. It needs only first derivatives, which backpropagation supplies cheaply even for billions of parameters.",
+      "why": "Every neural network is trained by a variant of it. For small smooth problems with cheap Hessians, Newton-type methods need far fewer steps, so do not use plain gradient descent out of habit.",
+      "deeper": [
+        "On a quadratic, steps are stable only if η < 2/λmax, where λmax is the largest curvature. The number of steps grows with the condition number λmax/λmin, which is why scaling and normalization help so much.",
+        "Constant steps are not the best you can do. In 2023 it was shown that mixing in occasional very long steps, individually unstable, gives provably faster convergence with no other change.",
+        "In continuous time gradient descent is the differential equation x′ = −∇f(x), and the usual update is its explicit Euler discretization. The stability limit on η is the same one that limits time steps for stiff equations."
+      ],
+      "tryIt": "Minimize f(x, y) = x² + 50y² for several learning rates. Plot the paths and find the exact rate at which it starts to diverge.",
+      "links": [
+        "stochastic-gradient-descent",
+        "convexity",
+        "momentum-and-nesterov-acceleration",
+        "backpropagation",
+        "time-integration-and-stiffness",
+        "edge-of-stability"
+      ],
+      "resources": [
+        {
+          "title": "Gradient descent",
+          "url": "https://en.wikipedia.org/wiki/Gradient_descent",
+          "type": "wikipedia"
+        },
+        {
+          "title": "An overview of gradient descent optimization algorithms",
+          "url": "https://arxiv.org/abs/1609.04747",
+          "type": "paper"
+        },
+        {
+          "title": "Acceleration by Stepsize Hedging I: Multi-Step Descent and the Silver Stepsize Schedule",
+          "url": "https://arxiv.org/abs/2309.07879",
+          "type": "paper"
+        },
+        {
+          "title": "Gradient descent, how neural networks learn",
+          "url": "https://www.youtube.com/watch?v=IHZwWFHWa-w",
+          "type": "video"
+        }
+      ]
+    },
+    {
+      "id": "convexity",
+      "title": "Convexity",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "A set is convex if the line between any two of its points stays inside. A function is convex if the line between any two points on its graph lies on or above the graph. For a convex function, every local minimum is a global minimum.",
+      "why": "It is the main dividing line between problems you can solve reliably and those you cannot. Logistic regression, support vector machines and lasso are convex; deep networks are not. Try to find a convex form before reaching for heavier tools.",
+      "deeper": [
+        "A convex problem is not automatically easy. Checking whether a matrix is copositive is a convex question and NP-hard. You also need an efficient way to test or project on to the constraints.",
+        "Jensen's inequality, f(E[X]) ≤ E[f(X)], is convexity in one line. It gives the evidence lower bound in variational inference and the non-negativity of KL divergence.",
+        "Strong convexity adds a minimum curvature and turns slow sublinear convergence into exponential convergence. Neural networks often behave as if a weaker version, the Polyak-Łojasiewicz condition, holds along the training path."
+      ],
+      "tryIt": "Write lasso and a small portfolio problem in CVXPY. Then write a non-convex problem on purpose and read why the modelling rules reject it.",
+      "links": [
+        "duality",
+        "logistic-regression",
+        "support-vector-machines",
+        "variational-inference",
+        "linear-programming",
+        "loss-landscapes"
+      ],
+      "resources": [
+        {
+          "title": "Convex Optimization",
+          "url": "https://web.stanford.edu/~boyd/cvxbook/",
+          "type": "book"
+        },
+        {
+          "title": "Convex Optimization: Algorithms and Complexity",
+          "url": "https://arxiv.org/abs/1405.4980",
+          "type": "paper"
+        },
+        {
+          "title": "CVXPY",
+          "url": "https://www.cvxpy.org/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "constrained-optimization-and-kkt",
+      "title": "Constrained optimization and KKT",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1939 and 1951",
+      "what": "Minimizing a function while obeying equalities and inequalities. Lagrange multipliers turn constraints into extra terms in the objective. The Karush-Kuhn-Tucker conditions say what must hold at an optimum: the forces balance, constraints hold, multipliers for inequalities are not negative, and a multiplier is zero unless its constraint is tight.",
+      "why": "It explains support vectors, maximum entropy models, trust-region policy updates and safe reinforcement learning. In deep learning, constraints are often replaced with a penalty term, which is easier but gives no guarantee.",
+      "deeper": [
+        "A multiplier is a price: it tells you how much the optimum improves if you loosen that constraint by one unit.",
+        "The conditions are necessary only under a mild regularity assumption, and sufficient only for convex problems. In non-convex cases a KKT point may be a saddle.",
+        "A fixed penalty weight cannot hold a constraint at a chosen level across runs. Updating the weight by gradient ascent on the violation is a simple fix and is what Lagrangian methods in safe RL do."
+      ],
+      "tryIt": "Derive the support vector machine dual by hand from the KKT conditions, then check the zero-multiplier rule numerically on a toy data set.",
+      "links": [
+        "duality",
+        "support-vector-machines",
+        "safe-and-constrained-rl",
+        "trpo",
+        "proximal-methods-and-admm",
+        "optimal-control-and-lqr"
+      ],
+      "resources": [
+        {
+          "title": "Karush-Kuhn-Tucker conditions",
+          "url": "https://en.wikipedia.org/wiki/Karush–Kuhn–Tucker_conditions",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Convex Optimization",
+          "url": "https://web.stanford.edu/~boyd/cvxbook/",
+          "type": "book"
+        },
+        {
+          "title": "Lagrange multiplier",
+          "url": "https://en.wikipedia.org/wiki/Lagrange_multiplier",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "duality",
+      "title": "Duality",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "Every constrained problem has a partner, the dual, built by pricing the constraints. Any feasible dual value is a bound on the original optimum. For most convex problems the two optima are equal, so solving one solves the other, and the gap between a primal and a dual guess proves how close you are.",
+      "why": "It gives certificates of quality without knowing the answer, turns some large problems into small ones, and makes the kernel trick visible. The Wasserstein GAN critic comes straight from a dual form of optimal transport.",
+      "deeper": [
+        "The smallest gap between primal and dual bounds is what a mixed-integer solver prints as its optimality gap.",
+        "The convex conjugate f*(y) = sup (xᵀy − f(x)) is the general tool. Conjugates of divergences give the variational formulas used in f-GANs and mutual information estimates.",
+        "Equality of the two optima can fail even for convex problems unless a condition such as Slater's holds, meaning some point satisfies the inequalities strictly."
+      ],
+      "tryIt": "Write the dual of a small linear program, solve both, and interpret each dual variable as a price. Then perturb a constraint and check the prediction.",
+      "links": [
+        "constrained-optimization-and-kkt",
+        "linear-programming",
+        "wasserstein-gan",
+        "optimal-transport",
+        "kernel-methods",
+        "maximum-flow-and-minimum-cut"
+      ],
+      "resources": [
+        {
+          "title": "Duality (optimization)",
+          "url": "https://en.wikipedia.org/wiki/Duality_(optimization)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Convex Optimization",
+          "url": "https://web.stanford.edu/~boyd/cvxbook/",
+          "type": "book"
+        },
+        {
+          "title": "Convex conjugate",
+          "url": "https://en.wikipedia.org/wiki/Convex_conjugate",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "linear-programming",
+      "title": "Linear programming",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1947",
+      "what": "Minimizing a linear cost subject to linear equalities and inequalities. The feasible region is a polytope, and some corner of it is always optimal if an optimum exists. Simplex walks from corner to corner; interior-point methods travel through the middle.",
+      "why": "It is the workhorse of planning, logistics, scheduling and pricing. If your problem is linear, a solver gives the exact optimum with proof, so do not train a model for it.",
+      "deeper": [
+        "Simplex takes exponential time on the contrived Klee-Minty cubes yet is fast in practice. Smoothed analysis explains this: tiny random changes to any instance make the expected time polynomial.",
+        "First-order methods have changed large-scale solving. PDLP uses only matrix-vector products, so it runs well on GPUs, and versions now ship in OR-Tools, HiGHS and NVIDIA's open-source cuOpt. They reach high accuracy less easily than simplex or interior-point methods.",
+        "Absolute values and maximum functions can be made linear by adding variables. Learning these tricks matters more than learning simplex tableaux."
+      ],
+      "tryIt": "Model a diet or shift-planning problem in OR-Tools or HiGHS. Print the dual values and explain which limit is worth relaxing.",
+      "links": [
+        "integer-programming",
+        "duality",
+        "combinatorial-optimization",
+        "vehicle-routing",
+        "maximum-flow-and-minimum-cut",
+        "logistics-and-supply-chain"
+      ],
+      "resources": [
+        {
+          "title": "Linear programming",
+          "url": "https://en.wikipedia.org/wiki/Linear_programming",
+          "type": "wikipedia"
+        },
+        {
+          "title": "HiGHS",
+          "url": "https://highs.dev/",
+          "type": "docs"
+        },
+        {
+          "title": "Practical Large-Scale Linear Programming using Primal-Dual Hybrid Gradient",
+          "url": "https://arxiv.org/abs/2106.04756",
+          "type": "paper"
+        },
+        {
+          "title": "An Overview of GPU-based First-Order Methods for Linear Programming and Extensions",
+          "url": "https://arxiv.org/abs/2506.02174",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "integer-programming",
+      "title": "Integer programming",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1958",
+      "what": "Linear programming where some variables must be whole numbers, which lets you express yes/no decisions. That makes it NP-hard. Solvers use branch and bound: solve the version without the whole-number rule, split on a fractional variable, and discard branches whose bound is worse than the best answer found. Extra inequalities called cuts tighten the bound.",
+      "why": "It is the practical method for scheduling, routing, network design and unit commitment in power grids. Commercial and open solvers routinely prove optimality on instances with many thousands of variables.",
+      "deeper": [
+        "The strength of the continuous relaxation matters more than the number of variables. Large constants in on/off constraints, known as big-M, make it weak and the solve slow.",
+        "Set a target gap. Proving the last 1% often takes far longer than finding the answer.",
+        "Neural networks can guide the solver by choosing which variable to branch on or suggesting partial solutions, while exactness is kept. A ReLU network can itself be written as an integer program, which is one way to verify it."
+      ],
+      "tryIt": "Formulate a class timetable as an integer program. Solve it with a loose and a tight big-M and compare time and nodes explored.",
+      "links": [
+        "linear-programming",
+        "combinatorial-optimization",
+        "backtracking-and-constraint-satisfaction",
+        "verification-of-neural-networks",
+        "scheduling-and-queueing-theory",
+        "vehicle-routing",
+        "constraint-programming"
+      ],
+      "resources": [
+        {
+          "title": "Integer programming",
+          "url": "https://en.wikipedia.org/wiki/Integer_programming",
+          "type": "wikipedia"
+        },
+        {
+          "title": "OR-Tools",
+          "url": "https://developers.google.com/optimization",
+          "type": "docs"
+        },
+        {
+          "title": "Exact Combinatorial Optimization with Graph Convolutional Neural Networks",
+          "url": "https://arxiv.org/abs/1906.01629",
+          "type": "paper"
+        },
+        {
+          "title": "Solving Mixed Integer Programs Using Neural Networks",
+          "url": "https://arxiv.org/abs/2012.13349",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "stochastic-gradient-descent",
+      "title": "Stochastic gradient descent",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1951",
+      "what": "Gradient descent that uses a small random batch of data for each step instead of the whole set. The gradient is noisy but correct on average, and it costs a tiny fraction of the full one. Many cheap noisy steps beat a few exact ones.",
+      "why": "It is what makes learning from large data possible. The noise is not only a nuisance: it interacts with learning rate and batch size and influences which solution training reaches.",
+      "deeper": [
+        "Averaging a batch of size B cuts the noise standard deviation by only √B. Beyond a critical batch size, larger batches save few steps.",
+        "Robbins and Monro's conditions are that the step sizes sum to infinity while their squares sum to a finite number. A 1/t schedule meets them; a constant rate instead settles into a noisy region around the minimum.",
+        "Real training shuffles the data and passes through it without replacement, which behaves better than the independent sampling most proofs assume. Forgetting to shuffle sorted data is a classic bug."
+      ],
+      "tryIt": "Train logistic regression with batch sizes 1, 32 and full. Plot loss against examples seen and then against wall-clock time, and explain why the ranking changes.",
+      "links": [
+        "gradient-descent",
+        "batch-size-and-gradient-noise",
+        "learning-rate-schedules",
+        "variance-reduction",
+        "backpropagation",
+        "empirical-risk-minimization"
+      ],
+      "resources": [
+        {
+          "title": "Stochastic gradient descent",
+          "url": "https://en.wikipedia.org/wiki/Stochastic_gradient_descent",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Optimization Methods for Large-Scale Machine Learning",
+          "url": "https://arxiv.org/abs/1606.04838",
+          "type": "paper"
+        },
+        {
+          "title": "CS231n: Optimization",
+          "url": "https://cs231n.github.io/optimization-1/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "momentum-and-nesterov-acceleration",
+      "title": "Momentum and Nesterov acceleration",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1964 and 1983",
+      "what": "Momentum keeps a running average of past gradients and moves along it, like a heavy ball rolling downhill. Nesterov's version evaluates the gradient slightly ahead of the current point, which corrects overshoot earlier. Both speed up progress in long narrow valleys.",
+      "why": "SGD with momentum of 0.9 trained most convolutional networks and is still strong for vision. On smooth convex problems Nesterov's method reaches the best possible rate for gradient-only methods, with error falling like 1/k² instead of 1/k.",
+      "deeper": [
+        "For quadratics, momentum changes the dependence on the condition number κ from κ to √κ. Conjugate gradient achieves the same scaling without needing tuned parameters.",
+        "With momentum β the effective step is about η/(1 − β). Raising β from 0.9 to 0.99 without lowering η multiplies the step by ten.",
+        "Frameworks define momentum differently, for example whether the learning rate multiplies the velocity or the gradient. The two differ whenever the learning rate changes, so ported schedules can behave differently."
+      ],
+      "tryIt": "Reproduce the valley plots from the Distill article for a 2D quadratic. Then find the best β for condition numbers 10, 100 and 1000.",
+      "links": [
+        "gradient-descent",
+        "conjugate-gradient",
+        "adaptive-methods-adagrad-rmsprop-adam",
+        "learning-rate-schedules",
+        "exponential-moving-averages",
+        "dynamical-systems-and-chaos"
+      ],
+      "resources": [
+        {
+          "title": "Why Momentum Really Works",
+          "url": "https://distill.pub/2017/momentum/",
+          "type": "article"
+        },
+        {
+          "title": "A Differential Equation for Modeling Nesterov's Accelerated Gradient Method: Theory and Insights",
+          "url": "https://arxiv.org/abs/1503.01243",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "adaptive-methods-adagrad-rmsprop-adam",
+      "title": "Adaptive methods (AdaGrad, RMSProp, Adam)",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2011 to 2014",
+      "what": "Methods that give each parameter its own step size based on the size of its recent gradients. AdaGrad divides by the root of the sum of all past squared gradients. RMSProp uses a decaying average so steps do not shrink to nothing. Adam adds momentum and a correction for starting the averages at zero.",
+      "why": "Adam and its descendant AdamW are the usual default for transformers and most new projects. For convolutional image models, well-tuned SGD with momentum often matches or beats them.",
+      "deeper": [
+        "Typical defaults are β₁ = 0.9, β₂ = 0.999 and ε = 10⁻⁸. ε is not cosmetic: when gradients are tiny it sets the effective step, and some setups need it much larger.",
+        "When β₁ and β₂ approach zero, Adam becomes sign descent: every coordinate moves by about η whatever the gradient's size. Several studies suggest this normalization, more than noise handling, explains its edge on language models, where rare words otherwise learn slowly.",
+        "Adam stores two extra numbers per parameter, so optimizer state can exceed the model in memory. The original convergence proof had a flaw, shown in 2018 with a simple counterexample, though practice was little affected."
+      ],
+      "tryIt": "Implement Adam in 15 lines and match PyTorch to 6 decimals. Remove bias correction and watch the first 100 steps.",
+      "links": [
+        "adamw-and-decoupled-weight-decay",
+        "stochastic-gradient-descent",
+        "muon-and-shampoo",
+        "zero-and-fsdp",
+        "learning-rate-schedules",
+        "natural-gradient-and-k-fac"
+      ],
+      "resources": [
+        {
+          "title": "Adam: A Method for Stochastic Optimization",
+          "url": "https://arxiv.org/abs/1412.6980",
+          "type": "paper"
+        },
+        {
+          "title": "On the Convergence of Adam and Beyond",
+          "url": "https://arxiv.org/abs/1904.09237",
+          "type": "paper"
+        },
+        {
+          "title": "Heavy-Tailed Class Imbalance and Why Adam Outperforms Gradient Descent on Language Models",
+          "url": "https://arxiv.org/abs/2402.19449",
+          "type": "paper"
+        },
+        {
+          "title": "A visual explanation of gradient descent methods",
+          "url": "https://www.ruder.io/optimizing-gradient-descent/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "adamw-and-decoupled-weight-decay",
+      "title": "AdamW and decoupled weight decay",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2017",
+      "what": "Weight decay shrinks weights a little at every step. For plain SGD this equals adding an L2 penalty to the loss, but in Adam the penalty's gradient gets divided by the adaptive scale, so weights with large gradients are barely decayed. AdamW applies the decay directly to the weights and leaves the gradient alone.",
+      "why": "AdamW is the standard baseline for training transformers. Any claim about a new optimizer should be made against a properly tuned AdamW.",
+      "deeper": [
+        "In the common implementation the decay per step is learning rate × weight decay, so changing the schedule also changes the regularization.",
+        "Biases, normalization gains and often embeddings are normally excluded from decay. Forgetting this is a common reproduction bug.",
+        "With normalization layers the scale of many weights does not affect the output. Decay then works mainly by controlling the effective learning rate, not by limiting model complexity."
+      ],
+      "tryIt": "Train a small transformer with Adam plus L2 and with AdamW, sweeping decay and learning rate on a grid. Compare how independent the two settings are.",
+      "links": [
+        "adaptive-methods-adagrad-rmsprop-adam",
+        "weight-decay-and-early-stopping",
+        "ridge-lasso-and-elastic-net",
+        "muon-and-shampoo",
+        "layer-norm-rmsnorm-and-other-norms"
+      ],
+      "resources": [
+        {
+          "title": "Decoupled Weight Decay Regularization",
+          "url": "https://arxiv.org/abs/1711.05101",
+          "type": "paper"
+        },
+        {
+          "title": "torch.optim.AdamW",
+          "url": "https://docs.pytorch.org/docs/stable/generated/torch.optim.AdamW.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "muon-and-shampoo",
+      "title": "Muon and Shampoo",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "year": "2018 and 2024",
+      "what": "Optimizers that treat a weight matrix as a matrix. Shampoo keeps statistics of the rows and columns and uses them to rescale the update. Muon takes the momentum matrix and replaces it with the nearest matrix whose singular values are all equal to one, so every direction gets a similar step. It does this with a few matrix multiplications called Newton-Schulz iterations.",
+      "why": "Muon is used in several large open language model runs, including Moonshot's Moonlight and Kimi K2. Use it for the hidden 2D weights and keep AdamW for embeddings, output head, biases and norms.",
+      "deeper": [
+        "Muon is steepest descent when distance is measured by the spectral norm. Adam without averaging is the same thing for the max norm. This view turns the choice of optimizer into a choice of norm for each layer.",
+        "Claims vary. Moonshot reported matching AdamW with about 52% of the training compute. A later study that tuned every baseline found gains falling with size to about 1.1 times at 1.2 billion parameters, while others still report clear wins at larger scale.",
+        "Lower pretraining loss may not carry over. A November 2026 preprint reports that with enough pretraining data, AdamW models end up better after fine-tuning."
+      ],
+      "tryIt": "Take the Muon reference code, train a small GPT, and plot the singular values of the momentum matrix before and after orthogonalization. Compare with AdamW at equal tuning budget.",
+      "links": [
+        "adaptive-methods-adagrad-rmsprop-adam",
+        "natural-gradient-and-k-fac",
+        "singular-value-decomposition",
+        "benchmarking-optimizers",
+        "training-efficiency-speedruns",
+        "frank-wolfe"
+      ],
+      "resources": [
+        {
+          "title": "Muon: An optimizer for hidden layers in neural networks",
+          "url": "https://kellerjordan.github.io/posts/muon/",
+          "type": "article"
+        },
+        {
+          "title": "Shampoo: Preconditioned Stochastic Tensor Optimization",
+          "url": "https://arxiv.org/abs/1802.09568",
+          "type": "paper"
+        },
+        {
+          "title": "Muon is Scalable for LLM Training",
+          "url": "https://arxiv.org/abs/2502.16982",
+          "type": "paper"
+        },
+        {
+          "title": "Old Optimizer, New Norm: An Anthology",
+          "url": "https://arxiv.org/abs/2409.20325",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "newton-and-quasi-newton-methods",
+      "title": "Newton and quasi-Newton methods",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Newton's method uses curvature as well as slope: it fits a quadratic at the current point and jumps to its minimum, x ← x − H⁻¹∇f. Near a solution the number of correct digits roughly doubles each step. Quasi-Newton methods such as BFGS build an approximation of H⁻¹ from successive gradients, and L-BFGS keeps only the last few.",
+      "why": "L-BFGS is the right first choice for smooth, deterministic problems of up to millions of variables, such as logistic regression, physics fitting and many inverse problems. It copes badly with minibatch noise, which is why deep learning rarely uses it.",
+      "deeper": [
+        "Newton's method is drawn to any point with zero gradient, including saddles and maxima. Practical versions add damping, a line search or a trust region.",
+        "You never need the Hessian itself. Products Hv cost about as much as two gradients with automatic differentiation, so Newton steps can be solved with conjugate gradient.",
+        "For least squares, Gauss-Newton replaces H with JᵀJ, which is always positive semidefinite. Levenberg-Marquardt adds damping. Physics-informed networks often train better with such methods than with Adam."
+      ],
+      "tryIt": "Fit logistic regression with Newton, L-BFGS and SGD. Plot log error against iterations and against time, then repeat with minibatches and watch L-BFGS struggle.",
+      "links": [
+        "conjugate-gradient",
+        "jacobians-hessians-and-vector-jacobian-products",
+        "natural-gradient-and-k-fac",
+        "nonlinear-solvers-and-anderson-acceleration",
+        "physics-informed-neural-networks",
+        "logistic-regression"
+      ],
+      "resources": [
+        {
+          "title": "Newton's method in optimization",
+          "url": "https://en.wikipedia.org/wiki/Newton's_method_in_optimization",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Limited-memory BFGS",
+          "url": "https://en.wikipedia.org/wiki/Limited-memory_BFGS",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Numerical Optimization",
+          "url": "https://link.springer.com/book/10.1007/978-0-387-40065-5",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "natural-gradient-and-k-fac",
+      "title": "Natural gradient and K-FAC",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "1998 and 2015",
+      "what": "The ordinary gradient measures steps in parameter space, which depends on how the model is written. The natural gradient measures steps by how much the model's predictions change, using the Fisher information matrix: x ← x − ηF⁻¹∇f. K-FAC makes this affordable by approximating each layer's block of F as a Kronecker product of two small matrices.",
+      "why": "It underlies trust-region policy optimization in RL and influenced Shampoo and Muon. For everyday training its extra bookkeeping is seldom worth it over AdamW.",
+      "deeper": [
+        "For common losses the Fisher matrix equals the generalized Gauss-Newton matrix, so the natural gradient is really a second-order method.",
+        "The empirical Fisher, built from training labels instead of samples from the model, is easy to compute and is often used by mistake. It can point in poor directions far from the solution.",
+        "Inverting a Kronecker product only needs the inverses of the two factors. For a layer with 1000 inputs and outputs, that means two 1000×1000 inverses instead of one of size 10⁶ × 10⁶."
+      ],
+      "tryIt": "For a softmax classifier with a few hundred parameters, compute the exact Fisher matrix and compare natural and ordinary gradient paths under two parameterizations.",
+      "links": [
+        "fisher-information",
+        "information-geometry",
+        "kronecker-products-and-structured-matrices",
+        "trpo",
+        "muon-and-shampoo",
+        "newton-and-quasi-newton-methods"
+      ],
+      "resources": [
+        {
+          "title": "Optimizing Neural Networks with Kronecker-factored Approximate Curvature",
+          "url": "https://arxiv.org/abs/1503.05671",
+          "type": "paper"
+        },
+        {
+          "title": "New insights and perspectives on the natural gradient method",
+          "url": "https://arxiv.org/abs/1412.1193",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "conjugate-gradient",
+      "title": "Conjugate gradient",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1952",
+      "what": "A method for solving Ax = b, or minimizing the matching quadratic, when A is symmetric and positive definite. Each new direction is chosen so that it does not undo progress made earlier. It needs only products with A and a few stored vectors, and in exact arithmetic finishes in at most n steps.",
+      "why": "It is the standard solver for large sparse systems in physics, Gaussian processes and Newton-type training. In practice you stop far earlier than n steps and use a preconditioner to make the spectrum friendlier.",
+      "deeper": [
+        "The error shrinks at least as fast as 2((√κ − 1)/(√κ + 1))^k. Clustered eigenvalues do much better than this bound: with m distinct eigenvalues it finishes in m steps.",
+        "Rounding errors destroy the orthogonality that the theory relies on. It still converges, but more slowly, and residuals can wander before they fall.",
+        "If A is not symmetric positive definite, the method can break down silently. Use MINRES for symmetric indefinite systems and GMRES or BiCGSTAB for non-symmetric ones."
+      ],
+      "tryIt": "Implement it in 12 lines from Shewchuk's notes. Solve a 2D Poisson problem on finer grids and confirm that iterations double when the grid spacing halves.",
+      "links": [
+        "iterative-solvers-and-krylov-methods",
+        "preconditioning",
+        "multigrid",
+        "momentum-and-nesterov-acceleration",
+        "gaussian-processes",
+        "positive-definite-matrices"
+      ],
+      "resources": [
+        {
+          "title": "An Introduction to the Conjugate Gradient Method Without the Agonizing Pain",
+          "url": "https://www.cs.cmu.edu/~quake-papers/painless-conjugate-gradient.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Conjugate gradient method",
+          "url": "https://en.wikipedia.org/wiki/Conjugate_gradient_method",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "coordinate-descent",
+      "title": "Coordinate descent",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Minimize over one variable, or one block of variables, while holding the rest fixed, then move to the next. Each step is often a one-line formula. Expectation-maximization, k-means and alternating least squares all follow this pattern with blocks.",
+      "why": "It is extremely fast for lasso and other sparse linear models, and is what scikit-learn and glmnet use. It suits problems where updating one coordinate is much cheaper than a full gradient.",
+      "deeper": [
+        "It can stall at a non-optimal point if a non-smooth term ties coordinates together. It is safe when the non-smooth part is a sum over single coordinates, as with the L1 norm.",
+        "For a linear system it is exactly the Gauss-Seidel method. That is why it smooths error quickly but crawls on the smooth part, the gap multigrid fills.",
+        "GPTQ-style quantization works in a similar spirit: fix one weight to its rounded value, then adjust the remaining ones to compensate."
+      ],
+      "tryIt": "Write coordinate descent for lasso with a soft-threshold step. Check it against scikit-learn and time both on 10,000 features.",
+      "links": [
+        "ridge-lasso-and-elastic-net",
+        "proximal-methods-and-admm",
+        "expectation-maximization",
+        "multigrid",
+        "matrix-factorization",
+        "post-training-quantization-gptq-awq"
+      ],
+      "resources": [
+        {
+          "title": "Coordinate descent",
+          "url": "https://en.wikipedia.org/wiki/Coordinate_descent",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scikit-learn: Lasso",
+          "url": "https://scikit-learn.org/stable/modules/linear_model.html#lasso",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "proximal-methods-and-admm",
+      "title": "Proximal methods and ADMM",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1970s",
+      "what": "Tools for objectives with a non-smooth or constrained part. A proximal step minimizes that part plus a penalty for moving too far; for the L1 norm this just shrinks values towards zero. ADMM splits a problem into two easier ones that are solved in turn and pushed to agree.",
+      "why": "They fit lasso, image reconstruction, matrix completion and problems split across machines. Quadratic-program solvers used in control and robotics, such as OSQP, are based on ADMM.",
+      "deeper": [
+        "Projection on to a set is a proximal step for a constraint, so projected gradient descent is a special case.",
+        "ADMM reaches modest accuracy quickly and high accuracy slowly. Its penalty parameter strongly affects speed and is usually adapted while running.",
+        "In plug-and-play methods the proximal step is replaced by a learned denoiser, which joins classical inverse problems with diffusion models."
+      ],
+      "tryIt": "Solve lasso three ways: subgradient descent, proximal gradient, and accelerated proximal gradient (FISTA). Plot objective error on a log scale.",
+      "links": [
+        "coordinate-descent",
+        "inverse-problems-and-regularization",
+        "ridge-lasso-and-elastic-net",
+        "denoising-diffusion-models",
+        "model-predictive-control",
+        "mirror-descent-and-multiplicative-weights"
+      ],
+      "resources": [
+        {
+          "title": "Proximal Algorithms",
+          "url": "https://web.stanford.edu/~boyd/papers/prox_algs.html",
+          "type": "paper"
+        },
+        {
+          "title": "Distributed Optimization and Statistical Learning via the Alternating Direction Method of Multipliers",
+          "url": "https://web.stanford.edu/~boyd/papers/admm_distr_stats.html",
+          "type": "paper"
+        },
+        {
+          "title": "OSQP",
+          "url": "https://osqp.org/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "learning-rate-schedules",
+      "title": "Learning-rate schedules",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Rules for changing the learning rate during training. A common recipe is a short linear warm-up from near zero, then a long decay by a cosine or straight line. Early large steps cover ground; late small steps let the noise settle.",
+      "why": "The schedule often matters as much as the optimizer. Much of the final drop in loss happens during the decay, so comparing runs in the middle of training is misleading.",
+      "deeper": [
+        "Warm-up helps partly because early curvature is high and Adam's scale estimates are unreliable in the first steps.",
+        "A cosine schedule needs the total number of steps in advance. If you extend training later, the learning rate has already gone to zero. Schedules with a constant phase followed by a decay avoid this.",
+        "Multiplying the batch size during training has nearly the same effect as decaying the learning rate."
+      ],
+      "tryIt": "Train the same small model with constant, step, linear and cosine schedules, each with its own tuned peak rate. Compare only final losses, then rank them at 50% of training and see whether the order holds.",
+      "links": [
+        "adaptive-methods-adagrad-rmsprop-adam",
+        "schedule-free-and-parameter-free-optimizers",
+        "batch-size-scaling",
+        "edge-of-stability",
+        "hyperparameter-tuning",
+        "simulated-annealing"
+      ],
+      "resources": [
+        {
+          "title": "SGDR: Stochastic Gradient Descent with Warm Restarts",
+          "url": "https://arxiv.org/abs/1608.03983",
+          "type": "paper"
+        },
+        {
+          "title": "On the Variance of the Adaptive Learning Rate and Beyond",
+          "url": "https://arxiv.org/abs/1908.03265",
+          "type": "paper"
+        },
+        {
+          "title": "Don't Decay the Learning Rate, Increase the Batch Size",
+          "url": "https://arxiv.org/abs/1711.00489",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sharpness-aware-minimization",
+      "title": "Sharpness-aware minimization",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2020",
+      "what": "An optimizer that looks for flat regions of the loss. At each step it first moves a short distance uphill to the worst nearby point, takes the gradient there, and applies it to the original weights. The hope is that solutions which stay good when the weights are nudged will also generalize better.",
+      "why": "It gave clear gains for image classification and some fine-tuning. It costs two gradient evaluations per step, so check that it beats simply training twice as long.",
+      "deeper": [
+        "Flatness can be faked: rescaling the layers of a ReLU network changes the sharpness as much as you like without changing its outputs.",
+        "A broad 2023 study found that sharpness correlates poorly with generalization in modern settings, and sometimes in the wrong direction. The benefit of the method may have another cause.",
+        "It works best when the uphill step is computed on small sub-batches. With full-batch perturbations most of the gain disappears."
+      ],
+      "tryIt": "Add it to a small ResNet on CIFAR-10. Compare with a baseline given double the epochs, and measure the top Hessian eigenvalue of both.",
+      "links": [
+        "loss-landscapes",
+        "edge-of-stability",
+        "minimax-optimization",
+        "bias-variance-trade-off",
+        "implicit-regularization",
+        "model-merging-and-soups"
+      ],
+      "resources": [
+        {
+          "title": "Sharpness-Aware Minimization for Efficiently Improving Generalization",
+          "url": "https://arxiv.org/abs/2010.01412",
+          "type": "paper"
+        },
+        {
+          "title": "Sharp Minima Can Generalize For Deep Nets",
+          "url": "https://arxiv.org/abs/1703.04933",
+          "type": "paper"
+        },
+        {
+          "title": "A Modern Look at the Relationship between Sharpness and Generalization",
+          "url": "https://arxiv.org/abs/2302.07011",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "loss-landscapes",
+      "title": "Loss landscapes",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "The loss viewed as a surface over the parameters. For deep networks it has millions of dimensions, is non-convex, and is full of saddle points, flat directions and equivalent solutions. Large networks nevertheless train to low loss from almost any sensible start.",
+      "why": "It is the setting for questions about why training works, why skip connections help, and why averaging or merging models can succeed. Two-dimensional pictures are useful for intuition but hide most of the structure.",
+      "deeper": [
+        "In high dimensions a random critical point is far more likely to be a saddle than a bad local minimum, because a minimum needs every direction to curve upwards.",
+        "Separately trained solutions can often be joined by a curved path of low loss. Part of the reason is that hidden units can be reordered without changing the function; matching the order first can make even the straight path low.",
+        "Plots along random directions must be normalized filter by filter. Otherwise the picture mostly reflects weight scale."
+      ],
+      "tryIt": "Train two small networks from different seeds. Plot the loss along the straight line between them, before and after matching hidden units.",
+      "links": [
+        "convexity",
+        "sharpness-aware-minimization",
+        "edge-of-stability",
+        "residual-connections",
+        "model-merging-and-soups",
+        "statistical-physics-of-learning"
+      ],
+      "resources": [
+        {
+          "title": "Visualizing the Loss Landscape of Neural Nets",
+          "url": "https://arxiv.org/abs/1712.09913",
+          "type": "paper"
+        },
+        {
+          "title": "Identifying and attacking the saddle point problem in high-dimensional non-convex optimization",
+          "url": "https://arxiv.org/abs/1406.2572",
+          "type": "paper"
+        },
+        {
+          "title": "Loss Surfaces, Mode Connectivity, and Fast Ensembling of DNNs",
+          "url": "https://arxiv.org/abs/1802.10026",
+          "type": "paper"
+        },
+        {
+          "title": "Git Re-Basin: Merging Models modulo Permutation Symmetries",
+          "url": "https://arxiv.org/abs/2209.04836",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "edge-of-stability",
+      "title": "Edge of stability",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 4,
+      "year": "2021",
+      "what": "When a network is trained with full-batch gradient descent, the largest curvature of the loss rises until it reaches about 2/η, the limit where classical theory predicts divergence, and then hovers there. The loss wobbles from step to step but still falls over time.",
+      "why": "It means the learning rate shapes the solution, not only the speed. It also shows that proofs which assume small steps do not describe real training.",
+      "deeper": [
+        "The oscillation regulates itself: when weights swing along the sharpest direction, a third-order effect pushes them towards flatter regions.",
+        "Adam has its own version, where the curvature after its rescaling settles near a fixed threshold. It can keep moving into regions that are sharper in the ordinary sense.",
+        "Central flows describe the smoothed path by a differential equation with an extra curvature penalty. They predict long stretches of training accurately."
+      ],
+      "tryIt": "Train a small fully connected network on 1000 CIFAR images with full-batch gradient descent. Track the top Hessian eigenvalue by power iteration and draw the line 2/η.",
+      "links": [
+        "gradient-descent",
+        "loss-landscapes",
+        "time-integration-and-stiffness",
+        "implicit-regularization",
+        "eigenvalue-algorithms-and-lanczos",
+        "learning-rate-schedules"
+      ],
+      "resources": [
+        {
+          "title": "Gradient Descent on Neural Networks Typically Occurs at the Edge of Stability",
+          "url": "https://arxiv.org/abs/2103.00065",
+          "type": "paper"
+        },
+        {
+          "title": "Understanding Optimization in Deep Learning with Central Flows",
+          "url": "https://arxiv.org/abs/2410.24206",
+          "type": "paper"
+        },
+        {
+          "title": "Adaptive Gradient Methods at the Edge of Stability",
+          "url": "https://arxiv.org/abs/2207.14484",
+          "type": "paper"
+        },
+        {
+          "title": "Self-Stabilization: The Implicit Bias of Gradient Descent at the Edge of Stability",
+          "url": "https://arxiv.org/abs/2209.15594",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "zeroth-order-optimization",
+      "title": "Zeroth-order optimization",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Optimizing when you can evaluate a function but not its gradient. Options include pattern search such as Nelder-Mead, random search, Bayesian optimization, and estimating a gradient from differences along random directions.",
+      "why": "Use it for simulators, hyperparameters, hardware settings and models behind an API. When gradients are available they are almost always better, because the cost of zeroth-order methods grows with the number of dimensions.",
+      "deeper": [
+        "A two-point estimate along a random direction is unbiased for a smoothed function, but its variance grows with the dimension. Problems with low effective dimension escape this.",
+        "MeZO fine-tunes language models using only forward passes, so memory stays close to that of inference. It needs many steps and works mainly because fine-tuning is an easier, low-dimensional problem.",
+        "For hyperparameters, random search beats grid search when only a few of them matter, since a grid wastes trials repeating the same values."
+      ],
+      "tryIt": "Attack an image classifier using only its output probabilities and random-direction gradient estimates. Count queries needed against a gradient-based attack.",
+      "links": [
+        "evolution-strategies-and-cma-es",
+        "bayesian-optimization",
+        "finite-differences",
+        "hyperparameter-tuning",
+        "adversarial-examples",
+        "evolution-versus-rl"
+      ],
+      "resources": [
+        {
+          "title": "Derivative-free optimization",
+          "url": "https://en.wikipedia.org/wiki/Derivative-free_optimization",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Fine-Tuning Language Models with Just Forward Passes",
+          "url": "https://arxiv.org/abs/2305.17333",
+          "type": "paper"
+        },
+        {
+          "title": "Simple random search provides a competitive approach to reinforcement learning",
+          "url": "https://arxiv.org/abs/1803.07055",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "simulated-annealing",
+      "title": "Simulated annealing",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1983",
+      "what": "A search that sometimes accepts worse moves. A worse move by Δ is accepted with probability exp(−Δ/T), where the temperature T is lowered slowly. At high T it roams freely, and at low T it only improves. The idea comes from cooling metal so that it settles into an ordered state.",
+      "why": "It is easy to write and strong for messy discrete problems such as layout, scheduling and chip placement. Try it before building a learned solver; it is often the baseline that a paper forgot to tune.",
+      "deeper": [
+        "It converges to the global optimum with probability one only if cooling is logarithmically slow, which nobody does. In practice the move set and the cooling range matter most.",
+        "Compute the change in cost of a move, not the full cost. For a travelling salesman 2-opt move this needs only four distances.",
+        "At fixed temperature it is exactly Metropolis sampling. Parallel tempering runs several temperatures at once and swaps states between them, which mixes better."
+      ],
+      "tryIt": "Solve a 200-city tour with 2-opt annealing. Compare with greedy, and with the OR-Tools routing solver at equal time.",
+      "links": [
+        "mcmc-and-hamiltonian-monte-carlo",
+        "combinatorial-optimization",
+        "quantum-annealing",
+        "chip-design",
+        "energy-based-models",
+        "vehicle-routing"
+      ],
+      "resources": [
+        {
+          "title": "Simulated annealing",
+          "url": "https://en.wikipedia.org/wiki/Simulated_annealing",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Optimization by Simulated Annealing",
+          "url": "https://www.science.org/doi/10.1126/science.220.4598.671",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "genetic-algorithms",
+      "title": "Genetic algorithms",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1975",
+      "what": "A population of candidate solutions improves by selection, random change and mixing parts of two parents. No gradients or smoothness are needed, only a score. Genetic programming applies the same idea to programs or formulas.",
+      "why": "It is useful when solutions are structured objects such as designs, schedules or code. For ordinary continuous problems, CMA-ES or gradients are usually much better.",
+      "deeper": [
+        "Mixing two parents helps only if parts of a solution are meaningful on their own. With a poor encoding it is just a large random jump.",
+        "Quality-diversity methods such as MAP-Elites keep the best solution of each kind instead of a single winner, which avoids getting stuck and yields a catalogue of options.",
+        "Language models have revived the field: they act as a mutation operator that understands code, as in FunSearch and AlphaEvolve. Evolution has also been used to find recipes for merging language models."
+      ],
+      "tryIt": "Evolve a formula that fits data with a symbolic regression library such as PySR. Then remove crossover and see whether it matters.",
+      "links": [
+        "evolution-strategies-and-cma-es",
+        "automatic-algorithm-discovery",
+        "symbolic-regression",
+        "neural-architecture-search",
+        "artificial-life",
+        "multi-objective-optimization",
+        "neuroevolution-and-genetic-programming"
+      ],
+      "resources": [
+        {
+          "title": "Genetic algorithm",
+          "url": "https://en.wikipedia.org/wiki/Genetic_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Illuminating search spaces by mapping elites",
+          "url": "https://arxiv.org/abs/1504.04909",
+          "type": "paper"
+        },
+        {
+          "title": "Evolutionary Optimization of Model Merging Recipes",
+          "url": "https://arxiv.org/abs/2403.13187",
+          "type": "paper"
+        },
+        {
+          "title": "PySR",
+          "url": "https://github.com/MilesCranmer/PySR",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "evolution-strategies-and-cma-es",
+      "title": "Evolution strategies and CMA-ES",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1960s and 1996",
+      "what": "Draw a cloud of candidate points from a Gaussian, score them, and move the Gaussian towards the better ones. CMA-ES also learns the shape of the Gaussian, stretching it along promising directions and so handling badly scaled problems without gradients.",
+      "why": "CMA-ES is a dependable choice for continuous black-box problems with up to a few hundred variables, such as controller tuning and calibration. Simple evolution strategies scale to millions of parameters by spreading evaluations across many machines.",
+      "deeper": [
+        "CMA-ES uses only the ranking of candidates, so any increasing transformation of the score gives the same behaviour.",
+        "In 2017 OpenAI showed that a basic version could train game-playing policies with thousands of CPU workers. Workers share random seeds and scores instead of gradients, so little communication is needed.",
+        "A 2025 paper applied evolution strategies to all parameters of language models with billions of weights and reported results competitive with reinforcement learning on some tasks. This is recent and still being tested."
+      ],
+      "tryIt": "Minimize the 20-dimensional Rosenbrock function with pycma and with L-BFGS on finite-difference gradients. Count function calls, then add noise to the function and repeat.",
+      "links": [
+        "zeroth-order-optimization",
+        "evolution-versus-rl",
+        "genetic-algorithms",
+        "natural-gradient-and-k-fac",
+        "policy-gradients-and-reinforce",
+        "bayesian-optimization"
+      ],
+      "resources": [
+        {
+          "title": "The CMA Evolution Strategy: A Tutorial",
+          "url": "https://arxiv.org/abs/1604.00772",
+          "type": "paper"
+        },
+        {
+          "title": "pycma",
+          "url": "https://github.com/CMA-ES/pycma",
+          "type": "code"
+        },
+        {
+          "title": "Evolution Strategies as a Scalable Alternative to Reinforcement Learning",
+          "url": "https://arxiv.org/abs/1703.03864",
+          "type": "paper"
+        },
+        {
+          "title": "Evolution Strategies at Scale: LLM Fine-Tuning Beyond Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2509.24372",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "particle-swarm-and-ant-colony",
+      "title": "Particle swarm and ant colony",
+      "kind": "method",
+      "priority": "fun",
+      "level": 2,
+      "year": "1992 and 1995",
+      "what": "Two methods inspired by animals. In particle swarm optimization, points fly through the space, pulled towards their own best position and the group's best. In ant colony optimization, simulated ants build routes and leave virtual pheromone on good edges, which later ants prefer.",
+      "why": "Particle swarm is a quick baseline for small black-box problems. Ant colony suits routing and scheduling on graphs that change. For serious work, compare against CMA-ES, local search or an exact solver, which often win.",
+      "deeper": [
+        "Many later animal-themed methods, from grey wolves to whales, have been criticized as old ideas under new names. Be careful with this literature, where weak baselines are common.",
+        "Several such methods quietly favour the centre of the search box. Shift the optimum of a benchmark function away from the origin and the advantage can vanish.",
+        "Particle swarm with standard settings is not guaranteed to reach even a local minimum, because particles can all stop moving first."
+      ],
+      "tryIt": "Implement particle swarm in 20 lines. Test it on a function with its minimum at the origin and then shifted, and compare with random search.",
+      "links": [
+        "evolution-strategies-and-cma-es",
+        "swarm-robotics",
+        "vehicle-routing",
+        "simulated-annealing",
+        "baselines-and-fair-comparison"
+      ],
+      "resources": [
+        {
+          "title": "Particle swarm optimization",
+          "url": "https://en.wikipedia.org/wiki/Particle_swarm_optimization",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Ant colony optimization algorithms",
+          "url": "https://en.wikipedia.org/wiki/Ant_colony_optimization_algorithms",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Evolutionary computation bestiary",
+          "url": "https://github.com/fcampelo/EC-Bestiary",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "bilevel-optimization",
+      "title": "Bilevel optimization",
+      "kind": "concept",
+      "priority": "should",
+      "level": 4,
+      "what": "One optimization problem nested inside another. The outer problem picks something, such as hyperparameters or data weights, and the inner one trains a model given that choice. The outer gradient must account for how the trained solution shifts.",
+      "why": "It covers hyperparameter tuning, meta-learning, architecture search, data reweighting and pricing problems with a leader and followers. With only a few outer variables, random search or Bayesian optimization is simpler and usually enough.",
+      "deeper": [
+        "There are two ways to get the outer gradient. Unrolling backpropagates through all inner steps and needs memory for them. Implicit differentiation uses the optimality condition and needs one linear solve with the inner Hessian, usually approximated.",
+        "Truncated unrolling is biased towards choices that look good in the short term, such as small learning rates.",
+        "First-order MAML simply ignores the second-derivative term and loses little accuracy on common benchmarks, which raises the question of how much the bilevel view was contributing."
+      ],
+      "tryIt": "Tune a separate L2 penalty for each input feature of a ridge regression using the closed-form implicit gradient on validation loss. Check it with finite differences.",
+      "links": [
+        "meta-learning",
+        "neural-architecture-search",
+        "hyperparameter-tuning",
+        "differentiable-optimization-layers",
+        "learned-optimizers",
+        "deep-equilibrium-models"
+      ],
+      "resources": [
+        {
+          "title": "Bilevel optimization",
+          "url": "https://en.wikipedia.org/wiki/Bilevel_optimization",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Optimizing Millions of Hyperparameters by Implicit Differentiation",
+          "url": "https://arxiv.org/abs/1911.02590",
+          "type": "paper"
+        },
+        {
+          "title": "DARTS: Differentiable Architecture Search",
+          "url": "https://arxiv.org/abs/1806.09055",
+          "type": "paper"
+        },
+        {
+          "title": "Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks",
+          "url": "https://arxiv.org/abs/1703.03400",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "minimax-optimization",
+      "title": "Minimax optimization",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "Problems of the form min over x, max over y of f(x, y): one side improves while the other works against it. GANs, adversarial training, robust optimization and Lagrangian methods all have this shape. The target is a saddle point or equilibrium, not a minimum.",
+      "why": "Taking a gradient step for both players at once can fail even on trivial cases, which explains much of the instability of GANs. Losses alone will not tell you whether training is going well.",
+      "deeper": [
+        "On f(x, y) = xy, simultaneous gradient steps spiral outwards for every positive learning rate. Extragradient and optimistic updates, which look ahead or correct with the previous gradient, converge.",
+        "When f is convex in x and concave in y, the order of min and max does not matter. For neural networks it does, and an equilibrium may not exist.",
+        "Averaging the iterates often converges when the last iterate only circles. This is one reason weight averaging helps GAN generators."
+      ],
+      "tryIt": "Plot simultaneous, alternating, optimistic and extragradient updates on f(x, y) = xy. Then add a small quadratic term and see which methods change.",
+      "links": [
+        "generative-adversarial-networks",
+        "nash-equilibrium",
+        "adversarial-examples",
+        "minimax-and-alpha-beta",
+        "game-theory",
+        "distributionally-robust-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Training GANs with Optimism",
+          "url": "https://arxiv.org/abs/1711.00141",
+          "type": "paper"
+        },
+        {
+          "title": "Towards Deep Learning Models Resistant to Adversarial Attacks",
+          "url": "https://arxiv.org/abs/1706.06083",
+          "type": "paper"
+        },
+        {
+          "title": "Minimax theorem",
+          "url": "https://en.wikipedia.org/wiki/Minimax_theorem",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "multi-objective-optimization",
+      "title": "Multi-objective optimization",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Optimizing several goals that conflict, such as accuracy, latency and cost. There is usually no single best answer but a Pareto front: the set of solutions where improving one goal must worsen another. A person or a policy then picks a point on it.",
+      "why": "Every real system has this problem. Showing the front is more honest than hiding the trade-off inside a weighted sum with arbitrary weights.",
+      "deeper": [
+        "A weighted sum can only reach points on the convex part of the front. If the front bends inwards, some good compromises are unreachable for any weights. Minimizing the worst scaled goal avoids this.",
+        "In multi-task training the gradients of different tasks can point against each other. Methods that project away the conflict exist, but well-tuned fixed weights are a strong baseline.",
+        "Goals on different scales must be normalized first, or the one with the largest numbers wins by accident."
+      ],
+      "tryIt": "Train models of several sizes and precisions. Plot accuracy against latency, mark the Pareto front, then list which points a weighted sum can find.",
+      "links": [
+        "pareto-frontiers",
+        "multi-task-learning",
+        "ranking-models-and-ctr-prediction",
+        "portfolio-theory",
+        "reward-shaping",
+        "genetic-algorithms"
+      ],
+      "resources": [
+        {
+          "title": "Multi-objective optimization",
+          "url": "https://en.wikipedia.org/wiki/Multi-objective_optimization",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Multi-Task Learning as Multi-Objective Optimization",
+          "url": "https://arxiv.org/abs/1810.04650",
+          "type": "paper"
+        },
+        {
+          "title": "Gradient Surgery for Multi-Task Learning",
+          "url": "https://arxiv.org/abs/2001.06782",
+          "type": "paper"
+        },
+        {
+          "title": "pymoo",
+          "url": "https://pymoo.org/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "combinatorial-optimization",
+      "title": "Combinatorial optimization",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "what": "Choosing the best option from a finite but enormous set: tours, assignments, schedules, packings, colourings. Methods fall into exact solvers with proofs, approximation algorithms with guarantees, and heuristics that are simply good in practice.",
+      "why": "Work through it in this order: check whether it is a known easy problem (matching, flow, shortest path), then model it in a solver such as CP-SAT, then write local search, and only then consider learning. Learning helps most when you solve thousands of similar instances.",
+      "deeper": [
+        "Specialized heuristics set a high bar. LKH finds near-optimal tours for very large travelling salesman instances, and the exact solver Concorde solved one with 85,900 stops.",
+        "Learned solvers include attention models trained by reinforcement learning, diffusion models over solutions, and networks that guide an exact solver. Many were tested only on uniform random instances and lose their advantage on real ones.",
+        "Large neighbourhood search is an underrated recipe: destroy part of a good solution, repair it optimally with a solver, and repeat."
+      ],
+      "tryIt": "Take one routing problem with 100 stops. Compare nearest neighbour, 2-opt, OR-Tools and a published neural solver at equal wall-clock time.",
+      "links": [
+        "integer-programming",
+        "approximation-algorithms",
+        "vehicle-routing",
+        "simulated-annealing",
+        "scheduling-and-queueing-theory",
+        "submodular-optimization"
+      ],
+      "resources": [
+        {
+          "title": "Machine Learning for Combinatorial Optimization: a Methodological Tour d'Horizon",
+          "url": "https://arxiv.org/abs/1811.06128",
+          "type": "paper"
+        },
+        {
+          "title": "Attention, Learn to Solve Routing Problems!",
+          "url": "https://arxiv.org/abs/1803.08475",
+          "type": "paper"
+        },
+        {
+          "title": "DIFUSCO: Graph-based Diffusion Solvers for Combinatorial Optimization",
+          "url": "https://arxiv.org/abs/2302.08224",
+          "type": "paper"
+        },
+        {
+          "title": "OR-Tools routing",
+          "url": "https://developers.google.com/optimization/routing",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "learned-optimizers",
+      "title": "Learned optimizers",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2016",
+      "what": "Replacing hand-written update rules with learned ones. A small network receives gradients and their history and outputs the update. It is trained across many tasks so that it learns how to train other models.",
+      "why": "It is an appealing application of learning to learning itself, but so far hand-designed methods remain the default. Learned optimizers cost a great deal to train and may fail on tasks unlike those they saw.",
+      "deeper": [
+        "VeLO was trained with about 4000 TPU-months of compute and needs no hyperparameter tuning. Its authors also list where it breaks, including very long runs and large models.",
+        "Searching for a formula instead of a network gave Lion, a simple rule based on the sign of momentum. A formula is cheaper to run and easier to understand.",
+        "Outer training suffers from chaos: gradients through long inner runs explode, so evolution strategies are often used instead of backpropagation."
+      ],
+      "tryIt": "Meta-train a tiny per-parameter MLP optimizer on small quadratic and logistic problems. Test it on a problem ten times larger and with training ten times longer.",
+      "links": [
+        "bilevel-optimization",
+        "meta-learning",
+        "automatic-algorithm-discovery",
+        "recurrent-neural-networks",
+        "evolution-strategies-and-cma-es",
+        "hyperparameter-transfer-across-scale"
+      ],
+      "resources": [
+        {
+          "title": "Learning to learn by gradient descent by gradient descent",
+          "url": "https://arxiv.org/abs/1606.04474",
+          "type": "paper"
+        },
+        {
+          "title": "VeLO: Training Versatile Learned Optimizers by Scaling Up",
+          "url": "https://arxiv.org/abs/2211.09760",
+          "type": "paper"
+        },
+        {
+          "title": "Symbolic Discovery of Optimization Algorithms",
+          "url": "https://arxiv.org/abs/2302.06675",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "submodular-optimization",
+      "title": "Submodular optimization",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1978",
+      "what": "A set function is submodular when adding an item helps less the more you already have. Coverage, diversity and information gain behave this way. This property plays a role for sets similar to the one convexity plays for continuous functions.",
+      "why": "It justifies simple greedy selection for picking sensors, training examples, documents for a prompt, or exemplars for a summary. If items help each other, as in teamwork or feature interactions, the property fails and so does the guarantee.",
+      "deeper": [
+        "For monotone submodular functions with a size limit, greedy achieves at least 1 − 1/e ≈ 63% of the optimum, and no efficient algorithm can do better in general.",
+        "Lazy greedy keeps old gains in a priority queue. Since gains can only shrink, most need no recomputation, which often makes it far faster with identical output.",
+        "Submodular functions can be minimized exactly in polynomial time. Maximizing is the hard direction, the reverse of what the convex analogy suggests."
+      ],
+      "tryIt": "Choose 500 diverse examples from 50,000 embeddings with a facility-location objective and lazy greedy. Compare a classifier trained on them with one trained on a random 500.",
+      "links": [
+        "greedy-algorithms",
+        "active-learning",
+        "data-mixtures-and-curricula",
+        "approximation-algorithms",
+        "combinatorial-optimization",
+        "feature-selection"
+      ],
+      "resources": [
+        {
+          "title": "Submodular set function",
+          "url": "https://en.wikipedia.org/wiki/Submodular_set_function",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Submodular Function Maximization (survey)",
+          "url": "https://las.inf.ethz.ch/files/krause12survey.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "apricot",
+          "url": "https://github.com/jmschrei/apricot",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "no-free-lunch-theorem",
+      "title": "No free lunch theorem",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "year": "1997",
+      "what": "Averaged over every possible problem, all search algorithms perform equally well. An algorithm that does better on some problems must do worse on others.",
+      "why": "It is a reminder that success always comes from assumptions that match the problem. It is often misused to claim that no method is generally better: real problems are not drawn evenly from all possible functions, and most of those functions are pure noise.",
+      "deeper": [
+        "If short, structured descriptions are more likely than random ones, as in Occam's razor or Kolmogorov complexity, the theorem no longer applies. A 2023 paper argues that real data and neural networks share such a preference for simplicity.",
+        "The practical lesson is to state your inductive bias. Convolutions assume nearby pixels matter; trees assume axis-aligned splits."
+      ],
+      "tryIt": "Enumerate all functions from a 3-point domain to {0, 1} and check by hand that two different search orders do equally well on average. Then restrict to monotone functions and watch the tie break.",
+      "links": [
+        "simplicity-bias",
+        "minimum-description-length-and-kolmogorov-complexity",
+        "bitter-lesson",
+        "baselines-and-fair-comparison",
+        "choosing-a-baseline"
+      ],
+      "resources": [
+        {
+          "title": "No free lunch theorem",
+          "url": "https://en.wikipedia.org/wiki/No_free_lunch_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The No Free Lunch Theorem, Kolmogorov Complexity, and the Role of Inductive Biases in Machine Learning",
+          "url": "https://arxiv.org/abs/2304.05366",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "distributed-and-federated-optimization",
+      "title": "Distributed and federated optimization",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2016",
+      "what": "Optimization when data or compute is spread over many machines. Synchronous training averages gradients every step. Local methods let each worker take many steps alone and then average the weights. Federated learning does this across phones or hospitals that keep their data private.",
+      "why": "The bottleneck is usually communication, not arithmetic. The right method depends on network speed, how different each worker's data is, and whether workers can vanish.",
+      "deeper": [
+        "When clients have different data, their local solutions drift apart and simple averaging lands at the wrong point. Corrections such as control variates reduce this.",
+        "DiLoCo trains language models across poorly connected sites by taking hundreds of local steps between synchronizations. Its authors reported matching full synchronization while communicating 500 times less.",
+        "Keeping data local is not the same as privacy, since updates can leak training examples. Secure aggregation and differential privacy address that separately."
+      ],
+      "tryIt": "Simulate ten clients on MNIST, first with random splits and then with two digits per client. Plot accuracy of federated averaging against the number of local steps.",
+      "links": [
+        "federated-learning",
+        "data-parallelism",
+        "asynchronous-and-decentralized-training",
+        "collective-communication",
+        "differential-privacy",
+        "proximal-methods-and-admm"
+      ],
+      "resources": [
+        {
+          "title": "Communication-Efficient Learning of Deep Networks from Decentralized Data",
+          "url": "https://arxiv.org/abs/1602.05629",
+          "type": "paper"
+        },
+        {
+          "title": "Advances and Open Problems in Federated Learning",
+          "url": "https://arxiv.org/abs/1912.04977",
+          "type": "paper"
+        },
+        {
+          "title": "DiLoCo: Distributed Low-Communication Training of Language Models",
+          "url": "https://arxiv.org/abs/2311.08105",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "quantum-annealing",
+      "title": "Quantum annealing",
+      "kind": "tool",
+      "priority": "fun",
+      "level": 3,
+      "year": "1998",
+      "what": "A hardware approach to optimization. A problem is written as an energy over binary variables with pairwise interactions. The machine starts in an easy quantum state and changes slowly towards that energy, hoping to end in its lowest state. Quantum tunnelling plays the part that heat plays in simulated annealing.",
+      "why": "D-Wave sells such machines, and routing or portfolio demos are common. For practical optimization there is no broadly accepted evidence that they beat good classical solvers, so benchmark against those first.",
+      "deeper": [
+        "In 2025 D-Wave authors reported in Science a physics simulation they say is beyond classical computers. Other groups quickly reproduced parts of it classically, and D-Wave replied that the largest cases remain out of reach. The dispute concerns simulating quantum materials, not optimization in general.",
+        "Each qubit connects to only a few others. A dense problem must use chains of qubits for one variable, which sharply reduces the usable size.",
+        "The problem format, QUBO, is useful on its own: many hard problems convert to it, and classical solvers accept it."
+      ],
+      "tryIt": "Write maximum cut on 30 nodes as a QUBO. Solve it with D-Wave's open-source simulated annealing sampler and with an integer programming solver.",
+      "links": [
+        "simulated-annealing",
+        "combinatorial-optimization",
+        "quantum-machine-learning",
+        "boltzmann-machines",
+        "hopfield-networks"
+      ],
+      "resources": [
+        {
+          "title": "Quantum annealing",
+          "url": "https://en.wikipedia.org/wiki/Quantum_annealing",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Beyond-classical computation in quantum simulation",
+          "url": "https://arxiv.org/abs/2403.00910",
+          "type": "paper"
+        },
+        {
+          "title": "A quantum computing milestone is immediately challenged by a supercomputer",
+          "url": "https://www.sciencenews.org/article/quantum-computing-milestone-challenged",
+          "type": "article"
+        },
+        {
+          "title": "dwave-ocean-sdk",
+          "url": "https://github.com/dwavesystems/dwave-ocean-sdk",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "mirror-descent-and-multiplicative-weights",
+      "title": "Mirror descent and multiplicative weights",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "1983",
+      "what": "Gradient descent measures distance in the ordinary Euclidean way. Mirror descent lets you pick a distance that suits the problem. For probability vectors the natural choice is KL divergence, and the update becomes multiplicative: scale each weight by exp(−η × gradient) and renormalize.",
+      "why": "The multiplicative version turns up under many names: the Hedge algorithm for combining experts, AdaBoost, replicator dynamics in biology, and policy updates in reinforcement learning. Seeing them as one method saves a lot of relearning.",
+      "deeper": [
+        "For n experts the regret grows like √(T log n), while Euclidean gradient descent would pay √(T n). The geometry buys an exponential improvement in n.",
+        "Adding a KL penalty to a policy update, as in TRPO-style methods and in RLHF objectives, is a mirror descent step. The solution reweights the old policy by exp(advantage/temperature)."
+      ],
+      "tryIt": "Implement Hedge over 100 simple stock or weather predictors. Compare its loss with the best single one in hindsight and with uniform averaging.",
+      "links": [
+        "online-learning-and-regret",
+        "kl-divergence-and-f-divergences",
+        "information-geometry",
+        "gradient-boosting",
+        "trpo",
+        "counterfactual-regret-minimization"
+      ],
+      "resources": [
+        {
+          "title": "Mirror descent",
+          "url": "https://en.wikipedia.org/wiki/Mirror_descent",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Multiplicative weight update method",
+          "url": "https://en.wikipedia.org/wiki/Multiplicative_weight_update_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Convex Optimization: Algorithms and Complexity",
+          "url": "https://arxiv.org/abs/1405.4980",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "frank-wolfe",
+      "title": "Frank-Wolfe and projection-free methods",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1956",
+      "what": "A method for constrained problems that never projects. At each step it finds the point of the allowed set that is best for the current linear approximation, then moves part of the way towards it. That is useful when a linear problem over the set is easy but projection is expensive.",
+      "why": "It gives solutions made of a few simple pieces, such as sparse vectors or low-rank matrices. It also gives a new way to read modern optimizers as linear steps over a norm ball.",
+      "deeper": [
+        "For a nuclear-norm constraint each step needs only the top singular pair, whereas projection needs a full SVD.",
+        "The method produces a duality gap for free at each step, which tells you when to stop.",
+        "Scion (2025) uses the same linear step over a norm ball for training deep networks. Choosing the spectral norm gives a Muon-like update, choosing the max norm gives a sign update."
+      ],
+      "tryIt": "Solve a small matrix completion problem under a nuclear-norm limit. Compare time per iteration with projected gradient.",
+      "links": [
+        "muon-and-shampoo",
+        "constrained-optimization-and-kkt",
+        "low-rank-approximation",
+        "matrix-factorization",
+        "proximal-methods-and-admm"
+      ],
+      "resources": [
+        {
+          "title": "Frank-Wolfe algorithm",
+          "url": "https://en.wikipedia.org/wiki/Frank–Wolfe_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Conditional Gradient Methods",
+          "url": "https://arxiv.org/abs/2211.14103",
+          "type": "paper"
+        },
+        {
+          "title": "Training Deep Learning Models with Norm-Constrained LMOs",
+          "url": "https://arxiv.org/abs/2502.07529",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "variance-reduction",
+      "title": "Variance-reduced methods (SAG, SAGA, SVRG)",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2012",
+      "what": "SGD slows near the solution because its gradient noise never vanishes. Variance-reduced methods such as SAG, SAGA and SVRG correct each minibatch gradient with stored information about the full data set, so the noise shrinks to zero and a constant step size works.",
+      "why": "For convex problems on fixed data sets, such as large logistic regression, they are much faster to high accuracy, and scikit-learn offers them. For deep networks they mostly do not help.",
+      "deeper": [
+        "The trick is a control variate: subtract something correlated with the noise whose average you know exactly. The same idea lowers variance in policy gradients through a baseline.",
+        "A 2018 study found that in deep networks data augmentation, batch norm and dropout break the assumptions, and the stored gradients go stale so quickly that variance can even rise.",
+        "This is a good example of a clean theoretical win that failed to transfer. It is worth reading for that reason alone."
+      ],
+      "tryIt": "Compare SGD, SAGA and L-BFGS on logistic regression to an error of 10⁻⁸. Then measure the gradient variance of SVRG on a small convolutional network.",
+      "links": [
+        "stochastic-gradient-descent",
+        "policy-gradients-and-reinforce",
+        "batch-size-and-gradient-noise",
+        "logistic-regression",
+        "monte-carlo-methods"
+      ],
+      "resources": [
+        {
+          "title": "Minimizing Finite Sums with the Stochastic Average Gradient",
+          "url": "https://arxiv.org/abs/1309.2388",
+          "type": "paper"
+        },
+        {
+          "title": "SAGA: A Fast Incremental Gradient Method With Support for Non-Strongly Convex Composite Objectives",
+          "url": "https://arxiv.org/abs/1407.0202",
+          "type": "paper"
+        },
+        {
+          "title": "On the Ineffectiveness of Variance Reduced Optimization for Deep Learning",
+          "url": "https://arxiv.org/abs/1812.04529",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "schedule-free-and-parameter-free-optimizers",
+      "title": "Schedule-free and parameter-free optimizers",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2023",
+      "what": "Methods that try to remove the learning rate or its schedule. D-Adaptation and Prodigy estimate how far the solution is and set the step from that. Schedule-Free replaces the decay with an average of the iterates, so you need not fix the length of training in advance.",
+      "why": "They reduce tuning when runs are costly or many models are trained automatically. For one important run with a known budget, a tuned AdamW with a good schedule is still a very strong choice.",
+      "deeper": [
+        "Averaging the weights and decaying the learning rate do the same job: both cancel late-stage noise.",
+        "Schedule-Free AdamW won the self-tuning track of the first AlgoPerf competition.",
+        "Schedule-Free keeps two sets of weights, one for gradients and one for evaluation. Forgetting to switch modes before evaluating or saving gives badly wrong results, and batch norm statistics need recomputing."
+      ],
+      "tryIt": "Swap Schedule-Free AdamW into an existing training script. Stop at 25%, 50% and 100% of the budget and compare with cosine runs planned for each length.",
+      "links": [
+        "learning-rate-schedules",
+        "exponential-moving-averages",
+        "adaptive-methods-adagrad-rmsprop-adam",
+        "benchmarking-optimizers",
+        "hyperparameter-tuning"
+      ],
+      "resources": [
+        {
+          "title": "The Road Less Scheduled",
+          "url": "https://arxiv.org/abs/2405.15682",
+          "type": "paper"
+        },
+        {
+          "title": "Learning-Rate-Free Learning by D-Adaptation",
+          "url": "https://arxiv.org/abs/2301.07733",
+          "type": "paper"
+        },
+        {
+          "title": "Prodigy: An Expeditiously Adaptive Parameter-Free Learner",
+          "url": "https://arxiv.org/abs/2306.06101",
+          "type": "paper"
+        },
+        {
+          "title": "schedule_free",
+          "url": "https://github.com/facebookresearch/schedule_free",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "differentiable-optimization-layers",
+      "title": "Differentiable optimization layers",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2017",
+      "what": "Putting a whole optimization problem inside a neural network as a layer. The forward pass solves it, for example a quadratic program, and the backward pass differentiates the solution with respect to the problem's data using the optimality conditions, without unrolling the solver.",
+      "why": "It lets a network obey hard constraints or be trained for the quality of the final decision instead of prediction error. This is called decision-focused learning, and it matters when a forecast feeds a planner.",
+      "deeper": [
+        "A lower prediction error can give worse decisions. Errors matter only where they change the choice made.",
+        "The solution of a linear or integer program jumps between corners, so its gradient is zero almost everywhere. Smoothing, random perturbation or a surrogate loss such as SPO+ is needed.",
+        "Solving a problem per example on every step is slow. Batched GPU solvers help, but check first whether predicting well and then optimizing is already good enough."
+      ],
+      "tryIt": "Use cvxpylayers to learn the costs in a small portfolio or shortest-path problem from observed decisions. Compare with plain regression on realized cost.",
+      "links": [
+        "bilevel-optimization",
+        "constrained-optimization-and-kkt",
+        "deep-equilibrium-models",
+        "model-predictive-control",
+        "demand-forecasting",
+        "portfolio-theory"
+      ],
+      "resources": [
+        {
+          "title": "OptNet: Differentiable Optimization as a Layer in Neural Networks",
+          "url": "https://arxiv.org/abs/1703.00443",
+          "type": "paper"
+        },
+        {
+          "title": "Differentiable Convex Optimization Layers",
+          "url": "https://arxiv.org/abs/1910.12430",
+          "type": "paper"
+        },
+        {
+          "title": "Decision-Focused Learning: Foundations, State of the Art, Benchmark and Future Opportunities",
+          "url": "https://arxiv.org/abs/2307.13565",
+          "type": "paper"
+        },
+        {
+          "title": "cvxpylayers",
+          "url": "https://github.com/cvxpy/cvxpylayers",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "semidefinite-programming",
+      "title": "Semidefinite programming",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "1990s",
+      "what": "Like linear programming, but the unknown is a symmetric matrix that must be positive semidefinite, meaning it has no negative eigenvalues. This covers linear and convex quadratic programs and can express many problems about correlations, distances and stability.",
+      "why": "It gives strong bounds for hard discrete problems, proves stability of control systems and certifies the robustness of small networks. Interior-point solvers become slow beyond matrices of a few thousand rows, so large problems use low-rank tricks.",
+      "deeper": [
+        "Goemans and Williamson's maximum cut method solves such a program, then splits the vectors with a random hyperplane. The result averages at least 0.878 of the optimum.",
+        "The Burer-Monteiro trick writes X = VVᵀ with a thin V and optimizes V directly. This is non-convex but often has no bad local minima, one of the clearest links to why matrix-factorization-like networks train well.",
+        "Sum-of-squares programming uses it to prove that a polynomial is never negative, for example when searching for Lyapunov functions."
+      ],
+      "tryIt": "Solve maximum cut on a 50-node graph with CVXPY, round with random hyperplanes, and compare with the true optimum from an integer solver.",
+      "links": [
+        "approximation-algorithms",
+        "convexity",
+        "positive-definite-matrices",
+        "lyapunov-stability",
+        "verification-of-neural-networks",
+        "matrix-factorization"
+      ],
+      "resources": [
+        {
+          "title": "Semidefinite programming",
+          "url": "https://en.wikipedia.org/wiki/Semidefinite_programming",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Certified Defenses against Adversarial Examples",
+          "url": "https://arxiv.org/abs/1801.09344",
+          "type": "paper"
+        },
+        {
+          "title": "CVXPY",
+          "url": "https://www.cvxpy.org/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "distributionally-robust-optimization",
+      "title": "Distributionally robust optimization",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "what": "Ordinary training minimizes average loss on the data you have. This approach minimizes the worst average loss over a set of distributions near your data. The set may be defined by a divergence, a transport distance, or known groups in the population.",
+      "why": "It targets failures hidden by averages, such as poor accuracy on a minority group or after a shift. It can also be too cautious: if the set is large, the model prepares for cases that never occur.",
+      "deeper": [
+        "Several familiar regularizers are special cases. For linear models with a transport-distance set, it becomes a norm penalty on the weights.",
+        "With large networks, group-robust training does nothing without strong regularization, because every group already reaches zero training loss.",
+        "The worst case tends to concentrate on outliers and label errors. Clean the labels first."
+      ],
+      "tryIt": "On a data set with a spurious background feature, compare average training, group reweighting and group DRO on worst-group accuracy.",
+      "links": [
+        "minimax-optimization",
+        "distribution-shift",
+        "spurious-correlations",
+        "risk-measures-var-and-cvar",
+        "slicing-and-fairness-metrics",
+        "outliers-and-robust-statistics"
+      ],
+      "resources": [
+        {
+          "title": "Distributionally Robust Optimization: A Review",
+          "url": "https://arxiv.org/abs/1908.05659",
+          "type": "paper"
+        },
+        {
+          "title": "Distributionally Robust Neural Networks for Group Shifts: On the Importance of Regularization for Worst-Case Generalization",
+          "url": "https://arxiv.org/abs/1911.08731",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "benchmarking-optimizers",
+      "title": "Benchmarking optimizers",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "How to tell whether one training algorithm is really better than another. A fair test fixes the workload, the hardware, a target quality and the tuning budget for every method, then measures time to reach the target.",
+      "why": "Hundreds of optimizers claim to beat Adam and few are used. The usual reason is that the baseline was badly tuned. The same discipline applies to any claim that a method is faster.",
+      "deeper": [
+        "The AlgoPerf competition fixes several workloads and scores time to target. Its first round was won by Distributed Shampoo with external tuning and by Schedule-Free AdamW without tuning.",
+        "Rankings can flip as the learning rate decays, so comparisons before the end of training are unreliable. Reusing one method's best hyperparameters for another is also unfair.",
+        "Speedrun leaderboards are another honest test, since a false gain can be removed by the next person who sets a record without it."
+      ],
+      "tryIt": "Take two optimizers and one small workload. Give each the same 30-trial random search, report the median and spread over 5 seeds at the best setting, then see how the conclusion changes with a 5-trial budget.",
+      "links": [
+        "muon-and-shampoo",
+        "adamw-and-decoupled-weight-decay",
+        "baselines-and-fair-comparison",
+        "training-efficiency-speedruns",
+        "seeds-and-variance",
+        "hyperparameter-tuning"
+      ],
+      "resources": [
+        {
+          "title": "Benchmarking Neural Network Training Algorithms",
+          "url": "https://arxiv.org/abs/2306.07179",
+          "type": "paper"
+        },
+        {
+          "title": "Accelerating Neural Network Training: An Analysis of the AlgoPerf Competition",
+          "url": "https://arxiv.org/abs/2502.15015",
+          "type": "paper"
+        },
+        {
+          "title": "Fantastic Pretraining Optimizers and Where to Find Them",
+          "url": "https://arxiv.org/abs/2509.02046",
+          "type": "paper"
+        },
+        {
+          "title": "AlgoPerf",
+          "url": "https://github.com/mlcommons/algorithmic-efficiency",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "neuroevolution-and-genetic-programming",
+      "title": "Neuroevolution and genetic programming",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1992",
+      "what": "Evolution applied to structures instead of plain numbers. Genetic programming evolves small programs or formulas. Neuroevolution evolves neural networks, and NEAT (2002) evolves their wiring too, starting tiny and adding connections.",
+      "why": "It needs no gradients, so it can search over things that backpropagation cannot, such as code and architecture. Gradient training wins whenever a gradient exists. The idea is back in systems where a language model proposes the mutations.",
+      "deeper": [
+        "NEAT protects new structures by letting them compete only with similar ones, because a fresh mutation usually makes things worse at first.",
+        "Bloat is the classic failure of genetic programming: programs grow without getting better unless size is penalized."
+      ],
+      "tryIt": "Evolve a formula for noisy data from x² + sin(x) with a genetic programming library, with and without a size penalty.",
+      "links": [
+        "genetic-algorithms",
+        "evolution-strategies-and-cma-es",
+        "neural-architecture-search",
+        "symbolic-regression",
+        "automatic-algorithm-discovery"
+      ],
+      "resources": [
+        {
+          "title": "Genetic programming",
+          "url": "https://en.wikipedia.org/wiki/Genetic_programming",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Neuroevolution of augmenting topologies",
+          "url": "https://en.wikipedia.org/wiki/Neuroevolution_of_augmenting_topologies",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Regularized Evolution for Image Classifier Architecture Search",
+          "url": "https://arxiv.org/abs/1802.01548",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "constraint-programming",
+      "title": "Constraint programming",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "You state variables, their possible values and the rules they must obey, and a solver finds an assignment. It alternates between propagating rules, which removes impossible values, and branching on a choice.",
+      "why": "It is the right tool for timetables, shift plans and job scheduling with awkward logical rules, where a neural network would only give answers that nearly satisfy them. Integer programming is often better when the model is mostly linear costs.",
+      "deeper": [
+        "Global constraints such as 'all different' prune far more than the same rule written as many pairs.",
+        "Modern solvers such as OR-Tools CP-SAT combine propagation, SAT-style clause learning and linear relaxations."
+      ],
+      "tryIt": "Model a one-week shift plan for eight people in CP-SAT, then add a fairness objective and see how the running time changes.",
+      "links": [
+        "backtracking-and-constraint-satisfaction",
+        "sat-and-smt-solvers",
+        "integer-programming",
+        "scheduling-and-queueing-theory",
+        "sudoku-and-exact-cover"
+      ],
+      "resources": [
+        {
+          "title": "Constraint Optimization in OR-Tools",
+          "url": "https://developers.google.com/optimization/cp",
+          "type": "docs"
+        },
+        {
+          "title": "Constraint programming",
+          "url": "https://en.wikipedia.org/wiki/Constraint_programming",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

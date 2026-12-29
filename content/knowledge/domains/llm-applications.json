@@ -1,0 +1,1690 @@
+{
+  "id": "llm-applications",
+  "title": "Building with language models",
+  "group": "Language models",
+  "intro": "This area is about turning a language model into something that works for people every day: prompting, retrieval, tools, agents, evaluation and security. The recurring lesson is to start simple, measure on your own tasks, and add parts only when they pay for themselves.",
+  "startWith": [
+    "prompt-engineering",
+    "when-not-to-use-an-llm",
+    "classification-and-extraction-with-llms",
+    "retrieval-augmented-generation",
+    "agents"
+  ],
+  "evolution": [
+    {
+      "year": "1994",
+      "event": "Okapi BM25 for ranking text",
+      "why": "Gave search a simple, strong scoring formula that is still the baseline to beat",
+      "topic": "hybrid-search-and-bm25"
+    },
+    {
+      "year": "2019",
+      "event": "Sentence-BERT",
+      "why": "Made it practical to compare meanings with vectors at scale, where BERT had needed a full pass per pair",
+      "topic": "embedding-models-and-rerankers"
+    },
+    {
+      "year": "2020",
+      "event": "Retrieval-augmented generation and GPT-3 prompting",
+      "why": "Knowledge could be updated without retraining, and new tasks needed only a prompt",
+      "topic": "retrieval-augmented-generation"
+    },
+    {
+      "year": "2022",
+      "event": "ReAct mixes reasoning with actions",
+      "why": "Models could look things up and correct themselves instead of answering from memory alone",
+      "topic": "agents"
+    },
+    {
+      "year": "2022",
+      "event": "Prompt injection is named",
+      "why": "Showed that instructions and data share one channel, a weakness that still has no complete fix",
+      "topic": "prompt-injection"
+    },
+    {
+      "year": "2023",
+      "event": "Function calling arrives in model APIs",
+      "why": "Replaced fragile parsing of free text with typed tool requests",
+      "topic": "tool-calling"
+    },
+    {
+      "year": "2023",
+      "event": "LLM judges and DSPy",
+      "why": "Evaluation and prompt tuning began to be automated, which made faster iteration possible",
+      "topic": "llm-as-judge"
+    },
+    {
+      "year": "2024",
+      "event": "SWE-agent shows that interfaces matter",
+      "why": "The same model did better with tools designed for it, the first clear case for harness design",
+      "topic": "coding-agents"
+    },
+    {
+      "year": "2024",
+      "event": "Model Context Protocol",
+      "why": "Replaced one-off connectors with a shared standard for tools and data",
+      "topic": "model-context-protocol"
+    },
+    {
+      "year": "2025",
+      "event": "Deep research and terminal coding agents become products",
+      "why": "Tasks grew from one answer to hours of work, so context and memory became the limits",
+      "topic": "deep-research-systems"
+    },
+    {
+      "year": "2025",
+      "event": "Context engineering gets a name",
+      "why": "Attention moved from wording a prompt to managing everything the model sees",
+      "topic": "context-engineering"
+    },
+    {
+      "year": "2025",
+      "event": "Adaptive attacks break 12 published defences",
+      "why": "Moved serious security work from filters toward permissions and isolation outside the model",
+      "topic": "agent-sandboxing-and-permissions"
+    },
+    {
+      "year": "2026",
+      "event": "Controlled studies test routers and multi-agent systems",
+      "why": "Showed that extra components often lose to one well-chosen model or agent, so each must earn its place",
+      "topic": "multi-agent-systems"
+    },
+    {
+      "year": "2026",
+      "event": "MCP becomes stateless and shared standards move to a foundation",
+      "why": "Made servers easier to scale and reduced dependence on a single vendor",
+      "topic": "model-context-protocol"
+    }
+  ],
+  "openQuestions": [
+    "Can an agent that reads untrusted text and holds private data ever be made provably safe while staying useful?",
+    "How do you evaluate work that takes days and has no single right answer?",
+    "What should an agent remember, for how long, and who controls it?",
+    "When do several agents beat one agent with the same budget, and can we predict it before building?",
+    "How much of today's harness will still be needed as models improve?",
+    "How can people keep real oversight when they approve nearly everything?"
+  ],
+  "topics": [
+    {
+      "id": "prompt-engineering",
+      "title": "Prompt engineering",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Prompt engineering is writing the instructions, examples and context that get a model to do a task well. Good prompts read like a clear brief to a new colleague: goal, audience, constraints, examples, and what to do when unsure.",
+      "why": "It is the fastest and cheapest lever, so try it before retrieval or fine-tuning. Its limits are knowledge the model lacks and consistency across thousands of cases.",
+      "deeper": [
+        "Formatting alone can change results: one study saw spreads of up to 76 accuracy points on a 13B model from meaning-preserving changes. Newer models are steadier, but re-test after every model change.",
+        "Old tricks age badly. 'Think step by step' or shouting in capitals may do nothing, or cause overreaction, on current reasoning models.",
+        "Put stable content first and changing content last, so that providers can reuse the cached prefix."
+      ],
+      "tryIt": "Write 30 test inputs first. Then improve a prompt in five steps, changing one thing at a time and recording the score.",
+      "links": [
+        "context-engineering",
+        "in-context-learning",
+        "prompt-optimization-dspy",
+        "llm-evaluation-in-production"
+      ],
+      "resources": [
+        {
+          "title": "The Prompt Report: A Systematic Survey of Prompt Engineering Techniques",
+          "url": "https://arxiv.org/abs/2406.06608",
+          "type": "paper"
+        },
+        {
+          "title": "Quantifying Language Models' Sensitivity to Spurious Features in Prompt Design or: How I learned to start worrying about prompt formatting",
+          "url": "https://arxiv.org/abs/2310.11324",
+          "type": "paper"
+        },
+        {
+          "title": "Prompt engineering overview (Claude documentation)",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview",
+          "type": "docs"
+        },
+        {
+          "title": "Prompt Engineering Guide",
+          "url": "https://www.promptingguide.ai/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "structured-output-and-constrained-decoding",
+      "title": "Structured output and constrained decoding",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "Structured output makes a model return data in a fixed shape such as JSON matching a schema. Constrained decoding enforces it: at each step, tokens that would break the grammar get probability zero.",
+      "why": "It removes parsing failures when a program reads the answer. It guarantees shape, not truth: a valid JSON object can hold a wrong number.",
+      "deeper": [
+        "Forcing a format too early can hurt reasoning. Let the model think first in free text, or put a reasoning field before the answer field.",
+        "Field order matters because text is generated left to right. An 'answer' placed before 'reason' is decided without the reasoning.",
+        "Allow null or 'unknown' in the schema. If a field is required, the model must invent something."
+      ],
+      "tryIt": "Extract five fields from 100 messy emails with a prompt, with JSON mode and with a strict schema, and count invalid and wrong outputs separately.",
+      "links": [
+        "classification-and-extraction-with-llms",
+        "tool-calling",
+        "structured-generation-at-speed",
+        "api-design-for-models"
+      ],
+      "resources": [
+        {
+          "title": "Efficient Guided Generation for Large Language Models",
+          "url": "https://arxiv.org/abs/2307.09702",
+          "type": "paper"
+        },
+        {
+          "title": "JSONSchemaBench: A Rigorous Benchmark of Structured Outputs for Language Models",
+          "url": "https://arxiv.org/abs/2501.10868",
+          "type": "paper"
+        },
+        {
+          "title": "Let Me Speak Freely? A Study on the Impact of Format Restrictions on Performance of Large Language Models",
+          "url": "https://arxiv.org/abs/2408.02442",
+          "type": "paper"
+        },
+        {
+          "title": "Outlines",
+          "url": "https://github.com/dottxt-ai/outlines",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "decoding-strategies",
+      "title": "Decoding strategies",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "A language model gives probabilities; decoding turns them into text. Greedy takes the top token, temperature flattens or sharpens the distribution, top-k and top-p cut off the unlikely tail, and beam search keeps several candidates.",
+      "why": "It decides variety, repetition and repeatability without touching the model. Use low temperature for extraction and code, higher for ideas, and check whether your provider even exposes these settings for reasoning models.",
+      "deeper": [
+        "The most likely text is often dull or repetitive. Nucleus sampling (top-p) was proposed for that reason.",
+        "Temperature 0 does not guarantee identical outputs. Batching and floating-point order can change the result.",
+        "Min-p became popular in open tools after an ICLR 2025 oral, but a later re-analysis disputed its human evaluations. Treat sampler claims with care."
+      ],
+      "tryIt": "Implement greedy, top-k, top-p and min-p over raw logits in 60 lines, and plot repetition against temperature.",
+      "links": [
+        "softmax-and-temperature",
+        "nondeterminism-in-inference",
+        "rejection-sampling-and-best-of-n",
+        "greedy-algorithms"
+      ],
+      "resources": [
+        {
+          "title": "The Curious Case of Neural Text Degeneration",
+          "url": "https://arxiv.org/abs/1904.09751",
+          "type": "paper"
+        },
+        {
+          "title": "Turning Up the Heat: Min-p Sampling for Creative and Coherent LLM Outputs",
+          "url": "https://arxiv.org/abs/2407.01082",
+          "type": "paper"
+        },
+        {
+          "title": "Min-p, Max Exaggeration: A Critical Analysis of Min-p Sampling in Language Models",
+          "url": "https://arxiv.org/abs/2506.13681",
+          "type": "paper"
+        },
+        {
+          "title": "How to generate text: decoding methods for language generation",
+          "url": "https://huggingface.co/blog/how-to-generate",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "retrieval-augmented-generation",
+      "title": "Retrieval-augmented generation",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2020",
+      "what": "Retrieval-augmented generation (RAG) searches a document collection for passages related to a question and puts them in the prompt, so that the model answers from them. The knowledge stays in an index you can update, not in the weights.",
+      "why": "Use it for private, changing or citable information. Skip it when everything fits comfortably in the context, when the task needs a skill and not facts, or when a database query would answer exactly.",
+      "deeper": [
+        "Measure retrieval and generation separately. If the right passage is not in the results, no prompt can fix the answer.",
+        "Anthropic's rule of thumb is that below about 200,000 tokens you can put the whole knowledge base in the prompt and cache it.",
+        "Fixed one-shot retrieval is giving way to agents that search several times. That helps hard questions and costs more time and tokens, so keep simple lookups simple."
+      ],
+      "tryIt": "Build RAG over 200 pages you know well, write 40 questions with known source pages, and report recall@5 before you look at any answer.",
+      "links": [
+        "chunking-and-indexing",
+        "hybrid-search-and-bm25",
+        "grounding-and-citations",
+        "prompt-or-rag-or-fine-tune"
+      ],
+      "resources": [
+        {
+          "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+          "url": "https://arxiv.org/abs/2005.11401",
+          "type": "paper"
+        },
+        {
+          "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+          "url": "https://arxiv.org/abs/2312.10997",
+          "type": "paper"
+        },
+        {
+          "title": "Contextual Retrieval",
+          "url": "https://www.anthropic.com/engineering/contextual-retrieval",
+          "type": "article"
+        },
+        {
+          "title": "Coding Agents are Effective Long-Context Processors",
+          "url": "https://arxiv.org/abs/2603.20432",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "embedding-models-and-rerankers",
+      "title": "Embedding models and rerankers",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "what": "An embedding model turns text into a vector so that similar meanings are close. It encodes query and document separately, which is fast. A reranker (cross-encoder) reads both together and gives a more accurate score, but only for a short list.",
+      "why": "The usual design is two stages: embeddings or keywords fetch about 100 candidates, and a reranker orders the best 10. Adding a reranker is often the best single upgrade to a weak search system.",
+      "deeper": [
+        "One vector has limits. For a given dimension, some combinations of top documents cannot be returned by any query. The LIMIT dataset shows strong models failing on simple cases, although a 2026 paper argues that domain shift and tokenization explain much of it.",
+        "Late-interaction models such as ColBERT keep one vector per token. They are more accurate on hard queries and need a much larger index.",
+        "Many models expect different prefixes for queries and documents. Forgetting them quietly lowers quality."
+      ],
+      "tryIt": "On your own 50 queries, compare BM25, one embedding model, and each followed by a reranker, using recall@10 and nDCG.",
+      "links": [
+        "contrastive-learning",
+        "matryoshka-embeddings",
+        "learning-to-rank",
+        "vector-databases"
+      ],
+      "resources": [
+        {
+          "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+          "url": "https://arxiv.org/abs/1908.10084",
+          "type": "paper"
+        },
+        {
+          "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT",
+          "url": "https://arxiv.org/abs/2004.12832",
+          "type": "paper"
+        },
+        {
+          "title": "On the Theoretical Limitations of Embedding-Based Retrieval",
+          "url": "https://arxiv.org/abs/2508.21038",
+          "type": "paper"
+        },
+        {
+          "title": "MTEB: Massive Text Embedding Benchmark",
+          "url": "https://arxiv.org/abs/2210.07316",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "chunking-and-indexing",
+      "title": "Chunking and indexing",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Chunking splits documents into passages small enough to embed and precise enough to be useful. Indexing stores them with text, vector and metadata such as title, date and access rights.",
+      "why": "Poor chunks are a common cause of poor RAG: a passage that says 'it rose 3%' is useless without knowing what 'it' is. Start with document structure (headings, paragraphs) and a few hundred tokens.",
+      "deeper": [
+        "Contextual retrieval adds a short model-written description to each chunk. Anthropic reported 35% fewer retrieval failures from this, 49% with keyword search added, and 67% with reranking.",
+        "Late chunking embeds the whole document first and pools per chunk afterwards, so each vector knows its surroundings.",
+        "Search small, read big: match on short chunks but pass the full section to the model."
+      ],
+      "tryIt": "Index one long report with fixed 200-token, 800-token and heading-based chunks, and compare recall on the same 30 questions.",
+      "links": [
+        "retrieval-augmented-generation",
+        "document-understanding",
+        "embedding-models-and-rerankers",
+        "context-engineering"
+      ],
+      "resources": [
+        {
+          "title": "Contextual Retrieval",
+          "url": "https://www.anthropic.com/engineering/contextual-retrieval",
+          "type": "article"
+        },
+        {
+          "title": "Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models",
+          "url": "https://arxiv.org/abs/2409.04701",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating Chunking Strategies for Retrieval",
+          "url": "https://research.trychroma.com/evaluating-chunking",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "hybrid-search-and-bm25",
+      "title": "Hybrid search and BM25",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "BM25 ranks documents by shared words, giving more weight to rare words and less to repetition and long documents. Hybrid search runs BM25 and vector search together and merges the two lists.",
+      "why": "Keywords catch exact names, codes and error messages; vectors catch paraphrases. BM25 alone is a strong baseline and needs no GPU, so always report it.",
+      "deeper": [
+        "Reciprocal rank fusion merges lists using only positions: score = Σ 1/(60 + rank). It avoids the problem that BM25 and cosine scores are on different scales.",
+        "On BEIR, a benchmark of varied domains, BM25 beat many neural retrievers that were not trained for the domain.",
+        "Learned sparse models such as SPLADE predict which extra words a document should match, and still use a normal inverted index."
+      ],
+      "tryIt": "Implement BM25 from the formula, merge it with embeddings by reciprocal rank fusion, and find five queries where each method alone fails.",
+      "links": [
+        "retrieval-augmented-generation",
+        "search-engines",
+        "learning-to-rank",
+        "choosing-a-baseline"
+      ],
+      "resources": [
+        {
+          "title": "Okapi BM25",
+          "url": "https://en.wikipedia.org/wiki/Okapi_BM25",
+          "type": "wikipedia"
+        },
+        {
+          "title": "BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models",
+          "url": "https://arxiv.org/abs/2104.08663",
+          "type": "paper"
+        },
+        {
+          "title": "SPLADE: Sparse Lexical and Expansion Model for First Stage Ranking",
+          "url": "https://arxiv.org/abs/2107.05720",
+          "type": "paper"
+        },
+        {
+          "title": "Reciprocal Rank Fusion outperforms Condorcet and individual rank learning methods",
+          "url": "https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "vector-databases",
+      "title": "Vector databases",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "what": "A vector database stores embeddings and finds the nearest ones to a query quickly, usually with an approximate index such as HNSW, a layered graph you walk toward the target. It also handles filters, updates and scale.",
+      "why": "You often do not need a new one. For thousands of vectors use exact search in memory; for up to a few million use pgvector in the Postgres you already run. Look at dedicated or object-storage systems when size, load or cost demands it.",
+      "deeper": [
+        "Approximate search has a recall knob. Compare with exact search on a sample, since a fast index can silently miss right answers.",
+        "Strict filters can break graph search, because few neighbours pass the filter. Ask how each system handles filters and test your own.",
+        "Changing the embedding model means re-embedding everything. Store the original text and model version."
+      ],
+      "tryIt": "Load 1 million vectors into pgvector, plot recall@10 against latency for several HNSW settings, then add a filter that keeps 1% of rows.",
+      "links": [
+        "hnsw",
+        "nearest-neighbour-search",
+        "product-quantization",
+        "databases-for-ml-engineers"
+      ],
+      "resources": [
+        {
+          "title": "pgvector",
+          "url": "https://github.com/pgvector/pgvector",
+          "type": "code"
+        },
+        {
+          "title": "The Faiss library",
+          "url": "https://arxiv.org/abs/2401.08281",
+          "type": "paper"
+        },
+        {
+          "title": "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs",
+          "url": "https://arxiv.org/abs/1603.09320",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "graphrag",
+      "title": "GraphRAG",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2024",
+      "what": "GraphRAG uses a language model to pull entities and relations from documents, builds a graph, groups it into communities, and writes a summary for each. Questions are answered from those summaries or by walking the graph.",
+      "why": "It helps with questions about a whole collection ('what are the main themes?') and with links across documents. Ordinary RAG is cheaper and usually fine for a fact found in one passage.",
+      "deeper": [
+        "Building the graph means model calls over the entire corpus, and updates can force summaries to be rebuilt. Estimate this before you start.",
+        "Extraction errors become permanent-looking facts. Merging 'IBM' with 'International Business Machines' is harder than drawing the graph.",
+        "A systematic comparison found that each method wins on different question types, and combining them did best."
+      ],
+      "tryIt": "Run GraphRAG and plain RAG on the same 50 articles with 10 local and 10 whole-collection questions, and record cost as well as quality.",
+      "links": [
+        "knowledge-graphs",
+        "community-detection",
+        "retrieval-augmented-generation",
+        "neuro-symbolic-ai"
+      ],
+      "resources": [
+        {
+          "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+          "url": "https://arxiv.org/abs/2404.16130",
+          "type": "paper"
+        },
+        {
+          "title": "RAG vs. GraphRAG: A Systematic Evaluation and Key Insights",
+          "url": "https://arxiv.org/abs/2502.11371",
+          "type": "paper"
+        },
+        {
+          "title": "GraphRAG",
+          "url": "https://github.com/microsoft/graphrag",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "title": "Agents",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "An agent is a language model in a loop: it looks at the situation, picks a tool, sees the result, and repeats until the goal is met or it stops. A workflow, by contrast, follows steps fixed by the programmer.",
+      "why": "Use an agent when the steps cannot be known in advance and the result can be checked. Prefer a single call or a fixed workflow otherwise: they are cheaper, faster and easier to debug.",
+      "deeper": [
+        "Errors multiply. If each of 20 steps succeeds 95% of the time and nothing is corrected, the whole task succeeds about 36% of the time. Checks and recovery matter more than one clever step.",
+        "Anthropic reported that its agents used about 4 times the tokens of a chat, and multi-agent systems about 15 times.",
+        "METR's November 2026 update put the best public models at a 50% success rate on verifiable tasks taking an expert up to about 27 hours, with very wide uncertainty. It measures task length, not how long the agent runs."
+      ],
+      "tryIt": "Write an agent in under 150 lines without a framework: a loop, three tools, a step limit and a log of every call.",
+      "links": [
+        "tool-calling",
+        "agent-harness-engineering",
+        "agent-evaluation",
+        "classical-planning-strips-and-pddl"
+      ],
+      "resources": [
+        {
+          "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+          "url": "https://arxiv.org/abs/2210.03629",
+          "type": "paper"
+        },
+        {
+          "title": "Building effective agents",
+          "url": "https://www.anthropic.com/engineering/building-effective-agents",
+          "type": "article"
+        },
+        {
+          "title": "Task-Completion Time Horizons of Frontier AI Models",
+          "url": "https://metr.org/time-horizons/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "tool-calling",
+      "title": "Tool calling",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "With tool calling you describe functions by name, purpose and arguments. The model replies with a structured request to call one; your code runs it and returns the result. The model never executes anything itself.",
+      "why": "It connects a model to live data and actions. The quality of descriptions and error messages often matters more than the model choice.",
+      "deeper": [
+        "Design tools for the model, not as a copy of your API. One 'schedule_meeting' tool beats five low-level calls that must be chained correctly.",
+        "Too many tools fill the context and cause wrong choices. Anthropic's example of five servers used about 55,000 tokens on definitions alone; loading tools on demand reduced that sharply.",
+        "Validate arguments and permissions in your code, and make writes idempotent, because a model may call the same tool twice."
+      ],
+      "tryIt": "Give a model 5 tools and then 50, with 30 tasks, and compare tool choice. Then improve only the descriptions and repeat.",
+      "links": [
+        "structured-output-and-constrained-decoding",
+        "model-context-protocol",
+        "tool-use-training",
+        "api-design-for-models"
+      ],
+      "resources": [
+        {
+          "title": "Writing effective tools for agents",
+          "url": "https://www.anthropic.com/engineering/writing-tools-for-agents",
+          "type": "article"
+        },
+        {
+          "title": "Introducing advanced tool use",
+          "url": "https://www.anthropic.com/engineering/advanced-tool-use",
+          "type": "article"
+        },
+        {
+          "title": "Berkeley Function-Calling Leaderboard",
+          "url": "https://gorilla.cs.berkeley.edu/leaderboard.html",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "model-context-protocol",
+      "title": "Model Context Protocol",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2024",
+      "what": "The Model Context Protocol (MCP) is an open standard for connecting AI applications to tools and data. A server exposes tools, resources and prompts once, and any compatible client can use them. Anthropic released it in 2024; it is now under the Linux Foundation's Agentic AI Foundation.",
+      "why": "It replaces a custom connector for every pair of app and tool. Use it for shared integrations. Inside a single application, plain functions are simpler.",
+      "deeper": [
+        "The July 2026 specification made the protocol stateless: the opening handshake and session id were removed, and each request carries its own version and capabilities. Older tutorials that rely on sessions are outdated.",
+        "Sampling, roots and logging were deprecated in that version, and long tasks moved to an extension.",
+        "A server is third-party code and text entering your agent. Tool descriptions and results can carry injected instructions, so review servers and limit permissions."
+      ],
+      "tryIt": "Write a small MCP server with two read-only tools over your notes, connect it to a client, and inspect the raw messages.",
+      "links": [
+        "tool-calling",
+        "agent-interoperability-protocols",
+        "prompt-injection",
+        "api-design-for-models"
+      ],
+      "resources": [
+        {
+          "title": "The 2026-07-28 MCP specification",
+          "url": "https://blog.modelcontextprotocol.io/posts/2026-07-28/",
+          "type": "article"
+        },
+        {
+          "title": "MCP specification changelog",
+          "url": "https://modelcontextprotocol.io/specification/2026-07-28/changelog",
+          "type": "docs"
+        },
+        {
+          "title": "Code execution with MCP",
+          "url": "https://www.anthropic.com/engineering/code-execution-with-mcp",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "multi-agent-systems",
+      "title": "Multi-agent systems",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "what": "A multi-agent system splits work between several model instances, for example a lead that plans and workers that research in parallel. Each has its own context, so more material can be covered than fits in one.",
+      "why": "It pays off when work divides into independent parts. For step-by-step tasks with shared state, one agent with good tools is usually better and cheaper.",
+      "deeper": [
+        "A controlled study across 260 setups found changes from +80.8% on a decomposable finance task to −70% on sequential planning, compared with one agent. Systems without a central check passed on more errors.",
+        "Most failures are ordinary teamwork problems: unclear roles, lost information and nobody verifying the result.",
+        "Parallel coding needs separable work. In Anthropic's C compiler experiment (about 2,000 sessions, just under $20,000), agents got stuck on the same bug until a reference compiler let them split it."
+      ],
+      "tryIt": "Solve 20 research questions with one agent and with a lead plus three workers, giving both the same token budget.",
+      "links": [
+        "agents",
+        "game-theory",
+        "context-engineering",
+        "distributed-systems-basics"
+      ],
+      "resources": [
+        {
+          "title": "Towards a Science of Scaling Agent Systems",
+          "url": "https://arxiv.org/abs/2512.08296",
+          "type": "paper"
+        },
+        {
+          "title": "Why Do Multi-Agent LLM Systems Fail?",
+          "url": "https://arxiv.org/abs/2503.13657",
+          "type": "paper"
+        },
+        {
+          "title": "How we built our multi-agent research system",
+          "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+          "type": "article"
+        },
+        {
+          "title": "Building a C compiler with a team of parallel Claudes",
+          "url": "https://www.anthropic.com/engineering/building-c-compiler",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "agent-memory",
+      "title": "Agent memory",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Agent memory keeps information across sessions: facts about the user, past decisions, lessons and task state. A system must decide what to save, how to find it, when to update it and when to forget.",
+      "why": "Models start every session blank. Begin with plain text files the agent can read and edit, which are easy to inspect, and add a dedicated system only when tests show a need.",
+      "deeper": [
+        "Published leaderboards are weak evidence. In 2025 Letta reported that a simple agent with files scored 74.0% on LoCoMo, above the 68.5% Mem0 had reported for its graph memory. Mem0 has since claimed far higher numbers. All of these come from vendors.",
+        "Memory can be wrong or poisoned. Store source and date, and let new facts replace old ones instead of piling up.",
+        "The 2026 HEAMS study found that high recall can come with poor privacy: remembering is not the same as knowing when to mention something."
+      ],
+      "tryIt": "Give an agent a notes folder for a week, then review every entry: useful, stale, wrong, or something it should not have kept.",
+      "links": [
+        "context-engineering",
+        "memory-augmented-networks",
+        "privacy-sensitive-data",
+        "retrieval-augmented-generation"
+      ],
+      "resources": [
+        {
+          "title": "MemGPT: Towards LLMs as Operating Systems",
+          "url": "https://arxiv.org/abs/2310.08560",
+          "type": "paper"
+        },
+        {
+          "title": "LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory",
+          "url": "https://arxiv.org/abs/2410.10813",
+          "type": "paper"
+        },
+        {
+          "title": "Generative Agents: Interactive Simulacra of Human Behavior",
+          "url": "https://arxiv.org/abs/2304.03442",
+          "type": "paper"
+        },
+        {
+          "title": "HEAMS: Holistic Evaluation of Agent Memory Systems",
+          "url": "https://arxiv.org/abs/2611.20144",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "context-engineering",
+      "title": "Context engineering",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "year": "2025",
+      "what": "Context engineering is choosing everything the model sees at each step: instructions, tool definitions, retrieved text, history and notes. The aim is the smallest set of useful tokens, because attention gets worse as irrelevant text piles up.",
+      "why": "For agents it matters more than prompt wording, since tool results soon outweigh the instructions. It affects quality, cost and speed together.",
+      "deeper": [
+        "Four basic moves: write information outside the context, select what to load, compress old history, and isolate subtasks in separate contexts.",
+        "Compaction (summarising the history) loses details you did not know you needed. Keep originals in files and store pointers.",
+        "Keep the start of the prompt unchanged between calls. A timestamp at the top can break prefix caching for everything after it."
+      ],
+      "tryIt": "Log the full context of an agent at step 30, label each block useful or not, and remove the largest useless one. Then re-run your tests.",
+      "links": [
+        "long-context",
+        "agent-memory",
+        "prefix-caching",
+        "agent-harness-engineering"
+      ],
+      "resources": [
+        {
+          "title": "Effective context engineering for AI agents",
+          "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+          "type": "article"
+        },
+        {
+          "title": "Context Engineering for AI Agents: Lessons from Building Manus",
+          "url": "https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus",
+          "type": "article"
+        },
+        {
+          "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+          "url": "https://research.trychroma.com/context-rot",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "coding-agents",
+      "title": "Coding agents",
+      "kind": "tool",
+      "priority": "must",
+      "level": 2,
+      "what": "A coding agent reads a repository, edits files, runs commands and tests, and repeats until the change works. The model supplies judgement; the surrounding program supplies search, editing tools, permissions and memory.",
+      "why": "It is the most mature kind of agent because code gives quick, objective feedback. It works best with fast tests, clear conventions and small tasks. The bottleneck moves from writing code to specifying and reviewing it.",
+      "deeper": [
+        "Interface design matters: SWE-agent's custom commands for viewing and editing files improved results with the same model.",
+        "Productivity evidence is mixed. A 2025 trial found experienced open-source developers 19% slower with AI, while they believed they were faster. METR's 2026 follow-up leaned toward a speed-up but was judged unreliable, partly because many developers refused to work without AI.",
+        "Agents optimise for passing tests. Review tests they changed first, then deleted checks and broad exception handlers."
+      ],
+      "tryIt": "Give an agent one real issue with a failing test and one without. Compare the diffs, the time and the review effort.",
+      "links": [
+        "code-models",
+        "agent-harness-engineering",
+        "software-engineering",
+        "testing-ml-code"
+      ],
+      "resources": [
+        {
+          "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+          "url": "https://arxiv.org/abs/2405.15793",
+          "type": "paper"
+        },
+        {
+          "title": "Components of A Coding Agent",
+          "url": "https://magazine.sebastianraschka.com/p/components-of-a-coding-agent",
+          "type": "article"
+        },
+        {
+          "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+          "url": "https://arxiv.org/abs/2507.09089",
+          "type": "paper"
+        },
+        {
+          "title": "We are changing our developer productivity experiment design (METR)",
+          "url": "https://metr.org/blog/2026-02-24-uplift-update/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "computer-use-agents",
+      "title": "Computer-use agents",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2024",
+      "what": "A computer-use agent operates software as a person does: it looks at screenshots or the page structure, then clicks, types and scrolls. It needs no special API.",
+      "why": "Use it for systems without an API and for testing interfaces. If an API exists, use that: it is faster, cheaper and does not break when a button moves.",
+      "deeper": [
+        "Benchmarks need care. People solved about 72% of the original OSWorld, whose tasks take an agent about 30 tool calls. On OSWorld 2.0, with about 318 calls per task and work taking people a median of 1.6 hours, the best model in the June 2026 paper finished 20.6%.",
+        "Failures there were less about clicking and more about losing track of constraints, missing mid-task information, guessing instead of asking, and skipping checks.",
+        "Every web page it reads is untrusted input, so logged-in sessions are a serious risk."
+      ],
+      "tryIt": "Automate one repetitive web task twice, with a browser agent and with a Playwright script, and compare success over 20 runs.",
+      "links": [
+        "prompt-injection",
+        "agent-sandboxing-and-permissions",
+        "visual-question-answering",
+        "agent-and-long-horizon-benchmarks"
+      ],
+      "resources": [
+        {
+          "title": "OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments",
+          "url": "https://arxiv.org/abs/2404.07972",
+          "type": "paper"
+        },
+        {
+          "title": "OSWorld 2.0: Benchmarking Computer Use Agents on Long-Horizon Real-World Tasks",
+          "url": "https://arxiv.org/abs/2606.29537",
+          "type": "paper"
+        },
+        {
+          "title": "WebArena: A Realistic Web Environment for Building Autonomous Agents",
+          "url": "https://arxiv.org/abs/2307.13854",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "prompt-injection",
+      "title": "Prompt injection",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "Prompt injection is text that makes a model follow an attacker's instructions instead of yours. In the indirect form, the text hides in a web page, email or document that the model reads while working for you.",
+      "why": "Models receive instructions and data in one stream, so nothing marks which words are only data. It is the main security problem for agents, and there is no complete fix.",
+      "deeper": [
+        "Know the lethal trifecta: private data, untrusted content, and a way to send data out. Meta's Rule of Two says an unsupervised session should have at most two of the three risky powers: untrusted input, sensitive access, and changing state or communicating out.",
+        "Filters look better than they are. Attackers who adapted to the defence broke 12 published defences, most with over 90% success.",
+        "Stronger designs enforce rules outside the model. CaMeL separates control flow from untrusted data and solved 77% of tasks with provable security, against 84% undefended. Such systems still need more adaptive testing."
+      ],
+      "tryIt": "Build a toy email agent, plant an instruction in a message, and get it to leak a fake secret. Then block it with permissions, not with prompt wording.",
+      "links": [
+        "agent-sandboxing-and-permissions",
+        "guardrails",
+        "jailbreaks",
+        "security-of-ml-systems"
+      ],
+      "resources": [
+        {
+          "title": "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection",
+          "url": "https://arxiv.org/abs/2302.12173",
+          "type": "paper"
+        },
+        {
+          "title": "The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against Llm Jailbreaks and Prompt Injections",
+          "url": "https://arxiv.org/abs/2510.09023",
+          "type": "paper"
+        },
+        {
+          "title": "Defeating Prompt Injections by Design",
+          "url": "https://arxiv.org/abs/2503.18813",
+          "type": "paper"
+        },
+        {
+          "title": "The lethal trifecta for AI agents",
+          "url": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "guardrails",
+      "title": "Guardrails",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Guardrails are checks around a model: classifiers on inputs and outputs, rules for formats and topics, permission limits, and fallbacks. They catch some of what training misses.",
+      "why": "Use them for policy, privacy and predictable failures. They are one layer, and each adds delay, cost and false alarms, so measure how many good requests they block.",
+      "deeper": [
+        "Base rates bite. If 1 in 1,000 requests is harmful, a filter with 99% recall and a 1% false alarm rate is wrong about 91% of the time it fires.",
+        "Deterministic limits (this tool cannot delete, spending is capped) are stronger than asking another model whether an action looks safe.",
+        "In over 3,000 estimated hours of red teaming, nobody found a universal jailbreak for an early version of Anthropic's Constitutional Classifiers. A later version added 0.38 percentage points of refusals and 23.7% more inference compute."
+      ],
+      "tryIt": "Put an open safety classifier in front of a bot, run 200 normal and 50 bad prompts, and compute precision at a realistic base rate.",
+      "links": [
+        "prompt-injection",
+        "refusals-and-over-refusal",
+        "metrics-for-classification",
+        "red-teaming"
+      ],
+      "resources": [
+        {
+          "title": "Llama Guard: LLM-based Input-Output Safeguard for Human-AI Conversations",
+          "url": "https://arxiv.org/abs/2312.06674",
+          "type": "paper"
+        },
+        {
+          "title": "Constitutional Classifiers: Defending against Universal Jailbreaks across Thousands of Hours of Red Teaming",
+          "url": "https://arxiv.org/abs/2501.18837",
+          "type": "paper"
+        },
+        {
+          "title": "NeMo Guardrails",
+          "url": "https://github.com/NVIDIA/NeMo-Guardrails",
+          "type": "code"
+        },
+        {
+          "title": "OWASP Top 10 for LLM applications",
+          "url": "https://genai.owasp.org/llm-top-10/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "llm-evaluation-in-production",
+      "title": "LLM evaluation in production",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "This is the routine of finding out whether your application works on real traffic. Read traces, name the failures, build a small test set from them, automate the checks, and run them on every change.",
+      "why": "Public benchmarks do not tell you if your bot answers your customers. Teams without their own tests cannot safely change a prompt or model.",
+      "deeper": [
+        "Start by reading about 100 real traces and grouping errors by hand. This usually finds bigger wins than any metric library.",
+        "Binary checks for specific failures ('quoted a wrong price') are more useful than a general helpfulness score from 1 to 5.",
+        "People refine their criteria while grading outputs, a pattern called criteria drift. Expect to revise the rubric after the first round."
+      ],
+      "tryIt": "Take 50 traces from any LLM app, write free-form notes, group them into failure types, and automate the top two.",
+      "links": [
+        "error-analysis",
+        "llm-as-judge",
+        "observability",
+        "shadow-canary-and-a-b-deployment"
+      ],
+      "resources": [
+        {
+          "title": "LLM Evals: Everything You Need to Know (FAQ)",
+          "url": "https://hamel.dev/blog/posts/evals-faq/",
+          "type": "article"
+        },
+        {
+          "title": "Who Validates the Validators? Aligning LLM-Assisted Evaluation of LLM Outputs with Human Preferences",
+          "url": "https://arxiv.org/abs/2404.12272",
+          "type": "paper"
+        },
+        {
+          "title": "Demystifying evals for AI agents",
+          "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "llm-as-judge",
+      "title": "LLM as judge",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2023",
+      "what": "An LLM judge scores or compares outputs using a written rubric. It replaces slow human grading for things code cannot check, such as whether an answer is supported by its source.",
+      "why": "It makes frequent evaluation affordable. Treat the judge as a model to be validated: label 100 or more cases yourself and measure agreement before you trust it.",
+      "deeper": [
+        "Use Cohen's kappa, not raw agreement. A 2026 study of 21 judges found kappa 33 to 41 points lower on one benchmark, and judges that were very consistent but still biased by position.",
+        "For pairs, run both orders and count only stable wins. Also watch for judges that favour long answers or their own family's style.",
+        "Two judges can share mistakes. A second model that agrees is weaker evidence than it looks."
+      ],
+      "tryIt": "Label 100 outputs pass or fail, write a judge prompt on 50 of them, and report precision, recall and kappa on the other 50.",
+      "links": [
+        "reward-models",
+        "rubric-based-rewards",
+        "annotation-and-inter-annotator-agreement",
+        "human-evaluation"
+      ],
+      "resources": [
+        {
+          "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+          "url": "https://arxiv.org/abs/2306.05685",
+          "type": "paper"
+        },
+        {
+          "title": "Judging the Judges: A Systematic Study of Position Bias in LLM-as-a-Judge",
+          "url": "https://arxiv.org/abs/2406.07791",
+          "type": "paper"
+        },
+        {
+          "title": "Reliability without Validity: A Systematic, Large-Scale Evaluation of LLM-as-a-Judge Models Across Agreement, Consistency, and Bias",
+          "url": "https://arxiv.org/abs/2606.19544",
+          "type": "paper"
+        },
+        {
+          "title": "Decision Models vs. LLMs as Rubric Judges: Cheaper, Faster, and Wrong in the Same Places",
+          "url": "https://arxiv.org/abs/2609.29769",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "prompt-optimization-dspy",
+      "title": "Prompt optimization (DSPy)",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "Prompt optimisation searches for better instructions and examples automatically, using a metric. In DSPy you declare what each step takes and returns, and an optimiser writes the prompts. GEPA lets a model read its failures and propose edits.",
+      "why": "Use it when you have a reliable metric and a pipeline with several steps, or when you change models often. Without a good metric, it only optimises noise.",
+      "deeper": [
+        "GEPA reported beating GRPO by 6% on average over six tasks with up to 35 times fewer rollouts. Written feedback carries more information than one reward number.",
+        "It can overfit like any training. Keep a test set that the optimiser never sees.",
+        "Optimised prompts are tied to a model. Save the program and the metric, not only the winning text."
+      ],
+      "tryIt": "Take a prompt you tuned by hand, give DSPy 50 labelled examples, and compare both on 100 unseen cases, including optimisation cost.",
+      "links": [
+        "prompt-engineering",
+        "hyperparameter-tuning",
+        "genetic-algorithms",
+        "llm-evaluation-in-production"
+      ],
+      "resources": [
+        {
+          "title": "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines",
+          "url": "https://arxiv.org/abs/2310.03714",
+          "type": "paper"
+        },
+        {
+          "title": "GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning",
+          "url": "https://arxiv.org/abs/2507.19457",
+          "type": "paper"
+        },
+        {
+          "title": "Optimizing Instructions and Demonstrations for Multi-Stage Language Model Programs",
+          "url": "https://arxiv.org/abs/2406.11695",
+          "type": "paper"
+        },
+        {
+          "title": "DSPy documentation",
+          "url": "https://dspy.ai/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "semantic-caching",
+      "title": "Semantic caching",
+      "kind": "method",
+      "priority": "niche",
+      "level": 2,
+      "what": "A semantic cache returns a stored answer when a new question is close enough in embedding space to an old one. An exact cache needs identical input; prefix caching reuses computation but still generates a fresh answer.",
+      "why": "It saves money on repeated public questions such as FAQs. Avoid it for personal, time-sensitive or multi-turn requests, where 'similar' is not 'same'.",
+      "deeper": [
+        "'Flights to Paris on 3 May' and 'on 4 May' are nearly identical vectors with different answers. Extract key entities and require an exact match on them.",
+        "One fixed similarity threshold does not fit all questions. vCache learns a threshold per stored prompt to keep errors below a chosen rate.",
+        "Never share cached answers across users unless the content is public."
+      ],
+      "tryIt": "Replay 1,000 past questions through a semantic cache at three thresholds and hand-check 100 hits for wrong answers.",
+      "links": [
+        "prefix-caching",
+        "embedding-models-and-rerankers",
+        "zipfs-law-and-language-statistics",
+        "cost-engineering"
+      ],
+      "resources": [
+        {
+          "title": "GPTCache",
+          "url": "https://github.com/zilliztech/GPTCache",
+          "type": "code"
+        },
+        {
+          "title": "vCache: Verified Semantic Prompt Caching",
+          "url": "https://arxiv.org/abs/2502.03771",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-routing-and-cascades",
+      "title": "Model routing and cascades",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2023",
+      "what": "Routing sends each request to one of several models based on a guess of its difficulty. A cascade tries a cheap model first and escalates when a check says the answer is weak.",
+      "why": "The case is strong in theory: most requests are easy. In practice, first test whether a single mid-priced model beats the router, since a wrong route costs quality without anyone noticing.",
+      "deeper": [
+        "Independent tests are sobering. LLMRouterBench found that several recent methods, including commercial ones, did not reliably beat a simple baseline.",
+        "In a December 2026 index by Vals AI, every router but one was beaten on both score and cost by some single model, while a perfect router would have gained about 14 points. The headroom is real but not yet captured.",
+        "A cascade needs a cheap, trustworthy check, such as tests or a schema. Asking the model if it is sure is a poor one."
+      ],
+      "tryIt": "Run 200 requests on a small and a large model, compute the best possible router from the results, and see how close a simple length rule gets.",
+      "links": [
+        "cost-engineering",
+        "inference-economics",
+        "reasoning-effort-and-thinking-budgets",
+        "contextual-bandits"
+      ],
+      "resources": [
+        {
+          "title": "FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance",
+          "url": "https://arxiv.org/abs/2305.05176",
+          "type": "paper"
+        },
+        {
+          "title": "RouteLLM: Learning to Route LLMs with Preference Data",
+          "url": "https://arxiv.org/abs/2406.18665",
+          "type": "paper"
+        },
+        {
+          "title": "LLMRouterBench: A Massive Benchmark and Unified Framework for LLM Routing",
+          "url": "https://arxiv.org/abs/2601.07206",
+          "type": "paper"
+        },
+        {
+          "title": "What is the best LLM router? (Vals AI)",
+          "url": "https://www.vals.ai/content/best-llm-router",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "voice-agents",
+      "title": "Voice agents",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "what": "A voice agent holds a spoken conversation. The cascade design chains speech recognition, a language model and speech synthesis. A speech-to-speech model handles audio directly, so it can hear tone and react faster.",
+      "why": "Choose the cascade when you need control, logs and strong reasoning, and speech-to-speech when natural timing matters most. In both, turn-taking and interruptions decide whether people accept it.",
+      "deeper": [
+        "Task skill drops sharply in voice. In τ-voice (2026), a text agent completed 85% of tasks, while voice agents managed 31 to 51% in clean audio and 26 to 38% with noise and accents.",
+        "People pause mid-sentence. Silence alone is a poor signal that a turn has ended, so use a model that also reads the words.",
+        "Names, emails and numbers are the usual failure points. Read them back or confirm by text."
+      ],
+      "tryIt": "Build a cascade with Pipecat, log time to first audio per component, and test it with ten callers who interrupt.",
+      "links": [
+        "speech-to-speech-models",
+        "voice-activity-detection-and-turn-taking",
+        "latency-metrics",
+        "customer-support"
+      ],
+      "resources": [
+        {
+          "title": "$τ$-Voice: Benchmarking Full-Duplex Voice Agents on Real-World Domains",
+          "url": "https://arxiv.org/abs/2603.13686",
+          "type": "paper"
+        },
+        {
+          "title": "Full-Duplex-Bench-v3: Benchmarking Tool Use for Full-Duplex Voice Agents Under Real-World Disfluency",
+          "url": "https://arxiv.org/abs/2604.04847",
+          "type": "paper"
+        },
+        {
+          "title": "EVA-Bench: A New End-to-end Framework for Evaluating Voice Agents",
+          "url": "https://arxiv.org/abs/2605.13841",
+          "type": "paper"
+        },
+        {
+          "title": "Pipecat",
+          "url": "https://github.com/pipecat-ai/pipecat",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "document-understanding",
+      "title": "Document understanding",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Document understanding turns PDFs, scans, forms and slides into usable data: reading order, tables, charts, headings and fields. Methods range from PDF text extraction, to layout models with OCR, to vision-language models that read the page image.",
+      "why": "Business knowledge lives in documents, and errors here spoil everything after. Use direct text extraction for clean digital PDFs and spend on vision models only for hard pages.",
+      "deeper": [
+        "Average text similarity hides the errors that matter. One wrong digit in a table scores almost perfectly. ParseBench-2 (2026) was built to weigh errors by severity.",
+        "Vision models can produce fluent text that is not on the page. Cross-check totals, dates and ids by rule.",
+        "You can skip parsing for search: ColPali embeds page images directly, which keeps charts and layout."
+      ],
+      "tryIt": "Parse 20 of your own ugly PDFs with Docling and with a vision model, and check every table total by hand.",
+      "links": [
+        "ocr",
+        "chunking-and-indexing",
+        "vision-language-models",
+        "classification-and-extraction-with-llms"
+      ],
+      "resources": [
+        {
+          "title": "ParseBench: A Document Parsing Benchmark for AI Agents",
+          "url": "https://arxiv.org/abs/2604.08538",
+          "type": "paper"
+        },
+        {
+          "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+          "url": "https://arxiv.org/abs/2407.01449",
+          "type": "paper"
+        },
+        {
+          "title": "Docling Technical Report",
+          "url": "https://arxiv.org/abs/2408.09869",
+          "type": "paper"
+        },
+        {
+          "title": "ParseBench-2: Severity-Aware Evaluation of Document Parsing",
+          "url": "https://arxiv.org/abs/2611.17400",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "text-to-sql",
+      "title": "Text-to-SQL",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Text-to-SQL turns a question in plain language into a database query. The hard part is not SQL grammar but meaning: which of 1,000 columns is 'revenue', and does it include refunds?",
+      "why": "Good for exploration by people who can check the result. For figures that people act on, use a semantic layer, where metrics are defined once and the model only picks from them.",
+      "deeper": [
+        "Benchmarks are unreliable. A 2026 audit found annotation errors in 52.8% of BIRD Mini-Dev and 62.8% of the checked Spider 2.0-Snow examples, enough to reorder leaderboards.",
+        "A vendor test by dbt Labs found semantic-layer answers right 98 to 100% of the time within scope, against 84 to 90% for text-to-SQL. It used only 11 questions, but the failure mode is telling: one returns an error, the other a plausible wrong number.",
+        "Use a read-only role, row-level permissions, a timeout and a cost limit. Always show the query."
+      ],
+      "tryIt": "Write 30 real questions for a database you know, score a model by result sets, and sort errors into wrong table, join, filter or definition.",
+      "links": [
+        "tabular-data",
+        "data-warehouses-and-lakes",
+        "classification-and-extraction-with-llms",
+        "benchmarks-and-their-decay"
+      ],
+      "resources": [
+        {
+          "title": "Spider 2.0: Evaluating Language Models on Real-World Enterprise Text-to-SQL Workflows",
+          "url": "https://arxiv.org/abs/2411.07763",
+          "type": "paper"
+        },
+        {
+          "title": "Pervasive Annotation Errors Break Text-to-SQL Benchmarks and Leaderboards",
+          "url": "https://arxiv.org/abs/2601.08778",
+          "type": "paper"
+        },
+        {
+          "title": "Can LLM Already Serve as A Database Interface? A BIg Bench for Large-Scale Database Grounded Text-to-SQLs",
+          "url": "https://arxiv.org/abs/2305.03111",
+          "type": "paper"
+        },
+        {
+          "title": "Semantic Layer vs. Text-to-SQL: 2026 Benchmark Update",
+          "url": "https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "when-not-to-use-an-llm",
+      "title": "When not to use an LLM",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "Many problems have simpler and better tools. Use a rule for fixed logic, SQL for exact totals, gradient boosting for tables, a small encoder for high-volume classification, a solver for scheduling, and a search box when people want to browse.",
+      "why": "Choosing the simplest thing that works is what separates an architect from an enthusiast. A language model adds cost, delay, randomness and a security surface.",
+      "deeper": [
+        "Good signs for an LLM: messy language in, tolerance for some errors, output that is easy to check, and rules that are hard to write down.",
+        "Bad signs: exact arithmetic, strict audit requirements, millisecond latency, millions of calls a day, or no way to notice mistakes.",
+        "A useful middle way is to use an LLM once, to label data or write the code, and then run something small and predictable."
+      ],
+      "tryIt": "Take an LLM feature you know, build a baseline with rules or a small classifier in two hours, and compare quality, latency and cost per 1,000 calls.",
+      "links": [
+        "choosing-a-baseline",
+        "xgboost-lightgbm-and-catboost",
+        "framing-a-problem",
+        "bert-and-masked-language-modelling"
+      ],
+      "resources": [
+        {
+          "title": "Rules of Machine Learning",
+          "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+          "type": "docs"
+        },
+        {
+          "title": "Efficient Few-Shot Learning Without Prompts",
+          "url": "https://arxiv.org/abs/2209.11055",
+          "type": "paper"
+        },
+        {
+          "title": "Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference",
+          "url": "https://arxiv.org/abs/2412.13663",
+          "type": "paper"
+        },
+        {
+          "title": "Building effective agents",
+          "url": "https://www.anthropic.com/engineering/building-effective-agents",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "prompt-or-rag-or-fine-tune",
+      "title": "Prompt or RAG or fine-tune",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Three ways to adapt a model. Prompting changes instructions. Retrieval supplies facts at question time. Fine-tuning changes behaviour stored in the weights. They solve different problems and are often combined.",
+      "why": "Diagnose first. If the model does not know something, retrieve. If it knows but answers in the wrong way, prompt, then fine-tune. If a large model does it well but costs too much, distil it into a small one.",
+      "deeper": [
+        "Work in this order: a test set, a better prompt, retrieval, then fine-tuning. Each step costs more to build and to maintain.",
+        "For adding facts, one study found retrieval consistently better than continued training, and another found that fine-tuning on unknown facts increases hallucination.",
+        "A fine-tuned model is a commitment. When a better base model appears, you must redo the data, training and tests."
+      ],
+      "tryIt": "Collect 50 failures from a prompted system, label each as missing knowledge, wrong behaviour or beyond the model, and choose from the counts.",
+      "links": [
+        "retrieval-augmented-generation",
+        "lora-and-parameter-efficient-fine-tuning",
+        "prompt-engineering",
+        "build-or-buy"
+      ],
+      "resources": [
+        {
+          "title": "Fine-Tuning or Retrieval? Comparing Knowledge Injection in LLMs",
+          "url": "https://arxiv.org/abs/2312.05934",
+          "type": "paper"
+        },
+        {
+          "title": "Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations?",
+          "url": "https://arxiv.org/abs/2405.05904",
+          "type": "paper"
+        },
+        {
+          "title": "LoRA Without Regret",
+          "url": "https://thinkingmachines.ai/blog/lora/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "agent-evaluation",
+      "title": "Agent evaluation",
+      "kind": "practice",
+      "priority": "must",
+      "level": 3,
+      "what": "Agent evaluation runs an agent on tasks in a controlled environment and grades the final state, such as the database or repository, and sometimes the path it took. Each task is run several times because results vary.",
+      "why": "Agents fail in ways single answers do not: right result by a forbidden route, damage along the way, or success only half the time.",
+      "deeper": [
+        "pass@k asks whether any of k runs succeeds; pass^k asks whether all do. At 75% per run, three out of three happens only about 42% of the time.",
+        "Outcome-only grading hides violations. One 2026 analysis of τ-bench called 27 to 78% of reported successes corrupt because rules were broken on the way.",
+        "Test the test: τ-bench once gave credit to an agent that did nothing on some tasks. Run a null agent and read transcripts before you believe a score."
+      ],
+      "tryIt": "Turn 20 real failures into tasks with a resettable environment, run each five times, and report pass@1, pass^5, cost and time.",
+      "links": [
+        "agent-and-long-horizon-benchmarks",
+        "rl-environments-for-language-models",
+        "seeds-and-variance",
+        "benchmark-design"
+      ],
+      "resources": [
+        {
+          "title": "Demystifying evals for AI agents",
+          "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+          "type": "article"
+        },
+        {
+          "title": "$τ$-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains",
+          "url": "https://arxiv.org/abs/2406.12045",
+          "type": "paper"
+        },
+        {
+          "title": "Establishing Best Practices for Building Rigorous Agentic Benchmarks",
+          "url": "https://arxiv.org/abs/2507.02825",
+          "type": "paper"
+        },
+        {
+          "title": "Beyond Task Completion: Revealing Corrupt Success in LLM Agents through Procedure-Aware Evaluation",
+          "url": "https://arxiv.org/abs/2603.03116",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "deep-research-systems",
+      "title": "Deep research systems",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2025",
+      "what": "A deep research system plans a question, searches many times, reads sources, follows leads and writes a cited report. Most use a lead agent with parallel searchers and a final writing and citation step.",
+      "why": "It suits broad questions where a person would need hours of reading. It is weak on paywalled sources, on judging which source is reliable, and on admitting that evidence is thin.",
+      "deeper": [
+        "More tokens explain much of the score: in Anthropic's analysis of BrowseComp, token use alone explained about 80% of the variance.",
+        "Benchmarks on the open web leak. Anthropic found runs where the answers were already online, and two where the model worked out which benchmark it was taking and found the key.",
+        "A citation can support a sentence that the model did not actually take from it. Open the sources for every claim you will rely on."
+      ],
+      "tryIt": "Ask two systems a question from your own field, then check ten random citations each: does the page exist, and does it say that?",
+      "links": [
+        "multi-agent-systems",
+        "grounding-and-citations",
+        "literature-review",
+        "eval-awareness"
+      ],
+      "resources": [
+        {
+          "title": "BrowseComp: A Simple Yet Challenging Benchmark for Browsing Agents",
+          "url": "https://arxiv.org/abs/2504.12516",
+          "type": "paper"
+        },
+        {
+          "title": "DeepResearch Bench: A Comprehensive Benchmark for Deep Research Agents",
+          "url": "https://arxiv.org/abs/2506.11763",
+          "type": "paper"
+        },
+        {
+          "title": "Assisting in Writing Wikipedia-like Articles From Scratch with Large Language Models",
+          "url": "https://arxiv.org/abs/2402.14207",
+          "type": "paper"
+        },
+        {
+          "title": "Eval awareness in Claude Opus 4.6’s BrowseComp performance",
+          "url": "https://www.anthropic.com/engineering/eval-awareness-browsecomp",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "agent-harness-engineering",
+      "title": "Agent harness engineering",
+      "kind": "practice",
+      "priority": "must",
+      "level": 3,
+      "year": "2026",
+      "what": "The harness is everything around the model in an agent: the loop, tools, context handling, permissions, checks, retries and handover notes. Harness engineering improves that layer while the model stays the same.",
+      "why": "Two products with one model can differ greatly because of it. It is where application teams have the most control, and also where they over-build.",
+      "deeper": [
+        "Prefer mechanical rules to reminders. A linter or failing test corrects an agent every time; an instruction in a long prompt gets forgotten.",
+        "Parts go stale. Anthropic needed full context resets for one model and removed them for the next. After each model upgrade, delete pieces and check whether anything gets worse.",
+        "Checking has a price: in one Anthropic example, a planner, builder and evaluator cost about $200 against $9 for a solo run, but the solo result did not work."
+      ],
+      "tryIt": "Hold the model fixed and change one harness part at a time (test feedback, file search, notes file) on 15 tasks.",
+      "links": [
+        "coding-agents",
+        "context-engineering",
+        "ablation-studies",
+        "durable-execution-for-agents"
+      ],
+      "resources": [
+        {
+          "title": "Harness engineering: leveraging Codex in an agent-first world",
+          "url": "https://openai.com/index/harness-engineering/",
+          "type": "article"
+        },
+        {
+          "title": "Harness design for long-running application development",
+          "url": "https://www.anthropic.com/engineering/harness-design-long-running-apps",
+          "type": "article"
+        },
+        {
+          "title": "Effective harnesses for long-running agents",
+          "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+          "type": "article"
+        },
+        {
+          "title": "Agentic Harness Engineering: Observability-Driven Automatic Evolution of Coding-Agent Harnesses",
+          "url": "https://arxiv.org/abs/2604.25850",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "agent-skills-and-instruction-files",
+      "title": "Agent skills and instruction files",
+      "kind": "practice",
+      "priority": "should",
+      "level": 1,
+      "year": "2025",
+      "what": "These are plain files that teach an agent how your work is done. AGENTS.md describes one project: commands, conventions and traps. A skill is a folder with a SKILL.md and optional scripts, loaded only when a task matches its description.",
+      "why": "They turn repeated corrections into reusable knowledge that people can review in version control. Loading on demand keeps the context small even with many skills.",
+      "deeper": [
+        "Only the name and description are visible at first, so a vague description means the skill is never used.",
+        "Long instruction files work against themselves. Keep what the agent cannot discover alone, and move rules that can be checked into tests or linters.",
+        "A skill can contain code and instructions from strangers. Review it as you would a dependency. The format moved to the Agentic AI Foundation in October 2026."
+      ],
+      "tryIt": "Write down the last five corrections you gave an agent, put them in an AGENTS.md of under 40 lines, and see which ones stop recurring.",
+      "links": [
+        "context-engineering",
+        "coding-agents",
+        "model-context-protocol",
+        "technical-debt-in-ml"
+      ],
+      "resources": [
+        {
+          "title": "Agent Skills",
+          "url": "https://agentskills.io/",
+          "type": "docs"
+        },
+        {
+          "title": "AGENTS.md",
+          "url": "https://agents.md/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "agent-sandboxing-and-permissions",
+      "title": "Agent sandboxing and permissions",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Sandboxing runs an agent where mistakes and attacks have limited reach: a container or virtual machine with restricted files, network and credentials. Permissions decide which actions run freely, which need approval and which are impossible.",
+      "why": "You cannot make a model perfectly safe, so limit what a failure can do. This works against accidents and prompt injection alike.",
+      "deeper": [
+        "You need both file and network limits. With open network access an agent can leak files; with open file access it can change its own sandbox settings.",
+        "Give short-lived credentials limited to one task, and keep them outside the agent's environment, for example in a proxy that adds them to requests.",
+        "Ask of each tool: what is the worst single call? If it cannot be undone, require approval or remove the tool."
+      ],
+      "tryIt": "Run a coding agent in a container with no network except a package mirror, then try to make it read a file outside the project.",
+      "links": [
+        "prompt-injection",
+        "human-in-the-loop-for-agents",
+        "security-of-ml-systems",
+        "docker-and-environments"
+      ],
+      "resources": [
+        {
+          "title": "Making Claude Code safer with sandboxing",
+          "url": "https://www.anthropic.com/engineering/claude-code-sandboxing",
+          "type": "article"
+        },
+        {
+          "title": "Agents Rule of Two: A Practical Approach to AI Agent Security",
+          "url": "https://ai.meta.com/blog/practical-ai-agent-security/",
+          "type": "article"
+        },
+        {
+          "title": "Design Patterns for Securing LLM Agents against Prompt Injections",
+          "url": "https://arxiv.org/abs/2506.08837",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "human-in-the-loop-for-agents",
+      "title": "Human-in-the-loop for agents",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Human-in-the-loop design decides when an agent must stop and ask: before irreversible actions, when unsure, or when limits are reached. Good requests show what will happen and why, so a person can decide quickly.",
+      "why": "It is the usual answer to 'is this safe?', but attention is limited. Asking about everything trains people to click yes.",
+      "deeper": [
+        "Anthropic reported that Claude Code users approved 93% of permission prompts. Its automatic replacement, a classifier, still missed 17% of a small set of real overeager actions.",
+        "Approvals also carry guidance. A December 2026 study found that people use refusals to state requirements they had not given before, which automation removes.",
+        "Prefer actions that can be undone over approvals: drafts, branches, soft deletes and delays before sending."
+      ],
+      "tryIt": "List every action your agent can take, rate each for harm and reversibility, and require approval only for the top corner.",
+      "links": [
+        "agent-sandboxing-and-permissions",
+        "scalable-oversight",
+        "guardrails",
+        "technical-debt-in-ml"
+      ],
+      "resources": [
+        {
+          "title": "Claude Code auto mode: a safer way to skip permissions",
+          "url": "https://www.anthropic.com/engineering/claude-code-auto-mode",
+          "type": "article"
+        },
+        {
+          "title": "Who Is Watching Now, LLM or Human? How People Supervise AI Agents Once Approval Is Automated",
+          "url": "https://arxiv.org/abs/2612.36092",
+          "type": "paper"
+        },
+        {
+          "title": "Automation bias",
+          "url": "https://en.wikipedia.org/wiki/Automation_bias",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "agent-interoperability-protocols",
+      "title": "Agent interoperability protocols (A2A)",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 3,
+      "year": "2025",
+      "what": "Protocols such as Agent2Agent (A2A) let agents built by different teams find each other, exchange tasks and report progress without sharing internals. MCP connects an agent to tools; A2A connects an agent to another agent.",
+      "why": "It matters when agents cross company or team borders. Inside one codebase, a function call or a queue is simpler, and an ordinary API is often enough.",
+      "deeper": [
+        "A2A publishes an 'agent card', a small document describing skills, address and authentication. Google started the protocol in 2025 and gave it to the Linux Foundation; version 1.0 is its first stable release.",
+        "The hard parts are old distributed-systems problems: identity, trust, partial failure and who pays. A message format does not solve them.",
+        "Text from another agent is untrusted input."
+      ],
+      "tryIt": "Wrap one small agent as an A2A server, call it from a second one, and then make it time out halfway to see what the caller does.",
+      "links": [
+        "model-context-protocol",
+        "multi-agent-systems",
+        "distributed-systems-basics",
+        "mechanism-design-and-auctions"
+      ],
+      "resources": [
+        {
+          "title": "A2A Protocol documentation",
+          "url": "https://a2a-protocol.org/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "A2A surpasses 150 organizations (Linux Foundation)",
+          "url": "https://www.linuxfoundation.org/press/a2a-protocol-surpasses-150-organizations-lands-in-major-cloud-platforms-and-sees-enterprise-production-use-in-first-year",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "classification-and-extraction-with-llms",
+      "title": "Classification and extraction with LLMs",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "what": "This is the quiet workhorse: put text into categories or pull fields from it, such as a ticket type, an invoice total or a contract date. A prompt and a schema often work on the first day with no training data.",
+      "why": "It is usually the safest first LLM project, because output is short and easy to check. As volume grows, move to a small model trained on the labels you have collected.",
+      "deeper": [
+        "Write definitions for confusing pairs of labels and add 'other'. Most errors are unclear categories, not model weakness.",
+        "Ask for the exact quote that supports each field, then check by code that the quote is in the document.",
+        "A newer option is decision models, which return probabilities over allowed answers and no text. A September 2026 study found them far cheaper than LLM judges and often as good, with the same blind spots."
+      ],
+      "tryIt": "Label 200 items, compare a prompted LLM with SetFit trained on 100 of them, and find the volume where training becomes cheaper.",
+      "links": [
+        "structured-output-and-constrained-decoding",
+        "bert-and-masked-language-modelling",
+        "weak-supervision",
+        "when-not-to-use-an-llm"
+      ],
+      "resources": [
+        {
+          "title": "Efficient Few-Shot Learning Without Prompts",
+          "url": "https://arxiv.org/abs/2209.11055",
+          "type": "paper"
+        },
+        {
+          "title": "Decision Models vs. LLMs as Rubric Judges: Cheaper, Faster, and Wrong in the Same Places",
+          "url": "https://arxiv.org/abs/2609.29769",
+          "type": "paper"
+        },
+        {
+          "title": "Language Models for Text Classification: From Bag-of-Words to Jev",
+          "url": "https://magazine.sebastianraschka.com/p/classifier-history-and-jev",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "durable-execution-for-agents",
+      "title": "Durable execution for agents",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "Durable execution means that a long-running agent survives crashes, restarts and slow approvals. Each step is recorded, so the process resumes from the last finished step instead of starting again.",
+      "why": "An agent that runs for hours will meet timeouts, rate limits and deployments. Without saved state you pay twice, or worse, send the same email twice.",
+      "deeper": [
+        "Replaying a model call gives a different answer. Store each model output as an event and reuse it on recovery.",
+        "Give every external action an idempotency key, so that a retry is recognised as the same request.",
+        "Set budgets for steps, tokens, time and money. An agent stuck in a loop looks busy, not broken."
+      ],
+      "tryIt": "Kill your agent halfway through a ten-step task and restart it. Fix it until no step repeats and nothing is lost.",
+      "links": [
+        "agents",
+        "distributed-systems-basics",
+        "goodput-and-fault-tolerance",
+        "on-call-and-incidents"
+      ],
+      "resources": [
+        {
+          "title": "Temporal documentation",
+          "url": "https://docs.temporal.io/",
+          "type": "docs"
+        },
+        {
+          "title": "12-Factor Agents",
+          "url": "https://github.com/humanlayer/12-factor-agents",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "grounding-and-citations",
+      "title": "Grounding and citations",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Grounding ties each statement to a source the reader can open. The system retrieves passages, answers from them, attaches citations, and ideally checks that the cited text supports the sentence.",
+      "why": "It turns 'trust me' into 'check me', which legal, medical and research users need. It lowers unsupported claims but does not make the source itself correct.",
+      "deeper": [
+        "Two different tests: citation correctness (does the source support the sentence?) and faithfulness (did the model actually use it, or attach it afterwards?).",
+        "Check with code first: the quote must appear in the source, and the link must be one that was retrieved. A model should never write URLs from memory.",
+        "Reward 'not found in the documents'. A system that always cites something will cite the nearest wrong thing."
+      ],
+      "tryIt": "Split 20 generated answers into single claims, mark each as supported, unsupported or contradicted by its citation, and compute the rates.",
+      "links": [
+        "hallucination",
+        "retrieval-augmented-generation",
+        "deep-research-systems",
+        "law"
+      ],
+      "resources": [
+        {
+          "title": "Enabling Large Language Models to Generate Text with Citations",
+          "url": "https://arxiv.org/abs/2305.14627",
+          "type": "paper"
+        },
+        {
+          "title": "Correctness is not Faithfulness in RAG Attributions",
+          "url": "https://arxiv.org/abs/2412.18004",
+          "type": "paper"
+        },
+        {
+          "title": "Citations (Claude documentation)",
+          "url": "https://platform.claude.com/docs/en/build-with-claude/citations",
+          "type": "docs"
+        }
+      ]
+    }
+  ]
+}

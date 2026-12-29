@@ -1,0 +1,2005 @@
+{
+  "id": "frameworks-tools",
+  "title": "Frameworks, compilers & tools",
+  "group": "Systems & scale",
+  "intro": "The software people use to describe, differentiate, compile and run models, plus the everyday tools around it. Knowing why each framework exists tells you which one to choose, and knowing the layers underneath helps when something is slow or wrong.",
+  "startWith": [
+    "framework-evolution",
+    "pytorch",
+    "eager-and-graph-execution",
+    "jax",
+    "autograd-engines-from-scratch"
+  ],
+  "evolution": [
+    {
+      "year": "2002",
+      "event": "Torch appears as a machine learning library",
+      "why": "Gave researchers fast tensors and modules under a scripting language, instead of a new C++ program per idea",
+      "topic": "theano-caffe-and-torch"
+    },
+    {
+      "year": "2007",
+      "event": "Theano starts in Montreal; scikit-learn starts as a summer project",
+      "why": "Theano derived gradients automatically and compiled for GPUs. scikit-learn gave classical models one shared interface",
+      "topic": "theano-caffe-and-torch"
+    },
+    {
+      "year": "2014",
+      "event": "Caffe",
+      "why": "Trained and shared vision networks from config files, which made pretrained models a normal thing to download",
+      "topic": "theano-caffe-and-torch"
+    },
+    {
+      "year": "2015",
+      "event": "Keras, Chainer and TensorFlow are released",
+      "why": "Keras fixed usability, Chainer introduced define-by-run, and TensorFlow gave production graphs that run on many machines",
+      "topic": "tensorflow-1"
+    },
+    {
+      "year": "2017",
+      "event": "PyTorch's public release",
+      "why": "Brought define-by-run to a wide audience, so models could be debugged like normal Python",
+      "topic": "pytorch"
+    },
+    {
+      "year": "2018",
+      "event": "JAX and the paper on high-level tracing",
+      "why": "Combined NumPy style with composable transforms and whole-program compilation by XLA",
+      "topic": "jax"
+    },
+    {
+      "year": "2019",
+      "event": "TensorFlow 2",
+      "why": "Made eager execution the default and moved graphs into tf.function, fixing TF1's session model at the cost of a migration",
+      "topic": "tensorflow-2"
+    },
+    {
+      "year": "2020",
+      "event": "The MLIR paper",
+      "why": "Gave compiler writers shared parts for many chips and levels, instead of one compiler per framework",
+      "topic": "mlir-and-compiler-stacks"
+    },
+    {
+      "year": "2022",
+      "event": "ggml, followed by llama.cpp in 2023",
+      "why": "Showed that quantized models can run on ordinary computers with a small C library",
+      "topic": "ggml"
+    },
+    {
+      "year": "2023",
+      "event": "PyTorch 2 with torch.compile; Keras 3; MLX",
+      "why": "Compiled graphs from normal Python, made Keras multi-backend again, and gave Apple chips a native framework",
+      "topic": "torch-compile"
+    },
+    {
+      "year": "2025",
+      "event": "Hugging Face announces Transformers v5; Ray joins the PyTorch Foundation",
+      "why": "Open-source model code settled on PyTorch as its single reference",
+      "topic": "hugging-face-ecosystem"
+    },
+    {
+      "year": "2026",
+      "event": "TensorFlow moves to fixes only; PyTorch 2.16 removes the TorchScript front end; TorchTPU is open-sourced",
+      "why": "Closed the static-graph era and brought PyTorch to TPUs as a normal device",
+      "topic": "framework-evolution"
+    },
+    {
+      "year": "2026",
+      "event": "Mojo reaches 1.0 and opens its compiler",
+      "why": "A single language for Python-like code and GPU kernels became open to use and inspect",
+      "topic": "mojo"
+    }
+  ],
+  "openQuestions": [
+    "Will capturing arbitrary Python (PyTorch) or restricting programs (JAX) win for the largest training runs, or will both survive?",
+    "Can compilers match hand-written attention and communication kernels across vendors, so that hardware choice stops depending on software?",
+    "When coding agents can port models between frameworks cheaply, does the choice of framework still matter?",
+    "What happens to open tools such as uv, marimo and Slurm once AI companies own the teams that maintain them?",
+    "Is there a tensor type system that catches real shape bugs early and that researchers will actually use?"
+  ],
+  "topics": [
+    {
+      "id": "framework-evolution",
+      "title": "Framework evolution",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "year": "2007-2026",
+      "what": "The story of how we tell a computer to train a neural network. First you described a graph and then ran it (Theano, Caffe, TensorFlow 1). Then you just ran Python and the library remembered what you did (Chainer, PyTorch, TF2 eager). Now you write normal Python and a compiler captures the graph for you (JAX's jit, torch.compile, tf.function).",
+      "why": "Your own path (TF1, Keras, TF2, PyTorch) follows this arc. Each step fixed one pain and left another, and seeing the pattern tells you what JAX is for and why compilers came back.",
+      "deeper": [
+        "Define-and-run (Theano 2007, TF1 2015): Python only builds a graph, and a session runs it later. The runtime can optimize, parallelize and ship the graph without Python. The cost is that you cannot print a value, use a normal if, or read a sensible stack trace.",
+        "Keras (2015) fixed the user experience, not the engine: layers, compile and fit sat on top of Theano or TensorFlow. Google adopted it as tf.keras, so for some years there were two Kerases with slightly different behaviour.",
+        "Define-by-run (Chainer 2015, PyTorch 2017): each operation runs at once and is recorded on a tape for backpropagation. Loops, branches and pdb simply work. Research moved because debugging time matters more than a few percent of speed.",
+        "TF2 (2019) made eager execution the default and kept graphs behind tf.function. It was a sound design, but it broke TF1 code, and many labs that had to rewrite anyway rewrote in PyTorch.",
+        "JAX (2018) took a third route: keep the NumPy style, demand pure functions, and offer transformations of functions (grad, vmap, jit) that compose. It traces your function once with abstract values and hands the result to XLA.",
+        "PyTorch 2 (2023) added torch.compile, which captures graphs from ordinary Python bytecode and falls back to eager when it cannot. That is the opposite bet to JAX: accept all of Python and compile what you can, against restrict the program and compile all of it.",
+        "By late 2026 the picture is clear at the edges. Google's TensorFlow 2.22 post (9 December 2026) limits TensorFlow to critical bug fixes and dependency updates and points new generative work to Keras 3, JAX and TorchTPU. PyTorch 2.16 (17 December 2026) removed the TorchScript front end, its own earlier attempt at graphs.",
+        "The lasting lesson: frameworks compete on capture. Every one of them ends up with a graph intermediate representation plus a compiler. They differ in how honest they make you about side effects, shapes and control flow."
+      ],
+      "tryIt": "Write the same two-layer MLP training step four times: tf.compat.v1 with a Session, PyTorch eager, PyTorch with torch.compile, and JAX with jit(value_and_grad). Put a print inside each and note when it fires.",
+      "links": [
+        "eager-and-graph-execution",
+        "tensorflow-1",
+        "pytorch",
+        "jax",
+        "timeline-of-ai",
+        "automatic-differentiation"
+      ],
+      "resources": [
+        {
+          "title": "The State of Machine Learning Frameworks in 2019",
+          "url": "https://thegradient.pub/state-of-ml-frameworks-2019-pytorch-dominates-research-tensorflow-dominates-industry/",
+          "type": "article"
+        },
+        {
+          "title": "What's new in TensorFlow 2.22",
+          "url": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
+          "type": "article"
+        },
+        {
+          "title": "PyTorch 2.16 Release Blog",
+          "url": "https://pytorch.org/blog/pytorch-2-16-release-blog/",
+          "type": "article"
+        },
+        {
+          "title": "PyTorch: An Imperative Style, High-Performance Deep Learning Library",
+          "url": "https://arxiv.org/abs/1912.01703",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "jax",
+      "title": "JAX",
+      "kind": "tool",
+      "priority": "must",
+      "level": 2,
+      "year": "2018",
+      "what": "JAX is NumPy that can be transformed. You write a pure function on arrays, and JAX can differentiate it (grad), vectorize it over a batch (vmap), compile it (jit) and split it across many chips (sharding). It is not a neural network library: layers and optimizers come from separate packages such as Flax, Equinox and Optax.",
+      "why": "Use it when you need TPUs, very large single-program parallelism, unusual derivatives, or simulation and learning compiled together. Stay with PyTorch when you depend on the Hugging Face ecosystem, need data-dependent shapes, or work with a team that already knows PyTorch.",
+      "deeper": [
+        "How tracing works: jit calls your Python function once with tracer objects that carry shape and dtype but no values. The recorded operations form a small program called a jaxpr, which XLA compiles. Later calls with the same shapes skip Python entirely, so a print inside fires only during tracing.",
+        "Recompilation is keyed on shapes, dtypes and static arguments. Feeding batches of many different lengths silently compiles many programs. Pad to a few bucket sizes and set jax_log_compiles to see what is happening.",
+        "Purity is the price. Arrays are immutable (x.at[i].set(v) returns a new one), hidden state is not allowed, and Python if on a traced value raises an error. Use jax.lax.cond, scan and while_loop instead.",
+        "Random numbers need explicit keys that you split. This is annoying for a day, and then you notice that results no longer depend on call order or on how many devices you use.",
+        "Transforms compose, which is the real selling point. vmap(grad(loss), in_axes=(None, 0)) gives per-example gradients in one line, and jacfwd(jacrev(f)) gives a Hessian. In RL, vmap over a JAX environment runs thousands of copies on the accelerator.",
+        "Scaling: you annotate how arrays are laid out over a mesh of devices, and the compiler inserts the communication. Since JAX 0.12.1 (November 2026) the Shardy partitioner is the only one and GSPMD is gone. The old pmap is in maintenance and is now implemented with jit and shard_map.",
+        "Who uses it: Google and Google DeepMind build on it, and a Google post from November 2025 names Anthropic, xAI and Apple as using JAX to build foundation models. Apple's AXLearn paper describes one such stack. Treat claims about JAX's share of frontier training as guesses, since labs rarely publish this.",
+        "Traps: out-of-bounds indexing is clamped or ignored instead of raising, 64-bit floats are off by default, timing without block_until_ready measures only dispatch, and a GPU process preallocates most of the memory. JAX is still at version 0.x (0.12.2 in December 2026) and removes old APIs quickly."
+      ],
+      "tryIt": "In Colab, write logistic regression with jax.grad, then add jit, then compute per-example gradients with vmap. Print jax.make_jaxpr(loss)(w, x, y) and read it line by line.",
+      "links": [
+        "xla",
+        "composable-function-transforms",
+        "flax-equinox-and-the-jax-ecosystem",
+        "tpus-and-systolic-arrays",
+        "automatic-differentiation",
+        "differentiable-simulation"
+      ],
+      "resources": [
+        {
+          "title": "Quickstart: How to think in JAX",
+          "url": "https://docs.jax.dev/en/latest/notebooks/thinking_in_jax.html",
+          "type": "docs"
+        },
+        {
+          "title": "JAX: The Sharp Bits",
+          "url": "https://docs.jax.dev/en/latest/notebooks/Common_Gotchas_in_JAX.html",
+          "type": "docs"
+        },
+        {
+          "title": "Compiling machine learning programs via high-level tracing",
+          "url": "https://research.google/pubs/compiling-machine-learning-programs-via-high-level-tracing/",
+          "type": "paper"
+        },
+        {
+          "title": "How To Scale Your Model",
+          "url": "https://jax-ml.github.io/scaling-book/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "theano-caffe-and-torch",
+      "title": "Theano, Caffe and Torch",
+      "kind": "story",
+      "priority": "should",
+      "level": 1,
+      "year": "2002-2014",
+      "what": "The generation before TensorFlow. Theano (Montreal) compiled symbolic maths from Python and gave you automatic gradients. Caffe (Berkeley) described vision networks in configuration files and ran them in C++. Torch was a fast tensor library scripted in Lua.",
+      "why": "Nearly every idea in today's tools started here: graph compilation from Theano, model zoos from Caffe, modules and imperative style from Torch. You will still meet Caffe prototxt files and Theano-era papers.",
+      "deeper": [
+        "Theano's compile step could take minutes for recurrent nets, and its error messages pointed at graph nodes instead of your code. PyTorch's popularity is partly a reaction to that memory.",
+        "PyTorch began as a Python front end over Torch's C libraries, which is why old internals had names like TH, THNN and THC."
+      ],
+      "tryIt": "Read the Caffe prototxt for LeNet, then write the same network in PyTorch. List what the config file cannot express, for example a loop whose length depends on the input.",
+      "links": [
+        "tensorflow-1",
+        "pytorch",
+        "framework-evolution",
+        "alexnet-moment",
+        "convolutional-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Theano: A Python framework for fast computation of mathematical expressions",
+          "url": "https://arxiv.org/abs/1605.02688",
+          "type": "paper"
+        },
+        {
+          "title": "Caffe: Convolutional Architecture for Fast Feature Embedding",
+          "url": "https://arxiv.org/abs/1408.5093",
+          "type": "paper"
+        },
+        {
+          "title": "Torch (machine learning)",
+          "url": "https://en.wikipedia.org/wiki/Torch_(machine_learning)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "tensorflow-1",
+      "title": "TensorFlow 1",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 2,
+      "year": "2015",
+      "what": "Google's first public TensorFlow. You build a static dataflow graph of placeholders, variables and operations, then call session.run to execute parts of it. Nothing has a value until the session runs.",
+      "why": "The graph could be split across machines, optimized, saved and served from C++ or phones without Python, which is what Google needed. You meet it now mainly when reproducing papers from 2016 to 2019.",
+      "deeper": [
+        "The classic leak: calling an op inside the training loop adds nodes to the graph on every step, so the run gets slower and slower. tf.get_default_graph().finalize() catches it.",
+        "Control flow had to be tf.while_loop and tf.cond nodes. Taking gradients through while_loop needed stacks to store the forward values, an early version of what JAX's scan does today."
+      ],
+      "tryIt": "With tf.compat.v1, compute a + b using placeholders and a Session. Then print a tensor before running it and notice that you get a node, not a number.",
+      "links": [
+        "eager-and-graph-execution",
+        "tensorflow-2",
+        "theano-caffe-and-torch",
+        "distributed-systems-basics",
+        "framework-evolution"
+      ],
+      "resources": [
+        {
+          "title": "TensorFlow: A system for large-scale machine learning",
+          "url": "https://arxiv.org/abs/1605.08695",
+          "type": "paper"
+        },
+        {
+          "title": "TensorFlow: Large-Scale Machine Learning on Heterogeneous Distributed Systems",
+          "url": "https://arxiv.org/abs/1603.04467",
+          "type": "paper"
+        },
+        {
+          "title": "Migrate to TensorFlow 2",
+          "url": "https://www.tensorflow.org/guide/migrate",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "keras",
+      "title": "Keras",
+      "kind": "tool",
+      "priority": "should",
+      "level": 1,
+      "year": "2015",
+      "what": "A high-level API for neural networks written by François Chollet. You stack layers, call compile with a loss and optimizer, and call fit. It began as a front end that could run on Theano or TensorFlow.",
+      "why": "Keras showed that API design decides who can use deep learning. It is still a quick way to build standard models, and it is less suited to unusual training loops unless you override train_step.",
+      "deeper": [
+        "Three different things share the name: old multi-backend Keras (up to 2.3), tf.keras inside TensorFlow 2, and Keras 3, which is multi-backend again. Many broken tutorials come from mixing them.",
+        "In fine-tuning, layer.trainable = False on BatchNormalization also switches it to inference mode in TF2 and Keras 3. PyTorch does not do this, so ported results can differ."
+      ],
+      "tryIt": "Train a small MNIST classifier with fit, then override train_step to add gradient clipping by hand. Compare the amount of code with a PyTorch loop.",
+      "links": [
+        "keras-3",
+        "tensorflow-2",
+        "pytorch-lightning-and-trainers",
+        "transfer-learning-and-fine-tuning",
+        "batch-normalization"
+      ],
+      "resources": [
+        {
+          "title": "Getting started with Keras",
+          "url": "https://keras.io/getting_started/",
+          "type": "docs"
+        },
+        {
+          "title": "Keras",
+          "url": "https://en.wikipedia.org/wiki/Keras",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Keras 3 API documentation",
+          "url": "https://keras.io/api/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "tensorflow-2",
+      "title": "TensorFlow 2",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2019",
+      "what": "The rewrite that made TensorFlow run eagerly by default, chose tf.keras as its main API, and moved graphs behind a decorator, tf.function. Sessions and placeholders went away.",
+      "why": "It fixed most of TF1's usability problems, but research had already moved to PyTorch. As of December 2026 Google limits it to critical bug fixes and dependency updates, so choose it for existing systems and not for new research.",
+      "deeper": [
+        "tf.function retraces when it sees new Python arguments. Passing a Python int instead of a tensor creates one graph per value.",
+        "TensorFlow Lite's successor for phones is LiteRT, which can also take models converted from PyTorch. On-device work therefore no longer requires TensorFlow training code.",
+        "TensorFlow 2.22 no longer installs TensorBoard by default, a small change that breaks many old training scripts."
+      ],
+      "tryIt": "Decorate a function containing both print and tf.print with tf.function, call it three times with the same shape and once with a new shape, and explain every line of output.",
+      "links": [
+        "tensorflow-1",
+        "keras-3",
+        "eager-and-graph-execution",
+        "edge-deployment",
+        "technical-debt-in-ml"
+      ],
+      "resources": [
+        {
+          "title": "What's new in TensorFlow 2.22",
+          "url": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
+          "type": "article"
+        },
+        {
+          "title": "Better performance with tf.function",
+          "url": "https://www.tensorflow.org/guide/function",
+          "type": "docs"
+        },
+        {
+          "title": "RFC: Functions, not Sessions",
+          "url": "https://github.com/tensorflow/community/blob/master/rfcs/20180918-functions-not-sessions-20.md",
+          "type": "docs"
+        },
+        {
+          "title": "TensorFlow Eager: A Multi-Stage, Python-Embedded DSL for Machine Learning",
+          "url": "https://arxiv.org/abs/1903.01855",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "pytorch",
+      "title": "PyTorch",
+      "kind": "tool",
+      "priority": "must",
+      "level": 1,
+      "year": "2016",
+      "what": "A Python tensor library with GPU support and a tape that records operations so it can compute gradients. You write ordinary Python classes and loops, and it runs line by line. It is the default framework in research and most open-source AI.",
+      "why": "If you learn one framework deeply, learn this one. Hugging Face, vLLM, most papers and most job interviews assume it, and it now also covers compilation, export and large-scale training.",
+      "deeper": [
+        "The hierarchy to understand is Tensor, Storage, strides, then the dispatcher, which picks a kernel by device, dtype and features such as autograd or autocast. New hardware plugs in at the dispatcher.",
+        "In-place operations can break gradients. Autograd keeps a version counter on each tensor and raises an error if a saved tensor was modified.",
+        "PyTorch now releases roughly every two months. Version 2.16 (December 2026) removed torch.jit.script and trace, so old TorchScript files need torch.export or an older version to load them."
+      ],
+      "tryIt": "Read Edward Yang's PyTorch internals post, then write a custom torch.autograd.Function for the straight-through estimator and test it with gradcheck on a smooth function.",
+      "links": [
+        "torch-compile",
+        "autograd-engines-from-scratch",
+        "hugging-face-ecosystem",
+        "training-loop-anatomy",
+        "zero-and-fsdp",
+        "strides-views-and-broadcasting"
+      ],
+      "resources": [
+        {
+          "title": "PyTorch: An Imperative Style, High-Performance Deep Learning Library",
+          "url": "https://arxiv.org/abs/1912.01703",
+          "type": "paper"
+        },
+        {
+          "title": "Learn the Basics",
+          "url": "https://docs.pytorch.org/tutorials/beginner/basics/intro.html",
+          "type": "course"
+        },
+        {
+          "title": "PyTorch internals",
+          "url": "https://blog.ezyang.com/2019/05/pytorch-internals/",
+          "type": "article"
+        },
+        {
+          "title": "PyTorch 2.16 Release Blog",
+          "url": "https://pytorch.org/blog/pytorch-2-16-release-blog/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "torch-compile",
+      "title": "torch.compile",
+      "kind": "tool",
+      "priority": "must",
+      "level": 3,
+      "year": "2023",
+      "what": "A one-line wrapper that speeds up PyTorch code by capturing it as graphs and generating fused kernels. TorchDynamo reads Python bytecode to find the graph, AOTAutograd adds the backward pass, and TorchInductor writes Triton or C++ code.",
+      "why": "It gives graph-level speed without giving up eager style. It helps most when a GPU is starved by many small operations, and least when time is already spent in a few large matrix multiplies.",
+      "deeper": [
+        "A graph break happens when Dynamo meets something it cannot trace, such as .item() or an unsupported library. The code still works but the speedup shrinks. torch.compile(fullgraph=True) turns breaks into errors so you can find them.",
+        "The first call can take minutes on large models. PyTorch 2.16 improved torch.compiler.precompile, which captures ahead of time and lets a server start without compiling.",
+        "Compile the repeated transformer block instead of the whole model. Regional compilation reuses one compiled block and cuts start-up time."
+      ],
+      "tryIt": "Compile a small transformer, set TORCH_LOGS=graph_breaks, and fix each break. Measure step time before and after, ignoring the first few steps.",
+      "links": [
+        "pytorch",
+        "kernel-fusion",
+        "triton-language",
+        "eager-and-graph-execution",
+        "compilers-for-inference"
+      ],
+      "resources": [
+        {
+          "title": "PyTorch 2: Faster Machine Learning Through Dynamic Python Bytecode Transformation and Graph Compilation",
+          "url": "https://docs.pytorch.org/assets/pytorch2-2.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Introduction to torch.compile",
+          "url": "https://docs.pytorch.org/tutorials/intermediate/torch_compile_tutorial.html",
+          "type": "docs"
+        },
+        {
+          "title": "Ways to use torch.compile",
+          "url": "https://blog.ezyang.com/2024/11/ways-to-use-torch-compile/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "xla",
+      "title": "XLA",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "Accelerated Linear Algebra, a compiler for array programs. It takes a graph of operations, fuses and lays them out for a CPU, GPU or TPU, plans memory, and emits machine code. JAX and TensorFlow use it, and it is developed in the open as OpenXLA.",
+      "why": "XLA is why the same JAX program runs on a GPU and a TPU. It also explains JAX's rules: static shapes and pure functions are what a whole-program compiler needs.",
+      "deeper": [
+        "The input format is StableHLO, a versioned set of operations with compatibility guarantees, so a program saved today can be compiled later or by another vendor's compiler.",
+        "Partitioning is a compiler pass: GSPMD, and now Shardy, turn a single-device program plus layout hints into a program for thousands of chips.",
+        "Compilers have bugs too. Anthropic's September 2025 postmortem traced degraded answers partly to an XLA:TPU miscompilation of approximate top-k, which sometimes dropped the most likely token and did not reproduce on CPU."
+      ],
+      "tryIt": "Call jax.jit(f).lower(x).compile().as_text() on a small MLP and find the fusion operations. Then remove an operation and see how the output changes.",
+      "links": [
+        "jax",
+        "mlir-and-compiler-stacks",
+        "tpus-and-systolic-arrays",
+        "kernel-fusion",
+        "on-call-and-incidents",
+        "nondeterminism-in-inference"
+      ],
+      "resources": [
+        {
+          "title": "XLA architecture",
+          "url": "https://openxla.org/xla/architecture",
+          "type": "docs"
+        },
+        {
+          "title": "GSPMD: General and Scalable Parallelization for ML Computation Graphs",
+          "url": "https://arxiv.org/abs/2105.04663",
+          "type": "paper"
+        },
+        {
+          "title": "StableHLO",
+          "url": "https://openxla.org/stablehlo",
+          "type": "docs"
+        },
+        {
+          "title": "A postmortem of three recent issues",
+          "url": "https://www.anthropic.com/research/a-postmortem-of-three-recent-issues",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "composable-function-transforms",
+      "title": "Composable function transforms",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "A function transform takes a function and returns a new one: grad returns its derivative, vmap returns a batched version, jit returns a compiled version. Because each output is again a plain function, you can stack them in any order.",
+      "why": "This is the idea behind JAX, and PyTorch has it too in torch.func. It replaces hand-written batching and special backward passes, and makes per-example gradients, Hessian-vector products and model ensembles easy.",
+      "deeper": [
+        "vmap does not loop. It rewrites each primitive into its batched form, so a batched matrix-vector product becomes a matrix-matrix product.",
+        "JAX gets reverse mode by linearizing the function in forward mode and then transposing the linear part, so each primitive needs only a forward rule and a transpose rule.",
+        "To train an ensemble of 10 models at once, stack their parameters along a new first axis and vmap the training step."
+      ],
+      "tryIt": "Compute a Hessian-vector product with jvp of grad, then check it against finite differences. Do it in both JAX and torch.func.",
+      "links": [
+        "jax",
+        "autograd-engines-from-scratch",
+        "jacobians-hessians-and-vector-jacobian-products",
+        "differential-privacy",
+        "category-theory"
+      ],
+      "resources": [
+        {
+          "title": "Autodidax: JAX core from scratch",
+          "url": "https://docs.jax.dev/en/latest/autodidax.html",
+          "type": "docs"
+        },
+        {
+          "title": "You Only Linearize Once: Tangents Transpose to Gradients",
+          "url": "https://arxiv.org/abs/2204.10923",
+          "type": "paper"
+        },
+        {
+          "title": "Autograd (HIPS)",
+          "url": "https://github.com/HIPS/autograd",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "flax-equinox-and-the-jax-ecosystem",
+      "title": "Flax, Equinox and the JAX ecosystem",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2020",
+      "what": "JAX gives you arrays and transforms only. Flax adds layers and state handling, Equinox treats a model as a plain nested data structure, Optax provides optimizers, Orbax saves checkpoints and Grain loads data. MaxText is a reference large-model trainer.",
+      "why": "You must pick a small stack before starting a JAX project. Flax is the common choice at Google scale, and Equinox is popular in scientific machine learning because models stay ordinary pytrees.",
+      "deeper": [
+        "A pytree is any nesting of tuples, lists, dicts and registered classes whose leaves are arrays. Nearly every JAX function accepts one, so parameters, gradients and optimizer state share a shape.",
+        "Flax has two APIs. Linen keeps parameters outside the module, while the newer NNX lets modules hold state like PyTorch. Check which one a tutorial uses.",
+        "Optax builds optimizers by chaining small gradient transformations, for example clip, then scale by Adam, then a schedule."
+      ],
+      "tryIt": "Port a 100-line PyTorch MLP to Equinox with Optax. Then use jax.tree.map to print the shape of every parameter and its Adam moments.",
+      "links": [
+        "jax",
+        "adaptive-methods-adagrad-rmsprop-adam",
+        "checkpointing-strategies",
+        "differentiable-simulation",
+        "megatron-and-deepspeed"
+      ],
+      "resources": [
+        {
+          "title": "Flax documentation",
+          "url": "https://flax.readthedocs.io/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "Equinox: neural networks in JAX via callable PyTrees and filtered transformations",
+          "url": "https://arxiv.org/abs/2111.00254",
+          "type": "paper"
+        },
+        {
+          "title": "Optax",
+          "url": "https://github.com/google-deepmind/optax",
+          "type": "code"
+        },
+        {
+          "title": "MaxText",
+          "url": "https://github.com/AI-Hypercomputer/maxtext",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "keras-3",
+      "title": "Keras 3",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2023",
+      "what": "Keras rebuilt as an independent library that runs on JAX, PyTorch or TensorFlow. You choose the backend with one setting, and the same model definition works on all three.",
+      "why": "It lets a team keep model code while changing the engine, and it is one of the paths Google recommends for people leaving TensorFlow. The cost is another layer between you and the framework.",
+      "deeper": [
+        "Portable code must use keras.ops and not torch or tf functions inside layers. One stray torch call ties the model to one backend.",
+        "Keras 3.16 (December 2026) added pluggable backends that live in separate packages."
+      ],
+      "tryIt": "Train the same small model with KERAS_BACKEND set to jax, torch and tensorflow. Record the time per epoch and check that the loss curves agree.",
+      "links": [
+        "keras",
+        "jax",
+        "tensorflow-2",
+        "build-or-buy"
+      ],
+      "resources": [
+        {
+          "title": "Introducing Keras 3.0",
+          "url": "https://keras.io/keras_3/",
+          "type": "article"
+        },
+        {
+          "title": "Keras source",
+          "url": "https://github.com/keras-team/keras",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "eager-and-graph-execution",
+      "title": "Eager and graph execution",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Two ways to run tensor code. Eager execution runs each operation when Python reaches it. Graph execution first records the whole computation, then optimizes and runs it. Most tools now mix them: write eagerly, compile the hot parts.",
+      "why": "This one distinction explains most framework differences. Eager is easy to debug and flexible. Graphs allow fusion, memory planning, export and running without Python.",
+      "deeper": [
+        "Three ways to get a graph: build it by hand (TF1), trace with fake values (JAX, tf.function), or analyse Python code (TorchDynamo). Tracing silently bakes in any branch that was taken using concrete Python values.",
+        "Eager is not always slow. GPUs run asynchronously, so if each kernel is long enough, Python stays ahead and its overhead hides. Small models and small batches expose it."
+      ],
+      "tryIt": "Profile a tiny MLP and a large one in eager PyTorch. Compare GPU utilization and find the size where Python overhead stops mattering.",
+      "links": [
+        "torch-compile",
+        "jax",
+        "tensorflow-1",
+        "cuda-streams-and-async-execution",
+        "model-export-onnx-tensorrt"
+      ],
+      "resources": [
+        {
+          "title": "TensorFlow Eager: A Multi-Stage, Python-Embedded DSL for Machine Learning",
+          "url": "https://arxiv.org/abs/1903.01855",
+          "type": "paper"
+        },
+        {
+          "title": "LazyTensor: combining eager execution with domain-specific compilers",
+          "url": "https://arxiv.org/abs/2102.13267",
+          "type": "paper"
+        },
+        {
+          "title": "Torch.fx: Practical Program Capture and Transformation for Deep Learning in Python",
+          "url": "https://arxiv.org/abs/2112.08429",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "autograd-engines-from-scratch",
+      "title": "Autograd engines from scratch",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "what": "An autograd engine records operations as a graph and walks it backwards, applying the chain rule. A scalar version fits in about a hundred lines of Python. A tensor version needs broadcasting rules and a few dozen operations.",
+      "why": "Building one removes the mystery from loss.backward() and is a common interview exercise. It also teaches why memory grows with depth: the forward values must be kept.",
+      "deeper": [
+        "The usual bug is overwriting gradients instead of accumulating them. When a value is used twice, its gradients must add.",
+        "If broadcasting expanded an input, its gradient must be summed over the expanded axes to return to the original shape."
+      ],
+      "tryIt": "Follow Karpathy's micrograd lecture, then extend it to NumPy arrays with matmul, ReLU and softmax cross-entropy, and train on MNIST. Check every operation with finite differences.",
+      "links": [
+        "backpropagation",
+        "automatic-differentiation",
+        "pytorch",
+        "tinygrad",
+        "finite-differences"
+      ],
+      "resources": [
+        {
+          "title": "The spelled-out intro to neural networks and backpropagation: building micrograd",
+          "url": "https://www.youtube.com/watch?v=VMj-3S1tku0",
+          "type": "video"
+        },
+        {
+          "title": "micrograd",
+          "url": "https://github.com/karpathy/micrograd",
+          "type": "code"
+        },
+        {
+          "title": "MiniTorch",
+          "url": "https://minitorch.github.io/",
+          "type": "course"
+        },
+        {
+          "title": "Automatic differentiation in machine learning: a survey",
+          "url": "https://arxiv.org/abs/1502.05767",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "numpy-and-the-array-api",
+      "title": "NumPy and the array API",
+      "kind": "tool",
+      "priority": "must",
+      "level": 1,
+      "year": "2005",
+      "what": "NumPy is the array library that scientific Python is built on. It gives n-dimensional arrays, broadcasting and fast loops in C. The array API standard is an agreed set of functions so that the same code can run on NumPy, PyTorch, JAX or CuPy arrays.",
+      "why": "Its indexing and broadcasting rules were copied by every tensor library. The array API matters when you write a library that should not care where the arrays live.",
+      "deeper": [
+        "NumPy 2 changed type promotion: a float32 array plus a Python float stays float32, and a NumPy float64 scalar now promotes it. Old numeric code can change precision without warning.",
+        "NumPy 2.6 (December 2026) added top_k and removed the old 'full' and 'economic' QR modes, so pin versions when reproducing papers."
+      ],
+      "tryIt": "Do twenty of the 100 NumPy exercises without loops. Then write a pairwise distance function using broadcasting and check its memory use.",
+      "links": [
+        "strides-views-and-broadcasting",
+        "cupy-numba-and-rapids",
+        "blas-and-lapack",
+        "einsum-notation"
+      ],
+      "resources": [
+        {
+          "title": "Array Programming with NumPy",
+          "url": "https://arxiv.org/abs/2006.10256",
+          "type": "paper"
+        },
+        {
+          "title": "Python array API standard",
+          "url": "https://data-apis.org/array-api/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "100 numpy exercises",
+          "url": "https://github.com/rougier/numpy-100",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "strides-views-and-broadcasting",
+      "title": "Strides, views and broadcasting",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "A tensor is a flat block of memory plus a shape and strides, which say how many elements to skip along each axis. Transpose, slicing and expand usually change only the strides, giving a view that shares memory with the original.",
+      "why": "It explains silent bugs where changing one tensor alters another, errors like 'view size is not compatible', and why the same loop runs much faster along one axis than another.",
+      "deeper": [
+        "Broadcasting an axis of size 1 is implemented with stride 0. The data is not copied, so writing in place to an expanded tensor is dangerous.",
+        "Shapes (N,) and (N,1) broadcast to (N,N). A loss computed that way still returns a number and still trains, badly. Assert shapes before every loss."
+      ],
+      "tryIt": "In PyTorch, print x.stride(), x.T.stride() and x.expand(...).stride(). Then create the (N,) minus (N,1) loss bug on purpose and look at the loss curve.",
+      "links": [
+        "numpy-and-the-array-api",
+        "memory-hierarchy",
+        "vectors-matrices-and-tensors",
+        "debugging-neural-networks",
+        "jaxtyping-and-shape-checking"
+      ],
+      "resources": [
+        {
+          "title": "PyTorch internals",
+          "url": "https://blog.ezyang.com/2019/05/pytorch-internals/",
+          "type": "article"
+        },
+        {
+          "title": "Broadcasting",
+          "url": "https://numpy.org/doc/stable/user/basics.broadcasting.html",
+          "type": "docs"
+        },
+        {
+          "title": "Stride of an array",
+          "url": "https://en.wikipedia.org/wiki/Stride_of_an_array",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "jaxtyping-and-shape-checking",
+      "title": "jaxtyping, einops and shape checking",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 2,
+      "what": "Tools that write tensor shapes into code and check them. jaxtyping lets you annotate an argument as Float[Tensor, \"batch time dim\"] and verifies it at run time. einops writes reshapes as readable patterns such as 'b (h w) c -> b h w c'.",
+      "why": "Shape mistakes are the most common tensor bug, and some do not raise errors. Annotations also document code for the next reader, and for coding agents.",
+      "deeper": [
+        "Despite its name, jaxtyping works with PyTorch and NumPy and does not need JAX.",
+        "The names bind across arguments: if two inputs both say 'batch', a mismatch between them is reported."
+      ],
+      "tryIt": "Take one attention implementation, replace every view and transpose with einops, annotate all inputs with jaxtyping, and feed it a wrong shape.",
+      "links": [
+        "testing-ml-code",
+        "einsum-notation",
+        "strides-views-and-broadcasting",
+        "multi-head-attention"
+      ],
+      "resources": [
+        {
+          "title": "jaxtyping",
+          "url": "https://github.com/patrick-kidger/jaxtyping",
+          "type": "code"
+        },
+        {
+          "title": "Einops",
+          "url": "https://einops.rocks/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "prngs-and-seeding",
+      "title": "Random number generators and seeding",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Random numbers in ML come from pseudo-random generators: deterministic algorithms that expand a seed into a long stream. A run uses several of them, in Python, NumPy, the framework, each GPU and each data worker.",
+      "why": "Reproducibility, fair ablations and correct augmentation all depend on it. Setting one seed is not enough if workers copy or share state.",
+      "deeper": [
+        "A well-known PyTorch bug: NumPy's global generator is copied into each data-loading worker, so without a worker_init_fn the workers can produce identical augmentations.",
+        "Counter-based generators such as Threefry and Philox compute the n-th number directly from a key and a counter. That is why JAX can split keys and get the same numbers on any number of devices.",
+        "Same seed does not mean same result: GPU kernels that add floats in varying order still differ slightly."
+      ],
+      "tryIt": "Build a DataLoader with 4 workers that returns np.random.rand(). Print the outputs, find duplicates if your versions show them, and fix it with worker_init_fn.",
+      "links": [
+        "jax",
+        "seeds-and-variance",
+        "determinism-and-silent-data-corruption",
+        "monte-carlo-methods",
+        "reproducible-pipelines"
+      ],
+      "resources": [
+        {
+          "title": "Pseudorandom number generator",
+          "url": "https://en.wikipedia.org/wiki/Pseudorandom_number_generator",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Counter-based random number generator",
+          "url": "https://en.wikipedia.org/wiki/Counter-based_random_number_generator",
+          "type": "wikipedia"
+        },
+        {
+          "title": "PyTorch reproducibility notes",
+          "url": "https://docs.pytorch.org/docs/stable/notes/randomness.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "scikit-learn",
+      "title": "scikit-learn",
+      "kind": "tool",
+      "priority": "must",
+      "level": 1,
+      "year": "2007",
+      "what": "The standard Python library for classical machine learning. Every model has the same fit and predict methods, and pipelines chain preprocessing with a model so that both are fitted on training data only.",
+      "why": "Use it for tabular baselines, cross-validation and metrics before trying a neural network. It is not made for deep learning or for data that does not fit in memory.",
+      "deeper": [
+        "Pipelines prevent leakage. Scaling or selecting features on all data before cross-validation lets test information into training.",
+        "Its API paper is worth reading as software design: estimators, transformers and meta-estimators share one small interface, and that is why the library scaled to hundreds of models."
+      ],
+      "tryIt": "Build a Pipeline with ColumnTransformer on a dataset with numbers and categories, and compare its cross-validated score with a version that scales before splitting.",
+      "links": [
+        "cross-validation",
+        "data-leakage",
+        "choosing-a-baseline",
+        "xgboost-lightgbm-and-catboost",
+        "pandas-polars-and-duckdb"
+      ],
+      "resources": [
+        {
+          "title": "Scikit-learn: Machine Learning in Python",
+          "url": "https://arxiv.org/abs/1201.0490",
+          "type": "paper"
+        },
+        {
+          "title": "API design for machine learning software: experiences from the scikit-learn project",
+          "url": "https://arxiv.org/abs/1309.0238",
+          "type": "paper"
+        },
+        {
+          "title": "Common pitfalls and recommended practices",
+          "url": "https://scikit-learn.org/stable/common_pitfalls.html",
+          "type": "docs"
+        },
+        {
+          "title": "Scikit-learn course",
+          "url": "https://inria.github.io/scikit-learn-mooc/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "hugging-face-ecosystem",
+      "title": "Hugging Face ecosystem",
+      "kind": "tool",
+      "priority": "must",
+      "level": 1,
+      "year": "2018",
+      "what": "A set of open libraries around a public hub of models and datasets. transformers defines models, datasets streams data, tokenizers handles text, accelerate runs on many devices, peft adds LoRA, and trl covers post-training.",
+      "why": "It is how open models are shared, and other tools such as vLLM and llama.cpp read its formats. It is good for loading and fine-tuning, while serious pretraining usually uses a dedicated trainer.",
+      "deeper": [
+        "Transformers v5 made PyTorch the only backend and dropped its TensorFlow and Flax classes. It treats itself as the reference definition of a model that other engines build on.",
+        "trust_remote_code=True runs Python from the model repository on your machine. Pin a commit hash and read the code first.",
+        "Chat templates live in the tokenizer config. A wrong template lowers quality without any error."
+      ],
+      "tryIt": "Load a small model, print its config and chat template, generate a reply, then find the file in transformers that defines its attention and read it.",
+      "links": [
+        "pytorch",
+        "finetuning-toolkits",
+        "checkpoint-and-tensor-formats",
+        "open-weight-model-families",
+        "lora-and-parameter-efficient-fine-tuning"
+      ],
+      "resources": [
+        {
+          "title": "HuggingFace's Transformers: State-of-the-art Natural Language Processing",
+          "url": "https://arxiv.org/abs/1910.03771",
+          "type": "paper"
+        },
+        {
+          "title": "Transformers v5: Simple model definitions powering the AI ecosystem",
+          "url": "https://huggingface.co/blog/transformers-v5",
+          "type": "article"
+        },
+        {
+          "title": "Hugging Face LLM course",
+          "url": "https://huggingface.co/learn/llm-course/chapter1/1",
+          "type": "course"
+        },
+        {
+          "title": "Datasets: A Community Library for Natural Language Processing",
+          "url": "https://arxiv.org/abs/2109.02846",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "finetuning-toolkits",
+      "title": "Fine-tuning and post-training toolkits",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "what": "Ready-made programs for adapting open models. TRL offers trainers for supervised tuning, DPO and GRPO. Axolotl runs them from a config file. Unsloth rewrites kernels to fit larger models on one GPU. torchtitan handles larger multi-node runs.",
+      "why": "Most teams fine-tune and never pretrain, so this is the layer they touch. The toolkit saves weeks, but you must still check data formatting and loss masking yourself.",
+      "deeper": [
+        "The bug to look for first: training on the prompt tokens as well as the answer, or a missing end-of-turn token. Decode one batch with its label mask and read it.",
+        "This layer changes quickly. PyTorch's torchforge RL library, announced in October 2025, now says development is paused and points to torchtitan."
+      ],
+      "tryIt": "Fine-tune a model of about 1B parameters on 500 examples with TRL. Before training, print the decoded tokens where the label is not -100.",
+      "links": [
+        "hugging-face-ecosystem",
+        "lora-and-parameter-efficient-fine-tuning",
+        "grpo-and-rl-with-verifiable-rewards",
+        "rl-training-infrastructure",
+        "instruction-tuning"
+      ],
+      "resources": [
+        {
+          "title": "TRL documentation",
+          "url": "https://huggingface.co/docs/trl/index",
+          "type": "docs"
+        },
+        {
+          "title": "Axolotl documentation",
+          "url": "https://docs.axolotl.ai/",
+          "type": "docs"
+        },
+        {
+          "title": "Unsloth documentation",
+          "url": "https://unsloth.ai/docs",
+          "type": "docs"
+        },
+        {
+          "title": "TorchTitan: One-stop PyTorch native solution for production ready LLM pre-training",
+          "url": "https://arxiv.org/abs/2410.06511",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "checkpoint-and-tensor-formats",
+      "title": "Checkpoint and tensor formats",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "The file and memory formats that move tensors around. Pickle-based .pt files store Python objects. safetensors stores only raw tensors with a small header. GGUF packs quantized weights with metadata. DLPack lets libraries share an array in memory without copying.",
+      "why": "Picking the format decides whether loading a model is safe, fast and portable. Prefer safetensors for sharing weights, because unpickling a file can run any code its author wrote.",
+      "deeper": [
+        "safetensors can be memory-mapped, so processes on one machine share pages and you can read a single tensor out of a huge file.",
+        "torch.load now defaults to weights_only=True, which refuses arbitrary objects. Setting it to False to silence an error brings back the security hole."
+      ],
+      "tryIt": "Write a pickle whose __reduce__ prints a message and load it, to see code run at load time. Then save the same tensors as safetensors and inspect the JSON header.",
+      "links": [
+        "security-of-ml-systems",
+        "hugging-face-ecosystem",
+        "gguf-and-local-inference",
+        "checkpointing-strategies",
+        "file-and-table-formats"
+      ],
+      "resources": [
+        {
+          "title": "Safetensors",
+          "url": "https://huggingface.co/docs/safetensors/index",
+          "type": "docs"
+        },
+        {
+          "title": "Pickle Scanning",
+          "url": "https://huggingface.co/docs/hub/security-pickle",
+          "type": "docs"
+        },
+        {
+          "title": "DLPack documentation",
+          "url": "https://dmlc.github.io/dlpack/latest/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "pytorch-lightning-and-trainers",
+      "title": "PyTorch Lightning and trainers",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2019",
+      "what": "Libraries that own the training loop. You supply the model, loss and optimizer, and the trainer handles devices, mixed precision, checkpoints and logging. Examples are PyTorch Lightning, Hugging Face Trainer and Accelerate.",
+      "why": "They remove boilerplate and make experiments look alike. They get in the way when the loop itself is your research, as in RL, GANs or custom parallelism.",
+      "deeper": [
+        "Many researchers prefer a single readable file such as nanoGPT and copy it per project. The trade is duplicated code for total control.",
+        "When a trainer does gradient accumulation, check whether your loss is averaged over tokens or over micro-batches. With variable lengths these are not the same."
+      ],
+      "tryIt": "Take a plain PyTorch loop, convert it to Lightning, then to Accelerate. Count the lines you lost and list the things you can no longer see.",
+      "links": [
+        "training-loop-anatomy",
+        "gradient-accumulation",
+        "megatron-and-deepspeed",
+        "research-engineering",
+        "pytorch"
+      ],
+      "resources": [
+        {
+          "title": "PyTorch Lightning documentation",
+          "url": "https://lightning.ai/docs/pytorch/stable/",
+          "type": "docs"
+        },
+        {
+          "title": "Accelerate",
+          "url": "https://github.com/huggingface/accelerate",
+          "type": "code"
+        },
+        {
+          "title": "nanoGPT",
+          "url": "https://github.com/karpathy/nanoGPT",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "torchtpu-and-hardware-portability",
+      "title": "TorchTPU and PyTorch on other chips",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 3,
+      "year": "2026",
+      "what": "Ways to run PyTorch on chips that are not NVIDIA GPUs. TorchTPU, open-sourced by Google in October 2026, makes a TPU an ordinary PyTorch device with both eager mode and torch.compile. It replaces the older PyTorch/XLA approach. AMD, Intel and Apple have their own backends.",
+      "why": "Software support, and not chip speed, usually decides which hardware a team can use. If PyTorch code moves to TPUs with few changes, one reason to pick JAX gets weaker.",
+      "deeper": [
+        "TorchTPU uses PyTorch's PrivateUse1 hook, the extension point for outside vendors, so tensors stay normal tensors.",
+        "Google and partners report the performance figures themselves. Test your own model, since one missing or slow operation can dominate."
+      ],
+      "tryIt": "Search a repo you use for .cuda(), torch.cuda and CUDA-only packages. Rewrite it to be device-agnostic and run it on CPU or Apple's MPS.",
+      "links": [
+        "pytorch",
+        "jax",
+        "tpus-and-systolic-arrays",
+        "amd-rocm-and-alternatives",
+        "build-or-buy"
+      ],
+      "resources": [
+        {
+          "title": "TorchTPU: Running PyTorch Natively on TPUs at Google Scale",
+          "url": "https://developers.googleblog.com/torchtpu-running-pytorch-natively-on-tpus-at-google-scale/",
+          "type": "article"
+        },
+        {
+          "title": "TorchTPU is now open source",
+          "url": "https://cloud.google.com/blog/topics/ai-infrastructure/torchtpu-is-now-open-source-run-native-pytorch-on-tpus",
+          "type": "article"
+        },
+        {
+          "title": "torch_tpu",
+          "url": "https://github.com/google-pytorch/torch_tpu",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "mlx",
+      "title": "MLX",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2023",
+      "what": "Apple's array framework for its own chips. It looks like NumPy, has JAX-style transforms and PyTorch-style modules, and evaluates lazily. CPU and GPU share the same memory, so arrays do not need to be moved between them.",
+      "why": "It is a good way to run and fine-tune models on a Mac. Memory is large for the price, but bandwidth and software are behind datacentre GPUs, so use it for local work and not for large training.",
+      "deeper": [
+        "Lazy evaluation means nothing is computed until mx.eval or a print. Forgetting to evaluate inside a loop builds a huge graph.",
+        "Apple reports that the M5's GPU neural accelerators cut time to first token by up to 4x against M4 with MLX. Generation speed gains less because it is limited by memory bandwidth."
+      ],
+      "tryIt": "Install mlx-lm on a Mac, run a 4-bit model, and measure prompt tokens per second and generation tokens per second separately. Explain the gap.",
+      "links": [
+        "jax",
+        "ggml",
+        "gguf-and-local-inference",
+        "vulkan-metal-and-webgpu",
+        "memory-bandwidth-and-the-roofline-model"
+      ],
+      "resources": [
+        {
+          "title": "MLX documentation",
+          "url": "https://ml-explore.github.io/mlx/build/html/index.html",
+          "type": "docs"
+        },
+        {
+          "title": "Exploring LLMs with MLX and the Neural Accelerators in the M5 GPU",
+          "url": "https://machinelearning.apple.com/research/exploring-llms-mlx-m5",
+          "type": "article"
+        },
+        {
+          "title": "MLX examples",
+          "url": "https://github.com/ml-explore/mlx-examples",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "tinygrad",
+      "title": "tinygrad",
+      "kind": "tool",
+      "priority": "fun",
+      "level": 3,
+      "year": "2020",
+      "what": "George Hotz's deliberately small deep learning framework. It reduces all tensor code to a few kinds of operation, then uses its own compiler to generate kernels for many devices. The project counts its lines of code in public.",
+      "why": "It is one of the few full stacks, from tensor to GPU command queue, that one person can read. People use it to learn how frameworks work and to run on unusual hardware.",
+      "deeper": [
+        "Everything is lazy: operations build a graph that is scheduled, fused and turned into kernels when you ask for a value. Convolution is expressed with movement operations, multiply and sum.",
+        "The 0.15.0 release (December 2026) lists 26,197 lines, so 'tiny' is relative, and the size limit has grown over time."
+      ],
+      "tryIt": "Run a small matmul with DEBUG=4 to print the generated kernels. Match each loop in the kernel to a line of your Python.",
+      "links": [
+        "autograd-engines-from-scratch",
+        "kernel-fusion",
+        "amd-rocm-and-alternatives",
+        "mlir-and-compiler-stacks"
+      ],
+      "resources": [
+        {
+          "title": "tinygrad",
+          "url": "https://github.com/tinygrad/tinygrad",
+          "type": "code"
+        },
+        {
+          "title": "tinygrad documentation",
+          "url": "https://docs.tinygrad.org/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "ggml",
+      "title": "ggml",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2022",
+      "what": "A small tensor library in C by Georgi Gerganov that runs models on ordinary computers. It powers llama.cpp and whisper.cpp, supports many low-bit weight formats, and defines the GGUF file format.",
+      "why": "It made local language and speech models practical on laptops. Its founding team joined Hugging Face in February 2026, with the projects staying open source.",
+      "deeper": [
+        "Memory is planned up front: you build a graph, compute the exact buffer size, allocate once, and run without further allocation.",
+        "Quantized blocks store a group of weights with shared scales. The 'K' variants use blocks within larger super-blocks to spend bits where they matter."
+      ],
+      "tryIt": "Build whisper.cpp or llama.cpp from source, run the same model at 8-bit and 4-bit, and compare speed, memory and visible errors.",
+      "links": [
+        "gguf-and-local-inference",
+        "quantization-basics",
+        "whisper",
+        "edge-deployment",
+        "cpp-for-ml"
+      ],
+      "resources": [
+        {
+          "title": "ggml",
+          "url": "https://github.com/ggml-org/ggml",
+          "type": "code"
+        },
+        {
+          "title": "Introduction to ggml",
+          "url": "https://huggingface.co/blog/introduction-to-ggml",
+          "type": "article"
+        },
+        {
+          "title": "GGML and llama.cpp join HF",
+          "url": "https://huggingface.co/blog/ggml-joins-hf",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "mojo",
+      "title": "Mojo",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 3,
+      "year": "2023",
+      "what": "A programming language from Modular, led by Chris Lattner of LLVM and Swift. It has Python-like syntax with static types, ownership and direct access to vector units and GPUs, and it is built on MLIR.",
+      "why": "It targets the two-language problem, where you prototype in Python and rewrite in C++ or CUDA. It is worth watching or trying for kernels, but the ecosystem is small next to PyTorch and CUDA.",
+      "deeper": [
+        "2026 changed its status: Qualcomm completed its purchase of Modular in July, Mojo 1.0 shipped on 11 August, and the compiler was open-sourced on 18 August under Apache 2.0 with LLVM exceptions.",
+        "It is not a drop-in Python replacement. It can import Python modules, but the fast path needs typed Mojo code."
+      ],
+      "tryIt": "Work through the manual's first chapters, write a dot product with SIMD, and compare it with NumPy and with Numba.",
+      "links": [
+        "mlir-and-compiler-stacks",
+        "cuda-programming-model",
+        "rust-for-ml",
+        "triton-language",
+        "simd-and-simt"
+      ],
+      "resources": [
+        {
+          "title": "Mojo Manual",
+          "url": "https://mojolang.org/docs/manual/",
+          "type": "docs"
+        },
+        {
+          "title": "Mojo is now open source",
+          "url": "https://www.modular.com/blog/mojo-open-source",
+          "type": "article"
+        },
+        {
+          "title": "Mojo (programming language)",
+          "url": "https://en.wikipedia.org/wiki/Mojo_(programming_language)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "mlir-and-compiler-stacks",
+      "title": "MLIR and compiler stacks",
+      "kind": "tool",
+      "priority": "should",
+      "level": 4,
+      "year": "2019",
+      "what": "MLIR is a toolkit for building compilers with several levels of representation, called dialects. A program is lowered step by step, from tensor operations to loops to GPU instructions. ML compilers built on it or beside it include XLA parts, Triton, Mojo and IREE, with TVM as an earlier design.",
+      "why": "There are many models and many chips, and hand-writing a kernel for each pair does not scale. Compilers fill the gap, and compiler skills are scarce in AI labs.",
+      "deeper": [
+        "The main trick is to optimize at the right level. Fusing two tensor operations is easy while they are still tensor operations and very hard once they are loops.",
+        "The best hand-tuned kernels still beat generated code for a few hot spots, such as attention. Real systems mix both."
+      ],
+      "tryIt": "Do the first three chapters of MLIR's Toy tutorial. Then dump the MLIR from a small Triton kernel and find the point where it becomes GPU code.",
+      "links": [
+        "xla",
+        "triton-language",
+        "kernel-fusion",
+        "compilers-for-inference",
+        "mojo"
+      ],
+      "resources": [
+        {
+          "title": "MLIR: A Compiler Infrastructure for the End of Moore's Law",
+          "url": "https://arxiv.org/abs/2002.11054",
+          "type": "paper"
+        },
+        {
+          "title": "The Deep Learning Compiler: A Comprehensive Survey",
+          "url": "https://arxiv.org/abs/2002.03794",
+          "type": "paper"
+        },
+        {
+          "title": "Toy Tutorial",
+          "url": "https://mlir.llvm.org/docs/Tutorials/Toy/",
+          "type": "docs"
+        },
+        {
+          "title": "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+          "url": "https://arxiv.org/abs/1802.04799",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "cupy-numba-and-rapids",
+      "title": "CuPy, Numba and RAPIDS",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2012-2018",
+      "what": "Three ways to speed up numeric Python without a deep learning framework. Numba compiles Python loops to machine code. CuPy is NumPy on a GPU. RAPIDS gives GPU versions of pandas (cuDF) and scikit-learn (cuML).",
+      "why": "Use them for feature pipelines, simulations and dataframe work that is slow in plain Python. They help little when data is small, because copying to the GPU costs more than the computation.",
+      "deeper": [
+        "cudf.pandas and cuml.accel speed up existing pandas and scikit-learn code without edits, and fall back to the CPU for unsupported operations. A fallback in a loop can make things slower.",
+        "Numba works on plain loops over arrays. This inverts NumPy advice: explicit loops can be the fast version."
+      ],
+      "tryIt": "Write a triple-loop pairwise distance in Python. Time it raw, with Numba's njit(parallel=True), with NumPy broadcasting and with CuPy if you have a GPU.",
+      "links": [
+        "numpy-and-the-array-api",
+        "pandas-polars-and-duckdb",
+        "cuda-programming-model",
+        "cpu-side-performance",
+        "sparse-matrices"
+      ],
+      "resources": [
+        {
+          "title": "Numba",
+          "url": "https://numba.pydata.org/",
+          "type": "docs"
+        },
+        {
+          "title": "CuPy",
+          "url": "https://cupy.dev/",
+          "type": "docs"
+        },
+        {
+          "title": "CUDA-X Data Science Libraries (RAPIDS)",
+          "url": "https://rapids.ai/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "pandas-polars-and-duckdb",
+      "title": "pandas, Polars and DuckDB",
+      "kind": "tool",
+      "priority": "must",
+      "level": 1,
+      "year": "2008-2020",
+      "what": "Tools for tables. pandas is the old default and keeps data in memory. Polars is a faster dataframe library in Rust with a lazy query planner. DuckDB is an analytical SQL database that runs inside your process and reads Parquet files directly.",
+      "why": "Data work is most of applied ML. Use pandas for small data and compatibility, Polars or DuckDB when files are gigabytes, and Spark or a warehouse only when one machine is truly not enough.",
+      "deeper": [
+        "pandas 3.0 (January 2026) made Copy-on-Write permanent and gives text a dedicated string type. Chained assignment no longer changes the original, and checks for object dtype stop finding strings.",
+        "Lazy engines push filters and column choices down into the file reader. Selecting 3 columns of a 200-column Parquet file reads only those columns.",
+        "2026 brought Polars 2.0 and DuckDB 2.0. Database files written by DuckDB 2.0 cannot be read by older versions."
+      ],
+      "tryIt": "Take a Parquet file of a few gigabytes and answer the same group-by question in all three. Compare time, peak memory and how clear the code is.",
+      "links": [
+        "file-and-table-formats",
+        "exploratory-data-analysis",
+        "data-warehouses-and-lakes",
+        "tabular-data",
+        "databases-for-ml-engineers"
+      ],
+      "resources": [
+        {
+          "title": "What's new in pandas 3.0.0",
+          "url": "https://pandas.pydata.org/docs/whatsnew/v3.0.0.html",
+          "type": "docs"
+        },
+        {
+          "title": "Polars user guide",
+          "url": "https://docs.pola.rs/",
+          "type": "docs"
+        },
+        {
+          "title": "Announcing DuckDB 2.0.0",
+          "url": "https://duckdb.org/2026/10/21/announcing-duckdb-200.html",
+          "type": "article"
+        },
+        {
+          "title": "Database-like ops benchmark",
+          "url": "https://duckdblabs.github.io/db-benchmark/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "weights-and-biases-and-mlflow",
+      "title": "Weights & Biases and MLflow",
+      "kind": "tool",
+      "priority": "must",
+      "level": 1,
+      "year": "2017-2018",
+      "what": "Experiment trackers. Your script logs settings, metrics, plots and files for each run, and a dashboard lets you compare runs. Weights & Biases is a hosted service, MLflow is open source, and Trackio is a small local-first option from Hugging Face.",
+      "why": "Without tracking you cannot say which settings produced a result a month ago. Pick one early, and log the config and git commit as well as the loss.",
+      "deeper": [
+        "Trackers get bought. OpenAI acquired Neptune and its hosted service closed in March 2026. CoreWeave bought Weights & Biases in 2025 and has placed it inside its Forge product. Check that you can export your history.",
+        "Average metrics hide failures. Log gradient norms, learning rate, tokens per second and a few sample outputs."
+      ],
+      "tryIt": "Add tracking to a small training script, run a 12-point learning-rate and width sweep, and write one paragraph of conclusions from the dashboard alone.",
+      "links": [
+        "hydra-and-configuration",
+        "lab-notebooks",
+        "model-registry",
+        "hyperparameter-tuning",
+        "observability"
+      ],
+      "resources": [
+        {
+          "title": "MLflow documentation",
+          "url": "https://mlflow.org/docs/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "Weights & Biases client",
+          "url": "https://github.com/wandb/wandb",
+          "type": "code"
+        },
+        {
+          "title": "Trackio",
+          "url": "https://github.com/gradio-app/trackio",
+          "type": "code"
+        },
+        {
+          "title": "Neptune acquisition and shutdown: transition hub",
+          "url": "https://docs.neptune.ai/transition_hub",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "hydra-and-configuration",
+      "title": "Hydra and configuration",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "2019",
+      "what": "Tools for describing an experiment outside the code. Hydra composes YAML files into one config, lets you override any value on the command line, and can launch sweeps. Alternatives are plain dataclasses with argparse, tyro or ml_collections.",
+      "why": "Research code accumulates options. A typed, saved config for each run makes results repeatable. Too much config machinery makes code harder to follow than the model itself.",
+      "deeper": [
+        "Save the fully resolved config with the checkpoint, not only the overrides, because defaults change later.",
+        "The instantiate feature builds Python objects from config strings. It is handy, and it also means that an untrusted config can call code. The project now lives in the hydra-ecosystem GitHub organization."
+      ],
+      "tryIt": "Convert an argparse script with ten flags to typed dataclasses, then to Hydra with a model group and a data group. Decide which you would want to read in a year.",
+      "links": [
+        "weights-and-biases-and-mlflow",
+        "reproducible-pipelines",
+        "research-engineering",
+        "ablation-studies"
+      ],
+      "resources": [
+        {
+          "title": "Hydra: Getting started",
+          "url": "https://hydra.cc/docs/intro/",
+          "type": "docs"
+        },
+        {
+          "title": "Hydra",
+          "url": "https://github.com/hydra-ecosystem/hydra",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "jupyter-and-marimo",
+      "title": "Jupyter and marimo",
+      "kind": "tool",
+      "priority": "must",
+      "level": 1,
+      "year": "2014",
+      "what": "Notebooks mix code, output and notes in one page. Jupyter is the standard and runs cells in any order you like. marimo is a newer Python notebook that reruns dependent cells automatically and saves files as plain Python.",
+      "why": "Notebooks are excellent for looking at data and poor for training code. Move anything you reuse into modules with tests.",
+      "deeper": [
+        "Hidden state is the main trap: a deleted cell's variables still exist. Restart and run all before you trust or share a result.",
+        "marimo builds a graph of which cell defines which variable, so each global name may be defined in only one cell. CoreWeave bought the company in October 2025, and the notebook remains open source."
+      ],
+      "tryIt": "Take an old Jupyter notebook, restart and run all, and fix what breaks. Then convert it with marimo convert and see which cells conflict.",
+      "links": [
+        "exploratory-data-analysis",
+        "git-for-research",
+        "reproducible-pipelines",
+        "figures-and-visualization"
+      ],
+      "resources": [
+        {
+          "title": "Project Jupyter",
+          "url": "https://jupyter.org/",
+          "type": "docs"
+        },
+        {
+          "title": "marimo documentation",
+          "url": "https://docs.marimo.io/",
+          "type": "docs"
+        },
+        {
+          "title": "Marimo is joining CoreWeave",
+          "url": "https://marimo.io/blog/joining-coreweave",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "git-for-research",
+      "title": "Git for research",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "year": "2005",
+      "what": "Version control applied to experiments. Commit before each run, store the commit hash with the results, and use branches or worktrees for competing ideas. Large data and weights stay out of git.",
+      "why": "The question 'which code made this figure' comes up in every paper and review. Git answers it only if the working tree was clean when you ran.",
+      "deeper": [
+        "Record git rev-parse HEAD and git diff at the start of each run. The diff catches the edits you forgot to commit.",
+        "git bisect finds the commit that broke training in log₂(n) runs, if you have a short script that decides good or bad.",
+        "git worktree gives several checked-out branches at once, which is useful when a job or a coding agent is using one copy."
+      ],
+      "tryIt": "Add a function that logs the commit hash and diff to every run folder. Then break something ten commits back and find it with git bisect run.",
+      "links": [
+        "data-versioning",
+        "lab-notebooks",
+        "ci-cd-for-ml",
+        "coding-agents",
+        "open-source-contribution"
+      ],
+      "resources": [
+        {
+          "title": "Pro Git",
+          "url": "https://git-scm.com/book/en/v2",
+          "type": "book"
+        },
+        {
+          "title": "Learn Git Branching",
+          "url": "https://learngitbranching.js.org/",
+          "type": "course"
+        },
+        {
+          "title": "Git",
+          "url": "https://en.wikipedia.org/wiki/Git",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "docker-and-environments",
+      "title": "Docker and environments",
+      "kind": "tool",
+      "priority": "must",
+      "level": 2,
+      "year": "2013",
+      "what": "A container packages your program with its libraries so that it runs the same on another machine. Docker is the usual tool, and Apptainer is common on university clusters because it does not need root access. The GPU driver stays on the host.",
+      "why": "Containers fix 'works on my machine' and are the unit that Kubernetes and most cloud training services run.",
+      "deeper": [
+        "The split to remember: the kernel driver comes from the host, while the CUDA libraries come from the image. The driver must be new enough for the CUDA version inside.",
+        "PyTorch data workers use shared memory, and Docker's default /dev/shm is 64 MB. 'Bus error' in a DataLoader usually means you need --ipc=host or a larger --shm-size.",
+        "Put dependency installation before copying your code, so that code edits do not invalidate the slow layer."
+      ],
+      "tryIt": "Write a Dockerfile for a small training job, build it, run it with a GPU or on CPU, and reduce the image size by a third.",
+      "links": [
+        "uv-conda-and-packaging",
+        "kubernetes",
+        "reproducible-pipelines",
+        "slurm",
+        "autoscaling-and-cold-starts"
+      ],
+      "resources": [
+        {
+          "title": "Docker: Get started",
+          "url": "https://docs.docker.com/get-started/",
+          "type": "docs"
+        },
+        {
+          "title": "NVIDIA Container Toolkit",
+          "url": "https://github.com/NVIDIA/nvidia-container-toolkit",
+          "type": "code"
+        },
+        {
+          "title": "Apptainer User Guide",
+          "url": "https://apptainer.org/docs/user/latest/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "uv-conda-and-packaging",
+      "title": "uv, conda and packaging",
+      "kind": "tool",
+      "priority": "must",
+      "level": 1,
+      "year": "2012-2024",
+      "what": "Tools that install Python and its packages. pip installs wheels, conda also installs non-Python libraries, and uv does what pip and virtualenv do much faster, with a lock file that records exact versions. pixi brings lock files to the conda world.",
+      "why": "Broken environments waste more research time than most bugs. Use a lock file for every project, and conda or pixi when you need compiled libraries that have no wheels.",
+      "deeper": [
+        "Wheels do not describe the GPU, so PyTorch keeps separate indexes per CUDA version. Point uv at the right index or you will get a CPU build.",
+        "OpenAI announced in March 2026 that it would acquire Astral, the maker of uv and Ruff, and said the tools would stay open source.",
+        "A lock file with hashes also protects you when a package is hijacked, as happened to LiteLLM on PyPI in March 2026."
+      ],
+      "tryIt": "Create a project with uv init, add torch with the correct index, commit uv.lock, then rebuild it on another machine with uv sync --frozen.",
+      "links": [
+        "docker-and-environments",
+        "security-of-ml-systems",
+        "reproducibility-crisis",
+        "reproducible-pipelines"
+      ],
+      "resources": [
+        {
+          "title": "uv documentation",
+          "url": "https://docs.astral.sh/uv/",
+          "type": "docs"
+        },
+        {
+          "title": "Using uv with PyTorch",
+          "url": "https://docs.astral.sh/uv/guides/integration/pytorch/",
+          "type": "docs"
+        },
+        {
+          "title": "pypackaging-native",
+          "url": "https://pypackaging-native.github.io/",
+          "type": "article"
+        },
+        {
+          "title": "OpenAI to acquire Astral",
+          "url": "https://openai.com/index/openai-to-acquire-astral/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "python-gil-and-free-threading",
+      "title": "Python's GIL and free threading",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2024",
+      "what": "Standard Python has a global interpreter lock (GIL) that lets one thread run Python code at a time. Libraries work around it by using processes or by releasing the lock inside C code. A free-threaded build without the lock has been available since Python 3.13.",
+      "why": "It explains why PyTorch data loading uses worker processes, with their copying and memory costs. Free threading could simplify data loading and agent servers, once the libraries support it.",
+      "deeper": [
+        "The free-threaded build is slower on single-threaded code, and one extension that is not ready can switch the lock back on.",
+        "Threads already work well when the heavy part releases the GIL. The SPDL data loader reports 74% higher ImageNet throughput than PyTorch's DataLoader with threads, and a further 33% on free-threaded Python 3.13."
+      ],
+      "tryIt": "Decode 2,000 images with a thread pool and with a process pool. Compare time and memory, then repeat on a free-threaded Python build.",
+      "links": [
+        "data-loading-at-scale",
+        "cpu-side-performance",
+        "pytorch",
+        "rust-for-ml"
+      ],
+      "resources": [
+        {
+          "title": "Python support for free threading",
+          "url": "https://docs.python.org/3/howto/free-threading-python.html",
+          "type": "docs"
+        },
+        {
+          "title": "Scalable and Performant Data Loading",
+          "url": "https://arxiv.org/abs/2504.20067",
+          "type": "paper"
+        },
+        {
+          "title": "Global interpreter lock",
+          "url": "https://en.wikipedia.org/wiki/Global_interpreter_lock",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "cpp-for-ml",
+      "title": "C++ for ML",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "what": "The language underneath the frameworks. PyTorch's kernels, llama.cpp, TensorRT and most robotics and trading code are C++. You usually write a small C++ or CUDA function and call it from Python with pybind11 or nanobind.",
+      "why": "You need it for custom operators, low-latency serving, embedded devices and many trading jobs. You do not need it for most research, so learn to read it first.",
+      "deeper": [
+        "For short kernels, torch.utils.cpp_extension.load can compile a C++ or CUDA file when your script starts, with no build system.",
+        "Release the GIL in long C++ functions, or your data workers and server threads will block each other."
+      ],
+      "tryIt": "Write a C++ function that computes edit distance for a batch of strings, expose it with nanobind, and time it against pure Python and Numba.",
+      "links": [
+        "cuda-programming-model",
+        "ggml",
+        "high-frequency-trading",
+        "python-gil-and-free-threading",
+        "assembly-level-gpu-work-ptx"
+      ],
+      "resources": [
+        {
+          "title": "LearnCpp",
+          "url": "https://www.learncpp.com/",
+          "type": "course"
+        },
+        {
+          "title": "nanobind documentation",
+          "url": "https://nanobind.readthedocs.io/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "Custom C++ and CUDA extensions",
+          "url": "https://docs.pytorch.org/tutorials/advanced/cpp_extension.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "rust-for-ml",
+      "title": "Rust for ML",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 3,
+      "year": "2015",
+      "what": "A systems language that prevents most memory bugs at compile time. In ML it appears behind Python: Hugging Face tokenizers, safetensors, Polars, uv and the Monarch runtime are written in Rust. Candle and Burn are frameworks written fully in it.",
+      "why": "It is a good choice for new infrastructure such as tokenizers, data loaders and gateways. For model research there is little reason to leave Python.",
+      "deeper": [
+        "PyO3 with maturin makes a Rust function into a Python wheel in a few minutes, which is easier than most C++ setups.",
+        "GPU kernels are the weak spot: most Rust ML code still calls CUDA or Metal kernels written in other languages."
+      ],
+      "tryIt": "Write a byte-pair-encoding trainer in Rust, wrap it with PyO3, and compare its speed with your Python version on a 100 MB text file.",
+      "links": [
+        "byte-pair-encoding",
+        "cpp-for-ml",
+        "pandas-polars-and-duckdb",
+        "uv-conda-and-packaging",
+        "ray"
+      ],
+      "resources": [
+        {
+          "title": "The Rust Programming Language",
+          "url": "https://doc.rust-lang.org/book/",
+          "type": "book"
+        },
+        {
+          "title": "PyO3 user guide",
+          "url": "https://pyo3.rs/",
+          "type": "docs"
+        },
+        {
+          "title": "Candle",
+          "url": "https://github.com/huggingface/candle",
+          "type": "code"
+        },
+        {
+          "title": "Burn",
+          "url": "https://github.com/tracel-ai/burn",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "julia",
+      "title": "Julia",
+      "kind": "tool",
+      "priority": "niche",
+      "level": 2,
+      "year": "2012",
+      "what": "A language for numerical work that reads like Python or MATLAB and compiles to fast machine code. Functions are specialized for the types of their arguments, so user code can be as fast as library code.",
+      "why": "It is strongest in scientific computing, above all differential equations, where the SciML packages are among the best in any language. It never gained a large deep learning community.",
+      "deeper": [
+        "Differentiating through arbitrary Julia code gave neural ODE research some of its early tools.",
+        "Compilation delay on first use was a long-standing complaint. Newer versions cache native code, which reduces it but does not remove it."
+      ],
+      "tryIt": "Solve the Lotka-Volterra equations with DifferentialEquations.jl, then fit its parameters to noisy data by gradient descent through the solver.",
+      "links": [
+        "neural-odes",
+        "differentiable-simulation",
+        "time-integration-and-stiffness",
+        "mojo"
+      ],
+      "resources": [
+        {
+          "title": "Julia documentation",
+          "url": "https://docs.julialang.org/en/v1/",
+          "type": "docs"
+        },
+        {
+          "title": "SciML overview",
+          "url": "https://docs.sciml.ai/Overview/stable/",
+          "type": "docs"
+        },
+        {
+          "title": "Fashionable Modelling with Flux",
+          "url": "https://arxiv.org/abs/1811.01457",
+          "type": "paper"
+        },
+        {
+          "title": "Automatic Full Compilation of Julia Programs and ML Models to Cloud TPUs",
+          "url": "https://arxiv.org/abs/1810.09868",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "linux-and-shell",
+      "title": "Linux and shell",
+      "kind": "practice",
+      "priority": "must",
+      "level": 1,
+      "what": "The command line of the machines where training happens. The core set is ssh, tmux, rsync, grep, find, htop, nvidia-smi, pipes, file permissions and environment variables.",
+      "why": "Every cluster and cloud GPU is a Linux box. Being quick here saves time daily, and in interviews and incidents it shows.",
+      "deeper": [
+        "Run long jobs in tmux or under a scheduler. A plain ssh session kills its children when the connection drops.",
+        "GPU memory held by no visible process usually belongs to an orphaned worker. fuser -v /dev/nvidia* lists who holds the device.",
+        "nvidia-smi's utilization only says that some kernel was running, not that the GPU was well used. Power draw is a better hint."
+      ],
+      "tryIt": "Work through the first four Missing Semester lectures, then write a script that syncs code to a remote machine, starts training in tmux and tails the log.",
+      "links": [
+        "slurm",
+        "gpu-profiling",
+        "docker-and-environments",
+        "debuggers-and-profilers"
+      ],
+      "resources": [
+        {
+          "title": "The Missing Semester of Your CS Education",
+          "url": "https://missing.csail.mit.edu/",
+          "type": "course"
+        },
+        {
+          "title": "Unix philosophy",
+          "url": "https://en.wikipedia.org/wiki/Unix_philosophy",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "debuggers-and-profilers",
+      "title": "Debuggers and profilers",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "A debugger stops a program so you can inspect it. A profiler measures where time and memory go. For ML the useful set is pdb, py-spy for live processes, the PyTorch profiler, NVIDIA Nsight Systems and the CUDA memory snapshot.",
+      "why": "Guessing at performance is usually wrong. A trace shows in minutes whether you wait on data, Python, communication or the GPU itself.",
+      "deeper": [
+        "GPU work is asynchronous. A Python timer around model(x) measures launch time unless you call torch.cuda.synchronize() first.",
+        "py-spy dump --pid shows the stack of a hung process without restarting it. On a stuck distributed job, run it on every rank and find the one that differs.",
+        "CUDA_LAUNCH_BLOCKING=1 makes errors appear at the right line, at the cost of speed."
+      ],
+      "tryIt": "Profile ten steps of your own training script with the PyTorch profiler, open the trace in Perfetto, and find the largest gap where the GPU is idle.",
+      "links": [
+        "gpu-profiling",
+        "out-of-memory-debugging",
+        "debugging-neural-networks",
+        "linux-and-shell",
+        "observability"
+      ],
+      "resources": [
+        {
+          "title": "PyTorch Profiler",
+          "url": "https://docs.pytorch.org/tutorials/recipes/recipes/profiler_recipe.html",
+          "type": "docs"
+        },
+        {
+          "title": "py-spy",
+          "url": "https://github.com/benfred/py-spy",
+          "type": "code"
+        },
+        {
+          "title": "Perfetto",
+          "url": "https://perfetto.dev/",
+          "type": "docs"
+        },
+        {
+          "title": "NVIDIA Nsight Systems",
+          "url": "https://developer.nvidia.com/nsight-systems",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "testing-ml-code",
+      "title": "Testing ML code",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Checks that catch bugs a loss curve will not show. Good ones are shape tests, overfitting a single batch, gradient checks, causal-mask tests, and comparing against a reference implementation to a set tolerance.",
+      "why": "ML bugs often reduce quality without crashing. A few tests that run in seconds on a CPU save many wasted GPU days, and they let coding agents check their own changes.",
+      "deeper": [
+        "A quick causality test: change token t in the input and assert that outputs before t do not change. It catches mask and padding bugs.",
+        "Test at batch size 1 and at batch size 8 with padding, and assert equal outputs. Differences reveal leaks between examples.",
+        "Property-based testing generates many random inputs for you and shrinks failures to a small example."
+      ],
+      "tryIt": "Write five tests for an attention layer: shape, causality, padding invariance, equality with PyTorch's scaled_dot_product_attention, and one-batch overfitting.",
+      "links": [
+        "overfitting-one-batch",
+        "debugging-neural-networks",
+        "ci-cd-for-ml",
+        "paper-reimplementation",
+        "jaxtyping-and-shape-checking"
+      ],
+      "resources": [
+        {
+          "title": "Testing Machine Learning Systems: Code, Data and Models",
+          "url": "https://madewithml.com/courses/mlops/testing/",
+          "type": "course"
+        },
+        {
+          "title": "Hypothesis documentation",
+          "url": "https://hypothesis.readthedocs.io/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "A Recipe for Training Neural Networks",
+          "url": "https://karpathy.github.io/2019/04/25/recipe/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "latex-typst-and-writing-tools",
+      "title": "LaTeX, Typst and writing tools",
+      "kind": "tool",
+      "priority": "should",
+      "level": 1,
+      "year": "1984",
+      "what": "Tools for writing papers. LaTeX is the standard that conferences and arXiv expect, usually edited in Overleaf. Typst is a newer system with simpler syntax and very fast compilation. Quarto turns notebooks and Markdown into papers and websites.",
+      "why": "You will write LaTeX for submissions whatever you prefer. Typst is pleasant for notes, slides and a thesis, if your venue or university accepts it.",
+      "deeper": [
+        "arXiv prefers LaTeX source and compiles it itself. It also publishes your source, including commented-out remarks, so strip comments first.",
+        "Export figures as vector PDF at the final size with the paper's font size. Scaling a large plot down makes labels unreadable.",
+        "Check every BibTeX entry. Automatic exports contain wrong years and preprint versions of published papers, and generated references may not exist."
+      ],
+      "tryIt": "Write a one-page summary of a paper with an equation, a figure and three references in LaTeX, then in Typst. Compare compile time and errors.",
+      "links": [
+        "writing-a-paper",
+        "figures-and-visualization",
+        "arxiv-culture",
+        "literature-review"
+      ],
+      "resources": [
+        {
+          "title": "Learn LaTeX",
+          "url": "https://www.overleaf.com/learn",
+          "type": "docs"
+        },
+        {
+          "title": "Typst documentation",
+          "url": "https://typst.app/docs/",
+          "type": "docs"
+        },
+        {
+          "title": "Quarto",
+          "url": "https://quarto.org/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "ray",
+      "title": "Ray",
+      "kind": "tool",
+      "priority": "should",
+      "level": 3,
+      "year": "2017",
+      "what": "A framework for running Python on many machines. A decorator turns a function into a remote task or a class into an actor, which is a worker that keeps state. Libraries on top cover data processing, tuning, training and serving.",
+      "why": "It fits jobs made of different parts that must cooperate, above all RL, where simulators, inference engines and trainers run together. A plain synchronous training job does not need it.",
+      "deeper": [
+        "Large objects go into a shared-memory store and are passed by reference. Capturing a big array in a closure instead of using ray.put sends it with every task.",
+        "Ray joined the PyTorch Foundation in October 2025. In the same month PyTorch introduced Monarch, which also has one controlling program drive meshes of actors."
+      ],
+      "tryIt": "Parallelize a hyperparameter search over 50 small models with Ray tasks on your laptop. Then rewrite it with actors that hold the dataset in memory.",
+      "links": [
+        "rl-training-infrastructure",
+        "slurm",
+        "distributed-systems-basics",
+        "kubernetes",
+        "hyperparameter-tuning"
+      ],
+      "resources": [
+        {
+          "title": "Ray: A Distributed Framework for Emerging AI Applications",
+          "url": "https://arxiv.org/abs/1712.05889",
+          "type": "paper"
+        },
+        {
+          "title": "Ray documentation",
+          "url": "https://docs.ray.io/en/latest/",
+          "type": "docs"
+        },
+        {
+          "title": "Introducing PyTorch Monarch",
+          "url": "https://pytorch.org/blog/introducing-pytorch-monarch/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "slurm",
+      "title": "Slurm",
+      "kind": "tool",
+      "priority": "must",
+      "level": 2,
+      "year": "2002",
+      "what": "The job scheduler on most university and national clusters. You write a script that asks for nodes, GPUs and time, submit it with sbatch, and it waits in a queue until resources are free.",
+      "why": "A PhD student meets Slurm in the first week. Many large training clusters use it too, because it handles big synchronized jobs well. Long-running services suit Kubernetes better.",
+      "deeper": [
+        "Backfill scheduling starts small jobs in gaps, so an honest short time limit often gets you running sooner.",
+        "Ask for a signal before the limit with --signal=B:USR1@120, save a checkpoint in the handler, and requeue. This lets you use preemptible partitions.",
+        "NVIDIA bought SchedMD, the company behind Slurm, in December 2025 and said Slurm stays open source and vendor-neutral."
+      ],
+      "tryIt": "Write an sbatch array job that runs 8 seeds, logs to separate files, and resumes from a checkpoint after scancel and resubmission.",
+      "links": [
+        "cluster-schedulers",
+        "checkpointing-strategies",
+        "linux-and-shell",
+        "kubernetes",
+        "surviving-a-phd"
+      ],
+      "resources": [
+        {
+          "title": "Slurm Quick Start User Guide",
+          "url": "https://slurm.schedmd.com/quickstart.html",
+          "type": "docs"
+        },
+        {
+          "title": "NVIDIA Acquires Open-Source Workload Management Provider SchedMD",
+          "url": "https://blogs.nvidia.com/blog/nvidia-acquires-schedmd/",
+          "type": "article"
+        },
+        {
+          "title": "Slurm Workload Manager",
+          "url": "https://en.wikipedia.org/wiki/Slurm_Workload_Manager",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

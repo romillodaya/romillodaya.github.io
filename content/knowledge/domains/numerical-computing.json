@@ -1,0 +1,1660 @@
+{
+  "id": "numerical-computing",
+  "title": "Numerical methods & scientific computing",
+  "group": "Algorithms & optimization",
+  "intro": "How to compute with real numbers, derivatives and differential equations on a machine that has finite precision and finite time. Deep learning uses this field every day through automatic differentiation, matrix kernels and mixed precision. It also sets the standard that learned simulators must beat: fast solvers with known error.",
+  "startWith": [
+    "floating-point-arithmetic",
+    "numerical-stability-and-conditioning",
+    "automatic-differentiation",
+    "partial-differential-equations",
+    "iterative-solvers-and-krylov-methods",
+    "multigrid"
+  ],
+  "evolution": [
+    {
+      "year": "1922",
+      "event": "Richardson publishes a weather forecast computed by hand with finite differences",
+      "why": "His six-hour forecast predicted an absurd pressure change of 145 hPa. The method was sound but the starting data were out of balance, an early lesson in data assimilation.",
+      "topic": "finite-differences"
+    },
+    {
+      "year": "1928",
+      "event": "Courant, Friedrichs and Lewy find the time-step condition",
+      "why": "They showed that a finite-difference scheme can only converge if information in the scheme travels at least as fast as in the equation. It explained why some calculations blow up.",
+      "topic": "time-integration-and-stiffness"
+    },
+    {
+      "year": "1947",
+      "event": "von Neumann and Goldstine analyse rounding error in solving linear systems",
+      "why": "Computers were about to do millions of operations, and nobody knew whether rounding would ruin the result. This began the study of conditioning and error growth.",
+      "topic": "numerical-stability-and-conditioning"
+    },
+    {
+      "year": "1952",
+      "event": "Hestenes and Stiefel publish the conjugate gradient method",
+      "why": "Large sparse systems could be solved using only matrix-vector products. It was slow to catch on because rounding spoiled its promise of finishing in n steps.",
+      "topic": "iterative-solvers-and-krylov-methods"
+    },
+    {
+      "year": "1961 to 1964",
+      "event": "Fedorenko describes two-grid and then multigrid iteration",
+      "why": "Simple relaxation removes jagged error quickly and smooth error slowly. Moving smooth error to a coarser grid, where it looks jagged, fixed that.",
+      "topic": "multigrid"
+    },
+    {
+      "year": "1965",
+      "event": "Cooley and Tukey publish the fast Fourier transform",
+      "why": "Fourier transforms dropped from n² to n log n operations, which made digital signal processing and spectral solvers practical.",
+      "topic": "fast-fourier-transform"
+    },
+    {
+      "year": "1970",
+      "event": "Linnainmaa describes reverse-mode automatic differentiation",
+      "why": "One backward sweep gives the gradient with respect to every input, at a small multiple of the cost of the function. Backpropagation is this method applied to neural networks.",
+      "topic": "automatic-differentiation"
+    },
+    {
+      "year": "1977",
+      "event": "Brandt shows multigrid works in practice",
+      "why": "The idea had stayed mostly theoretical. His paper set out the principles and measured efficiency, which started rapid adoption.",
+      "topic": "multigrid"
+    },
+    {
+      "year": "1980s",
+      "event": "Algebraic multigrid builds coarse levels from the matrix alone",
+      "why": "Geometric multigrid needs a sequence of grids. Brandt, McCormick, Ruge and Stüben removed that need, so irregular meshes and graphs could be handled.",
+      "topic": "algebraic-multigrid"
+    },
+    {
+      "year": "1985",
+      "event": "IEEE 754 standardizes floating-point arithmetic",
+      "why": "Before it, the same program gave different answers on different machines. Rounding, infinities and invalid results gained a common definition.",
+      "topic": "floating-point-arithmetic"
+    },
+    {
+      "year": "1987",
+      "event": "Greengard and Rokhlin introduce the fast multipole method",
+      "why": "All pairwise forces among n particles could be computed in about n operations with controlled error, not n².",
+      "topic": "fast-multipole-method"
+    },
+    {
+      "year": "2004",
+      "event": "Spielman and Teng solve graph Laplacian systems in nearly linear time",
+      "why": "It gave provable guarantees on any graph, where multigrid had only strong practical evidence, and it changed how fast graph algorithms are designed.",
+      "topic": "graph-laplacian-solvers"
+    },
+    {
+      "year": "2019 to 2020",
+      "event": "Learned solvers appear: learned multigrid transfer operators and neural operators",
+      "why": "Networks were used either inside a classical solver, which keeps its guarantees, or in place of it, which is faster but loses them.",
+      "topic": "algebraic-multigrid"
+    },
+    {
+      "year": "2024",
+      "event": "A review finds weak baselines in most machine learning papers on fluid equations",
+      "why": "Of 76 papers claiming to beat a standard solver, 60 compared with a weak one. It pushed the field towards equal-accuracy comparisons with proper solvers.",
+      "topic": "verification-and-manufactured-solutions"
+    }
+  ],
+  "openQuestions": [
+    "Can a learned multigrid or preconditioner give reliable wall-clock gains, including setup and training cost, on matrices unlike those it was trained on?",
+    "Is there a practical solver for general sparse systems as robust as multigrid is for elliptic problems, especially for high-frequency wave equations?",
+    "How low can precision go in training and in simulation before accumulated error, not noise, limits the result?",
+    "What replaces the convergence theorem when part of a solver is a neural network?",
+    "Is there a single algebraic coarsening rule that works on both meshes and social-network-like graphs?"
+  ],
+  "topics": [
+    {
+      "id": "floating-point-arithmetic",
+      "title": "Floating-point arithmetic",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1985",
+      "what": "Computers store real numbers as a sign, a fraction with fixed digits, and an exponent. The gaps between representable numbers grow with their size, so nearly every operation rounds. 0.1 has no exact binary form, which is why 0.1 + 0.2 is not exactly 0.3.",
+      "why": "It decides which formats models can be trained in, why losses turn into NaN, and why the same model gives slightly different outputs on different hardware or batch sizes.",
+      "deeper": [
+        "Addition is not associative: (a + b) + c can differ from a + (b + c). Parallel sums change the order, so results vary between runs on a GPU.",
+        "float32 has 24 significant bits, about 7 decimal digits. bfloat16 keeps the same exponent range with only 8 significant bits, so it rarely overflows but adding 1 to 256 gives 256. float16 has 11 significant bits but overflows above 65504.",
+        "Kahan summation carries the lost part of each addition along and nearly removes the error. Compiler flags that allow reordering will silently delete it."
+      ],
+      "tryIt": "Sum 10 million copies of 0.1 in float32 with a plain loop, pairwise summation and Kahan summation. Explain all three errors.",
+      "links": [
+        "numerical-stability-and-conditioning",
+        "mixed-precision-formats",
+        "mixed-precision-training",
+        "interval-arithmetic",
+        "nondeterminism-in-inference",
+        "softmax-and-temperature"
+      ],
+      "resources": [
+        {
+          "title": "What Every Computer Scientist Should Know About Floating-Point Arithmetic",
+          "url": "https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html",
+          "type": "article"
+        },
+        {
+          "title": "Float Exposed",
+          "url": "https://float.exposed/",
+          "type": "demo"
+        },
+        {
+          "title": "IEEE 754",
+          "url": "https://en.wikipedia.org/wiki/IEEE_754",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "numerical-stability-and-conditioning",
+      "title": "Numerical stability and conditioning",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1947",
+      "what": "Conditioning is a property of the problem: how much the answer changes when the input changes slightly. Stability is a property of the algorithm: whether it adds much more error than that. A bad result can come from either, and only the second can be fixed with a better algorithm.",
+      "why": "It tells you whether to blame the data, the formula or the precision. The log-sum-exp trick, computing loss from logits, and normalization layers all exist for these reasons.",
+      "deeper": [
+        "For a linear system with condition number κ you lose about log₁₀ κ digits. With κ = 10⁷ in float32, nothing in the answer is trustworthy.",
+        "Subtracting nearly equal numbers does not create error, it exposes error already present. Rewriting √(x + 1) − √x as 1/(√(x + 1) + √x) avoids the subtraction.",
+        "Forming AᵀA squares the condition number. Solve least squares with QR or SVD instead of the normal equations unless A is well conditioned. And solve systems, do not invert matrices."
+      ],
+      "tryIt": "Fit a degree-15 polynomial with normal equations, QR and SVD. Compare the coefficients, then switch to a Chebyshev basis and see the condition number collapse.",
+      "links": [
+        "matrix-norms-and-conditioning",
+        "floating-point-arithmetic",
+        "qr-lu-and-cholesky-factorizations",
+        "preconditioning",
+        "debugging-neural-networks",
+        "projections-and-least-squares"
+      ],
+      "resources": [
+        {
+          "title": "Numerical stability",
+          "url": "https://en.wikipedia.org/wiki/Numerical_stability",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Condition number",
+          "url": "https://en.wikipedia.org/wiki/Condition_number",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Accuracy and Stability of Numerical Algorithms",
+          "url": "https://epubs.siam.org/doi/book/10.1137/1.9780898718027",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "automatic-differentiation",
+      "title": "Automatic differentiation",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1964 and 1970",
+      "what": "A way to get exact derivatives of a program by applying the chain rule to each elementary operation as it runs. Forward mode pushes derivatives along with values and suits few inputs. Reverse mode records the computation and sweeps backwards, giving the gradient for all inputs in one pass, which suits one output such as a loss.",
+      "why": "It is the engine of every deep learning framework. It is neither symbolic algebra, which can blow up in size, nor finite differences, which are inexact and slow for many inputs.",
+      "deeper": [
+        "Reverse mode costs a small constant times the function itself, regardless of the number of inputs. The price is memory, since intermediate values must be kept or recomputed (checkpointing).",
+        "Combining the modes, forward over reverse, gives Hessian-vector products cheaply. The full Hessian is almost never needed.",
+        "It differentiates the program you wrote, not the function you meant. A branch such as `x if x != 0 else 0` can return a wrong derivative at one point, and differentiating through a converged solver step by step is wasteful compared with the implicit function theorem. In the `where` pattern, a NaN in the unused branch still poisons the gradient."
+      ],
+      "tryIt": "Write a scalar reverse-mode engine in 100 lines. Check it against finite differences and forward mode, then add a custom derivative for a square root solved by Newton's method.",
+      "links": [
+        "backpropagation",
+        "autograd-engines-from-scratch",
+        "jacobians-hessians-and-vector-jacobian-products",
+        "finite-differences",
+        "differentiable-simulation",
+        "gradient-checkpointing"
+      ],
+      "resources": [
+        {
+          "title": "Automatic differentiation in machine learning: a survey",
+          "url": "https://arxiv.org/abs/1502.05767",
+          "type": "paper"
+        },
+        {
+          "title": "The Autodiff Cookbook (JAX)",
+          "url": "https://docs.jax.dev/en/latest/notebooks/autodiff_cookbook.html",
+          "type": "docs"
+        },
+        {
+          "title": "Automatic differentiation",
+          "url": "https://en.wikipedia.org/wiki/Automatic_differentiation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Evaluating Derivatives",
+          "url": "https://epubs.siam.org/doi/book/10.1137/1.9780898717761",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "finite-differences",
+      "title": "Finite differences",
+      "kind": "method",
+      "priority": "should",
+      "level": 1,
+      "what": "Approximate a derivative by comparing function values at nearby points, such as (f(x + h) − f(x − h)) / 2h. Applied on a grid, this turns a differential equation into a set of algebraic equations. The familiar 2D Laplacian says that each point relates to the average of its four neighbours.",
+      "why": "It is the simplest way to discretize an equation on a regular grid and the standard check for a hand-written gradient. Complex shapes call for finite elements or finite volumes instead.",
+      "deeper": [
+        "Smaller h is not always better. Truncation error falls while rounding error grows. In double precision the best h is around 10⁻⁸ for one-sided and 10⁻⁵ for centred differences, relative to the scale of x.",
+        "The complex-step trick, Im f(x + ih)/h, has no subtraction, so h can be 10⁻²⁰ and the result is accurate to machine precision. The code must accept complex numbers.",
+        "A stencil is a convolution with fixed weights. This is the link between grid solvers and convolutional networks."
+      ],
+      "tryIt": "Plot the error of forward, centred and complex-step derivatives of sin(x) against h on log axes. Explain the V shape.",
+      "links": [
+        "partial-differential-equations",
+        "automatic-differentiation",
+        "convolutional-neural-networks",
+        "finite-element-method",
+        "floating-point-arithmetic",
+        "multigrid"
+      ],
+      "resources": [
+        {
+          "title": "Finite difference method",
+          "url": "https://en.wikipedia.org/wiki/Finite_difference_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Finite Difference Methods for Ordinary and Partial Differential Equations",
+          "url": "https://faculty.washington.edu/rjl/fdmbook/",
+          "type": "book"
+        },
+        {
+          "title": "Complex-step derivative",
+          "url": "https://en.wikipedia.org/wiki/Numerical_differentiation",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "finite-element-method",
+      "title": "Finite element method",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1943",
+      "what": "Divide a shape into small elements such as triangles, and approximate the solution on each by a simple polynomial. The equation is not enforced at points but in an averaged sense against test functions. The result is a large sparse linear system.",
+      "why": "It is the standard for structures, heat, electromagnetics and biomechanics because it handles complicated shapes and has strong error theory. Mesh-based graph networks copy its data structure.",
+      "deeper": [
+        "For elliptic problems, Céa's lemma says the computed solution is within a constant factor of the best one possible in the chosen space. Accuracy is therefore a question of approximation, not of the solver.",
+        "Some element choices fail quietly. Low-order elements lock and become far too stiff in nearly incompressible materials, and mixed problems need compatible pairs of spaces (the inf-sup condition).",
+        "Assembling the matrix is a scatter-add over elements, the same operation as message passing from edges to nodes."
+      ],
+      "tryIt": "Solve the Poisson equation on an L-shaped domain with FEniCS or Firedrake. Refine uniformly, measure the convergence rate, and explain why it falls below the textbook value.",
+      "links": [
+        "partial-differential-equations",
+        "mesh-generation",
+        "a-posteriori-error-estimation",
+        "sparse-matrices",
+        "message-passing",
+        "calculus-of-variations"
+      ],
+      "resources": [
+        {
+          "title": "Finite element method",
+          "url": "https://en.wikipedia.org/wiki/Finite_element_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "FEniCS",
+          "url": "https://fenicsproject.org/",
+          "type": "code"
+        },
+        {
+          "title": "Firedrake",
+          "url": "https://www.firedrakeproject.org/",
+          "type": "code"
+        },
+        {
+          "title": "Learning Mesh-Based Simulation with Graph Networks",
+          "url": "https://arxiv.org/abs/2010.03409",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "finite-volume-and-spectral-methods",
+      "title": "Finite volume and spectral methods",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1959",
+      "what": "Finite volume methods track the amount of a quantity in each cell and the flow through each face, so what leaves one cell enters the next exactly. Spectral methods write the solution as a sum of global smooth functions such as sines or Chebyshev polynomials.",
+      "why": "Finite volumes dominate fluid dynamics because they conserve mass and momentum and cope with shocks. Spectral methods are unbeatable for smooth solutions on simple domains, such as turbulence in a periodic box.",
+      "deeper": [
+        "For smooth problems the error of a spectral method falls faster than any power of the resolution. A single jump ruins this and leaves ripples that do not shrink in height, the Gibbs phenomenon.",
+        "Godunov proved that a linear scheme that creates no new wiggles can be at most first-order accurate. Flux limiters get around this by being nonlinear, and learned limiters are an active topic.",
+        "Products of functions create frequencies the grid cannot hold, which fold back as aliasing. Dropping the top third of modes is the usual cure, and the same issue affects Fourier neural operators."
+      ],
+      "tryIt": "Solve the 1D advection equation for a smooth bump and a square wave with first-order upwind, a limited second-order scheme and a Fourier method. Compare the shapes after ten periods.",
+      "links": [
+        "partial-differential-equations",
+        "fast-fourier-transform",
+        "fourier-neural-operator",
+        "turbulence-and-fluid-dynamics",
+        "time-integration-and-stiffness",
+        "weather-and-climate-models"
+      ],
+      "resources": [
+        {
+          "title": "Finite volume method",
+          "url": "https://en.wikipedia.org/wiki/Finite_volume_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Spectral method",
+          "url": "https://en.wikipedia.org/wiki/Spectral_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Dedalus",
+          "url": "https://dedalus-project.org/",
+          "type": "code"
+        },
+        {
+          "title": "Finite Volume Methods for Hyperbolic Problems",
+          "url": "https://www.cambridge.org/core/books/finite-volume-methods-for-hyperbolic-problems/97D5D1ACB1926DA1D4D52EAD6909E2B9",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "partial-differential-equations",
+      "title": "Partial differential equations",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Equations linking how a quantity changes in space to how it changes in time. The three basic types behave differently: elliptic equations describe balance (steady heat), parabolic ones describe spreading (diffusion), and hyperbolic ones describe waves and transport.",
+      "why": "The type decides the method. Elliptic problems couple every point to every other, so they need global solvers such as multigrid. Hyperbolic problems carry information at finite speed, so local explicit steps work. Diffusion models and option pricing both rest on parabolic equations.",
+      "deeper": [
+        "A problem is well posed if a solution exists, is unique and depends smoothly on the data. Running the heat equation backwards is not: tiny noise explodes. Diffusion models reverse diffusion safely only because they learn extra information, the score.",
+        "Whether smooth solutions of the 3D Navier-Stokes equations always exist is a Clay Millennium Prize problem. OpenAI claimed in September 2026 that its system had settled it by showing a solution can blow up. The claim was still disputed in December 2026.",
+        "In high dimensions a grid is hopeless: 10 points per axis in 20 dimensions is 10²⁰ points. This is where Monte Carlo and neural methods have a real advantage."
+      ],
+      "tryIt": "Code the 1D heat, wave and Poisson equations with finite differences. Change one boundary value in each and see how fast and how far the effect travels.",
+      "links": [
+        "finite-differences",
+        "finite-element-method",
+        "physics-informed-neural-networks",
+        "neural-operators",
+        "options-pricing-and-black-scholes",
+        "score-sdes-and-probability-flow-odes"
+      ],
+      "resources": [
+        {
+          "title": "Partial differential equation",
+          "url": "https://en.wikipedia.org/wiki/Partial_differential_equation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "MIT 18.303 Linear Partial Differential Equations",
+          "url": "https://ocw.mit.edu/courses/18-303-linear-partial-differential-equations-fall-2006/",
+          "type": "course"
+        },
+        {
+          "title": "But what is a partial differential equation?",
+          "url": "https://www.youtube.com/watch?v=ly4S0oi3Yz8",
+          "type": "video"
+        },
+        {
+          "title": "The Proof That Shook Mathematics",
+          "url": "https://spectrum.ieee.org/riemann-ai-proof",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "time-integration-and-stiffness",
+      "title": "Time integration and stiffness",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1928",
+      "what": "Stepping an equation forward in time. Explicit methods compute the next state directly from the current one. Implicit methods solve an equation for it, which costs more per step but stays stable for large steps. A problem is stiff when fast-decaying parts force an explicit method to take tiny steps even though the solution itself changes slowly.",
+      "why": "Stiffness decides cost in chemistry, circuits, diffusion and control. The same ideas govern sampling in diffusion models, neural ODEs and the learning rate in gradient descent.",
+      "deeper": [
+        "For explicit diffusion the step must satisfy Δt ≤ h²/(2d) in d dimensions with unit diffusivity. Halving the grid spacing needs four times as many steps.",
+        "No linear multistep method that is stable for every decaying mode can exceed second order. This is Dahlquist's second barrier.",
+        "For planets and molecules use a symplectic method such as leapfrog. It keeps energy bounded over very long times, while standard Runge-Kutta slowly drifts. Hamiltonian Monte Carlo uses leapfrog for this reason."
+      ],
+      "tryIt": "Solve y′ = −1000(y − cos t) with explicit Euler, implicit Euler and an adaptive solver. Count steps, then explain each.",
+      "links": [
+        "ordinary-differential-equations",
+        "gradient-descent",
+        "diffusion-samplers",
+        "neural-odes",
+        "mcmc-and-hamiltonian-monte-carlo",
+        "partial-differential-equations"
+      ],
+      "resources": [
+        {
+          "title": "Stiff equation",
+          "url": "https://en.wikipedia.org/wiki/Stiff_equation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Courant-Friedrichs-Lewy condition",
+          "url": "https://en.wikipedia.org/wiki/Courant–Friedrichs–Lewy_condition",
+          "type": "wikipedia"
+        },
+        {
+          "title": "On Neural Differential Equations",
+          "url": "https://arxiv.org/abs/2202.02435",
+          "type": "paper"
+        },
+        {
+          "title": "Diffrax",
+          "url": "https://github.com/patrick-kidger/diffrax",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "iterative-solvers-and-krylov-methods",
+      "title": "Iterative solvers and Krylov methods",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1952",
+      "what": "Ways to solve Ax = b by improving a guess, using only products with A. Stationary methods such as Jacobi and Gauss-Seidel repeat one simple correction. Krylov methods build the space spanned by b, Ab, A²b and so on, and pick the best answer in it: CG for symmetric positive definite matrices, MINRES for symmetric indefinite, GMRES for general ones.",
+      "why": "Direct factorization of a large 3D problem fills memory, while an iterative method stores little more than the matrix. In 2D, or with many right-hand sides, a direct sparse solver is often faster and simpler.",
+      "deeper": [
+        "After k steps the error is a polynomial of degree k in A applied to the starting error. Convergence asks whether a small polynomial exists on the eigenvalues, which is why clusters help.",
+        "That picture fails for strongly non-normal matrices. For GMRES, any non-increasing residual curve can occur with any chosen eigenvalues, so eigenvalues alone predict nothing.",
+        "A small residual is not a small error: the two can differ by a factor of the condition number. On large machines the global dot products, not the matrix products, limit scaling."
+      ],
+      "tryIt": "Solve a 2D Poisson and a convection-dominated problem with Jacobi, CG where valid, GMRES and BiCGSTAB. Plot residual and true error for each.",
+      "links": [
+        "conjugate-gradient",
+        "preconditioning",
+        "multigrid",
+        "sparse-matrices",
+        "eigenvalue-algorithms-and-lanczos",
+        "nonlinear-solvers-and-anderson-acceleration"
+      ],
+      "resources": [
+        {
+          "title": "Iterative Methods for Sparse Linear Systems",
+          "url": "https://www-users.cse.umn.edu/~saad/IterMethBook_2ndEd.pdf",
+          "type": "book"
+        },
+        {
+          "title": "PETSc",
+          "url": "https://petsc.org/release/",
+          "type": "docs"
+        },
+        {
+          "title": "Krylov subspace",
+          "url": "https://en.wikipedia.org/wiki/Krylov_subspace",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "preconditioning",
+      "title": "Preconditioning",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Changing a system Ax = b into an easier one with the same solution, M⁻¹Ax = M⁻¹b, where M resembles A but is cheap to invert. Good choices squeeze the eigenvalues together so that a Krylov method needs few iterations. Options range from the diagonal, through incomplete factorizations, to multigrid and domain decomposition.",
+      "why": "For hard problems the preconditioner matters more than the choice of Krylov method. The idea is the same as in optimizers: Adam uses a diagonal preconditioner, Shampoo a structured one.",
+      "deeper": [
+        "Judge total time: setup plus iterations × cost per iteration. A stronger preconditioner that halves iterations but triples the cost of each is a loss.",
+        "Plain CG requires M to be fixed, symmetric and positive definite. If a neural network or an inner iterative solver acts as M, those can fail. Use flexible CG or FGMRES, or have the network output factors L so that M = LLᵀ is safe by construction.",
+        "Learned versions come in three kinds. Some networks output a sparse factor (neural incomplete factorization), some act directly as the inverse (graph neural preconditioners, tested on over 800 matrices), and some learn multigrid parts. Triangular solves are sequential and poor on GPUs, so methods that apply M⁻¹ by matrix products gain there even with more iterations."
+      ],
+      "tryIt": "On ten SuiteSparse matrices compare no preconditioner, Jacobi, incomplete Cholesky and AMG for CG. Report setup time, iterations and total time, and note failures.",
+      "links": [
+        "iterative-solvers-and-krylov-methods",
+        "algebraic-multigrid",
+        "domain-decomposition",
+        "learned-solvers-and-preconditioners",
+        "muon-and-shampoo",
+        "randomized-linear-algebra"
+      ],
+      "resources": [
+        {
+          "title": "Preconditioner",
+          "url": "https://en.wikipedia.org/wiki/Preconditioner",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Neural incomplete factorization: learning preconditioners for the conjugate gradient method",
+          "url": "https://arxiv.org/abs/2305.16368",
+          "type": "paper"
+        },
+        {
+          "title": "Graph Neural Preconditioners for Iterative Solutions of Sparse Linear Systems",
+          "url": "https://arxiv.org/abs/2406.00809",
+          "type": "paper"
+        },
+        {
+          "title": "Randomized Nyström Preconditioning",
+          "url": "https://arxiv.org/abs/2110.02820",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "multigrid",
+      "title": "Multigrid",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1964 and 1977",
+      "what": "A solver that works on several grids at once. A few sweeps of a simple method such as Gauss-Seidel remove the jagged part of the error (smoothing). What remains is smooth, so it can be represented on a coarser grid, where it is cheap to correct. Doing this recursively down to a tiny grid and back is a V-cycle.",
+      "why": "For elliptic equations such as Poisson it solves n unknowns in O(n) work, with a number of cycles that does not grow as the grid is refined. No general method can do better. It needs care for strong anisotropy, jumping coefficients, convection and waves.",
+      "deeper": [
+        "The smoother and the coarse grid must cover each other's blind spots. For the 2D Laplacian, damped Jacobi with weight 4/5 cuts jagged error by 0.6 per sweep and lexicographic Gauss-Seidel by 0.5. Undamped Jacobi does not smooth the highest frequency at all.",
+        "A V-cycle in 2D costs only 1 + 1/4 + 1/16 + … = 4/3 of the work on the finest grid. Full multigrid starts from the coarsest level and reaches the discretization error in about one pass, so iterating to machine precision is often wasted work.",
+        "The link to networks is close. A CNN with pooling and a U-Net have the shape of a V-cycle, and MgNet makes the match explicit. A graph network that passes messages on one level is like a smoother: it needs about as many layers as the graph is wide, and coarse levels fix that. HINTS turns the weakness around, using a neural operator for smooth error and relaxation for jagged error. A 2026 study warns that such hybrids can stall at false fixed points if trained on the wrong objective."
+      ],
+      "tryIt": "Write a 2D Poisson V-cycle in 100 lines. Confirm that the residual falls by a constant factor per cycle for grids from 65² to 1025². Then stretch the grid 100:1, watch it fail, and repair it with line smoothing or semi-coarsening.",
+      "links": [
+        "algebraic-multigrid",
+        "iterative-solvers-and-krylov-methods",
+        "u-net",
+        "learned-solvers-and-preconditioners",
+        "over-smoothing-and-over-squashing",
+        "spectral-bias"
+      ],
+      "resources": [
+        {
+          "title": "A Multigrid Tutorial",
+          "url": "https://epubs.siam.org/doi/book/10.1137/1.9780898719505",
+          "type": "book"
+        },
+        {
+          "title": "Multigrid method",
+          "url": "https://en.wikipedia.org/wiki/Multigrid_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "MgNet: A Unified Framework of Multigrid and Convolutional Neural Network",
+          "url": "https://arxiv.org/abs/1901.10415",
+          "type": "paper"
+        },
+        {
+          "title": "Blending Neural Operators and Relaxation Methods in PDE Numerical Solvers",
+          "url": "https://arxiv.org/abs/2208.13273",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "algebraic-multigrid",
+      "title": "Algebraic multigrid",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "1980s",
+      "what": "Multigrid without a grid. It reads the matrix as a graph, decides which unknowns are strongly connected, and builds the coarse levels itself. Classical (Ruge-Stüben) AMG picks a subset of points to keep; aggregation AMG merges small groups of points into one. The coarse matrix is usually PᵀAP, where P is the interpolation.",
+      "why": "It is used as a black box on unstructured meshes, and libraries such as hypre, AmgX and PyAMG provide it. In practice it is nearly always run as a preconditioner for CG or GMRES, which makes it more forgiving. The setup phase can cost as much as the solve.",
+      "deeper": [
+        "The error that relaxation cannot remove is called algebraically smooth, meaning Ae ≈ 0. It need not look smooth. P must reproduce these near-kernel vectors: constants for diffusion, rigid-body motions for elasticity. Omitting the rotations is the classic reason AMG fails on elasticity.",
+        "PᵀAP gets denser on each level, which hurts memory and communication. Operator complexity, the total nonzeros on all levels divided by those of A, should stay near 1 to 2.",
+        "Learned AMG keeps the solver and learns a part of it. In 2019 and 2020 networks were trained to output P by minimizing a convergence measure without needing solutions. RAPNet (2026) learns sparser coarse operators and runs only in setup. A 2026 learned smoother for pressure equations reported wall-clock gains of 4% to 37%, and a study on over 800 matrices reports regimes where a learned hierarchy helps and others where it only adds overhead."
+      ],
+      "tryIt": "Run PyAMG on an anisotropic diffusion problem and on elasticity. Print the hierarchy, operator complexity and convergence factor, then supply rigid-body modes and compare. Next, train a small graph network to adjust the entries of P.",
+      "links": [
+        "multigrid",
+        "graph-laplacian-solvers",
+        "preconditioning",
+        "graph-neural-networks",
+        "sparse-matrices",
+        "learned-solvers-and-preconditioners"
+      ],
+      "resources": [
+        {
+          "title": "Algebraic Multigrid Methods",
+          "url": "https://arxiv.org/abs/1611.01917",
+          "type": "paper"
+        },
+        {
+          "title": "PyAMG",
+          "url": "https://github.com/pyamg/pyamg",
+          "type": "code"
+        },
+        {
+          "title": "Learning Algebraic Multigrid Using Graph Neural Networks",
+          "url": "https://arxiv.org/abs/2003.05744",
+          "type": "paper"
+        },
+        {
+          "title": "RAPNet: Accelerating Algebraic Multigrid with Learned Sparse Corrections",
+          "url": "https://arxiv.org/abs/2605.26854",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "sparse-matrices",
+      "title": "Sparse matrices",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "Matrices that are mostly zeros, stored by listing only the nonzero values and their positions. Compressed sparse row (CSR) stores rows one after another and is the default for matrix-vector products. Graphs, meshes and recommendation data are all naturally sparse.",
+      "why": "A graph with 10 million nodes has 10¹⁴ possible entries, so dense storage is impossible. A layer of a graph neural network is a sparse matrix times a dense one.",
+      "deeper": [
+        "Speed is limited by memory bandwidth, not arithmetic. In CSR with doubles each nonzero moves at least 12 bytes for two operations, so most hardware reaches only a small share of its peak. In June 2025 the El Capitan supercomputer scored 1.742 exaflops on the dense benchmark HPL and about 17 petaflops on the sparse one HPCG, roughly 1%.",
+        "Factoring a sparse matrix creates new nonzeros, called fill. Reordering the unknowns can change the fill by orders of magnitude. For 2D grids nested dissection gives O(n log n) fill, for 3D O(n^(4/3)), which is why direct solvers struggle in 3D.",
+        "On GPUs uneven row lengths leave threads idle. Social graphs with a few huge rows need special formats or splitting."
+      ],
+      "tryIt": "Time CSR products for a grid matrix in natural order, in random order and after reverse Cuthill-McKee reordering. Relate the results to cache misses.",
+      "links": [
+        "graph-data",
+        "iterative-solvers-and-krylov-methods",
+        "memory-bandwidth-and-the-roofline-model",
+        "blas-and-lapack",
+        "graph-convolution-and-attention",
+        "memory-coalescing-and-access-patterns"
+      ],
+      "resources": [
+        {
+          "title": "Sparse matrix",
+          "url": "https://en.wikipedia.org/wiki/Sparse_matrix",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scipy.sparse",
+          "url": "https://docs.scipy.org/doc/scipy/reference/sparse.html",
+          "type": "docs"
+        },
+        {
+          "title": "SuiteSparse Matrix Collection",
+          "url": "https://sparse.tamu.edu/",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "fast-fourier-transform",
+      "title": "Fast Fourier transform",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1965",
+      "what": "An algorithm that converts n samples into n frequencies in O(n log n) steps instead of n². It splits the sum into even and odd samples and reuses the halves. Because convolution becomes simple multiplication in frequency space, it also gives fast convolution.",
+      "why": "It is behind audio features, image compression, spectral PDE solvers and Fourier neural operators. For short filters direct convolution is faster, which is why ordinary CNNs do not use it.",
+      "deeper": [
+        "Gauss had the idea around 1805, before Fourier's own work was published. Cooley and Tukey rediscovered it in 1965.",
+        "Multiplying transforms gives circular convolution: the end wraps on to the start. Pad with zeros to get the ordinary kind.",
+        "A finite window smears one frequency into its neighbours (leakage). Applying a taper such as a Hann window reduces it. Also check your library's normalization, since conventions differ by factors of n or √n."
+      ],
+      "tryIt": "Write a recursive FFT in 15 lines and compare with NumPy. Then solve the periodic Poisson equation by dividing by −k² in frequency space.",
+      "links": [
+        "fourier-analysis",
+        "finite-volume-and-spectral-methods",
+        "spectrograms-and-mel-features",
+        "fourier-neural-operator",
+        "hyena-and-long-convolutions",
+        "divide-and-conquer"
+      ],
+      "resources": [
+        {
+          "title": "Fast Fourier transform",
+          "url": "https://en.wikipedia.org/wiki/Fast_Fourier_transform",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Fast Fourier Transform (FFT): Most Ingenious Algorithm Ever?",
+          "url": "https://www.youtube.com/watch?v=h7apO7q16V0",
+          "type": "video"
+        },
+        {
+          "title": "FFTW",
+          "url": "https://www.fftw.org/",
+          "type": "code"
+        },
+        {
+          "title": "FNet: Mixing Tokens with Fourier Transforms",
+          "url": "https://arxiv.org/abs/2105.03824",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "quadrature-and-quasi-monte-carlo",
+      "title": "Quadrature and quasi-Monte Carlo",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "what": "Computing integrals numerically. In one dimension Gaussian quadrature chooses points and weights so well that n points integrate polynomials up to degree 2n − 1 exactly. In many dimensions grids explode, so random sampling is used. Quasi-Monte Carlo replaces random points with evenly spread ones such as Sobol sequences.",
+      "why": "Expected values, option prices, rendering and marginal likelihoods are all integrals. Monte Carlo error falls as 1/√n in any dimension, while quasi-Monte Carlo can approach 1/n for smooth functions of moderate effective dimension.",
+      "deeper": [
+        "Sobol points are balanced for sample sizes that are powers of two. Dropping the first point, or using 1000 instead of 1024, breaks the balance and can lose the better rate.",
+        "Use randomized (scrambled) sequences. They keep the accuracy, allow error estimates and avoid the awkward point at the origin.",
+        "Low-discrepancy sequences are also a good default for hyperparameter search, being more even than random and free of the repetition of a grid."
+      ],
+      "tryIt": "Price a basket option or integrate a smooth 10-dimensional function with random, Sobol and scrambled Sobol points. Plot error against n for powers of two.",
+      "links": [
+        "monte-carlo-methods",
+        "importance-sampling",
+        "options-pricing-and-black-scholes",
+        "hyperparameter-tuning",
+        "uncertainty-quantification",
+        "interpolation-and-splines"
+      ],
+      "resources": [
+        {
+          "title": "Quasi-Monte Carlo method",
+          "url": "https://en.wikipedia.org/wiki/Quasi-Monte_Carlo_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "On dropping the first Sobol' point",
+          "url": "https://arxiv.org/abs/2008.08051",
+          "type": "paper"
+        },
+        {
+          "title": "scipy.stats.qmc",
+          "url": "https://docs.scipy.org/doc/scipy/reference/stats.qmc.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "interpolation-and-splines",
+      "title": "Interpolation and splines",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "what": "Finding a function that passes through given points. One high-degree polynomial can swing wildly between them. Splines join low-degree polynomials smoothly, so each piece stays tame. B-splines are a set of local bumps that make this convenient to compute.",
+      "why": "It is used for resampling images and audio, animation curves, yield curves and lookup tables. Kolmogorov-Arnold networks place learnable splines on their edges. For noisy data use smoothing, not interpolation.",
+      "deeper": [
+        "High-degree interpolation on evenly spaced points diverges near the ends even for simple smooth functions (Runge's phenomenon). Chebyshev points, crowded near the ends, fix it completely.",
+        "A cubic spline through given points is the curve with the least total squared second derivative. This is one of the oldest links between smoothness penalties and function choice.",
+        "Outside the data range, splines and neural networks alike follow whatever their form dictates. Agreement inside says nothing about extrapolation."
+      ],
+      "tryIt": "Interpolate 1/(1 + 25x²) at 10, 20 and 40 even points and at Chebyshev points. Then fit a cubic spline and compare maximum errors.",
+      "links": [
+        "kolmogorov-arnold-networks",
+        "quadrature-and-quasi-monte-carlo",
+        "gaussian-processes",
+        "universal-approximation",
+        "super-resolution-and-restoration",
+        "finite-element-method"
+      ],
+      "resources": [
+        {
+          "title": "Spline interpolation",
+          "url": "https://en.wikipedia.org/wiki/Spline_interpolation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Runge's phenomenon",
+          "url": "https://en.wikipedia.org/wiki/Runge's_phenomenon",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Chebfun",
+          "url": "https://www.chebfun.org/",
+          "type": "article"
+        },
+        {
+          "title": "KAN: Kolmogorov-Arnold Networks",
+          "url": "https://arxiv.org/abs/2404.19756",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "inverse-problems-and-regularization",
+      "title": "Inverse problems and regularization",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "what": "Working backwards from measurements to causes: an image from a blurred photo, tissue from an MRI scan, underground rock from seismic waves. Many causes can explain the same data and small noise can swing the answer, so you must add prior knowledge. That addition is called regularization.",
+      "why": "Every prior is an assumption: smoothness (Tikhonov), sparsity (L1), or a learned model of what images look like. It is the clearest setting for seeing what a generative model contributes, and where it might invent details.",
+      "deeper": [
+        "Tikhonov regularization damps directions with small singular values. Stopping an iterative solver early has much the same effect, as it does in neural network training.",
+        "An inverse crime is testing on data made by the same model and grid that you use to invert it. Results look excellent and mean little.",
+        "Deep image prior showed that an untrained convolutional network can already denoise well, so the architecture itself is a prior. Diffusion models now serve as priors too, but a convincing image is not proof of a correct one, which matters in medicine."
+      ],
+      "tryIt": "Deblur a 1D signal by direct inversion, Tikhonov and total variation. Choose the strength with an L-curve, then add 1% more noise and see which survive.",
+      "links": [
+        "singular-value-decomposition",
+        "ridge-lasso-and-elastic-net",
+        "proximal-methods-and-admm",
+        "medical-imaging",
+        "denoising-diffusion-models",
+        "bayesian-inference"
+      ],
+      "resources": [
+        {
+          "title": "Inverse problem",
+          "url": "https://en.wikipedia.org/wiki/Inverse_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Ridge regression (Tikhonov regularization)",
+          "url": "https://en.wikipedia.org/wiki/Ridge_regression",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Deep Image Prior",
+          "url": "https://arxiv.org/abs/1711.10925",
+          "type": "paper"
+        },
+        {
+          "title": "Diffusion Posterior Sampling for General Noisy Inverse Problems",
+          "url": "https://arxiv.org/abs/2209.14687",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "a-posteriori-error-estimation",
+      "title": "A posteriori error estimation",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "1978",
+      "what": "Estimating the error of a computed solution from the solution itself, without knowing the true answer. The usual ingredients are how badly the equation is violated inside each element and how much the slope jumps between neighbours. Large local estimates show where to refine the mesh.",
+      "why": "It turns a simulation into one that reports its own accuracy and spends effort only where needed. Learned solvers mostly lack this, though the residual of the equation can still be computed for their outputs.",
+      "deeper": [
+        "Estimates made before computing (a priori) give rates, while these give numbers. A good estimator is both reliable, never far below the true error, and efficient, never far above it.",
+        "Often you care about one output, such as lift on a wing. Solving the adjoint problem weights each residual by its effect on that output. It is the same calculation as reverse-mode differentiation.",
+        "A small residual proves a small error only through a stability constant. For physics-informed networks, a low loss without that constant is not a guarantee."
+      ],
+      "tryIt": "Run solve, estimate, mark, refine on an L-shaped domain. Show that adaptive refinement recovers the full convergence rate that uniform refinement loses.",
+      "links": [
+        "finite-element-method",
+        "mesh-generation",
+        "verification-and-manufactured-solutions",
+        "physics-informed-neural-networks",
+        "automatic-differentiation",
+        "probabilistic-numerics"
+      ],
+      "resources": [
+        {
+          "title": "An optimal control approach to a posteriori error estimation in finite element methods",
+          "url": "https://doi.org/10.1017/S0962492901000010",
+          "type": "paper"
+        },
+        {
+          "title": "Adaptive mesh refinement",
+          "url": "https://en.wikipedia.org/wiki/Adaptive_mesh_refinement",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Reinforcement Learning for Adaptive Mesh Refinement",
+          "url": "https://arxiv.org/abs/2103.01342",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "reduced-order-models",
+      "title": "Reduced-order models",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "what": "Cheap versions of expensive simulations. Run the full model a few times, find the few patterns that explain most of the variation (proper orthogonal decomposition, which is an SVD of snapshots), and solve the equations only for the weights of those patterns.",
+      "why": "They make design sweeps, real-time control and digital twins possible. Compared with a pure neural surrogate they keep the equations, so they need less data and are easier to trust near the training range.",
+      "deeper": [
+        "How well any k patterns can do is measured by the Kolmogorov n-width. It falls quickly for diffusion and slowly for moving fronts, so linear reduction does badly on shocks and waves. Autoencoders give curved spaces that help.",
+        "Reducing the unknowns is not enough for nonlinear problems, because evaluating the nonlinear term still costs as much as the full model. Hyper-reduction samples it at a few points.",
+        "Dynamic mode decomposition fits a linear map from each snapshot to the next. It needs no equations and gives patterns with frequencies and growth rates."
+      ],
+      "tryIt": "Collect snapshots of a 1D heat equation and of a travelling wave. Plot the singular values of each and explain why one compresses and the other does not.",
+      "links": [
+        "singular-value-decomposition",
+        "principal-component-analysis",
+        "surrogate-modelling",
+        "autoencoders",
+        "symbolic-discovery-of-equations",
+        "low-rank-approximation"
+      ],
+      "resources": [
+        {
+          "title": "Model order reduction",
+          "url": "https://en.wikipedia.org/wiki/Model_order_reduction",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Proper orthogonal decomposition",
+          "url": "https://en.wikipedia.org/wiki/Proper_orthogonal_decomposition",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Model reduction of dynamical systems on nonlinear manifolds using deep convolutional autoencoders",
+          "url": "https://arxiv.org/abs/1812.08373",
+          "type": "paper"
+        },
+        {
+          "title": "pyMOR",
+          "url": "https://pymor.org/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "uncertainty-quantification",
+      "title": "Uncertainty quantification",
+      "kind": "field",
+      "priority": "should",
+      "level": 3,
+      "what": "Working out how uncertainty in inputs, parameters and the model itself spreads to the output. You describe inputs by distributions, run the model many times or through a cheap substitute, and report a range instead of a number. Sensitivity analysis then says which input is responsible.",
+      "why": "A prediction without an error bar cannot support a decision about a bridge, a drug or a trade. In machine learning the same questions appear as calibration and distribution shift.",
+      "deeper": [
+        "Multilevel Monte Carlo runs many samples on a coarse model and few on a fine one, and adds up the corrections. It often reaches the same accuracy for a fraction of the cost, and is multigrid's idea applied to sampling.",
+        "Sobol indices split the output variance among inputs and their interactions. Changing one input at a time misses interactions completely.",
+        "The error in the model's form is usually the largest and the least studied. Tight intervals from a wrong model are the common failure."
+      ],
+      "tryIt": "Take a small ODE model with three uncertain parameters. Compute Sobol indices with SALib and compare with one-at-a-time changes.",
+      "links": [
+        "aleatoric-and-epistemic-uncertainty",
+        "monte-carlo-methods",
+        "quadrature-and-quasi-monte-carlo",
+        "calibration",
+        "surrogate-modelling",
+        "bayesian-inference"
+      ],
+      "resources": [
+        {
+          "title": "Uncertainty quantification",
+          "url": "https://en.wikipedia.org/wiki/Uncertainty_quantification",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Multilevel Monte Carlo methods",
+          "url": "https://people.maths.ox.ac.uk/gilesm/files/acta15.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "SALib",
+          "url": "https://github.com/SALib/SALib",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "mesh-generation",
+      "title": "Mesh generation",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "what": "Cutting a shape into simple pieces, usually triangles, tetrahedra or boxes, so that equations can be solved on it. Delaunay triangulation, which avoids thin triangles in 2D, is the classic method. In industry, preparing geometry and mesh often takes more human time than the simulation.",
+      "why": "A poor mesh ruins accuracy and slows solvers. Meshes are also the raw material of graphics, 3D generation and mesh-based neural simulators.",
+      "deeper": [
+        "In 3D, Delaunay methods can leave nearly flat tetrahedra called slivers. They pass simple quality checks and still spoil the matrix.",
+        "Very flat elements are not always bad. Near a wall in a flow, thin layers aligned with the wall are exactly right. Quality depends on the solution.",
+        "Mesh-free and immersed methods avoid meshing but move the difficulty to the boundary."
+      ],
+      "tryIt": "Mesh a part with a hole in Gmsh at three sizes. Solve a stress problem on each and plot the peak stress; then try a sharp corner, where it never settles.",
+      "links": [
+        "finite-element-method",
+        "a-posteriori-error-estimation",
+        "3d-generation",
+        "point-clouds",
+        "geometric-deep-learning"
+      ],
+      "resources": [
+        {
+          "title": "Mesh generation",
+          "url": "https://en.wikipedia.org/wiki/Mesh_generation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Gmsh",
+          "url": "https://gmsh.info/",
+          "type": "code"
+        },
+        {
+          "title": "Delaunay triangulation",
+          "url": "https://en.wikipedia.org/wiki/Delaunay_triangulation",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "domain-decomposition",
+      "title": "Domain decomposition",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "1870",
+      "what": "Splitting a large problem into regions, solving each separately, and exchanging information at the borders until the pieces agree. Schwarz used overlapping regions in 1870 to prove a theorem. Today it is how simulations are spread over thousands of processors.",
+      "why": "It suits parallel machines because most work is local, and it can couple different physics in different regions. The same idea splits physics-informed networks into smaller ones that train more easily.",
+      "deeper": [
+        "With neighbour exchange only, the iteration count grows with the number of regions, because information moves one region per step. Adding a small global coarse problem fixes this. The same diagnosis applies to graph networks that lack long-range links.",
+        "With overlap δ and region size H, the two-level Schwarz condition number is bounded by about C(1 + H/δ), whatever the number of regions.",
+        "Learning is being applied to the parameters on the borders and to the expensive coarse space. MG-GNN trains on small problems with an unsupervised loss and transfers to much larger ones, and a 2026 paper uses a graph network to replace many local eigenvalue solves."
+      ],
+      "tryIt": "Solve 1D Poisson with 4, 16 and 64 overlapping regions, with and without a coarse grid. Plot iterations against the number of regions.",
+      "links": [
+        "preconditioning",
+        "multigrid",
+        "collective-communication",
+        "over-smoothing-and-over-squashing",
+        "physics-informed-neural-networks",
+        "graph-neural-networks"
+      ],
+      "resources": [
+        {
+          "title": "Domain decomposition methods",
+          "url": "https://en.wikipedia.org/wiki/Domain_decomposition_methods",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Machine learning and domain decomposition methods -- a survey",
+          "url": "https://arxiv.org/abs/2312.14050",
+          "type": "paper"
+        },
+        {
+          "title": "MG-GNN: Multigrid Graph Neural Networks for Learning Multilevel Domain Decomposition Methods",
+          "url": "https://arxiv.org/abs/2301.11378",
+          "type": "paper"
+        },
+        {
+          "title": "Finite Basis Physics-Informed Neural Networks (FBPINNs): a scalable domain decomposition approach for solving differential equations",
+          "url": "https://arxiv.org/abs/2107.07871",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "fast-multipole-method",
+      "title": "Fast multipole method",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "1987",
+      "what": "A way to add up the influence of n particles on each other in about O(n) work instead of n². From far away a cluster of particles looks like a single source with a few correction terms, so distant groups interact as groups. Space is divided into a tree of boxes that says what counts as far.",
+      "why": "It is used for gravity, electrostatics and boundary integral equations. It also inspired efficient attention, where nearby tokens interact exactly and distant ones through summaries.",
+      "deeper": [
+        "The simpler Barnes-Hut method groups only the sources and costs O(n log n). This one also groups the targets. Barnes-Hut is what makes t-SNE usable on large data sets.",
+        "In matrix terms, blocks linking far-apart groups have low rank. Hierarchical matrices use this without knowing the physics, and allow approximate inversion as well.",
+        "Attention has no guarantee that far blocks are low rank, since relevance is not distance. That is a reason these transformer variants have not displaced full attention."
+      ],
+      "tryIt": "Write Barnes-Hut in 2D for 10⁵ particles. Plot error and time against the opening angle, and check the rank of a far-field block with an SVD.",
+      "links": [
+        "low-rank-approximation",
+        "t-sne-and-umap",
+        "sparse-and-sliding-window-attention",
+        "multigrid",
+        "divide-and-conquer",
+        "neural-operators"
+      ],
+      "resources": [
+        {
+          "title": "Fast multipole method",
+          "url": "https://en.wikipedia.org/wiki/Fast_multipole_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Barnes-Hut simulation",
+          "url": "https://en.wikipedia.org/wiki/Barnes–Hut_simulation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Multipole Graph Neural Operator for Parametric Partial Differential Equations",
+          "url": "https://arxiv.org/abs/2006.09535",
+          "type": "paper"
+        },
+        {
+          "title": "Fast Multipole Attention: A Scalable Multilevel Attention Mechanism for Text and Images",
+          "url": "https://arxiv.org/abs/2310.11960",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "blas-and-lapack",
+      "title": "BLAS and LAPACK",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "1979",
+      "what": "BLAS is a standard set of names for basic vector and matrix operations. LAPACK builds factorizations, least squares and eigenvalue routines on top of it. NumPy, PyTorch and nearly all scientific software call some implementation, such as OpenBLAS, MKL, BLIS or NVIDIA's cuBLAS.",
+      "why": "A plain triple loop can be tens to hundreds of times slower than a tuned library for the same matrix product. Express work as matrix-matrix products wherever you can.",
+      "deeper": [
+        "The operations come in three levels: vector (level 1), matrix-vector (2) and matrix-matrix (3). Only level 3 does more arithmetic than data movement, n³ against n², so only it can approach peak speed.",
+        "Fast products copy blocks into packed buffers sized for each cache level and finish in a tiny hand-tuned kernel. The same plan reappears in GPU kernels.",
+        "Two threading systems, for example a data loader and a BLAS library, can fight over the cores and slow everything down. Setting OMP_NUM_THREADS=1 in workers is a common fix."
+      ],
+      "tryIt": "Follow the how-to-optimize-gemm tutorial from a naive loop to a blocked, vectorized kernel. Plot flops per second at each step against your library.",
+      "links": [
+        "numerical-kernels-gemm-and-convolution",
+        "qr-lu-and-cholesky-factorizations",
+        "memory-hierarchy",
+        "numpy-and-the-array-api",
+        "fast-matrix-multiplication",
+        "cpu-side-performance"
+      ],
+      "resources": [
+        {
+          "title": "Basic Linear Algebra Subprograms",
+          "url": "https://en.wikipedia.org/wiki/Basic_Linear_Algebra_Subprograms",
+          "type": "wikipedia"
+        },
+        {
+          "title": "LAPACK",
+          "url": "https://www.netlib.org/lapack/",
+          "type": "docs"
+        },
+        {
+          "title": "BLIS",
+          "url": "https://github.com/flame/blis",
+          "type": "code"
+        },
+        {
+          "title": "How to optimize GEMM",
+          "url": "https://github.com/flame/how-to-optimize-gemm",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "differentiable-simulation",
+      "title": "Differentiable simulation",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "what": "Simulators written so that you can compute how the outcome changes with any input: shape, material, control signal or starting state. The gradient then drives design, calibration or policy learning directly.",
+      "why": "With many parameters it can need far fewer simulations than black-box search. It also lets you place a neural network inside a solver and train the two together, for example to correct a coarse grid.",
+      "deeper": [
+        "Gradients can be exact and useless. In chaotic systems they grow exponentially with time and drown the signal, and contacts create jumps that a gradient cannot see. Shorter horizons, smoothing or gradient-free estimates may then work better.",
+        "There are two routes. Differentiating the discrete program gives the exact gradient of what was computed, and solving the continuous adjoint equation backwards uses little memory but may not match it.",
+        "Never backpropagate through hundreds of solver iterations. At the solution, one extra solve with the transposed matrix gives the gradient. With a symmetric multigrid solver you can reuse the same solver."
+      ],
+      "tryIt": "Write a 1D heat solver in JAX and recover an unknown conductivity field from a few sensors. Compare plain backpropagation with an implicit gradient on memory and accuracy.",
+      "links": [
+        "automatic-differentiation",
+        "physics-simulators",
+        "model-based-rl",
+        "inverse-problems-and-regularization",
+        "surrogate-modelling",
+        "dynamical-systems-and-chaos"
+      ],
+      "resources": [
+        {
+          "title": "DiffTaichi: Differentiable Programming for Physical Simulation",
+          "url": "https://arxiv.org/abs/1910.00935",
+          "type": "paper"
+        },
+        {
+          "title": "Do Differentiable Simulators Give Better Policy Gradients?",
+          "url": "https://arxiv.org/abs/2202.00817",
+          "type": "paper"
+        },
+        {
+          "title": "Gradients are Not All You Need",
+          "url": "https://arxiv.org/abs/2111.05803",
+          "type": "paper"
+        },
+        {
+          "title": "Brax -- A Differentiable Physics Engine for Large Scale Rigid Body Simulation",
+          "url": "https://arxiv.org/abs/2106.13281",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "interval-arithmetic",
+      "title": "Interval arithmetic",
+      "kind": "method",
+      "priority": "fun",
+      "level": 3,
+      "year": "1950s",
+      "what": "Calculating with ranges instead of single numbers. Each result is an interval guaranteed to contain the true value, with rounding directed outwards. The output is a proof, not an estimate.",
+      "why": "It is used in computer-assisted proofs and to certify neural networks: feed in an interval around an image and check that the class cannot change. The bounds are often far too wide, and tighter methods exist for that reason.",
+      "deeper": [
+        "Repeated variables cause trouble. With x in [0, 1], x − x gives [−1, 1] instead of 0, since each x is treated as independent.",
+        "Interval bound propagation costs about two forward passes. The bounds are loose for a normally trained network but become tight if the network is trained with them.",
+        "Warwick Tucker proved in 1999 that the Lorenz attractor exists using rigorous interval computation."
+      ],
+      "tryIt": "Propagate intervals through a small trained classifier on MNIST. Find the largest input change you can certify, and compare with the smallest successful attack.",
+      "links": [
+        "floating-point-arithmetic",
+        "verification-of-neural-networks",
+        "adversarial-examples",
+        "proof-assistants-and-formal-maths",
+        "uncertainty-quantification"
+      ],
+      "resources": [
+        {
+          "title": "Interval arithmetic",
+          "url": "https://en.wikipedia.org/wiki/Interval_arithmetic",
+          "type": "wikipedia"
+        },
+        {
+          "title": "On the Effectiveness of Interval Bound Propagation for Training Verifiably Robust Models",
+          "url": "https://arxiv.org/abs/1810.12715",
+          "type": "paper"
+        },
+        {
+          "title": "Efficient Neural Network Robustness Certification with General Activation Functions",
+          "url": "https://arxiv.org/abs/1811.00866",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "graph-laplacian-solvers",
+      "title": "Graph Laplacian solvers",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "2004",
+      "what": "Solvers for Lx = b where L is a graph's Laplacian: node degrees on the diagonal and minus the edge weights elsewhere. Think of a network of resistors: b is the current put in and x the resulting voltages. Two families work well: multigrid designed for graphs, and approximate Cholesky factorization that samples edges at random during elimination.",
+      "why": "The same system appears in spectral clustering, semi-supervised label spreading, effective resistance, network flow, and Newton steps for optimization on graphs. A fast solver makes all of these nearly linear in the number of edges.",
+      "deeper": [
+        "Social networks break mesh-based solvers. They have hubs and no geometry, so eliminating or merging a hub joins thousands of neighbours and fills in the coarse matrix. LAMG handles this by first eliminating low-degree nodes and by measuring closeness of nodes using a few relaxed random vectors.",
+        "Approximate Cholesky replaces the dense clique left by each eliminated node with a few sampled edges that are right on average. ParAC (2025) runs it on GPUs. Its authors find AMG still preferable on structured grids, while on irregular graphs their method was up to about 6 to 7 times faster than AMG.",
+        "A June 2026 benchmark by LAMG's author reports that LAMG+ and approximate Cholesky complement each other: the first is faster on finite-element graphs, the second on social and citation graphs. Those runs were single-threaded on one machine, so repeat them on your own hardware."
+      ],
+      "tryIt": "Take one road network, one mesh and one social graph. Solve Lx = b with CG plus Jacobi, PyAMG and the approximate Cholesky solver in Laplacians.jl. Remove the constant vector from b first, and compare setup, solve time and memory.",
+      "links": [
+        "algebraic-multigrid",
+        "graph-laplacians",
+        "maximum-flow-and-minimum-cut",
+        "community-detection",
+        "over-smoothing-and-over-squashing",
+        "pagerank"
+      ],
+      "resources": [
+        {
+          "title": "Robust and Practical Solution of Laplacian Equations by Approximate Elimination",
+          "url": "https://arxiv.org/abs/2303.00709",
+          "type": "paper"
+        },
+        {
+          "title": "LAMG+: A Robust Lean Algebraic Multigrid Solver for Graph Laplacians",
+          "url": "https://arxiv.org/abs/2606.24791",
+          "type": "paper"
+        },
+        {
+          "title": "Tackling Parallelization Challenges of Randomized Preconditioners With Dependency Tracking",
+          "url": "https://arxiv.org/abs/2505.02977",
+          "type": "paper"
+        },
+        {
+          "title": "Laplacians.jl",
+          "url": "https://github.com/danspielman/Laplacians.jl",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "eigenvalue-algorithms-and-lanczos",
+      "title": "Eigenvalue algorithms and Lanczos",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1950",
+      "what": "How eigenvalues are actually computed. Power iteration multiplies by the matrix repeatedly and converges to the largest one. Lanczos keeps all the intermediate vectors and extracts good estimates of several extreme eigenvalues from a small tridiagonal matrix. For full spectra of small dense matrices, the QR algorithm is standard.",
+      "why": "It is used for PageRank, spectral clustering, vibration analysis, and for measuring the curvature of a neural network's loss, where only products with the Hessian are available.",
+      "deeper": [
+        "Solving det(A − λI) = 0 is never how it is done. Polynomial roots are extremely sensitive to rounding, and root finders themselves work by computing eigenvalues of a matrix.",
+        "In floating point, Lanczos vectors lose orthogonality and false copies of converged eigenvalues appear. Reorthogonalize or restart.",
+        "Extreme eigenvalues come quickly and interior ones slowly. To find those near σ, apply the method to (A − σI)⁻¹. Stochastic Lanczos quadrature estimates the whole spectral density of a Hessian with a handful of random vectors."
+      ],
+      "tryIt": "Compute the top 10 Hessian eigenvalues of a small trained network with Lanczos and Hessian-vector products. Compare with power iteration on the number of products used.",
+      "links": [
+        "eigenvalues-and-eigenvectors",
+        "iterative-solvers-and-krylov-methods",
+        "pagerank",
+        "edge-of-stability",
+        "loss-landscapes",
+        "singular-value-decomposition"
+      ],
+      "resources": [
+        {
+          "title": "Lanczos algorithm",
+          "url": "https://en.wikipedia.org/wiki/Lanczos_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "scipy.sparse.linalg.eigsh",
+          "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.eigsh.html",
+          "type": "docs"
+        },
+        {
+          "title": "Numerical Methods for Large Eigenvalue Problems",
+          "url": "https://www-users.cse.umn.edu/~saad/eig_book_2ndEd.pdf",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "mixed-precision-iterative-refinement",
+      "title": "Mixed precision and iterative refinement",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1948",
+      "what": "Do the heavy work in low precision and fix the answer in high precision. Factor the matrix in a cheap format, solve, compute the residual accurately, solve for the correction, and repeat. The final result can be as accurate as if everything had been done in high precision.",
+      "why": "Hardware built for AI is many times faster at 16-bit than 64-bit arithmetic, and this is how scientific computing makes use of it. The TOP500 community runs a benchmark, HPL-MxP, on exactly this idea.",
+      "deeper": [
+        "It works while the condition number is smaller than about one over the low precision's rounding unit. Beyond that, use the low-precision factors as a preconditioner for GMRES instead.",
+        "In 2025 El Capitan reached 16.7 exaflops on HPL-MxP against 1.742 on the 64-bit benchmark.",
+        "Multigrid is a natural fit, because a preconditioner need not be exact. Running the V-cycle in single or half precision inside a double-precision CG usually costs no extra iterations."
+      ],
+      "tryIt": "Solve a 5000×5000 system by float32 LU plus float64 refinement. Compare time and error with float64 LU, then raise the condition number until it fails.",
+      "links": [
+        "floating-point-arithmetic",
+        "mixed-precision-training",
+        "qr-lu-and-cholesky-factorizations",
+        "numerical-stability-and-conditioning",
+        "preconditioning",
+        "mixed-precision-formats"
+      ],
+      "resources": [
+        {
+          "title": "A Survey of Numerical Methods Utilizing Mixed Precision Arithmetic",
+          "url": "https://arxiv.org/abs/2007.06674",
+          "type": "paper"
+        },
+        {
+          "title": "Iterative refinement",
+          "url": "https://en.wikipedia.org/wiki/Iterative_refinement",
+          "type": "wikipedia"
+        },
+        {
+          "title": "HPL-MxP Mixed-Precision Benchmark",
+          "url": "https://hpl-mxp.org/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "matrix-free-methods",
+      "title": "Matrix-free methods",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "what": "Solving with a matrix you never store. If you can compute the product Av from a formula, a stencil or automatic differentiation, a Krylov method needs nothing else. Memory falls sharply and the work becomes regular, which suits GPUs.",
+      "why": "It is how high-order finite elements run on modern machines, how Hessian information is used in deep learning, and how large Gaussian processes are solved.",
+      "deeper": [
+        "Reading a stored matrix from memory can be slower than recomputing its action. For high-order elements a tensor trick called sum factorization makes the recomputed version clearly cheaper.",
+        "You lose easy access to the entries, so incomplete factorizations and algebraic multigrid are out. Chebyshev smoothers, which need only products and an estimate of the largest eigenvalue, and geometric or polynomial-degree multigrid take their place.",
+        "In PyTorch and JAX a Jacobian-vector product is a matrix-free operator. You can hand it straight to CG."
+      ],
+      "tryIt": "Solve a 3D Poisson problem on 256³ points with a stored CSR matrix and with a stencil function. Compare memory and time on a GPU.",
+      "links": [
+        "iterative-solvers-and-krylov-methods",
+        "jacobians-hessians-and-vector-jacobian-products",
+        "sparse-matrices",
+        "gaussian-processes",
+        "memory-wall",
+        "finite-element-method"
+      ],
+      "resources": [
+        {
+          "title": "Matrix-free methods",
+          "url": "https://en.wikipedia.org/wiki/Matrix-free_methods",
+          "type": "wikipedia"
+        },
+        {
+          "title": "deal.II",
+          "url": "https://dealii.org/",
+          "type": "code"
+        },
+        {
+          "title": "MFEM",
+          "url": "https://mfem.org/",
+          "type": "code"
+        },
+        {
+          "title": "GPyTorch",
+          "url": "https://gpytorch.ai/",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "nonlinear-solvers-and-anderson-acceleration",
+      "title": "Nonlinear solvers and Anderson acceleration",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1965",
+      "what": "Methods for solving F(x) = 0 or x = g(x) when F is not linear. Newton's method solves a linear system at each step. Newton-Krylov does so without forming the Jacobian. Anderson acceleration improves a simple repeated update x ← g(x) by combining the last few iterates so that their residuals nearly cancel.",
+      "why": "Nonlinear physics, implicit time steps, electronic structure calculations, and deep equilibrium models all need them. Anderson acceleration is a very cheap addition to any fixed-point loop you already have, such as value iteration or EM.",
+      "deeper": [
+        "For linear problems Anderson acceleration is essentially GMRES. For nonlinear ones it is a quasi-Newton method in disguise.",
+        "Newton converges only near a solution. Add a line search, and do not solve early linear systems accurately, since the model is wrong there anyway.",
+        "Used with neural networks inside a solver it can go wrong. A 2026 study found the classical form unreliable with nonlinear neural operators, and better when it minimizes the physical residual instead of the size of the update."
+      ],
+      "tryIt": "Take any fixed-point code you have. Add Anderson acceleration with a memory of 5 in about 15 lines, and plot the residual before and after.",
+      "links": [
+        "newton-and-quasi-newton-methods",
+        "deep-equilibrium-models",
+        "iterative-solvers-and-krylov-methods",
+        "value-and-policy-iteration",
+        "expectation-maximization",
+        "density-functional-theory-and-ml"
+      ],
+      "resources": [
+        {
+          "title": "Anderson acceleration",
+          "url": "https://en.wikipedia.org/wiki/Anderson_acceleration",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Newton-Krylov method",
+          "url": "https://en.wikipedia.org/wiki/Newton–Krylov_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Deep Equilibrium Models",
+          "url": "https://arxiv.org/abs/1909.01377",
+          "type": "paper"
+        },
+        {
+          "title": "Are Deep Learning Based Hybrid PDE Solvers Reliable? Why Training Paradigms and Update Strategies Matter",
+          "url": "https://arxiv.org/abs/2602.06842",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "data-assimilation",
+      "title": "Data assimilation",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "1950s",
+      "what": "Combining a running simulation with incoming measurements to get the best estimate of the current state. Weather centres do this several times a day: the forecast fills the gaps between observations, and the observations stop the forecast from drifting. The two main approaches are variational, which fits a trajectory by optimization, and ensemble Kalman filters, which use the spread of many runs.",
+      "why": "Chaotic systems are only as predictable as their starting state, so this step is as valuable as the model. Most AI weather models still start from states produced this way, though end-to-end learned systems are being developed.",
+      "deeper": [
+        "The state may have 10⁸ or more numbers and the ensemble about 50 members, so estimated correlations between distant places are mostly noise. Localization deletes them.",
+        "Variational assimilation needs the gradient of the forecast with respect to its start. Weather services hand-wrote adjoint code for decades before machine learning popularized automatic differentiation.",
+        "Ensembles tend to become overconfident and ignore new data. Inflating the spread slightly is a crude fix used everywhere."
+      ],
+      "tryIt": "Run the Lorenz-96 model as the truth, observe half the variables with noise, and track it with an ensemble Kalman filter. Study the effect of ensemble size and inflation.",
+      "links": [
+        "kalman-filters",
+        "state-estimation",
+        "weather-and-climate-models",
+        "dynamical-systems-and-chaos",
+        "differentiable-simulation",
+        "particle-filters"
+      ],
+      "resources": [
+        {
+          "title": "Data assimilation",
+          "url": "https://en.wikipedia.org/wiki/Data_assimilation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Ensemble Kalman filter",
+          "url": "https://en.wikipedia.org/wiki/Ensemble_Kalman_filter",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Aardvark weather: end-to-end data-driven weather forecasting",
+          "url": "https://arxiv.org/abs/2404.00411",
+          "type": "paper"
+        },
+        {
+          "title": "DAPPER",
+          "url": "https://github.com/nansencenter/DAPPER",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "probabilistic-numerics",
+      "title": "Probabilistic numerics",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "what": "Treating a numerical calculation as statistical inference. An integral, a linear solve or an ODE solution is unknown, function evaluations are data, and the method returns a distribution over the answer instead of a single number.",
+      "why": "It gives an honest error bar when you must stop early, and lets that uncertainty flow into the next stage. For routine problems classical methods with error estimates remain faster and simpler.",
+      "deeper": [
+        "Many classical methods turn out to be the average of some Gaussian process posterior. The trapezoidal rule corresponds to Brownian motion as a prior, and conjugate gradient also has such a reading.",
+        "Getting the average right is easy, and getting the spread to be calibrated is the hard part.",
+        "Bayesian optimization is the best-known relative: it models an expensive function and uses the uncertainty to pick the next evaluation."
+      ],
+      "tryIt": "Implement Bayesian quadrature with a Gaussian process for a 1D integral. Check whether the true value falls within two standard deviations about 95% of the time over many test functions.",
+      "links": [
+        "gaussian-processes",
+        "bayesian-optimization",
+        "quadrature-and-quasi-monte-carlo",
+        "uncertainty-quantification",
+        "a-posteriori-error-estimation"
+      ],
+      "resources": [
+        {
+          "title": "Probabilistic Numerics and Uncertainty in Computations",
+          "url": "https://arxiv.org/abs/1506.01326",
+          "type": "paper"
+        },
+        {
+          "title": "Probabilistic Numerics",
+          "url": "https://www.probabilistic-numerics.org/textbooks/",
+          "type": "book"
+        },
+        {
+          "title": "ProbNum",
+          "url": "https://github.com/probabilistic-numerics/probnum",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "verification-and-manufactured-solutions",
+      "title": "Verification and manufactured solutions",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "Two separate questions about a simulation. Verification asks whether the code solves its equations correctly. Validation asks whether those equations describe reality. The method of manufactured solutions answers the first: invent a solution, plug it into the equation to find the source term that produces it, run the code, and check that the error shrinks at the predicted rate.",
+      "why": "A plausible picture proves nothing. This is the discipline that learned solvers need most: compare at equal accuracy, against a good solver, on cases outside the training set.",
+      "deeper": [
+        "Check the rate, not the size, of the error. A second-order scheme should cut the error four times when the spacing halves. One wrong boundary line often shows up as first order.",
+        "A 2024 review found that 79% of machine learning papers claiming to beat a standard solver for fluid equations (60 of 76) had compared with a weak baseline.",
+        "Fair comparisons fix the error and compare time. Matching a high-resolution solver's grid instead makes the classical method look needlessly slow, because it could reach the network's accuracy on a much coarser grid."
+      ],
+      "tryIt": "Take a PDE solver you have written. Build a manufactured solution with SymPy, run four resolutions, and compute the observed order. Then insert a sign error at the boundary and see whether the test catches it.",
+      "links": [
+        "testing-ml-code",
+        "benchmark-pitfalls-in-scientific-ml",
+        "a-posteriori-error-estimation",
+        "baselines-and-fair-comparison",
+        "finite-differences",
+        "neural-operators"
+      ],
+      "resources": [
+        {
+          "title": "Weak baselines and reporting biases lead to overoptimism in machine learning for fluid-related partial differential equations",
+          "url": "https://arxiv.org/abs/2407.07218",
+          "type": "paper"
+        },
+        {
+          "title": "Verification and validation of computer simulation models",
+          "url": "https://en.wikipedia.org/wiki/Verification_and_validation_of_computer_simulation_models",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "dimensional-analysis-and-scaling",
+      "title": "Dimensional analysis and nondimensionalization",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "year": "1914",
+      "what": "Physical laws cannot depend on whether you measure in metres or feet. So variables can be combined into a smaller set of pure numbers, such as the Reynolds number, that control the behaviour. The Buckingham π theorem says how many of them you need.",
+      "why": "It reduces the number of inputs before any model is trained, keeps values near 1 for solvers and networks, and lets results transfer between scales. Skipping it is a common reason why physics-informed networks fail to train.",
+      "deeper": [
+        "With n variables and k independent units there are n − k dimensionless groups. The choice of groups is not unique, and a poor choice hides the physics.",
+        "Splitting train and test by dimensionless number, not at random, shows whether a surrogate really extrapolates."
+      ],
+      "tryIt": "Generate pendulum data with random length, mass and gravity. Fit a network on the raw inputs and on the single dimensionless group, and compare the error with 50 samples.",
+      "links": [
+        "physics-informed-neural-networks",
+        "surrogate-modelling",
+        "partial-differential-equations",
+        "estimation-and-napkin-maths",
+        "turbulence-and-fluid-dynamics"
+      ],
+      "resources": [
+        {
+          "title": "Dimensional analysis",
+          "url": "https://en.wikipedia.org/wiki/Dimensional_analysis",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Buckingham π theorem",
+          "url": "https://en.wikipedia.org/wiki/Buckingham_π_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Dimensionally Consistent Learning with Buckingham Pi",
+          "url": "https://arxiv.org/abs/2202.04643",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hpc-simulation-practice",
+      "title": "HPC simulation practice",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "Running large simulations on shared supercomputers. The domain is cut into pieces, each process owns one piece, and neighbours swap boundary values at every step through MPI, the standard library for passing messages. Jobs wait in a queue and write large files in parallel.",
+      "why": "Training data for scientific machine learning often comes from here, and producing it can cost more than training the model. Knowing the workflow also makes your comparison between a learned model and a solver fair.",
+      "deeper": [
+        "Strong scaling keeps the problem fixed and adds machines. Weak scaling grows both together. Say which one a speed-up plot shows.",
+        "Communication follows the surface of each piece and computation its volume, so pieces that are too small spend their time talking.",
+        "Most groups should build on a library such as PETSc and not write their own parallel solver."
+      ],
+      "tryIt": "Write a 2D heat equation solver with mpi4py and boundary exchange. Measure strong scaling on 1, 2, 4 and 8 processes of your laptop.",
+      "links": [
+        "domain-decomposition",
+        "mesh-generation",
+        "iterative-solvers-and-krylov-methods",
+        "collective-communication",
+        "slurm",
+        "surrogate-modelling"
+      ],
+      "resources": [
+        {
+          "title": "MPI Tutorial",
+          "url": "https://mpitutorial.com/",
+          "type": "course"
+        },
+        {
+          "title": "PETSc documentation",
+          "url": "https://petsc.org/release/",
+          "type": "docs"
+        },
+        {
+          "title": "Message Passing Interface",
+          "url": "https://en.wikipedia.org/wiki/Message_Passing_Interface",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

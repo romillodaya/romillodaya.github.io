@@ -1,0 +1,1445 @@
+{
+  "id": "probability-information",
+  "title": "Probability, statistics & information theory",
+  "group": "Foundations",
+  "intro": "Probability describes uncertainty, statistics learns from data under uncertainty, and information theory measures how much there is to learn. Together they supply the loss functions, sampling methods and error bars of machine learning. A language model is trained by minimizing cross-entropy and used by sampling, so this area is not optional.",
+  "startWith": [
+    "probability-distributions",
+    "bayes-rule",
+    "maximum-likelihood-and-map",
+    "entropy-and-cross-entropy",
+    "kl-divergence-and-f-divergences"
+  ],
+  "evolution": [
+    {
+      "year": "1713",
+      "event": "Jacob Bernoulli's law of large numbers is published",
+      "why": "It was the first proof that observed frequencies settle on the true probability, which is what justifies learning from samples.",
+      "topic": "central-limit-theorem-and-law-of-large-numbers"
+    },
+    {
+      "year": "1763",
+      "event": "Bayes' essay is published after his death",
+      "why": "It showed how to reason backwards from data to causes. Laplace later turned it into a general method.",
+      "topic": "bayes-rule"
+    },
+    {
+      "year": "1906",
+      "event": "Markov studies chains of dependent events",
+      "why": "Earlier limit theorems assumed independence. Markov showed that averages can still settle when each step depends on the last, and tested the idea on letters in Pushkin's verse.",
+      "topic": "markov-chains"
+    },
+    {
+      "year": "1922",
+      "event": "Fisher sets out maximum likelihood",
+      "why": "It gave one recipe for fitting any parametric model, in place of a separate trick for each problem.",
+      "topic": "maximum-likelihood-and-map"
+    },
+    {
+      "year": "1933",
+      "event": "Kolmogorov publishes the axioms of probability",
+      "why": "Probability became a branch of measure theory, so that continuous and infinite cases stopped producing paradoxes.",
+      "topic": "measure-theory"
+    },
+    {
+      "year": "1948",
+      "event": "Shannon founds information theory",
+      "why": "He separated information from meaning and measured it in bits. The same paper estimates the statistics of English by sampling, an early language model.",
+      "topic": "entropy-and-cross-entropy"
+    },
+    {
+      "year": "1953",
+      "event": "Metropolis and co-authors publish the first MCMC algorithm",
+      "why": "Simple sampling is hopeless for complicated high-dimensional distributions. A random walk that only needs density ratios solved this.",
+      "topic": "mcmc-and-hamiltonian-monte-carlo"
+    },
+    {
+      "year": "1977",
+      "event": "Dempster, Laird and Rubin name and unify expectation-maximization",
+      "why": "Many fields had special-case methods for hidden variables. EM showed that they were one algorithm.",
+      "topic": "expectation-maximization"
+    },
+    {
+      "year": "1979",
+      "event": "Efron introduces the bootstrap",
+      "why": "Error bars used to need a formula for each statistic. Resampling the data on a computer gives them for almost anything.",
+      "topic": "confidence-intervals-and-the-bootstrap"
+    },
+    {
+      "year": "1995",
+      "event": "Benjamini and Hochberg propose controlling the false discovery rate",
+      "why": "Correcting for every possible false alarm made large studies powerless. Controlling the share of false discoveries was a workable compromise.",
+      "topic": "multiple-testing-and-false-discovery-rate"
+    },
+    {
+      "year": "1999 to 2013",
+      "event": "Variational inference is developed for graphical models and then joined to neural networks",
+      "why": "MCMC was too slow for large data. Turning inference into optimization, and later adding the reparameterization trick, made it trainable by gradient descent.",
+      "topic": "variational-inference"
+    },
+    {
+      "year": "2005",
+      "event": "Vovk, Gammerman and Shafer publish their book on conformal prediction",
+      "why": "Most uncertainty estimates are only as good as the model. Conformal sets have a coverage guarantee for any model, given exchangeable data.",
+      "topic": "conformal-prediction"
+    },
+    {
+      "year": "2023",
+      "event": "Prediction-powered inference mixes a few human labels with many model labels",
+      "why": "Treating model predictions as data gives wrong confidence intervals. This method uses them and stays valid.",
+      "topic": "prediction-powered-inference"
+    }
+  ],
+  "openQuestions": [
+    "What is a useful notion of calibration for free-form text, where one meaning has many wordings?",
+    "Can mutual information be measured reliably in high dimensions, or should representation learning stop talking about it?",
+    "Is gradient noise in deep learning truly heavy-tailed, and does that help generalization? Studies disagree.",
+    "How can uncertainty guarantees such as conformal coverage survive distribution shift and feedback from users?",
+    "How should a benchmark report uncertainty when questions are correlated, models are sampled and the test set may be contaminated?"
+  ],
+  "topics": [
+    {
+      "id": "probability-distributions",
+      "title": "Probability distributions",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "A probability distribution says how likely each outcome is. Discrete ones assign a probability to each value, such as the next token. Continuous ones use a density, and you get probabilities by integrating it. A handful of families cover most needs: Bernoulli, categorical, Gaussian, Poisson, exponential, beta and Dirichlet.",
+      "why": "Choosing an output distribution is choosing a loss. Gaussian gives squared error, Laplace gives absolute error and categorical gives cross-entropy. If your targets are counts or have long tails, the default loss is the wrong model.",
+      "deeper": [
+        "A density can be larger than 1. A negative log-likelihood below zero is therefore normal for continuous data and not a bug.",
+        "Do not compare continuous log-likelihoods across different scalings of the data. Changing pixel values from 0–255 to 0–1 shifts them by a constant per dimension."
+      ],
+      "tryIt": "Take one real column of data, such as purchase amounts. Fit three families by maximum likelihood and compare them on held-out log-likelihood and with a quantile–quantile plot.",
+      "links": [
+        "expectation-variance-and-covariance",
+        "maximum-likelihood-and-map",
+        "exponential-families",
+        "loss-functions",
+        "extreme-value-theory-and-heavy-tails"
+      ],
+      "resources": [
+        {
+          "title": "Seeing Theory: a visual introduction to probability and statistics",
+          "url": "https://seeing-theory.brown.edu/",
+          "type": "demo"
+        },
+        {
+          "title": "Probabilistic Machine Learning: An Introduction",
+          "url": "https://probml.github.io/pml-book/book1.html",
+          "type": "book"
+        },
+        {
+          "title": "Probability distribution",
+          "url": "https://en.wikipedia.org/wiki/Probability_distribution",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "bayes-rule",
+      "title": "Bayes' rule",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1763",
+      "what": "Bayes' rule turns the probability of the data given a cause into the probability of the cause given the data: P(cause | data) ∝ P(data | cause) × P(cause). You start with a prior belief and reweight it by how well each cause explains what you saw.",
+      "why": "It is the basis of Bayesian statistics, naive Bayes, filtering and classifier guidance in diffusion. It also protects you from the most common mistake with rare events.",
+      "deeper": [
+        "Base rates matter more than people expect. If a condition affects 1 in 1,000 and a test is right 99% of the time either way, a positive result means only about a 9% chance of having it.",
+        "The odds form is the easiest to do in your head: posterior odds = prior odds × likelihood ratio. Evidence adds up in log-odds."
+      ],
+      "tryIt": "Compute the precision of a fraud detector with 95% recall and 1% false positives when fraud is 1 in 2,000. Then work out the false positive rate you would need for 50% precision.",
+      "links": [
+        "bayesian-inference",
+        "naive-bayes",
+        "fraud-detection",
+        "classifier-free-guidance",
+        "class-imbalance"
+      ],
+      "resources": [
+        {
+          "title": "Bayes theorem, the geometry of changing beliefs",
+          "url": "https://www.3blue1brown.com/lessons/bayes-theorem",
+          "type": "video"
+        },
+        {
+          "title": "Bayes' theorem",
+          "url": "https://en.wikipedia.org/wiki/Bayes%27_theorem",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "expectation-variance-and-covariance",
+      "title": "Expectation, variance and covariance",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "The expectation is the long-run average of a random quantity. Variance is the average squared distance from that mean. Covariance says whether two quantities move together, and correlation is covariance rescaled to lie between −1 and 1.",
+      "why": "Every training loss is an expectation estimated from a batch. The variance of that estimate decides how noisy training and evaluation are, and variance arguments also give the standard weight-initialization rules.",
+      "deeper": [
+        "Expectation is linear even when the variables are dependent. This one fact solves a surprising number of interview questions.",
+        "Zero correlation does not mean independence. If X is symmetric around zero, X and X² are uncorrelated yet fully dependent.",
+        "Averaging n correlated measurements with correlation ρ leaves a variance floor of ρσ². More samples from the same source stop helping."
+      ],
+      "tryIt": "Derive the variance of a dot product of two random d-dimensional vectors with unit-variance entries. Use it to explain the 1/√d in attention, then confirm by simulation.",
+      "links": [
+        "probability-distributions",
+        "central-limit-theorem-and-law-of-large-numbers",
+        "weight-initialization",
+        "multi-head-attention",
+        "portfolio-theory"
+      ],
+      "resources": [
+        {
+          "title": "Introduction to Probability, Statistics, and Random Processes",
+          "url": "https://www.probabilitycourse.com/",
+          "type": "book"
+        },
+        {
+          "title": "Probabilistic Systems Analysis and Applied Probability (MIT 6.041SC)",
+          "url": "https://ocw.mit.edu/courses/6-041sc-probabilistic-systems-analysis-and-applied-probability-fall-2013/",
+          "type": "course"
+        },
+        {
+          "title": "Covariance",
+          "url": "https://en.wikipedia.org/wiki/Covariance",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "gaussian-distributions",
+      "title": "Gaussian distributions",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "The Gaussian, or normal, distribution is the bell curve. In many dimensions it is set by a mean vector and a covariance matrix. Its marginals, conditionals and linear transformations are all Gaussian again, so calculations close up neatly.",
+      "why": "Diffusion models, Kalman filters, Gaussian processes and VAEs all lean on this closure. It is a poor model for returns, latencies or anything else with frequent extreme values.",
+      "deeper": [
+        "In high dimensions a standard Gaussian is a thin shell, not a blob. Samples sit at a distance of about √d from the centre, and almost none are near the peak.",
+        "This is why diffusion and GAN users interpolate noise along an arc and not a straight line. The midpoint of two samples has a norm that is too small.",
+        "Conditioning on part of a Gaussian vector uses the Schur complement of the covariance. That single formula is Gaussian-process prediction and the Kalman update."
+      ],
+      "tryIt": "Sample Gaussians in 2, 20 and 2,000 dimensions and plot the histogram of norms. Then derive the conditional of a 2D Gaussian and check it by filtering samples.",
+      "links": [
+        "central-limit-theorem-and-law-of-large-numbers",
+        "high-dimensional-geometry",
+        "gaussian-processes",
+        "kalman-filters",
+        "denoising-diffusion-models"
+      ],
+      "resources": [
+        {
+          "title": "Multivariate normal distribution",
+          "url": "https://en.wikipedia.org/wiki/Multivariate_normal_distribution",
+          "type": "wikipedia"
+        },
+        {
+          "title": "A Visual Exploration of Gaussian Processes",
+          "url": "https://distill.pub/2019/visual-exploration-gaussian-processes/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "central-limit-theorem-and-law-of-large-numbers",
+      "title": "Central limit theorem and law of large numbers",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1713",
+      "what": "The law of large numbers says that the average of many independent samples approaches the true mean. The central limit theorem adds that the error of the average looks Gaussian, with a spread of σ/√n, almost whatever the original distribution was.",
+      "why": "This is where error bars on benchmark scores come from. It also says that halving the error costs four times the data.",
+      "deeper": [
+        "A model that scores 80% on 1,000 questions has a 95% interval of about ±2.5 points. Many claimed improvements are smaller than that.",
+        "Both results can fail. With heavy tails the variance may be infinite, and the average converges slowly or not at all.",
+        "Independence is the usual lie. If 1,000 questions come from 50 passages, the effective sample size is closer to 50 than to 1,000."
+      ],
+      "tryIt": "Bootstrap the score of a model on a benchmark whose questions share passages, first by question and then by passage. Compare the interval widths.",
+      "links": [
+        "concentration-inequalities",
+        "extreme-value-theory-and-heavy-tails",
+        "confidence-intervals-and-the-bootstrap",
+        "statistical-significance-in-ml",
+        "neural-tangent-kernel"
+      ],
+      "resources": [
+        {
+          "title": "But what is the Central Limit Theorem?",
+          "url": "https://www.3blue1brown.com/lessons/clt",
+          "type": "video"
+        },
+        {
+          "title": "Central limit theorem",
+          "url": "https://en.wikipedia.org/wiki/Central_limit_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Deep Neural Networks as Gaussian Processes",
+          "url": "https://arxiv.org/abs/1711.00165",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "concentration-inequalities",
+      "title": "Concentration inequalities",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1963",
+      "what": "These are guarantees that a random quantity stays close to its mean, with a stated probability and a finite sample. Hoeffding's inequality is the best known: for averages of n bounded values, the chance of missing by ε falls like exp(−2nε²).",
+      "why": "Generalization bounds, bandit algorithms and random projection proofs are all built from them. An engineer can live without the proofs. A theory student cannot.",
+      "deeper": [
+        "To know an accuracy within ±1 point with 95% confidence, Hoeffding asks for about 18,400 samples. The Gaussian approximation asks for about 9,600. The gap is the price of a guarantee that always holds.",
+        "The union bound is the partner tool. Checking M hypotheses costs only a log M factor, which is why validation sets survive a fair amount of reuse."
+      ],
+      "tryIt": "Simulate coin flips and plot the actual chance of a deviation of ε against the Hoeffding, Bernstein and Gaussian predictions, for fair and very biased coins.",
+      "links": [
+        "pac-learning",
+        "high-dimensional-geometry",
+        "multi-armed-bandits",
+        "rademacher-complexity",
+        "central-limit-theorem-and-law-of-large-numbers"
+      ],
+      "resources": [
+        {
+          "title": "High-Dimensional Probability (Vershynin)",
+          "url": "https://www.math.uci.edu/~rvershyn/papers/HDP-book/HDP-book.html",
+          "type": "book"
+        },
+        {
+          "title": "Hoeffding's inequality",
+          "url": "https://en.wikipedia.org/wiki/Hoeffding%27s_inequality",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Concentration inequality",
+          "url": "https://en.wikipedia.org/wiki/Concentration_inequality",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "maximum-likelihood-and-map",
+      "title": "Maximum likelihood and MAP",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "1922",
+      "what": "Maximum likelihood picks the parameters that make the observed data most probable. MAP estimation (maximum a posteriori) multiplies in a prior first, so it balances fit against plausibility. In practice you minimize the negative log-likelihood, plus a penalty for MAP.",
+      "why": "Pretraining a language model is maximum likelihood on tokens. L2 regularization is MAP with a Gaussian prior, and L1 is MAP with a Laplace prior.",
+      "deeper": [
+        "Maximum likelihood is the same as minimizing KL(data ‖ model). The model is punished heavily for giving near-zero probability to anything that occurs, so it spreads out to cover everything.",
+        "MAP is not fully Bayesian. The peak depends on how you parameterize the model, and in high dimensions the peak can be far from where most of the probability lies.",
+        "Maximum likelihood underestimates variance in small samples. Dividing by n and not n − 1 is the textbook example."
+      ],
+      "tryIt": "Derive the loss for regression with Gaussian, Laplace and Student-t noise. Fit all three to data with 5% outliers and compare the lines.",
+      "links": [
+        "kl-divergence-and-f-divergences",
+        "entropy-and-cross-entropy",
+        "bayesian-inference",
+        "loss-functions",
+        "ridge-lasso-and-elastic-net"
+      ],
+      "resources": [
+        {
+          "title": "Maximum likelihood estimation",
+          "url": "https://en.wikipedia.org/wiki/Maximum_likelihood_estimation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Probabilistic Machine Learning: An Introduction",
+          "url": "https://probml.github.io/pml-book/book1.html",
+          "type": "book"
+        },
+        {
+          "title": "All of Statistics",
+          "url": "https://www.stat.cmu.edu/~larry/all-of-statistics/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "hypothesis-testing",
+      "title": "Hypothesis testing",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1900",
+      "what": "You assume that nothing interesting is happening, called the null hypothesis, and ask how surprising your data would be under it. The p-value is the chance of seeing a result at least this extreme if the null were true. A small value counts as evidence against the null.",
+      "why": "It is the standard tool for A/B tests and for asking whether model B really beats model A. It is also widely misread, so report effect sizes and intervals next to it.",
+      "deeper": [
+        "The p-value is not the probability that the null is true. It also says nothing about the size of the effect.",
+        "Compare models on the same questions with a paired test, such as McNemar's or a paired bootstrap. Pairing removes the noise from question difficulty and can shrink the interval a lot.",
+        "With enough data every tiny difference becomes significant. Ask whether it matters, not only whether it is there."
+      ],
+      "tryIt": "Take per-question results of two models on one benchmark. Run an unpaired test, McNemar's test and a paired permutation test, and compare the conclusions.",
+      "links": [
+        "multiple-testing-and-false-discovery-rate",
+        "confidence-intervals-and-the-bootstrap",
+        "statistical-significance-in-ml",
+        "power-analysis",
+        "randomized-experiments-and-a-b-testing"
+      ],
+      "resources": [
+        {
+          "title": "Statistical hypothesis test",
+          "url": "https://en.wikipedia.org/wiki/Statistical_hypothesis_test",
+          "type": "wikipedia"
+        },
+        {
+          "title": "All of Statistics",
+          "url": "https://www.stat.cmu.edu/~larry/all-of-statistics/",
+          "type": "book"
+        },
+        {
+          "title": "xkcd: Significant",
+          "url": "https://xkcd.com/882/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "confidence-intervals-and-the-bootstrap",
+      "title": "Confidence intervals and the bootstrap",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1979",
+      "what": "A confidence interval is a range built so that it contains the true value in, say, 95% of repeated experiments. The bootstrap gets one with no formula: resample your data with replacement many times, recompute the statistic each time, and look at the spread.",
+      "why": "Use it for any metric with no simple error formula, such as F1, median latency, BLEU or a ratio of two metrics. It is the lowest-effort way to make an ML paper more honest.",
+      "deeper": [
+        "Resample the unit that is independent. That might be users, documents or random seeds, and not rows.",
+        "The bootstrap fails for extremes such as the maximum, for very small samples and for infinite-variance data.",
+        "The strict reading is about the procedure, not this one interval. A Bayesian credible interval is what lets you say '95% probability that the value is in here'."
+      ],
+      "tryIt": "Write a function that returns a paired bootstrap interval for the difference in F1 between two models. Add it to your evaluation script and leave it there.",
+      "links": [
+        "hypothesis-testing",
+        "central-limit-theorem-and-law-of-large-numbers",
+        "seeds-and-variance",
+        "statistical-significance-in-ml",
+        "conformal-prediction"
+      ],
+      "resources": [
+        {
+          "title": "Bootstrapping (statistics)",
+          "url": "https://en.wikipedia.org/wiki/Bootstrapping_(statistics)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Computer Age Statistical Inference",
+          "url": "https://hastie.su.domains/CASI/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "markov-chains",
+      "title": "Markov chains",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1906",
+      "what": "A Markov chain is a random process in which the next state depends only on the current one. A transition matrix holds the probabilities. Under mild conditions, the chain forgets where it started and settles into a stationary distribution.",
+      "why": "Reinforcement learning, MCMC, PageRank, hidden Markov models and diffusion are all Markov chains. An n-gram model is one with a short memory. A transformer is one too, if you call the whole context window the state.",
+      "deeper": [
+        "How fast a chain forgets is its mixing time, set by the gap between the two largest eigenvalue sizes. A small gap means that your samples are not independent for a very long time.",
+        "Markov's own example was the pattern of vowels and consonants in Pushkin's Eugene Onegin."
+      ],
+      "tryIt": "Build a character-level Markov chain of order 1, 3 and 6 from a public-domain book and generate text. Note when it starts to copy.",
+      "links": [
+        "mcmc-and-hamiltonian-monte-carlo",
+        "markov-decision-processes",
+        "hidden-markov-models",
+        "n-gram-language-models",
+        "perron-frobenius-theorem"
+      ],
+      "resources": [
+        {
+          "title": "Markov chain",
+          "url": "https://en.wikipedia.org/wiki/Markov_chain",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Seeing Theory: a visual introduction to probability and statistics",
+          "url": "https://seeing-theory.brown.edu/",
+          "type": "demo"
+        },
+        {
+          "title": "Structured Denoising Diffusion Models in Discrete State-Spaces",
+          "url": "https://arxiv.org/abs/2107.03006",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "monte-carlo-methods",
+      "title": "Monte Carlo methods",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1940s",
+      "what": "Monte Carlo methods replace a hard integral or sum by an average over random samples. Stanislaw Ulam had the idea while playing solitaire at the time of early nuclear weapons work, and it was named after the casino.",
+      "why": "The error shrinks like 1/√N whatever the dimension, so it wins where grids are impossible. Minibatch gradients, policy evaluation, option pricing and rendering all use it.",
+      "deeper": [
+        "The dimension does not appear in the rate, but it can hide in the variance. Naive Monte Carlo is useless for very rare events.",
+        "Variance reduction is often worth more than extra samples. Try common random numbers, control variates and antithetic pairs first.",
+        "Quasi-Monte Carlo uses evenly spread points in place of random ones and can get close to a 1/N error for smooth problems of modest dimension."
+      ],
+      "tryIt": "Estimate the price of a simple call option by simulation. Then add a control variate and measure how many samples it saves for the same error.",
+      "links": [
+        "importance-sampling",
+        "mcmc-and-hamiltonian-monte-carlo",
+        "quadrature-and-quasi-monte-carlo",
+        "options-pricing-and-black-scholes",
+        "monte-carlo-and-temporal-difference-learning"
+      ],
+      "resources": [
+        {
+          "title": "Monte Carlo theory, methods and examples (Art Owen)",
+          "url": "https://artowen.su.domains/mc/",
+          "type": "book"
+        },
+        {
+          "title": "Monte Carlo method",
+          "url": "https://en.wikipedia.org/wiki/Monte_Carlo_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Monte Carlo Gradient Estimation in Machine Learning",
+          "url": "https://arxiv.org/abs/1906.10652",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "mcmc-and-hamiltonian-monte-carlo",
+      "title": "MCMC and Hamiltonian Monte Carlo",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1953",
+      "what": "MCMC draws samples from a distribution that you can only evaluate up to a constant. It runs a Markov chain whose long-run distribution is the target. Hamiltonian Monte Carlo uses gradients: it treats the current point as a ball, gives it a push and lets it roll, so it moves far without being rejected.",
+      "why": "It is the reference method for Bayesian models with up to thousands of parameters. It is too slow for large neural networks, where people use variational methods, ensembles or Laplace approximations.",
+      "deeper": [
+        "Run several chains and check R-hat and the effective sample size. One chain that looks calm may be stuck in one mode.",
+        "Divergences in Stan or PyMC are not noise. They mean the sampler hit a region that it cannot explore, often the funnel of a hierarchical model. Reparameterize the model.",
+        "Langevin dynamics is a gradient step plus noise. With a learned gradient in place of the exact one, it becomes a sampler for score-based generative models."
+      ],
+      "tryIt": "Open the interactive MCMC gallery and compare random-walk Metropolis with HMC on the banana shape. Then code Metropolis in 15 lines and reproduce the picture.",
+      "links": [
+        "markov-chains",
+        "bayesian-inference",
+        "fokker-planck-and-langevin-dynamics",
+        "probabilistic-programming",
+        "variational-inference"
+      ],
+      "resources": [
+        {
+          "title": "A Conceptual Introduction to Hamiltonian Monte Carlo",
+          "url": "https://arxiv.org/abs/1701.02434",
+          "type": "paper"
+        },
+        {
+          "title": "The No-U-turn sampler: adaptively setting path lengths in Hamiltonian Monte Carlo",
+          "url": "https://arxiv.org/abs/1111.4246",
+          "type": "paper"
+        },
+        {
+          "title": "The Markov-chain Monte Carlo Interactive Gallery",
+          "url": "https://chi-feng.github.io/mcmc-demo/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "variational-inference",
+      "title": "Variational inference",
+      "kind": "method",
+      "priority": "must",
+      "level": 3,
+      "year": "1999",
+      "what": "Exact Bayesian posteriors are usually impossible to compute. Variational inference picks a simple family of distributions and finds the member closest to the posterior. It does this by maximizing a lower bound on the log-likelihood called the ELBO, so inference becomes optimization.",
+      "why": "It scales to big data and neural networks, and gives the training objective of VAEs and of diffusion models. The price is bias: the answer is only as good as the family you chose.",
+      "deeper": [
+        "Because it minimizes KL(q ‖ p), it prefers to be too narrow. It tends to underestimate uncertainty and to lock on to one mode.",
+        "ELBO = log-likelihood minus the KL gap. If the ELBO goes up, you cannot tell whether the model improved or only the approximation did."
+      ],
+      "tryIt": "Fit a Gaussian with diagonal covariance to a strongly correlated 2D Gaussian by minimizing KL in each direction. Plot both answers.",
+      "links": [
+        "kl-divergence-and-f-divergences",
+        "variational-autoencoders",
+        "reparameterization-trick",
+        "expectation-maximization",
+        "laplace-approximation"
+      ],
+      "resources": [
+        {
+          "title": "Variational Inference: A Review for Statisticians",
+          "url": "https://arxiv.org/abs/1601.00670",
+          "type": "paper"
+        },
+        {
+          "title": "Auto-Encoding Variational Bayes",
+          "url": "https://arxiv.org/abs/1312.6114",
+          "type": "paper"
+        },
+        {
+          "title": "From Autoencoder to Beta-VAE",
+          "url": "https://lilianweng.github.io/posts/2018-08-12-vae/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "expectation-maximization",
+      "title": "Expectation-maximization",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1977",
+      "what": "EM fits models with hidden variables by alternating two steps. First guess the hidden parts given the current parameters, then refit the parameters given the guesses. Each round is guaranteed not to lower the likelihood.",
+      "why": "It trains Gaussian mixtures and hidden Markov models, and k-means is its hard-assignment version. Gradient descent has replaced it in deep learning, but the pattern of 'generate, filter, refit' in language model self-training is EM again.",
+      "deeper": [
+        "It only finds a local optimum, so restart from several places.",
+        "A mixture component can shrink onto a single point and send the likelihood to infinity. Put a floor on the variances."
+      ],
+      "tryIt": "Implement EM for a two-component Gaussian mixture. Plot the likelihood per round, then trigger the collapse on purpose and fix it.",
+      "links": [
+        "gaussian-mixture-models",
+        "hidden-markov-models",
+        "variational-inference",
+        "k-means-clustering",
+        "self-play-and-self-improvement"
+      ],
+      "resources": [
+        {
+          "title": "Expectation–maximization algorithm",
+          "url": "https://en.wikipedia.org/wiki/Expectation%E2%80%93maximization_algorithm",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Beyond Human Data: Scaling Self-Training for Problem-Solving with Language Models",
+          "url": "https://arxiv.org/abs/2312.06585",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "entropy-and-cross-entropy",
+      "title": "Entropy and cross-entropy",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1948",
+      "what": "Entropy is the average surprise of a distribution: the number of bits you need per outcome with the best possible code. Cross-entropy is the cost when you use a code designed for a different distribution. It equals the entropy plus a penalty for being wrong.",
+      "why": "Cross-entropy is the loss of nearly every classifier and language model. Perplexity is its exponential. The entropy of the data itself is a floor that no model can beat.",
+      "deeper": [
+        "Libraries report nats, using the natural log. Divide by ln 2 ≈ 0.693 to get bits.",
+        "A new model with V tokens should start with a loss near ln V. For a vocabulary of 50,257 that is about 10.8. If your first loss is far from this, the initialization or the labels are wrong.",
+        "The entropy of a continuous distribution can be negative and changes with units, so it is not a count of bits."
+      ],
+      "tryIt": "Compute the cross-entropy of a uniform, unigram and bigram character model on a book, in bits per character. Compare with gzip's bits per character.",
+      "links": [
+        "kl-divergence-and-f-divergences",
+        "perplexity-and-bits-per-byte",
+        "arithmetic-coding",
+        "loss-functions",
+        "decoding-strategies"
+      ],
+      "resources": [
+        {
+          "title": "Visual Information Theory",
+          "url": "https://colah.github.io/posts/2015-09-Visual-Information/",
+          "type": "article"
+        },
+        {
+          "title": "A Mathematical Theory of Communication",
+          "url": "https://people.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Information Theory, Inference, and Learning Algorithms",
+          "url": "https://www.inference.org.uk/itprnn/book.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "kl-divergence-and-f-divergences",
+      "title": "KL divergence and f-divergences",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1951",
+      "what": "KL divergence measures how different one distribution is from another: the extra bits you pay for believing q when the truth is p. It is never negative, and it is not symmetric. The f-divergences are a wider family that also includes reverse KL, Jensen–Shannon, total variation and chi-squared.",
+      "why": "It appears in maximum likelihood, VAEs, distillation, RLHF penalties and policy optimization. The direction you choose changes the behaviour of the model.",
+      "deeper": [
+        "Forward KL, KL(p ‖ q), covers all modes and can put mass where there is no data. Reverse KL, KL(q ‖ p), sticks to modes and drops others. This one picture explains many arguments about distillation and RL.",
+        "If q gives zero probability to something p can produce, KL is infinite. Distributions with no overlap give no useful gradient, which was the argument for the Wasserstein GAN.",
+        "For close distributions, KL is about half the squared distance measured by the Fisher information. That is the link to natural gradients."
+      ],
+      "tryIt": "Fit a single Gaussian to a two-peak mixture under forward and reverse KL. Then distil a small language model both ways and compare the diversity of samples.",
+      "links": [
+        "entropy-and-cross-entropy",
+        "variational-inference",
+        "fisher-information",
+        "knowledge-distillation",
+        "reinforcement-learning-from-human-feedback"
+      ],
+      "resources": [
+        {
+          "title": "Kullback–Leibler divergence",
+          "url": "https://en.wikipedia.org/wiki/Kullback%E2%80%93Leibler_divergence",
+          "type": "wikipedia"
+        },
+        {
+          "title": "f-GAN: Training Generative Neural Samplers using Variational Divergence Minimization",
+          "url": "https://arxiv.org/abs/1606.00709",
+          "type": "paper"
+        },
+        {
+          "title": "MiniLLM: On-Policy Distillation of Large Language Models",
+          "url": "https://arxiv.org/abs/2306.08543",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "mutual-information",
+      "title": "Mutual information",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1948",
+      "what": "Mutual information is how much knowing one variable reduces your uncertainty about another. It is zero only when the two are independent, and it catches any kind of dependence, not just straight lines.",
+      "why": "It motivates contrastive learning, feature selection, decision-tree splits and the information bottleneck. As an exact number for high-dimensional data it is close to unusable.",
+      "deeper": [
+        "Any distribution-free, high-confidence lower bound from N samples cannot exceed about ln N. If the true value is 50 nats, no realistic dataset will show it to you.",
+        "The InfoNCE loss gives a bound of at most log(batch size). Better contrastive representations do not track tighter bounds, so mutual information is not the full story of why they work.",
+        "In a deterministic network with continuous activations, the mutual information between input and layer is infinite or constant. Many plots of it show the binning, not the network."
+      ],
+      "tryIt": "Estimate the mutual information of a correlated 20-dimensional Gaussian with InfoNCE at batch sizes 32, 256 and 2,048. Compare with the exact formula and watch the ceiling.",
+      "links": [
+        "entropy-and-cross-entropy",
+        "contrastive-learning",
+        "information-bottleneck",
+        "feature-selection",
+        "kl-divergence-and-f-divergences"
+      ],
+      "resources": [
+        {
+          "title": "Mutual information",
+          "url": "https://en.wikipedia.org/wiki/Mutual_information",
+          "type": "wikipedia"
+        },
+        {
+          "title": "On Variational Bounds of Mutual Information",
+          "url": "https://arxiv.org/abs/1905.06922",
+          "type": "paper"
+        },
+        {
+          "title": "Formal Limitations on the Measurement of Mutual Information",
+          "url": "https://arxiv.org/abs/1811.04251",
+          "type": "paper"
+        },
+        {
+          "title": "On Mutual Information Maximization for Representation Learning",
+          "url": "https://arxiv.org/abs/1907.13625",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "minimum-description-length-and-kolmogorov-complexity",
+      "title": "Minimum description length and Kolmogorov complexity",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1965",
+      "what": "The Kolmogorov complexity of a string is the length of the shortest program that prints it. Minimum description length (MDL) is the practical version: prefer the model that gives the shortest total description of the model plus the data. It is a precise form of Occam's razor.",
+      "why": "It is the theoretical case for 'compression is understanding' and for why pretraining works. Nobody computes it directly, since Kolmogorov complexity cannot be computed even in principle.",
+      "deeper": [
+        "Kolmogorov complexity depends on the programming language, but only up to a constant. For short strings that constant dominates, so claims about them mean little.",
+        "You need not pay to send the weights. If a network predicts data one piece at a time while learning, the total loss is a valid code length. Under this scheme deep networks compress far better than variational codes suggest.",
+        "Solomonoff induction and Hutter's AIXI build an ideal predictor and agent from this idea. Both are uncomputable."
+      ],
+      "tryIt": "Measure the online code length of a dataset: train on the first 1%, score the next 1%, add it to the training data, and repeat. Compare a linear model with a small network.",
+      "links": [
+        "entropy-and-cross-entropy",
+        "arithmetic-coding",
+        "hutter-prize-and-compression",
+        "simplicity-bias",
+        "bayesian-model-comparison"
+      ],
+      "resources": [
+        {
+          "title": "A tutorial introduction to the minimum description length principle",
+          "url": "https://arxiv.org/abs/math/0406077",
+          "type": "paper"
+        },
+        {
+          "title": "Kolmogorov complexity",
+          "url": "https://en.wikipedia.org/wiki/Kolmogorov_complexity",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Description Length of Deep Learning models",
+          "url": "https://arxiv.org/abs/1802.07044",
+          "type": "paper"
+        },
+        {
+          "title": "A Theory of Universal Artificial Intelligence based on Algorithmic Complexity",
+          "url": "https://arxiv.org/abs/cs/0004001",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "rate-distortion-theory",
+      "title": "Rate-distortion theory",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1959",
+      "what": "Rate-distortion theory asks how few bits you need if you accept a given amount of error. For each error level there is a minimum rate that no code can beat. It is Shannon's theory of lossy compression.",
+      "why": "It gives the target for quantizing weights, KV caches and embeddings, and explains the trade-off inside VAEs. Useful if you work on compression or tokenizers, otherwise optional.",
+      "deeper": [
+        "For a Gaussian source, each extra bit per value cuts the squared error by a factor of 4, or about 6 dB.",
+        "The best codes work on long blocks. Rounding each number on its own wastes some bits, which is why vector quantization can beat scalar quantization at very low bit widths.",
+        "Low error and realistic output can conflict. For images there is a three-way trade-off between rate, distortion and perceptual quality."
+      ],
+      "tryIt": "Quantize Gaussian samples with a uniform quantizer at 1 to 8 bits and plot the error against the theoretical curve. Then try k-means codebooks on pairs of values.",
+      "links": [
+        "entropy-and-cross-entropy",
+        "vq-vae-and-discrete-latents",
+        "quantization-basics",
+        "neural-compression",
+        "sphere-packing-and-kissing-numbers"
+      ],
+      "resources": [
+        {
+          "title": "Rate–distortion theory",
+          "url": "https://en.wikipedia.org/wiki/Rate%E2%80%93distortion_theory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Rethinking Lossy Compression: The Rate-Distortion-Perception Tradeoff",
+          "url": "https://arxiv.org/abs/1901.07821",
+          "type": "paper"
+        },
+        {
+          "title": "Fixing a Broken ELBO",
+          "url": "https://arxiv.org/abs/1711.00464",
+          "type": "paper"
+        },
+        {
+          "title": "TurboQuant: Online Vector Quantization with Near-optimal Distortion Rate",
+          "url": "https://arxiv.org/abs/2504.19874",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "exponential-families",
+      "title": "Exponential families",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1930s",
+      "what": "An exponential family is a set of distributions that can be written as exp(θ·T(x) − A(θ)). Gaussian, Bernoulli, categorical, Poisson, gamma and beta all fit. T(x) holds the only statistics of the data that matter, and A(θ) is the log of the normalizing constant.",
+      "why": "One set of results covers them all: convex likelihoods, simple gradients and conjugate priors. Softmax is this form for a categorical variable, and generalized linear models are built on it.",
+      "deeper": [
+        "The gradient of A gives the mean of T(x), and its Hessian gives the covariance. So the gradient of the log-likelihood is always 'observed minus expected'.",
+        "Among all distributions with given averages of T(x), the exponential family member has the largest entropy. This is a principled reason to use it when you know only those averages."
+      ],
+      "tryIt": "Write the Bernoulli and the Gaussian in this form by hand. Differentiate A to recover the sigmoid and the mean and variance.",
+      "links": [
+        "generalized-linear-models",
+        "softmax-and-temperature",
+        "maximum-likelihood-and-map",
+        "energy-based-models",
+        "information-geometry"
+      ],
+      "resources": [
+        {
+          "title": "Exponential family",
+          "url": "https://en.wikipedia.org/wiki/Exponential_family",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Probabilistic Machine Learning: Advanced Topics",
+          "url": "https://probml.github.io/pml-book/book2.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "fisher-information",
+      "title": "Fisher information",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1925",
+      "what": "Fisher information measures how sharply the likelihood reacts to a change in the parameters. High information means that the data pin the parameter down. It equals the variance of the gradient of the log-likelihood, taken over data drawn from the model itself.",
+      "why": "It gives the natural gradient, the K-FAC optimizer, a limit on estimation accuracy (the Cramér–Rao bound) and the penalty in elastic weight consolidation for continual learning.",
+      "deeper": [
+        "The 'empirical Fisher', built from gradients at the true labels, is a different matrix. It is widely used as a stand-in and can point the wrong way. The correct version samples labels from the model.",
+        "For a neural network many directions have almost zero Fisher information, because different weights give the same function. The classical theory assumes that this does not happen, and singular learning theory drops that assumption."
+      ],
+      "tryIt": "For logistic regression, compute the true Fisher, the empirical Fisher and the Hessian. Compare them at the start and at the end of training.",
+      "links": [
+        "natural-gradient-and-k-fac",
+        "information-geometry",
+        "kl-divergence-and-f-divergences",
+        "singular-learning-theory",
+        "continual-learning-and-forgetting"
+      ],
+      "resources": [
+        {
+          "title": "Fisher information",
+          "url": "https://en.wikipedia.org/wiki/Fisher_information",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Limitations of the Empirical Fisher Approximation",
+          "url": "https://arxiv.org/abs/1905.12558",
+          "type": "paper"
+        },
+        {
+          "title": "Overcoming catastrophic forgetting in neural networks",
+          "url": "https://arxiv.org/abs/1612.00796",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "extreme-value-theory-and-heavy-tails",
+      "title": "Extreme value theory and heavy tails",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1928",
+      "what": "A heavy-tailed distribution produces extreme values far more often than a Gaussian would. Extreme value theory studies the maximum of many samples. It shows that maxima follow one of three limiting shapes, much as averages follow the Gaussian.",
+      "why": "Market crashes, insurance claims, file sizes, latencies and word frequencies have heavy tails. If you plan for the average in those settings you will be surprised. Use it whenever the rare large event is what costs you.",
+      "deeper": [
+        "If the tail falls off like x^(−α), the variance is infinite for α below 2 and the mean is infinite for α of 1 or less. A sample average then looks stable until the next jump.",
+        "A straight line on a log-log plot is weak evidence for a power law. A log-normal can look the same over a few decades.",
+        "Best-of-N sampling is an extreme value problem. For Gaussian rewards the expected maximum grows only like √(2 ln N)."
+      ],
+      "tryIt": "Take daily returns of a stock index and fit a Gaussian and a Student-t. Compare how often each predicts a move beyond 5 standard deviations with what happened.",
+      "links": [
+        "central-limit-theorem-and-law-of-large-numbers",
+        "returns-and-stylized-facts",
+        "risk-measures-var-and-cvar",
+        "rejection-sampling-and-best-of-n",
+        "batch-size-and-gradient-noise"
+      ],
+      "resources": [
+        {
+          "title": "Extreme value theory",
+          "url": "https://en.wikipedia.org/wiki/Extreme_value_theory",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Heavy-tailed distribution",
+          "url": "https://en.wikipedia.org/wiki/Heavy-tailed_distribution",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Heavy-Tail Phenomenon in SGD",
+          "url": "https://arxiv.org/abs/2006.04740",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "copulas",
+      "title": "Copulas",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1959",
+      "what": "A copula describes how variables depend on each other, separately from how each one behaves alone. Sklar's theorem says that any joint distribution splits into its marginals and a copula. You can therefore pick realistic marginals first and add the dependence after.",
+      "why": "It is used in finance, insurance, hydrology and synthetic tabular data. In mainstream deep learning it is rare, since flows and transformers learn joint distributions directly.",
+      "deeper": [
+        "The Gaussian copula says that extreme events in two variables become independent in the far tail, unless they are perfectly correlated. Real assets crash together. Its use for pricing mortgage-backed products was heavily criticized after the 2008 crisis.",
+        "A Student-t copula keeps dependence in the tails and is a common first replacement."
+      ],
+      "tryIt": "Simulate two assets with the same marginals and the same correlation, once with a Gaussian copula and once with a t copula. Count joint 1-in-1,000 losses.",
+      "links": [
+        "extreme-value-theory-and-heavy-tails",
+        "risk-measures-var-and-cvar",
+        "credit-scoring",
+        "synthetic-data",
+        "normalizing-flows"
+      ],
+      "resources": [
+        {
+          "title": "Copula (statistics)",
+          "url": "https://en.wikipedia.org/wiki/Copula_(statistics)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "importance-sampling",
+      "title": "Importance sampling",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1950s",
+      "what": "You want an average under a distribution p but only have samples from q. Weight each sample by p(x)/q(x) and the average comes out right. It also cuts variance if you pick q to focus on the regions that matter.",
+      "why": "Off-policy reinforcement learning, PPO, off-policy evaluation and rare-event simulation all use it. It breaks down when p and q differ a lot, because a few huge weights dominate.",
+      "deeper": [
+        "Track the effective sample size, (Σw)²/Σw². If 10,000 samples give an effective size of 12, your estimate is worthless.",
+        "Ratios of long sequences multiply per step, so the variance grows exponentially with length. This is why PPO clips the ratio and why training on another model's rollouts is delicate.",
+        "If RL sampling uses quantized or differently compiled inference, the sampler is a slightly different policy from the trainer. Importance weights are one fix."
+      ],
+      "tryIt": "Estimate P(X > 5) for a standard Gaussian with plain sampling and by sampling from a Gaussian centred at 5. Compare the errors at 10,000 samples.",
+      "links": [
+        "monte-carlo-methods",
+        "ppo",
+        "off-policy-evaluation",
+        "particle-filters",
+        "rl-training-infrastructure"
+      ],
+      "resources": [
+        {
+          "title": "Importance sampling",
+          "url": "https://en.wikipedia.org/wiki/Importance_sampling",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Pareto Smoothed Importance Sampling",
+          "url": "https://arxiv.org/abs/1507.02646",
+          "type": "paper"
+        },
+        {
+          "title": "Monte Carlo theory, methods and examples (Art Owen)",
+          "url": "https://artowen.su.domains/mc/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "reparameterization-trick",
+      "title": "Reparameterization trick",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "2013",
+      "what": "Sampling blocks gradients. The trick is to move the randomness outside: write z = μ + σ·ε with ε drawn from a fixed distribution. The sample is now a smooth function of μ and σ, so backpropagation works.",
+      "why": "It made VAEs trainable and is used in soft actor-critic and Bayesian networks. The other option, the score-function or REINFORCE estimator, works for anything but is far noisier.",
+      "deeper": [
+        "It needs a differentiable path. For discrete choices such as tokens, use a Gumbel-softmax relaxation, a straight-through estimator or REINFORCE with a baseline.",
+        "Predict log σ, not σ. It keeps the value positive and the gradients well scaled."
+      ],
+      "tryIt": "Estimate the gradient of E[(z − 3)²] with respect to μ using both estimators. Plot the variance of each against the number of samples.",
+      "links": [
+        "variational-autoencoders",
+        "gumbel-max-trick",
+        "straight-through-estimator",
+        "policy-gradients-and-reinforce",
+        "soft-actor-critic"
+      ],
+      "resources": [
+        {
+          "title": "Auto-Encoding Variational Bayes",
+          "url": "https://arxiv.org/abs/1312.6114",
+          "type": "paper"
+        },
+        {
+          "title": "Stochastic Back-propagation and Variational Inference in Deep Latent Gaussian Models",
+          "url": "https://arxiv.org/abs/1401.4082",
+          "type": "paper"
+        },
+        {
+          "title": "Monte Carlo Gradient Estimation in Machine Learning",
+          "url": "https://arxiv.org/abs/1906.10652",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "conformal-prediction",
+      "title": "Conformal prediction",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2005",
+      "what": "Conformal prediction wraps any model and turns its scores into a set of answers that contains the truth with a chosen probability, such as 90%. You need a held-out calibration set, and you only need to assume that new data are exchangeable with it. You do not need to trust the model.",
+      "why": "It is the easiest way to get honest uncertainty from a black box. A bad model still gets coverage, but its sets are large and useless, so it does not replace a good model.",
+      "deeper": [
+        "The guarantee is on average over all inputs. Coverage can be 99% for easy cases and 60% for a minority group and still average 90%. Check by group.",
+        "The recipe is short: score the calibration points, take the ⌈(n+1)(1−α)⌉-th smallest score, and include every answer below it.",
+        "Exchangeability fails under drift. Adaptive versions adjust the threshold as errors arrive."
+      ],
+      "tryIt": "Wrap an image classifier with split conformal prediction in about ten lines. Check the coverage overall and per class, and look at the images with the largest sets.",
+      "links": [
+        "calibration",
+        "aleatoric-and-epistemic-uncertainty",
+        "distribution-shift",
+        "confidence-intervals-and-the-bootstrap",
+        "time-series-forecasting"
+      ],
+      "resources": [
+        {
+          "title": "A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification",
+          "url": "https://arxiv.org/abs/2107.07511",
+          "type": "paper"
+        },
+        {
+          "title": "MAPIE",
+          "url": "https://github.com/scikit-learn-contrib/MAPIE",
+          "type": "code"
+        },
+        {
+          "title": "Adaptive Conformal Inference Under Distribution Shift",
+          "url": "https://arxiv.org/abs/2106.00170",
+          "type": "paper"
+        },
+        {
+          "title": "Conformal Language Modeling",
+          "url": "https://arxiv.org/abs/2306.10193",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "martingales-and-anytime-valid-inference",
+      "title": "Martingales and anytime-valid inference",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1939",
+      "what": "A martingale is a fair game: your expected wealth tomorrow equals your wealth today. If you bet against a null hypothesis and your wealth grows a lot, the null is probably wrong. The wealth is called an e-value, and it stays valid however often you look at it.",
+      "why": "Ordinary p-values break if you peek and stop when you like the result. E-values allow it, which suits online A/B tests and paid human evaluation of models, where each extra label costs money.",
+      "deeper": [
+        "Ville's inequality is the engine: under the null, wealth starting at 1 ever reaches 20 with probability at most 1/20. That gives a 5% test with unlimited peeking.",
+        "The price is some power. For a sample size fixed in advance, a classical test needs fewer samples.",
+        "Several 2026 papers apply this to model rankings and benchmark comparisons. Some leaderboard gaps that look significant under a fixed test do not survive."
+      ],
+      "tryIt": "Simulate an A/A test with no real difference, check the p-value after every 100 users and stop at p < 0.05. Count the false alarms, then repeat with a betting martingale.",
+      "links": [
+        "hypothesis-testing",
+        "randomized-experiments-and-a-b-testing",
+        "elo-and-arena-rankings",
+        "online-learning-and-regret",
+        "kelly-criterion"
+      ],
+      "resources": [
+        {
+          "title": "Game-theoretic statistics and safe anytime-valid inference",
+          "url": "https://arxiv.org/abs/2210.01948",
+          "type": "paper"
+        },
+        {
+          "title": "Hypothesis Testing with E-values",
+          "url": "https://arxiv.org/abs/2410.23614",
+          "type": "book"
+        },
+        {
+          "title": "How Not To Run an A/B Test",
+          "url": "https://www.evanmiller.org/how-not-to-run-an-ab-test.html",
+          "type": "article"
+        },
+        {
+          "title": "CELEUS: Certifiable and Efficient LLM Evaluation via E-Processes",
+          "url": "https://arxiv.org/abs/2606.20820",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "multiple-testing-and-false-discovery-rate",
+      "title": "Multiple testing and the false discovery rate",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1995",
+      "what": "If you test 20 useless ideas at the 5% level, you should expect one to look like a success. Corrections deal with this. Bonferroni divides the threshold by the number of tests, and the Benjamini–Hochberg method controls the share of your discoveries that are false.",
+      "why": "Hyperparameter sweeps, metric dashboards, probing thousands of neurons and backtesting trading rules are all multiple testing. It is one of the main reasons that good results fail to repeat.",
+      "deeper": [
+        "The tests you ran and did not report count too. A sweep of 200 configurations with one winner needs a fresh test set, not a p-value.",
+        "Benjamini–Hochberg in one line: sort the p-values and find the largest k with p₍ₖ₎ ≤ kα/m. Reject the first k."
+      ],
+      "tryIt": "Generate labels at random, test 1,000 random features for correlation with them, and count the 'significant' ones. Apply both corrections.",
+      "links": [
+        "hypothesis-testing",
+        "backtest-overfitting",
+        "dead-salmon-study",
+        "test-set-discipline",
+        "spurious-correlations"
+      ],
+      "resources": [
+        {
+          "title": "False discovery rate",
+          "url": "https://en.wikipedia.org/wiki/False_discovery_rate",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Multiple comparisons problem",
+          "url": "https://en.wikipedia.org/wiki/Multiple_comparisons_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "xkcd: Significant",
+          "url": "https://xkcd.com/882/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "tweedies-formula-and-empirical-bayes",
+      "title": "Tweedie's formula and empirical Bayes",
+      "kind": "concept",
+      "priority": "should",
+      "level": 3,
+      "year": "1956",
+      "what": "Empirical Bayes estimates the prior from the data itself, by pooling many similar problems. Tweedie's formula is its neatest result. If y is a clean value plus Gaussian noise, the best guess of the clean value is y + σ²·∇log p(y). You need only the density of the noisy data.",
+      "why": "Read that formula again: it is a diffusion model. Learning to denoise and learning the score, ∇log p, are the same task. A 1950s statistics idea explains why a noise-prediction network can generate images.",
+      "deeper": [
+        "The James–Stein paradox is the warm-up. When you estimate three or more unrelated means at once, shrinking them all towards a common point beats using each average, in total squared error.",
+        "The formula gives the average clean image, which is blurry at high noise. That is why sampling takes many steps and not one."
+      ],
+      "tryIt": "Add noise to samples from a two-peak 1D mixture, compute the score exactly, and apply Tweedie's formula. Compare with the true posterior mean from simulation.",
+      "links": [
+        "score-matching",
+        "denoising-diffusion-models",
+        "denoising-autoencoders",
+        "hierarchical-models",
+        "bayesian-inference"
+      ],
+      "resources": [
+        {
+          "title": "Tweedie's Formula and Selection Bias (Efron, 2011)",
+          "url": "https://efron.ckirby.su.domains/papers/2011TweediesFormula.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Empirical Bayes method",
+          "url": "https://en.wikipedia.org/wiki/Empirical_Bayes_method",
+          "type": "wikipedia"
+        },
+        {
+          "title": "James–Stein estimator",
+          "url": "https://en.wikipedia.org/wiki/James%E2%80%93Stein_estimator",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Understanding Diffusion Models: A Unified Perspective",
+          "url": "https://arxiv.org/abs/2208.11970",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "gumbel-max-trick",
+      "title": "Gumbel-max trick",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1954",
+      "what": "To sample from a softmax, you can add independent Gumbel noise to each logit and take the largest. The result has exactly the softmax probabilities. Gumbel noise is −log(−log(u)) for a uniform random u.",
+      "why": "It splits sampling into a random part and a deterministic part. That gives you parallel sampling, sampling without replacement, gradients through discrete choices and a way to watermark text.",
+      "deeper": [
+        "Taking the top k noisy logits, not only the first, gives k samples without replacement. No loop is needed.",
+        "If the noise comes from a secret key and the preceding tokens, the output still looks random to a reader, but the key holder can detect it. Scott Aaronson proposed a text watermark of this kind.",
+        "The Gumbel-softmax relaxation swaps the argmax for a softmax with a temperature. Low temperature gives high-variance gradients, and high temperature gives biased ones."
+      ],
+      "tryIt": "Sample 100,000 tokens from fixed logits with the trick and with a normal categorical sampler, and compare the counts. Then use one fixed noise vector and change the logits slightly.",
+      "links": [
+        "softmax-and-temperature",
+        "reparameterization-trick",
+        "watermarking-and-provenance",
+        "decoding-strategies",
+        "nondeterminism-in-inference"
+      ],
+      "resources": [
+        {
+          "title": "The Gumbel-Max Trick for Discrete Distributions",
+          "url": "https://lips.cs.princeton.edu/the-gumbel-max-trick-for-discrete-distributions/",
+          "type": "article"
+        },
+        {
+          "title": "Categorical Reparameterization with Gumbel-Softmax",
+          "url": "https://arxiv.org/abs/1611.01144",
+          "type": "paper"
+        },
+        {
+          "title": "The Concrete Distribution: A Continuous Relaxation of Discrete Random Variables",
+          "url": "https://arxiv.org/abs/1611.00712",
+          "type": "paper"
+        },
+        {
+          "title": "A Review of the Gumbel-max Trick and its Extensions for Discrete Stochasticity in Machine Learning",
+          "url": "https://arxiv.org/abs/2110.01515",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "channel-capacity-and-error-correcting-codes",
+      "title": "Channel capacity and error-correcting codes",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "1948",
+      "what": "A noisy channel has a maximum rate, its capacity, at which you can send data with almost no errors. Below it, clever redundancy fixes the noise. Above it, nothing works. Error-correcting codes are the practical designs that get close to this limit.",
+      "why": "Phones, disks, memory chips and QR codes depend on it. For AI people it is mostly background, but it shows up in memory errors on large clusters, in watermark design and in decoding by message passing.",
+      "deeper": [
+        "For a channel with bandwidth B and signal-to-noise ratio S/N, capacity is B·log₂(1 + S/N).",
+        "Shannon proved that good codes exist without giving one. Low-density parity-check codes were invented in the early 1960s, mostly forgotten, and rediscovered in the 1990s. 5G uses them now.",
+        "They are decoded by loopy belief propagation, an algorithm with no general guarantee on such graphs that works very well anyway."
+      ],
+      "tryIt": "Implement the Hamming (7,4) code: encode, flip one bit, and correct it. Then measure the error rate as the flip probability grows.",
+      "links": [
+        "entropy-and-cross-entropy",
+        "belief-propagation",
+        "determinism-and-silent-data-corruption",
+        "watermarking-and-provenance",
+        "sphere-packing-and-kissing-numbers"
+      ],
+      "resources": [
+        {
+          "title": "Information Theory, Inference, and Learning Algorithms",
+          "url": "https://www.inference.org.uk/itprnn/book.html",
+          "type": "book"
+        },
+        {
+          "title": "Noisy-channel coding theorem",
+          "url": "https://en.wikipedia.org/wiki/Noisy-channel_coding_theorem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Low-density parity-check code",
+          "url": "https://en.wikipedia.org/wiki/Low-density_parity-check_code",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "arithmetic-coding",
+      "title": "Arithmetic coding",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1970s",
+      "what": "Arithmetic coding turns any next-symbol predictor into a lossless compressor. The whole message becomes one number inside a shrinking interval, and each symbol narrows it in proportion to its predicted probability. The final length is the model's total cross-entropy plus at most about two bits.",
+      "why": "It makes 'prediction is compression' literal. Every language model is a compressor, and lower loss means smaller files. It is rarely used that way in practice, since running a large model is slow and you must ship the model.",
+      "deeper": [
+        "In a 2023 paper, Chinchilla 70B compressed ImageNet patches to 43.4% and LibriSpeech audio to 16.4% of raw size, better than PNG and FLAC, though it was trained mainly on text. The size of the model itself is not counted.",
+        "Encoder and decoder must compute identical probabilities. A tiny floating-point difference between two GPUs corrupts everything after it.",
+        "Asymmetric numeral systems (ANS) reach nearly the same rate much faster. The Zstandard compressor uses them."
+      ],
+      "tryIt": "Write an arithmetic coder for a character bigram model with Python integers. Check that the output size matches the cross-entropy, then plug in a small language model.",
+      "links": [
+        "entropy-and-cross-entropy",
+        "perplexity-and-bits-per-byte",
+        "hutter-prize-and-compression",
+        "neural-compression",
+        "nondeterminism-in-inference"
+      ],
+      "resources": [
+        {
+          "title": "Arithmetic coding",
+          "url": "https://en.wikipedia.org/wiki/Arithmetic_coding",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Language Modeling Is Compression",
+          "url": "https://arxiv.org/abs/2309.10668",
+          "type": "paper"
+        },
+        {
+          "title": "Asymmetric numeral systems: entropy coding combining speed of Huffman coding with compression rate of arithmetic coding",
+          "url": "https://arxiv.org/abs/1311.2540",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "good-turing-and-missing-mass",
+      "title": "Good–Turing estimation and missing mass",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1953",
+      "what": "How likely is the next thing you see to be something you have never seen? The Good–Turing estimate is simple: take the share of your observations that occurred exactly once. Alan Turing worked it out during codebreaking at Bletchley Park, and I. J. Good published it in 1953.",
+      "why": "It was central to smoothing in n-gram language models and is used in ecology to estimate unseen species. It has a second life in language model theory, where the share of facts that appear once in the training data gives a lower bound on hallucination for calibrated base models.",
+      "deeper": [
+        "The bound covers arbitrary facts with no pattern, such as a stranger's birthday. It does not apply to things that can be worked out, such as arithmetic, and it says nothing against a model that learns to abstain.",
+        "Maximum likelihood gives unseen events a probability of zero. In language, where rare words are common, that is badly wrong."
+      ],
+      "tryIt": "Split a book in two. Use the words that occur once in the first half to predict the share of words in the second half that are new, then check.",
+      "links": [
+        "hallucination",
+        "n-gram-language-models",
+        "long-tailed-data",
+        "maximum-likelihood-and-map",
+        "proper-scoring-rules"
+      ],
+      "resources": [
+        {
+          "title": "Good–Turing frequency estimation",
+          "url": "https://en.wikipedia.org/wiki/Good%E2%80%93Turing_frequency_estimation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Calibrated Language Models Must Hallucinate",
+          "url": "https://arxiv.org/abs/2311.14648",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "probability-puzzles",
+      "title": "Probability puzzles that fool experts",
+      "kind": "story",
+      "priority": "fun",
+      "level": 1,
+      "what": "A few small problems have fooled experts for centuries: Monty Hall, the birthday problem, the two envelopes, Bertrand's chord and Sleeping Beauty. Most go wrong for the same reason. The answer depends on how the information reached you, and people leave that out.",
+      "why": "They are good interview practice and good training for spotting selection effects in data. The lesson carries over directly: always ask how this example got into my dataset.",
+      "deeper": [
+        "In Monty Hall the host knows where the car is. If he opens a door at random and it happens to be empty, switching no longer helps.",
+        "With 23 people there is a better than even chance of a shared birthday. The same maths says that random 64-bit IDs start to collide at around 2³², or 4 billion, items.",
+        "Bertrand's question about a 'random chord' has three defensible answers, because 'random' is not defined until you name the procedure."
+      ],
+      "tryIt": "Write a simulation of Monty Hall with a host who knows and a host who guesses. Predict both results before you run it.",
+      "links": [
+        "bayes-rule",
+        "simpsons-paradox",
+        "collider-bias-and-selection",
+        "hashing-and-bloom-filters",
+        "lab-interviews"
+      ],
+      "resources": [
+        {
+          "title": "Monty Hall problem",
+          "url": "https://en.wikipedia.org/wiki/Monty_Hall_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Birthday problem",
+          "url": "https://en.wikipedia.org/wiki/Birthday_problem",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Bertrand paradox (probability)",
+          "url": "https://en.wikipedia.org/wiki/Bertrand_paradox_(probability)",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Sleeping Beauty problem",
+          "url": "https://en.wikipedia.org/wiki/Sleeping_Beauty_problem",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}

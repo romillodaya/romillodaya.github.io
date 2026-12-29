@@ -1,0 +1,1465 @@
+{
+  "id": "causality-bayes",
+  "title": "Bayesian thinking & causal inference",
+  "group": "Foundations",
+  "intro": "Bayesian thinking treats every unknown as a probability that you update with evidence. Causal inference asks what would happen if you changed something, which data alone cannot tell you without assumptions. Together they cover the questions that prediction leaves open: how sure are we, and what should we do?",
+  "startWith": [
+    "bayesian-inference",
+    "simpsons-paradox",
+    "potential-outcomes",
+    "causal-graphs-and-do-calculus",
+    "randomized-experiments-and-a-b-testing"
+  ],
+  "evolution": [
+    {
+      "year": "1774",
+      "event": "Laplace turns Bayes' idea into a general method",
+      "why": "Bayes had solved one special case. Laplace stated the principle for any problem and used it on real data in astronomy and births.",
+      "topic": "bayesian-inference"
+    },
+    {
+      "year": "1921",
+      "event": "Sewall Wright draws causes as arrows in path analysis",
+      "why": "Correlation tables could not say which way influence runs. Wright used diagrams to combine data with assumptions about direction.",
+      "topic": "causal-graphs-and-do-calculus"
+    },
+    {
+      "year": "1923",
+      "event": "Neyman writes down potential outcomes for field trials",
+      "why": "It gave a precise meaning to 'the effect of a treatment'. Rubin extended it to observational data in the 1970s.",
+      "topic": "potential-outcomes"
+    },
+    {
+      "year": "1935",
+      "event": "Fisher publishes The Design of Experiments",
+      "why": "Comparisons were muddied by hidden differences between groups. Random assignment removes them on average, including the ones nobody thought of.",
+      "topic": "randomized-experiments-and-a-b-testing"
+    },
+    {
+      "year": "1960",
+      "event": "Kalman publishes his filter",
+      "why": "Earlier filters needed long histories. Kalman's keeps only an estimate and its uncertainty, so it could run on the small computers of the time.",
+      "topic": "kalman-filters"
+    },
+    {
+      "year": "1973",
+      "event": "Ferguson introduces the Dirichlet process",
+      "why": "Bayesian models had to fix their complexity in advance. This prior lets the number of clusters grow with the data.",
+      "topic": "bayesian-nonparametrics"
+    },
+    {
+      "year": "1988",
+      "event": "Pearl's book on probabilistic reasoning sets out Bayesian networks",
+      "why": "Rule-based expert systems handled uncertainty badly. Graphs made proper probability affordable by using independence.",
+      "topic": "probabilistic-graphical-models"
+    },
+    {
+      "year": "1992 to 1995",
+      "event": "MacKay and Neal develop Bayesian neural networks",
+      "why": "Networks gave answers with no sense of doubt. Treating weights as uncertain gave error bars and automatic complexity control.",
+      "topic": "bayesian-neural-networks"
+    },
+    {
+      "year": "1995",
+      "event": "Pearl publishes the do-calculus",
+      "why": "It gives rules for deciding when a causal effect can be computed from observational data, given a causal graph.",
+      "topic": "causal-graphs-and-do-calculus"
+    },
+    {
+      "year": "2012",
+      "event": "Bayesian optimization is shown to tune machine learning models well, and Stan is released",
+      "why": "Hyperparameter search was manual or random. Samplers had needed expert tuning, and Stan automated much of it.",
+      "topic": "bayesian-optimization"
+    },
+    {
+      "year": "2016",
+      "event": "Double machine learning appears",
+      "why": "Plugging flexible ML models into causal formulas gave biased effects. A correction term and sample splitting restore valid intervals.",
+      "topic": "double-machine-learning"
+    },
+    {
+      "year": "2021",
+      "event": "Card, Angrist and Imbens receive the economics Nobel prize",
+      "why": "It recognized natural experiments: finding situations where the world has randomized for you.",
+      "topic": "instrumental-variables"
+    },
+    {
+      "year": "2021",
+      "event": "Prior-fitted networks learn to do Bayesian inference in one forward pass",
+      "why": "Inference had to be run again for every dataset. A transformer trained on simulated datasets does it instantly, which led to TabPFN and to causal versions.",
+      "topic": "amortized-inference-and-neural-processes"
+    }
+  ],
+  "openQuestions": [
+    "Can a language model reason about causes, or does it repeat causal statements from its training text?",
+    "Is a good Bayesian posterior over neural network weights worth its cost compared with a small ensemble?",
+    "When can causal structure be recovered from observational data that nobody simulated?",
+    "How should causal foundation models show which assumptions their answer depends on?",
+    "Is the split between aleatoric and epistemic uncertainty well defined for models that generate text?"
+  ],
+  "topics": [
+    {
+      "id": "bayesian-inference",
+      "title": "Bayesian inference",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1774",
+      "what": "You write down what you believe before seeing data (the prior) and how the data would arise (the likelihood). Bayes' rule combines them into an updated belief, the posterior. The answer is a whole distribution, so uncertainty comes for free, and predictions average over every plausible setting.",
+      "why": "It works well with little data, real prior knowledge or decisions that depend on risk. With huge data and huge networks the exact version is out of reach, and point estimates usually do the job.",
+      "deeper": [
+        "Only a few models have an exact posterior, the conjugate ones. The rest need MCMC, variational inference or a Laplace approximation.",
+        "Averaging predictions over the posterior is the part that helps. Computing the posterior and then using only its peak throws the benefit away.",
+        "In-context learning has been described as implicit Bayesian inference: the examples in the prompt narrow down which task the model thinks it is doing."
+      ],
+      "tryIt": "Estimate a click rate from 3 clicks in 20 views with a Beta prior. Plot prior, likelihood and posterior, then repeat with 300 in 2,000.",
+      "links": [
+        "bayes-rule",
+        "priors-and-posterior-predictive-checks",
+        "mcmc-and-hamiltonian-monte-carlo",
+        "variational-inference",
+        "in-context-learning-theory"
+      ],
+      "resources": [
+        {
+          "title": "Bayesian Data Analysis",
+          "url": "https://sites.stat.columbia.edu/gelman/book/",
+          "type": "book"
+        },
+        {
+          "title": "Statistical Rethinking 2024",
+          "url": "https://github.com/rmcelreath/stat_rethinking_2024",
+          "type": "course"
+        },
+        {
+          "title": "Bayesian Modeling and Computation in Python",
+          "url": "https://bayesiancomputationbook.com/welcome.html",
+          "type": "book"
+        },
+        {
+          "title": "An Explanation of In-context Learning as Implicit Bayesian Inference",
+          "url": "https://arxiv.org/abs/2111.02080",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "priors-and-posterior-predictive-checks",
+      "title": "Priors and posterior predictive checks",
+      "kind": "practice",
+      "priority": "should",
+      "level": 2,
+      "what": "A prior encodes what is plausible before the data. A prior predictive check simulates fake data from the prior to see if it looks sensible. A posterior predictive check simulates data from the fitted model and asks whether it looks like the real data.",
+      "why": "These checks catch most modelling mistakes, and they carry over to machine learning: always look at samples from your model, not only at its score.",
+      "deeper": [
+        "A flat prior is not neutral. Flat on σ is not flat on log σ, and a wide prior on logistic regression coefficients says that you expect probabilities very close to 0 or 1.",
+        "Weakly informative priors are the modern default. They rule out absurd values and leave the rest to the data.",
+        "Checks on the average always pass if the model has a free mean. Check something the model was not fitted to, such as the maximum or the share of zeros."
+      ],
+      "tryIt": "Fit a Poisson model to count data with many zeros. Compare the share of zeros in simulated and real data, then switch to a negative binomial.",
+      "links": [
+        "bayesian-inference",
+        "hierarchical-models",
+        "probabilistic-programming",
+        "exploratory-data-analysis",
+        "compositional-and-count-data"
+      ],
+      "resources": [
+        {
+          "title": "Bayesian Workflow",
+          "url": "https://arxiv.org/abs/2011.01808",
+          "type": "paper"
+        },
+        {
+          "title": "Posterior and Prior Predictive Checks (Stan User's Guide)",
+          "url": "https://mc-stan.org/docs/stan-users-guide/posterior-predictive-checks.html",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "hierarchical-models",
+      "title": "Hierarchical models",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "1970s",
+      "what": "When data comes in groups, such as schools, hospitals or users, you can fit each group alone or pool them all. A hierarchical model does something in between. Each group has its own parameter, and those parameters share a common distribution that is learned as well.",
+      "why": "Small groups borrow strength from the rest, and large groups mostly speak for themselves. It is the right tool for ranking stores, estimating per-user effects or comparing models across many benchmarks.",
+      "deeper": [
+        "It protects against false winners. The best and worst raw averages usually belong to the smallest groups, and shrinkage pulls those back.",
+        "Samplers struggle with the funnel shape that appears when the between-group spread is near zero. Writing the group effect as mean + spread × standard normal usually fixes it.",
+        "With very few groups, the between-group spread is driven by the prior. Say so in the write-up."
+      ],
+      "tryIt": "Fit the classic eight schools example in PyMC in its centred and non-centred form. Compare the number of divergences.",
+      "links": [
+        "priors-and-posterior-predictive-checks",
+        "tweedies-formula-and-empirical-bayes",
+        "hierarchical-and-grouped-data",
+        "mcmc-and-hamiltonian-monte-carlo",
+        "multi-task-learning"
+      ],
+      "resources": [
+        {
+          "title": "A Primer on Bayesian Methods for Multilevel Modeling (PyMC)",
+          "url": "https://www.pymc.io/projects/examples/en/latest/generalized_linear_models/multilevel_modeling.html",
+          "type": "article"
+        },
+        {
+          "title": "Bayesian hierarchical modeling",
+          "url": "https://en.wikipedia.org/wiki/Bayesian_hierarchical_modeling",
+          "type": "wikipedia"
+        },
+        {
+          "title": "The Best Of Both Worlds: Hierarchical Linear Regression in PyMC",
+          "url": "https://twiecki.io/blog/2014/03/17/bayesian-glms-3/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "gaussian-processes",
+      "title": "Gaussian processes",
+      "kind": "model",
+      "priority": "should",
+      "level": 3,
+      "year": "1950s",
+      "what": "A Gaussian process is a probability distribution over functions. A kernel says how similar the outputs should be at two inputs. After seeing data you get a smooth prediction with an uncertainty band that widens away from the data.",
+      "why": "It is hard to beat for small, smooth problems with expensive measurements, such as experiments, calibration and hyperparameter tuning. It struggles with images, text and large raw datasets.",
+      "deeper": [
+        "Exact fitting costs O(n³) time and O(n²) memory, so it is comfortable up to about 10,000 points. With conjugate gradients on several GPUs people have reached a million.",
+        "The kernel choice is the model. The smooth RBF kernel is often too smooth for real processes, and Matérn 5/2 is a safer default.",
+        "A Bayesian neural network becomes a Gaussian process as its layers become infinitely wide."
+      ],
+      "tryIt": "Write GP regression with an RBF kernel in 20 lines of NumPy with a Cholesky solve. Move the length scale and watch it go from overfitting to underfitting.",
+      "links": [
+        "gaussian-distributions",
+        "kernel-methods",
+        "bayesian-optimization",
+        "qr-lu-and-cholesky-factorizations",
+        "mean-field-and-infinite-width-limits"
+      ],
+      "resources": [
+        {
+          "title": "Gaussian Processes for Machine Learning",
+          "url": "https://gaussianprocess.org/gpml/",
+          "type": "book"
+        },
+        {
+          "title": "A Visual Exploration of Gaussian Processes",
+          "url": "https://distill.pub/2019/visual-exploration-gaussian-processes/",
+          "type": "article"
+        },
+        {
+          "title": "GPyTorch: Blackbox Matrix-Matrix Gaussian Process Inference with GPU Acceleration",
+          "url": "https://arxiv.org/abs/1809.11165",
+          "type": "paper"
+        },
+        {
+          "title": "Exact Gaussian Processes on a Million Data Points",
+          "url": "https://arxiv.org/abs/1903.08114",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "bayesian-optimization",
+      "title": "Bayesian optimization",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1970s",
+      "what": "Use it to optimize something slow and expensive, such as a training run or a chemistry experiment. Fit a model with uncertainty, usually a Gaussian process, to the results so far. Then pick the next trial by balancing 'looks good' against 'we don't know yet'.",
+      "why": "It beats random search when each trial is costly and there are only a few settings to tune. With many cheap parallel trials, random search or early-stopping methods such as Hyperband are simpler and often as good.",
+      "deeper": [
+        "High dimension was thought to be its weak spot. A 2024 paper found that scaling the length-scale prior with the dimension makes the standard method work well there too.",
+        "Tune the learning rate and weight decay on a log scale. A linear scale wastes nearly all the trials.",
+        "Its close relative is Bayesian experimental design, which picks the experiment that teaches you the most and not the one with the best expected score."
+      ],
+      "tryIt": "Tune three hyperparameters of a gradient boosting model with Ax or BoTorch and with random search, 30 trials each, over 10 seeds. Plot the best score so far.",
+      "links": [
+        "gaussian-processes",
+        "hyperparameter-tuning",
+        "exploration-and-exploitation",
+        "active-learning",
+        "materials-discovery"
+      ],
+      "resources": [
+        {
+          "title": "Exploring Bayesian Optimization",
+          "url": "https://distill.pub/2020/bayesian-optimization/",
+          "type": "article"
+        },
+        {
+          "title": "Practical Bayesian Optimization of Machine Learning Algorithms",
+          "url": "https://arxiv.org/abs/1206.2944",
+          "type": "paper"
+        },
+        {
+          "title": "BoTorch",
+          "url": "https://botorch.org/",
+          "type": "code"
+        },
+        {
+          "title": "Vanilla Bayesian Optimization Performs Great in High Dimensions",
+          "url": "https://arxiv.org/abs/2402.02229",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "bayesian-neural-networks",
+      "title": "Bayesian neural networks",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "1992",
+      "what": "A Bayesian neural network keeps a distribution over its weights and not one value each. To predict, you average over many plausible networks. Where they disagree, the model is unsure.",
+      "why": "The idea is attractive for safety and science. In practice an ensemble of about five separately trained networks is a strong baseline and is much simpler, so start there.",
+      "deeper": [
+        "The 'cold posterior' puzzle: a 2020 paper found that sharpening the posterior improves predictions, which should not happen if the model is right. A 2021 study with very expensive sampling found little sign of it and blamed data augmentation.",
+        "The same 2021 study found that these networks generalize surprisingly badly when the data shifts, which is exactly where you would want them.",
+        "Monte Carlo dropout is the cheapest version: keep dropout on at test time and average. Its uncertainty depends on the dropout rate and does not shrink with more data."
+      ],
+      "tryIt": "Compare a single network, MC dropout, a last-layer Laplace approximation and a 5-member ensemble on CIFAR-10 and on a corrupted version. Score them with log loss.",
+      "links": [
+        "bayesian-inference",
+        "laplace-approximation",
+        "aleatoric-and-epistemic-uncertainty",
+        "ensembles-and-stacking",
+        "dropout"
+      ],
+      "resources": [
+        {
+          "title": "Weight Uncertainty in Neural Networks",
+          "url": "https://arxiv.org/abs/1505.05424",
+          "type": "paper"
+        },
+        {
+          "title": "How Good is the Bayes Posterior in Deep Neural Networks Really?",
+          "url": "https://arxiv.org/abs/2002.02405",
+          "type": "paper"
+        },
+        {
+          "title": "What Are Bayesian Neural Network Posteriors Really Like?",
+          "url": "https://arxiv.org/abs/2104.14421",
+          "type": "paper"
+        },
+        {
+          "title": "Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles",
+          "url": "https://arxiv.org/abs/1612.01474",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "probabilistic-programming",
+      "title": "Probabilistic programming",
+      "kind": "tool",
+      "priority": "should",
+      "level": 2,
+      "year": "1990s",
+      "what": "You write a program that describes how the data was generated, with random choices in it. The system runs it backwards and infers the unknowns from the data. You describe the model, and the inference algorithm comes with the tool.",
+      "why": "It makes custom Bayesian models practical in days, for example in pharma, sports, marketing and epidemiology. For standard prediction on large tables, ordinary ML tools are faster and simpler.",
+      "deeper": [
+        "Stan and PyMC are the usual choices for classical statistics. NumPyro runs on JAX and is quick on GPUs. Pyro suits models with neural parts.",
+        "Models with discrete unknowns need care, because gradient-based samplers cannot move over them. You sum them out by hand or use a tool that does.",
+        "Test your model on data that you simulated with known parameters before you touch real data."
+      ],
+      "tryIt": "In NumPyro, model the skill of players from match results. Simulate a league first and check that you recover the skills you put in.",
+      "links": [
+        "mcmc-and-hamiltonian-monte-carlo",
+        "bayesian-inference",
+        "priors-and-posterior-predictive-checks",
+        "simulation-based-inference",
+        "jax"
+      ],
+      "resources": [
+        {
+          "title": "An Introduction to Probabilistic Programming",
+          "url": "https://arxiv.org/abs/1809.10756",
+          "type": "book"
+        },
+        {
+          "title": "Stan",
+          "url": "https://mc-stan.org/",
+          "type": "docs"
+        },
+        {
+          "title": "PyMC",
+          "url": "https://www.pymc.io/",
+          "type": "docs"
+        },
+        {
+          "title": "NumPyro",
+          "url": "https://num.pyro.ai/en/stable/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "probabilistic-graphical-models",
+      "title": "Probabilistic graphical models",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "1988",
+      "what": "A graph in which nodes are random variables and edges are direct dependencies. Missing edges mean independence, which breaks a giant joint distribution into small pieces. Directed versions are called Bayesian networks and undirected ones Markov random fields.",
+      "why": "They were the main form of machine learning for structured problems in the 2000s, before deep learning. They remain useful for diagnosis, genetics, sensor fusion and as the language of causal graphs.",
+      "deeper": [
+        "The idea to master is d-separation: reading independence off the graph. The surprising case is the collider A → C ← B, where A and B are independent until you condition on C.",
+        "Exact inference is hard in general. The cost grows exponentially with the treewidth, a measure of how far the graph is from being a tree.",
+        "An autoregressive language model is a graphical model with no missing edges. It assumes no independence and makes up for it with data."
+      ],
+      "tryIt": "Build the rain, sprinkler and wet grass network by hand. Compute the chance of rain given wet grass, then given wet grass and sprinkler on.",
+      "links": [
+        "belief-propagation",
+        "hidden-markov-models",
+        "causal-graphs-and-do-calculus",
+        "collider-bias-and-selection",
+        "energy-based-models",
+        "conditional-random-fields"
+      ],
+      "resources": [
+        {
+          "title": "CS 228 notes: Probabilistic Graphical Models",
+          "url": "https://ermongroup.github.io/cs228-notes/",
+          "type": "course"
+        },
+        {
+          "title": "A Brief Introduction to Graphical Models and Bayesian Networks",
+          "url": "https://www.cs.ubc.ca/~murphyk/Bayes/bnintro.html",
+          "type": "article"
+        },
+        {
+          "title": "Graphical model",
+          "url": "https://en.wikipedia.org/wiki/Graphical_model",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "belief-propagation",
+      "title": "Belief propagation",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1982",
+      "what": "Nodes in a graph send each other messages that say 'given what I know, here is how likely each of your values is'. On a tree, after messages pass both ways, every node has its exact probability. On graphs with loops you run it anyway and hope that it settles.",
+      "why": "It decodes the error-correcting codes in modern phones and is used in robot mapping. It is also the ancestor of message passing in graph neural networks, where the messages are learned.",
+      "deeper": [
+        "The forward–backward algorithm for hidden Markov models and the Kalman smoother are special cases on a chain.",
+        "Loopy versions count the same evidence more than once and get overconfident. Damping, which mixes old and new messages, often helps them settle.",
+        "Gaussian belief propagation sends only means and precisions, and has been revived for distributed and low-power robotics."
+      ],
+      "tryIt": "Implement sum-product on a small tree and check it against brute-force enumeration. Then close one loop and measure the error.",
+      "links": [
+        "probabilistic-graphical-models",
+        "message-passing",
+        "hidden-markov-models",
+        "channel-capacity-and-error-correcting-codes",
+        "slam"
+      ],
+      "resources": [
+        {
+          "title": "Belief propagation",
+          "url": "https://en.wikipedia.org/wiki/Belief_propagation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "A visual introduction to Gaussian Belief Propagation",
+          "url": "https://gaussianbp.github.io/",
+          "type": "demo"
+        },
+        {
+          "title": "Information Theory, Inference, and Learning Algorithms",
+          "url": "https://www.inference.org.uk/itprnn/book.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "hidden-markov-models",
+      "title": "Hidden Markov models",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "1966",
+      "what": "A hidden state moves step by step according to a Markov chain, and at each step you see only a noisy signal of it. Three classic algorithms answer three questions: how likely is this sequence (forward), what was the most likely state path (Viterbi), and what are the parameters (Baum–Welch, a form of EM).",
+      "why": "It ran speech recognition for decades and is still used in genomics and for finding regimes in time series. Neural networks replaced it where data is plentiful.",
+      "deeper": [
+        "The forward pass costs O(K²T) for K states and T steps. Work in log space, or probabilities underflow within a few hundred steps.",
+        "The time spent in a state always follows a geometric distribution, which is unrealistic for many processes. Semi-Markov versions fix it.",
+        "Transformers trained on data from a hidden Markov model have been shown to hold its belief state, sometimes a fractal shape, in their activations."
+      ],
+      "tryIt": "Generate data from a 3-state model, train a small transformer to predict the next symbol, and check by linear probe whether it encodes the Bayesian belief state.",
+      "links": [
+        "markov-chains",
+        "expectation-maximization",
+        "automatic-speech-recognition",
+        "regime-detection",
+        "state-space-models-and-mamba"
+      ],
+      "resources": [
+        {
+          "title": "Hidden Markov Models (Speech and Language Processing, Appendix A)",
+          "url": "https://web.stanford.edu/~jurafsky/slp3/A.pdf",
+          "type": "book"
+        },
+        {
+          "title": "Hidden Markov model",
+          "url": "https://en.wikipedia.org/wiki/Hidden_Markov_model",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Transformers represent belief state geometry in their residual stream",
+          "url": "https://arxiv.org/abs/2405.15943",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "kalman-filters",
+      "title": "Kalman filters",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1960",
+      "what": "It estimates a changing quantity, such as position, from noisy measurements. Predict where the system should be, then correct with the new reading, and weigh the two by how much you trust each. For linear systems with Gaussian noise it is the optimal answer.",
+      "why": "It is in phones, drones, cars, aircraft and spacecraft, including the Apollo missions, and it is used in finance for hidden trends. For strongly nonlinear or multi-peaked problems use particle filters or factor graphs.",
+      "deeper": [
+        "The hard part is not the equations but the noise covariances Q and R. If Q is too small, the filter grows overconfident and ignores new data.",
+        "Check the innovations, which are the measurement minus the prediction. They should look like white noise with the covariance that the filter claims.",
+        "The extended version linearizes the model and the unscented version pushes a few chosen points through it."
+      ],
+      "tryIt": "Track a phone or a simulated car with position readings at 1 Hz and acceleration at 100 Hz. Then set Q ten times too small and watch it diverge.",
+      "links": [
+        "state-estimation",
+        "gaussian-distributions",
+        "sensor-fusion",
+        "particle-filters",
+        "hidden-markov-models"
+      ],
+      "resources": [
+        {
+          "title": "Kalman and Bayesian Filters in Python",
+          "url": "https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python",
+          "type": "book"
+        },
+        {
+          "title": "How a Kalman filter works, in pictures",
+          "url": "https://www.bzarg.com/p/how-a-kalman-filter-works-in-pictures/",
+          "type": "article"
+        },
+        {
+          "title": "Kalman filter",
+          "url": "https://en.wikipedia.org/wiki/Kalman_filter",
+          "type": "wikipedia"
+        },
+        {
+          "title": "KalmanNet: Neural Network Aided Kalman Filtering for Partially Known Dynamics",
+          "url": "https://arxiv.org/abs/2107.10043",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "particle-filters",
+      "title": "Particle filters",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1993",
+      "what": "Represent your belief by a swarm of guesses. Move each guess with the model, weight it by how well it explains the new measurement, then copy the good ones and drop the bad ones. No linear or Gaussian assumption is needed.",
+      "why": "It is used in robot localization, tracking and finance. The general name is sequential Monte Carlo, and it now also steers language model generation towards constraints or rewards.",
+      "deeper": [
+        "Weights collapse on to a few particles. Resample only when the effective sample size drops below about half.",
+        "The number of particles needed can grow exponentially with the dimension of the state, so it is not a tool for large state spaces."
+      ],
+      "tryIt": "Localize a robot in a known 2D maze from distance readings, starting with no idea where it is. Plot the swarm at each step.",
+      "links": [
+        "importance-sampling",
+        "kalman-filters",
+        "slam",
+        "mcmc-and-hamiltonian-monte-carlo",
+        "test-time-compute-scaling"
+      ],
+      "resources": [
+        {
+          "title": "A Tutorial on Particle Filtering and Smoothing: Fifteen years later",
+          "url": "https://www.stats.ox.ac.uk/~doucet/doucet_johansen_tutorialPF2011.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Particle filter",
+          "url": "https://en.wikipedia.org/wiki/Particle_filter",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Probabilistic Inference in Language Models via Twisted Sequential Monte Carlo",
+          "url": "https://arxiv.org/abs/2404.17546",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "causal-graphs-and-do-calculus",
+      "title": "Causal graphs and do-calculus",
+      "kind": "concept",
+      "priority": "must",
+      "level": 3,
+      "year": "1995",
+      "what": "Draw variables as nodes and direct causes as arrows. Seeing that X equals x is different from setting X to x, written do(X = x), because setting it cuts the arrows into X. The do-calculus is a set of three rules for turning do-questions into quantities you can estimate from ordinary data, when that is possible.",
+      "why": "It tells you which variables to adjust for and, just as important, which ones to leave alone. Use it before running any regression that you plan to describe with the word 'effect'.",
+      "deeper": [
+        "Adjusting for everything is wrong. Controlling for a mediator removes part of the effect, and controlling for a collider creates a false one.",
+        "The rules are complete: if they cannot produce a formula, the effect cannot be identified from that graph without more assumptions.",
+        "The graph comes from knowledge, not from the data. Two graphs with opposite advice can fit the same data equally well."
+      ],
+      "tryIt": "Draw a graph for 'does using an AI assistant raise developer output?' in DAGitty. Let it list valid adjustment sets, then add one arrow and see what changes.",
+      "links": [
+        "potential-outcomes",
+        "collider-bias-and-selection",
+        "probabilistic-graphical-models",
+        "simpsons-paradox",
+        "activation-patching"
+      ],
+      "resources": [
+        {
+          "title": "ML beyond Curve Fitting: An Intro to Causal Inference and do-Calculus",
+          "url": "https://www.inference.vc/untitled/",
+          "type": "article"
+        },
+        {
+          "title": "DAGitty: drawing and analyzing causal diagrams",
+          "url": "https://dagitty.net/",
+          "type": "demo"
+        },
+        {
+          "title": "The Do-Calculus Revisited",
+          "url": "https://arxiv.org/abs/1210.4852",
+          "type": "paper"
+        },
+        {
+          "title": "Introduction to Causal Inference (Brady Neal)",
+          "url": "https://www.bradyneal.com/causal-inference-course",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "potential-outcomes",
+      "title": "Potential outcomes",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1923",
+      "what": "Each person has two outcomes: one with the treatment and one without. The effect is the difference, and you can only ever see one of the two. Causal inference is therefore a missing data problem, and the job is to fill in the missing half credibly.",
+      "why": "This is the main language in medicine, economics and online experiments. It forces you to say what is compared with what, for whom, and why the groups are comparable.",
+      "deeper": [
+        "Three assumptions carry the weight: no hidden confounders, some chance of either treatment for everyone, and no effect of one person's treatment on another.",
+        "Be clear about which average you report: everyone, the treated only, or a subgroup. They can differ in sign.",
+        "Weighting by the inverse of the treatment probability explodes when that probability is near 0 or 1. Plot the overlap of the two groups first."
+      ],
+      "tryIt": "Take the LaLonde job training data, estimate the effect from the experiment, then from a non-experimental control group with regression, matching and weighting. Compare.",
+      "links": [
+        "randomized-experiments-and-a-b-testing",
+        "causal-graphs-and-do-calculus",
+        "missing-data",
+        "off-policy-evaluation",
+        "double-machine-learning"
+      ],
+      "resources": [
+        {
+          "title": "Causal Inference: What If",
+          "url": "https://miguelhernan.org/whatifbook",
+          "type": "book"
+        },
+        {
+          "title": "Potential Outcome and Directed Acyclic Graph Approaches to Causality: Relevance for Empirical Practice in Economics",
+          "url": "https://arxiv.org/abs/1907.07271",
+          "type": "paper"
+        },
+        {
+          "title": "Causal Inference for the Brave and True",
+          "url": "https://matheusfacure.github.io/python-causality-handbook/landing-page.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "randomized-experiments-and-a-b-testing",
+      "title": "Randomized experiments and A/B testing",
+      "kind": "method",
+      "priority": "must",
+      "level": 2,
+      "year": "1935",
+      "what": "Assign people to versions by chance and compare the averages. Randomization makes the groups alike in every way on average, including things you never measured, so a difference must come from the change or from luck. Online this is called an A/B test.",
+      "why": "It is the most trusted way to learn what works, and the final test for most product models. Use other methods only when you cannot randomize for reasons of ethics, cost or reach.",
+      "deeper": [
+        "Check the split first. If you planned 50/50 and got 50.5/49.5 on a million users, something is broken, and the result cannot be trusted.",
+        "CUPED subtracts what you could predict from each user's past behaviour. Its authors reported about half the variance on Bing metrics, which is like doubling the traffic.",
+        "Users affect each other in marketplaces, social networks and shared model caches. Randomize by region or by time slot when that happens."
+      ],
+      "tryIt": "Simulate an A/B test with a pre-period metric correlated 0.7 with the outcome. Add CUPED and work out how many fewer users you need.",
+      "links": [
+        "hypothesis-testing",
+        "martingales-and-anytime-valid-inference",
+        "potential-outcomes",
+        "shadow-canary-and-a-b-deployment",
+        "power-analysis"
+      ],
+      "resources": [
+        {
+          "title": "Trustworthy Online Controlled Experiments",
+          "url": "https://experimentguide.com/",
+          "type": "book"
+        },
+        {
+          "title": "Improving the Sensitivity of Online Controlled Experiments by Utilizing Pre-Experiment Data",
+          "url": "https://www.exp-platform.com/Documents/2013-02-CUPED-ImprovingSensitivityOfControlledExperiments.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "A/B testing",
+          "url": "https://en.wikipedia.org/wiki/A/B_testing",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "instrumental-variables",
+      "title": "Instrumental variables",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1928",
+      "what": "Sometimes you cannot randomize the treatment, but something else nudges it at random. That nudge is an instrument. If it affects the outcome only through the treatment, you can work out the effect from how the outcome moves with the nudge.",
+      "why": "Classic instruments are draft lotteries, distance to a hospital and genes. In tech, a randomized encouragement or an old experiment is a ready-made instrument. The method is only as good as the story behind the instrument.",
+      "deeper": [
+        "The key assumption, that there is no other path from instrument to outcome, cannot be tested with data. You have to argue for it.",
+        "Weak instruments give biased, wildly noisy answers. The old rule of thumb is a first-stage F statistic above 10. A 2022 paper showed that the usual t-test only has its stated 5% error rate if F is above 104.7.",
+        "You learn the effect for people whom the nudge moved, called compliers, and not for everyone."
+      ],
+      "tryIt": "Simulate a hidden confounder and a random nudge. Compare plain regression with two-stage least squares as you make the nudge weaker.",
+      "links": [
+        "potential-outcomes",
+        "causal-graphs-and-do-calculus",
+        "randomized-experiments-and-a-b-testing",
+        "regression-discontinuity",
+        "linear-regression"
+      ],
+      "resources": [
+        {
+          "title": "Instrumental Variables (Causal Inference: The Mixtape)",
+          "url": "https://mixtape.scunning.com/07-instrumental_variables",
+          "type": "book"
+        },
+        {
+          "title": "Instrumental variables estimation",
+          "url": "https://en.wikipedia.org/wiki/Instrumental_variables_estimation",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Deep IV: A Flexible Approach for Counterfactual Prediction",
+          "url": "https://proceedings.mlr.press/v70/hartford17a.html",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "difference-in-differences-and-synthetic-control",
+      "title": "Difference-in-differences and synthetic control",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1994",
+      "what": "One group gets a change and another does not. Compare how much each moved from before to after, and the difference of the two differences is the effect. If no single group is a good comparison, synthetic control builds one as a weighted mix of several.",
+      "why": "It suits policies, price changes and launches that hit whole regions at once. Card and Krueger's 1994 minimum wage study is the famous example, and marketing teams use the same idea for geo tests.",
+      "deeper": [
+        "It rests on parallel trends: without the change, both groups would have moved alike. Similar trends beforehand help the case but do not prove it.",
+        "If groups adopt the change at different times and effects vary, the standard two-way fixed effects regression can go wrong, because it uses already treated groups as controls. The sign can even flip. Use one of the newer estimators.",
+        "With one treated unit, get a p-value by pretending each control was treated and comparing the gaps."
+      ],
+      "tryIt": "Take the California tobacco dataset, build a synthetic California from other states, and run the placebo test on every other state.",
+      "links": [
+        "potential-outcomes",
+        "regression-discontinuity",
+        "time-series",
+        "randomized-experiments-and-a-b-testing",
+        "sensitivity-analysis-and-partial-identification"
+      ],
+      "resources": [
+        {
+          "title": "What's Trending in Difference-in-Differences? A Synthesis of the Recent Econometrics Literature",
+          "url": "https://arxiv.org/abs/2201.01194",
+          "type": "paper"
+        },
+        {
+          "title": "Difference-in-Differences (Causal Inference: The Mixtape)",
+          "url": "https://mixtape.scunning.com/09-difference_in_differences",
+          "type": "book"
+        },
+        {
+          "title": "Synthetic control method",
+          "url": "https://en.wikipedia.org/wiki/Synthetic_control_method",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "double-machine-learning",
+      "title": "Double machine learning",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2016",
+      "what": "You want one number, the effect of a treatment, while many other variables get in the way. Use any ML model to predict the outcome from those variables, and another to predict the treatment. Then regress the leftover outcome on the leftover treatment.",
+      "why": "It lets you use boosting or neural networks for the messy part and still get a valid confidence interval for the effect. It does not remove hidden confounding, however good the models are.",
+      "deeper": [
+        "The two residuals make the estimate insensitive to small errors in either model. This property is called Neyman orthogonality.",
+        "Always predict on data that the models were not trained on (cross-fitting). Without it, overfitting leaks into the effect.",
+        "If the treatment can be predicted almost perfectly, there is nothing left to learn from. Look at the residual variance."
+      ],
+      "tryIt": "With DoubleML or EconML, estimate a price effect on simulated sales with 50 confounders. Compare with naive regression and with a single boosted model.",
+      "links": [
+        "potential-outcomes",
+        "cross-validation",
+        "uplift-modelling",
+        "prediction-powered-inference",
+        "gradient-boosting"
+      ],
+      "resources": [
+        {
+          "title": "Double/Debiased Machine Learning for Treatment and Causal Parameters",
+          "url": "https://arxiv.org/abs/1608.00060",
+          "type": "paper"
+        },
+        {
+          "title": "DoubleML",
+          "url": "https://docs.doubleml.org/stable/index.html",
+          "type": "code"
+        },
+        {
+          "title": "Applied Causal Inference Powered by ML and AI",
+          "url": "https://causalml-book.org/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "causal-discovery",
+      "title": "Causal discovery",
+      "kind": "method",
+      "priority": "niche",
+      "level": 4,
+      "year": "1990s",
+      "what": "Causal discovery tries to learn the graph of causes from data and not only the size of an effect. Some methods test which variables are independent given others. Others score whole graphs, or use asymmetries in the noise to find direction.",
+      "why": "It can suggest hypotheses in genomics, neuroscience and system monitoring. It should not be the last word. Without interventions or strong assumptions, several graphs fit the same data equally well.",
+      "deeper": [
+        "Benchmarks have fooled people. In much simulated data the variance grows along the causal order, so sorting variables by variance does as well as some leading methods. Standardize the data and the performance falls.",
+        "There are about 4 × 10¹⁸ directed acyclic graphs on 10 nodes. NOTEARS turned the search into smooth optimization by writing 'no cycles' as an equation with a matrix exponential.",
+        "One real intervention is often worth more than a large pile of observations."
+      ],
+      "tryIt": "Run PC and NOTEARS from causal-learn on simulated data, then standardize the columns and run them again.",
+      "links": [
+        "causal-graphs-and-do-calculus",
+        "matrix-functions-and-polar-decomposition",
+        "causal-representation-learning",
+        "genomics-models",
+        "baselines-and-fair-comparison"
+      ],
+      "resources": [
+        {
+          "title": "DAGs with NO TEARS: Continuous Optimization for Structure Learning",
+          "url": "https://arxiv.org/abs/1803.01422",
+          "type": "paper"
+        },
+        {
+          "title": "Beware of the Simulated DAG! Causal Discovery Benchmarks May Be Easy to Game",
+          "url": "https://arxiv.org/abs/2102.13647",
+          "type": "paper"
+        },
+        {
+          "title": "causal-learn",
+          "url": "https://github.com/py-why/causal-learn",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "uplift-modelling",
+      "title": "Uplift modelling",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1990s",
+      "what": "Uplift modelling predicts how much an action changes a person's behaviour, not how likely they are to act. A customer who would buy anyway has high purchase probability and zero uplift. Target the people whom the offer will actually move.",
+      "why": "It is used in marketing, retention, credit collection and medicine. It needs data from an experiment, or careful adjustment, and more of it than ordinary prediction, since effects are small compared with noise.",
+      "deeper": [
+        "Some people react badly to contact, for example by remembering to cancel. A plain churn model would target exactly them.",
+        "You can never check one person's prediction, because the other outcome is unseen. Use uplift or Qini curves, which rank people and compare treated with control inside each slice.",
+        "Simple baselines are strong. Try two separate models and a causal forest before a neural network."
+      ],
+      "tryIt": "Use a public marketing experiment such as the Hillstrom email dataset. Train a purchase model and an uplift model, and compare the profit from targeting the top 20% by each.",
+      "links": [
+        "double-machine-learning",
+        "randomized-experiments-and-a-b-testing",
+        "advertising-systems",
+        "random-forests",
+        "contextual-bandits"
+      ],
+      "resources": [
+        {
+          "title": "Metalearners for estimating heterogeneous treatment effects using machine learning",
+          "url": "https://arxiv.org/abs/1706.03461",
+          "type": "paper"
+        },
+        {
+          "title": "Estimation and Inference of Heterogeneous Treatment Effects using Random Forests",
+          "url": "https://arxiv.org/abs/1510.04342",
+          "type": "paper"
+        },
+        {
+          "title": "CausalML",
+          "url": "https://github.com/uber/causalml",
+          "type": "code"
+        },
+        {
+          "title": "EconML",
+          "url": "https://github.com/py-why/EconML",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "simpsons-paradox",
+      "title": "Simpson's paradox",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "year": "1951",
+      "what": "A trend can hold in every subgroup and reverse when you combine them. In 1973 Berkeley admitted a larger share of men than of women overall, yet most departments showed little bias or favoured women. Women had applied more often to the departments that were hardest to get into.",
+      "why": "It happens in dashboards, benchmark averages and fairness audits all the time. Whenever the mix of cases differs between two groups, break the numbers down.",
+      "deeper": [
+        "The data cannot tell you whether to trust the total or the parts. That depends on the causal story: split by a common cause, and do not split by a consequence of the treatment.",
+        "A model can beat another in every category of a benchmark and lose on the overall average if the two were scored on different mixes."
+      ],
+      "tryIt": "Create a small table in which treatment A wins in both severity groups and loses overall. Then draw the causal graph that says which reading is right.",
+      "links": [
+        "causal-graphs-and-do-calculus",
+        "collider-bias-and-selection",
+        "slicing-and-fairness-metrics",
+        "fairness-and-bias",
+        "spurious-correlations"
+      ],
+      "resources": [
+        {
+          "title": "Simpson's paradox",
+          "url": "https://en.wikipedia.org/wiki/Simpson%27s_paradox",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Simpson's Paradox (Stanford Encyclopedia of Philosophy)",
+          "url": "https://plato.stanford.edu/entries/paradox-simpson/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "bayesian-nonparametrics",
+      "title": "Bayesian nonparametrics",
+      "kind": "model",
+      "priority": "niche",
+      "level": 4,
+      "year": "1973",
+      "what": "These are Bayesian models whose number of parameters grows with the data. The Dirichlet process is the best known. In its Chinese restaurant picture, each new customer joins a table in proportion to its size or starts a new one, so clusters appear as needed.",
+      "why": "It was popular for topic models and clustering when choosing the number of groups was awkward. It is now a specialist subject. Gaussian processes, which are the same idea for functions, are far more widely used.",
+      "deeper": [
+        "The expected number of clusters grows like α·log n. Popular clusters keep getting more popular, so sizes are very uneven.",
+        "Do not read the number of clusters as a discovery. If the data really has a fixed number of groups, a Dirichlet process mixture tends to add small extra ones."
+      ],
+      "tryIt": "Simulate the Chinese restaurant process for α = 1, 5 and 20 with 10,000 customers. Plot the number and sizes of tables.",
+      "links": [
+        "gaussian-processes",
+        "gaussian-mixture-models",
+        "hierarchical-models",
+        "k-means-clustering",
+        "bayesian-inference"
+      ],
+      "resources": [
+        {
+          "title": "A Tutorial on Bayesian Nonparametric Models",
+          "url": "https://arxiv.org/abs/1106.2697",
+          "type": "paper"
+        },
+        {
+          "title": "Dirichlet process",
+          "url": "https://en.wikipedia.org/wiki/Dirichlet_process",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Chinese restaurant process",
+          "url": "https://en.wikipedia.org/wiki/Chinese_restaurant_process",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "aleatoric-and-epistemic-uncertainty",
+      "title": "Aleatoric and epistemic uncertainty",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "what": "Aleatoric uncertainty comes from noise in the world, like a coin flip, and more data will not remove it. Epistemic uncertainty comes from your own lack of knowledge, and more data will. A good system reacts differently: accept the first, and gather data or ask for help on the second.",
+      "why": "The split guides active learning, exploration and when a model should say 'I don't know'. It is a useful idea with fuzzy edges, so define what you measure.",
+      "deeper": [
+        "Softmax confidence mixes the two and can be high far away from the training data.",
+        "A standard estimate is total entropy minus average entropy across an ensemble. Recent work shows that such quantities can be poor measures of what they claim to be, though still useful for choosing data.",
+        "For text, measure uncertainty over meanings. Semantic entropy groups sampled answers that say the same thing first, and helps to detect some kinds of hallucination."
+      ],
+      "tryIt": "Train five small networks on noisy 1D data with a gap in the middle. Plot the average predicted noise and the disagreement separately across the input range.",
+      "links": [
+        "calibration",
+        "bayesian-neural-networks",
+        "active-learning",
+        "hallucination",
+        "conformal-prediction"
+      ],
+      "resources": [
+        {
+          "title": "Aleatoric and epistemic uncertainty in machine learning: an introduction to concepts and methods",
+          "url": "https://arxiv.org/abs/1910.09457",
+          "type": "paper"
+        },
+        {
+          "title": "What Uncertainties Do We Need in Bayesian Deep Learning for Computer Vision?",
+          "url": "https://arxiv.org/abs/1703.04977",
+          "type": "paper"
+        },
+        {
+          "title": "Rethinking Aleatoric and Epistemic Uncertainty",
+          "url": "https://arxiv.org/abs/2412.20892",
+          "type": "paper"
+        },
+        {
+          "title": "Detecting hallucinations in large language models using semantic entropy",
+          "url": "https://www.nature.com/articles/s41586-024-07421-0",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "simulation-based-inference",
+      "title": "Simulation-based inference",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1990s",
+      "what": "Many sciences have a simulator that turns parameters into data but no formula for the likelihood. Run the simulator many times, then train a network to go from data back to plausible parameters. You get a Bayesian posterior without ever writing down a likelihood.",
+      "why": "It is used in particle physics, astronomy, neuroscience and epidemiology. It is a good fit if you have a trusted simulator and a handful of unknown parameters.",
+      "deeper": [
+        "The answers can be overconfident. A 2021 study found this in all the methods it tested. Run simulation-based calibration, which checks that the true parameters fall at uniform ranks in the posterior.",
+        "If the simulator is wrong, the network sees real data unlike anything in training, and it will still give a confident answer.",
+        "The older method, approximate Bayesian computation, keeps parameters whose simulated data looks close to the real data. It is simple and wasteful."
+      ],
+      "tryIt": "With the sbi package, infer the two rates of an epidemic model from a noisy case curve. Then run the calibration check.",
+      "links": [
+        "amortized-inference-and-neural-processes",
+        "normalizing-flows",
+        "inverse-problems-and-regularization",
+        "surrogate-modelling",
+        "astronomy-and-cosmology"
+      ],
+      "resources": [
+        {
+          "title": "The frontier of simulation-based inference",
+          "url": "https://arxiv.org/abs/1911.01429",
+          "type": "paper"
+        },
+        {
+          "title": "Simulation-Based Inference: A Practical Guide",
+          "url": "https://arxiv.org/abs/2508.12939",
+          "type": "paper"
+        },
+        {
+          "title": "A Trust Crisis In Simulation-Based Inference? Your Posterior Approximations Can Be Unfaithful",
+          "url": "https://arxiv.org/abs/2110.06581",
+          "type": "paper"
+        },
+        {
+          "title": "sbi",
+          "url": "https://github.com/sbi-dev/sbi",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "regression-discontinuity",
+      "title": "Regression discontinuity",
+      "kind": "method",
+      "priority": "should",
+      "level": 2,
+      "year": "1960",
+      "what": "Many decisions use a cutoff: a scholarship at 80 points, a benefit at age 65, a review if a risk score passes 0.7. People just above and just below are nearly the same, so comparing them is almost an experiment.",
+      "why": "It is one of the most believable methods without randomization. Any ML system that acts on a score threshold creates one for free, which lets you measure the effect of the action.",
+      "deeper": [
+        "It fails if people can steer themselves across the line. Look for a bump in the number of cases just past the cutoff.",
+        "Fit straight lines close to the cutoff. High-order polynomials over the whole range swing at the edges and create false jumps.",
+        "The answer holds only near the cutoff."
+      ],
+      "tryIt": "Simulate a fraud model that blocks payments above a score. Estimate the effect of blocking on customer churn at the threshold, and vary the window width.",
+      "links": [
+        "instrumental-variables",
+        "potential-outcomes",
+        "difference-in-differences-and-synthetic-control",
+        "fraud-detection",
+        "credit-scoring"
+      ],
+      "resources": [
+        {
+          "title": "Regression Discontinuity (Causal Inference: The Mixtape)",
+          "url": "https://mixtape.scunning.com/06-regression_discontinuity",
+          "type": "book"
+        },
+        {
+          "title": "Regression discontinuity design",
+          "url": "https://en.wikipedia.org/wiki/Regression_discontinuity_design",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "causal-mediation-analysis",
+      "title": "Causal mediation analysis",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1980s",
+      "what": "It splits an effect into the part that travels through a middle variable and the part that does not. Does a drug work by lowering blood pressure, or in another way? You imagine giving the treatment while holding the middle variable at the value it would have had without it.",
+      "why": "It is common in medicine and psychology, and is the theory behind activation patching in interpretability. In a neural network you can really run the intervention, which is impossible with people.",
+      "deeper": [
+        "In people, the split needs strong assumptions that not even a randomized trial provides, because the middle variable is not randomized.",
+        "In networks, a component with a small direct effect can still matter, because others take over when you remove it. Interpretability people call this self-repair or backup behaviour."
+      ],
+      "tryIt": "In a small language model, patch each layer's activation from 'The nurse said that she' into 'The doctor said that' and measure how the pronoun probabilities move.",
+      "links": [
+        "activation-patching",
+        "causal-graphs-and-do-calculus",
+        "mechanistic-interpretability",
+        "fairness-and-bias",
+        "potential-outcomes"
+      ],
+      "resources": [
+        {
+          "title": "Causal Mediation Analysis for Interpreting Neural NLP: The Case of Gender Bias",
+          "url": "https://arxiv.org/abs/2004.12265",
+          "type": "paper"
+        },
+        {
+          "title": "The Quest for the Right Mediator: Surveying Mechanistic Interpretability for NLP Through the Lens of Causal Mediation Analysis",
+          "url": "https://arxiv.org/abs/2408.01416",
+          "type": "paper"
+        },
+        {
+          "title": "Causal Abstraction: A Theoretical Foundation for Mechanistic Interpretability",
+          "url": "https://arxiv.org/abs/2301.04709",
+          "type": "paper"
+        },
+        {
+          "title": "Mediation (statistics)",
+          "url": "https://en.wikipedia.org/wiki/Mediation_(statistics)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "sensitivity-analysis-and-partial-identification",
+      "title": "Sensitivity analysis and partial identification",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "1959",
+      "what": "You can never prove that you measured every confounder. Sensitivity analysis asks how strong a hidden one would have to be to wipe out your result. Partial identification gives a range that the effect must lie in under weak assumptions, and not a single number.",
+      "why": "It is the honest ending to any observational study, and few ML papers have one. It turns 'there may be confounding' into a number that people can argue about.",
+      "deeper": [
+        "The classic case is smoking. In 1959 Cornfield and co-authors showed that a hidden factor would have to be far more common in smokers, by roughly the size of the observed risk ratio, to explain the link to lung cancer.",
+        "The E-value for a risk ratio RR above 1 is RR + √(RR·(RR − 1)). For RR = 2 that is about 3.4. It is unrelated to the e-values used in sequential testing.",
+        "Bounds are often wide and may include zero. That is a finding: the data cannot settle the question."
+      ],
+      "tryIt": "Take any observational effect you have estimated and compute its robustness value with sensemakr. Compare the needed strength with your strongest measured confounder.",
+      "links": [
+        "potential-outcomes",
+        "causal-graphs-and-do-calculus",
+        "double-machine-learning",
+        "martingales-and-anytime-valid-inference",
+        "difference-in-differences-and-synthetic-control"
+      ],
+      "resources": [
+        {
+          "title": "sensemakr: Sensitivity Analysis Tools for Regression Models",
+          "url": "https://carloscinelli.com/sensemakr/",
+          "type": "code"
+        },
+        {
+          "title": "Sensitivity Analysis in Observational Research: Introducing the E-Value",
+          "url": "https://www.acpjournals.org/doi/10.7326/M16-2607",
+          "type": "paper"
+        },
+        {
+          "title": "Causal Inference: What If",
+          "url": "https://miguelhernan.org/whatifbook",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "collider-bias-and-selection",
+      "title": "Collider bias and selection effects",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "1946",
+      "what": "If two things both affect whether a case gets into your data, they will look related inside it even when they are not. Suppose a college admits people who are bright or sporty. Among its students, brightness and sport will be negatively correlated.",
+      "why": "It is one of the easiest ways to fool yourself with real data, because the dataset looks fine from the inside. Hospital data, user surveys, surviving companies and filtered training sets are all selected.",
+      "deeper": [
+        "Joseph Berkson described it in 1946 for hospital patients, so it is also called Berkson's paradox.",
+        "Language model examples: scores on tasks that you chose because the current model fails them, or a negative correlation between two skills among models that made it on to a leaderboard.",
+        "More data does not help, because the bias is in who gets in. Adding the selection variable as a control causes the problem and does not cure it."
+      ],
+      "tryIt": "Generate two independent traits and keep only the cases where their sum passes a threshold. Plot the correlation as you raise the threshold.",
+      "links": [
+        "simpsons-paradox",
+        "causal-graphs-and-do-calculus",
+        "look-ahead-and-survivorship-bias",
+        "missing-data",
+        "probability-puzzles"
+      ],
+      "resources": [
+        {
+          "title": "Berkson's paradox",
+          "url": "https://en.wikipedia.org/wiki/Berkson%27s_paradox",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Collider bias undermines our understanding of COVID-19 disease risk and severity",
+          "url": "https://www.nature.com/articles/s41467-020-19478-2",
+          "type": "paper"
+        },
+        {
+          "title": "The Effect: An Introduction to Research Design and Causality",
+          "url": "https://theeffectbook.net/",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "laplace-approximation",
+      "title": "Laplace approximation",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1774",
+      "what": "Train the model as usual to find the best weights. Then approximate the posterior by a Gaussian centred there, with a width set by the curvature of the loss. You get uncertainty from a network that is already trained.",
+      "why": "It is the cheapest reasonable way to make a trained network Bayesian, especially when applied to the last layer only. It sees one peak only, so it misses the other solutions that an ensemble would find.",
+      "deeper": [
+        "The full Hessian is far too large. In practice people use a diagonal, a Kronecker-factored or a last-layer version.",
+        "Predict with the linearized network and not by sampling weights into the original one. Sampling often gives terrible predictions, because the Gaussian reaches into bad regions.",
+        "It also gives an estimate of the marginal likelihood, so you can tune weight decay without a validation set."
+      ],
+      "tryIt": "Apply the Laplace library to the last layer of a pretrained classifier. Compare its confidence on in-domain and unrelated images before and after.",
+      "links": [
+        "bayesian-neural-networks",
+        "jacobians-hessians-and-vector-jacobian-products",
+        "natural-gradient-and-k-fac",
+        "variational-inference",
+        "bayesian-model-comparison"
+      ],
+      "resources": [
+        {
+          "title": "Laplace Redux - Effortless Bayesian Deep Learning",
+          "url": "https://arxiv.org/abs/2106.14806",
+          "type": "paper"
+        },
+        {
+          "title": "Laplace: Laplace approximations for Deep Learning",
+          "url": "https://github.com/aleximmer/Laplace",
+          "type": "code"
+        },
+        {
+          "title": "Laplace's approximation",
+          "url": "https://en.wikipedia.org/wiki/Laplace%27s_approximation",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "bayesian-model-comparison",
+      "title": "Bayesian model comparison and Occam's razor",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "1930s",
+      "what": "To compare two models, ask how probable the data was under each, averaged over that model's prior. This is the marginal likelihood, or evidence. A flexible model spreads its bets over many possible datasets, so it scores lower on simple ones. That is an automatic Occam's razor.",
+      "why": "It is used in astronomy, psychology and Gaussian-process tuning. For choosing a predictive model, cross-validation is usually safer.",
+      "deeper": [
+        "The evidence depends heavily on the prior, even when the posterior does not. Making a prior ten times wider can change the verdict and leave the estimates untouched.",
+        "It answers 'how well did the prior predict the data?' and not 'how well will the fitted model generalize?'. A 2022 paper shows that the two can disagree, even in sign.",
+        "Leave-one-out cross-validation can be approximated from a single fit with Pareto-smoothed importance sampling."
+      ],
+      "tryIt": "Fit polynomials of degree 1 to 10 to 15 noisy points. Compare the degree chosen by the evidence and by leave-one-out, then widen the prior and repeat.",
+      "links": [
+        "bayesian-inference",
+        "minimum-description-length-and-kolmogorov-complexity",
+        "cross-validation",
+        "pac-bayes",
+        "importance-sampling"
+      ],
+      "resources": [
+        {
+          "title": "Bayes factor",
+          "url": "https://en.wikipedia.org/wiki/Bayes_factor",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Bayesian Model Selection, the Marginal Likelihood, and Generalization",
+          "url": "https://arxiv.org/abs/2202.11678",
+          "type": "paper"
+        },
+        {
+          "title": "Practical Bayesian model evaluation using leave-one-out cross-validation and WAIC",
+          "url": "https://arxiv.org/abs/1507.04544",
+          "type": "paper"
+        },
+        {
+          "title": "Information Theory, Inference, and Learning Algorithms",
+          "url": "https://www.inference.org.uk/itprnn/book.html",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "causal-representation-learning",
+      "title": "Causal representation learning",
+      "kind": "field",
+      "priority": "niche",
+      "level": 4,
+      "year": "2021",
+      "what": "Causal methods assume that you already have meaningful variables. Pixels and tokens are not meaningful variables. This field tries to learn the variables and the causal links between them together, from raw data, so that a model can handle changes it has never seen.",
+      "why": "It is a research area with solid theory and few applications so far. It connects causality with disentanglement, world models and robustness to distribution shift.",
+      "deeper": [
+        "Without extra information it is impossible. Many different sets of hidden factors explain the same observations equally well, as in nonlinear independent component analysis. Interventions, multiple environments or time order can break the tie.",
+        "There is a theorem in the other direction. An agent that adapts well to a wide range of distribution shifts must have learned an approximate causal model of its environment.",
+        "Invariant risk minimization was an early practical attempt. Later comparisons often found that plain training does as well."
+      ],
+      "tryIt": "Make images of two objects whose positions are causally linked. Train a beta-VAE, check whether the factors separate, then add paired before-and-after images of interventions.",
+      "links": [
+        "disentanglement",
+        "world-models",
+        "independent-component-analysis",
+        "distribution-shift",
+        "causal-discovery"
+      ],
+      "resources": [
+        {
+          "title": "Towards Causal Representation Learning",
+          "url": "https://arxiv.org/abs/2102.11107",
+          "type": "paper"
+        },
+        {
+          "title": "Challenging Common Assumptions in the Unsupervised Learning of Disentangled Representations",
+          "url": "https://arxiv.org/abs/1811.12359",
+          "type": "paper"
+        },
+        {
+          "title": "Variational Autoencoders and Nonlinear ICA: A Unifying Framework",
+          "url": "https://arxiv.org/abs/1907.04809",
+          "type": "paper"
+        },
+        {
+          "title": "Robust agents learn causal world models",
+          "url": "https://arxiv.org/abs/2402.10877",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "amortized-inference-and-neural-processes",
+      "title": "Amortized inference and neural processes",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2018",
+      "what": "Inference is usually run from scratch for each dataset. Amortized inference pays the cost once: train a network on many simulated datasets so that it maps a new dataset straight to an answer. Neural processes did this for small regression tasks, and prior-fitted networks do it with a transformer.",
+      "why": "This is the idea behind TabPFN for tables and behind new causal foundation models. It is a clear case of in-context learning with a known target: the network learns to copy Bayesian inference under the prior you simulated from.",
+      "deeper": [
+        "The simulated prior is the model. If real data falls outside it, the answer is wrong and nothing warns you.",
+        "Causal versions such as Do-PFN and CausalPFN predict treatment effects in one pass. They still rely on assumptions about hidden confounding, and a 2026 benchmark found that no single one is best across settings.",
+        "The encoder of a VAE is amortized inference too. The gap between its guess and the best possible posterior is called the amortization gap."
+      ],
+      "tryIt": "Train a small transformer on random functions drawn from a Gaussian process. Give it context points and compare its mean and spread with the exact GP answer.",
+      "links": [
+        "tabular-foundation-models",
+        "in-context-learning-theory",
+        "gaussian-processes",
+        "simulation-based-inference",
+        "meta-learning"
+      ],
+      "resources": [
+        {
+          "title": "Neural Processes",
+          "url": "https://arxiv.org/abs/1807.01622",
+          "type": "paper"
+        },
+        {
+          "title": "Transformers Can Do Bayesian Inference",
+          "url": "https://arxiv.org/abs/2112.10510",
+          "type": "paper"
+        },
+        {
+          "title": "CausalPFN: Amortized Causal Effect Estimation via In-Context Learning",
+          "url": "https://arxiv.org/abs/2506.07918",
+          "type": "paper"
+        },
+        {
+          "title": "What You Observe Determines How You Identify Causal Effects: Evaluating Causal Models across Observational Views",
+          "url": "https://arxiv.org/abs/2609.36881",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "conditional-random-fields",
+      "title": "Conditional random fields",
+      "kind": "model",
+      "priority": "niche",
+      "level": 3,
+      "year": "2001",
+      "what": "A model that labels a whole sequence at once, for example a tag for each word, instead of deciding each label alone. It scores every labelling with features and rewards sensible neighbours, then finds the best one with dynamic programming.",
+      "why": "It was the standard for tagging words and cleaning up image segmentation before large networks. A CRF layer on top of a network is still useful when labels must follow strict rules and data is small.",
+      "deeper": [
+        "It fixes the label bias problem of earlier per-step models, which normalized at each position and could ignore later evidence.",
+        "The normalizing sum over all labellings looks exponential, but the forward algorithm computes it in time linear in the length and quadratic in the number of labels."
+      ],
+      "tryIt": "Implement the forward algorithm and Viterbi for a 3-label chain, and check both against brute force on sequences of length 6.",
+      "links": [
+        "probabilistic-graphical-models",
+        "hidden-markov-models",
+        "dynamic-programming",
+        "classic-nlp-tasks"
+      ],
+      "resources": [
+        {
+          "title": "Conditional random field",
+          "url": "https://en.wikipedia.org/wiki/Conditional_random_field",
+          "type": "wikipedia"
+        },
+        {
+          "title": "An Introduction to Conditional Random Fields",
+          "url": "https://arxiv.org/abs/1011.4088",
+          "type": "paper"
+        }
+      ]
+    }
+  ]
+}

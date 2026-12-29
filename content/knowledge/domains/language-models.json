@@ -1,0 +1,1712 @@
+{
+  "id": "language-models",
+  "title": "Language models & pretraining",
+  "group": "Language models",
+  "intro": "Language models learn to predict text, and most of what modern AI systems know comes from this stage. This area covers how text becomes tokens, how data is chosen, how size and data trade off, and the strange failures that prediction leaves behind. It is the base for post-training, agents and most applied work.",
+  "startWith": [
+    "tokenization",
+    "n-gram-language-models",
+    "perplexity-and-bits-per-byte",
+    "gpt-lineage",
+    "scaling-laws"
+  ],
+  "evolution": [
+    {
+      "year": "1948",
+      "event": "Shannon models English with letter and word statistics",
+      "why": "Turned text into a prediction problem and gave a way to measure it: entropy",
+      "topic": "n-gram-language-models"
+    },
+    {
+      "year": "2003",
+      "event": "Bengio and colleagues train a neural language model with word vectors",
+      "why": "Counts could not share information between similar words; learned vectors could",
+      "topic": "word-embeddings"
+    },
+    {
+      "year": "2013",
+      "event": "Word2vec makes word vectors fast to train",
+      "why": "Good vectors became cheap enough to reuse everywhere, though each word had only one meaning",
+      "topic": "word2vec-to-bert"
+    },
+    {
+      "year": "2015",
+      "event": "Byte-pair encoding is applied to neural translation",
+      "why": "Removed the unknown-word problem without falling back to single characters",
+      "topic": "byte-pair-encoding"
+    },
+    {
+      "year": "2018",
+      "event": "GPT and BERT pretrain Transformers on unlabelled text",
+      "why": "One pretrained model could be adapted to many tasks, so each task needed far fewer labels",
+      "topic": "bert-and-masked-language-modelling"
+    },
+    {
+      "year": "2020",
+      "event": "Scaling laws and GPT-3",
+      "why": "Loss became predictable from compute, and large models could learn tasks from the prompt without fine-tuning",
+      "topic": "scaling-laws"
+    },
+    {
+      "year": "2022",
+      "event": "Chinchilla rebalances model size and data",
+      "why": "Showed that earlier large models were undertrained and moved the field toward more tokens",
+      "topic": "chinchilla-scaling"
+    },
+    {
+      "year": "2023",
+      "event": "Llama starts a wave of open-weight families",
+      "why": "Researchers and companies could run and fine-tune strong models themselves",
+      "topic": "open-weight-model-families"
+    },
+    {
+      "year": "2024",
+      "event": "FineWeb and DCLM publish data ablations at scale",
+      "why": "Data curation, long treated as secret craft, became something others could test",
+      "topic": "pretraining-data-pipelines"
+    },
+    {
+      "year": "2024",
+      "event": "DeepSeek-V3 combines sparse experts, latent attention, 8-bit training and multi-token prediction",
+      "why": "Cut the cost of training and serving a frontier-class open model",
+      "topic": "multi-token-prediction"
+    },
+    {
+      "year": "2025",
+      "event": "Mid-training becomes a named stage",
+      "why": "Base models needed preparation before reinforcement learning on reasoning would work well",
+      "topic": "mid-training"
+    },
+    {
+      "year": "2026",
+      "event": "Conditional memory tables and looped layers reach released models",
+      "why": "Added new ways to scale beyond more parameters: cheap lookup for phrases, and repeated use of the same weights",
+      "topic": "conditional-memory-and-engram"
+    },
+    {
+      "year": "2026",
+      "event": "OpenAI proposes perplexity as a shared progress measure",
+      "why": "Downstream benchmarks saturate or leak; held-out loss stays informative, although labs use different test sets",
+      "topic": "perplexity-and-bits-per-byte"
+    }
+  ],
+  "openQuestions": [
+    "How low can held-out loss go, and which abilities appear on the way? Nobody has a theory that predicts skills from loss.",
+    "What should a pretraining corpus contain when most new web text may be written or edited by models?",
+    "Will tokenizers disappear? Byte-level models now match subword models in some studies but are not yet standard at frontier scale.",
+    "How should knowledge be divided between weights, lookup tables, context and external search?",
+    "Can we tell, cheaply and causally, which documents taught a model a behaviour?",
+    "Can a model update its knowledge every day without forgetting or a full retraining?"
+  ],
+  "topics": [
+    {
+      "id": "n-gram-language-models",
+      "title": "n-gram language models",
+      "kind": "model",
+      "priority": "should",
+      "level": 1,
+      "year": "1948",
+      "what": "An n-gram model predicts the next word from the previous n−1 words by counting how often each sequence appears in a corpus. Counts are smoothed so that unseen sequences do not get probability zero. Shannon used this idea in 1948 to generate English-like text.",
+      "why": "This is the simplest language model, and it teaches the whole vocabulary of the field: next-token probability, sparsity, smoothing and perplexity. Neural models replaced it because counts cannot share strength between similar words, but n-gram lookups are still used for speed and for searching training data.",
+      "deeper": [
+        "Kneser-Ney smoothing asks how many different contexts a word appears in, not how often it appears. That is why 'Francisco' should get low probability after an unseen word even though it is frequent.",
+        "n-grams have come back twice: infini-gram searches trillions of tokens with suffix arrays, and Engram-style tables put n-gram embeddings inside Transformers."
+      ],
+      "tryIt": "Build a trigram model with add-k smoothing on a book from Project Gutenberg, sample from it, then compare its perplexity with a small GPT on held-out text.",
+      "links": [
+        "perplexity-and-bits-per-byte",
+        "markov-chains",
+        "gpt-lineage",
+        "conditional-memory-and-engram"
+      ],
+      "resources": [
+        {
+          "title": "Word n-gram language model",
+          "url": "https://en.wikipedia.org/wiki/Word_n-gram_language_model",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Speech and Language Processing (Jurafsky and Martin), n-gram chapter",
+          "url": "https://web.stanford.edu/~jurafsky/slp3/",
+          "type": "book"
+        },
+        {
+          "title": "Infini-gram: Scaling Unbounded n-gram Language Models to a Trillion Tokens",
+          "url": "https://arxiv.org/abs/2401.17377",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "tokenization",
+      "title": "Tokenization",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Tokenization cuts text into the integer units a model reads and predicts, usually pieces of words. The vocabulary is fixed before training, and every downstream number (context length, price, speed) is counted in these units.",
+      "why": "It decides how much text fits in the context, how well arithmetic and spelling work, and how expensive each language is. A tokenizer is very hard to change after pretraining, so mistakes stay for the life of the model.",
+      "deeper": [
+        "The same content can need up to 15 times as many tokens in one language as in another, which makes some users pay more for a shorter effective context.",
+        "SuperBPE lets tokens span spaces. With a 200k vocabulary it used up to 33% fewer tokens and improved an 8B model at equal training compute.",
+        "Compare models by loss per byte, not loss per token, if their tokenizers differ."
+      ],
+      "tryIt": "Paste the same paragraph in English, Hindi and Python into two public tokenizers and record tokens per character. Then test how each splits 12345 and ' 12345'.",
+      "links": [
+        "byte-pair-encoding",
+        "glitch-tokens",
+        "low-resource-and-indic-languages",
+        "byte-level-models"
+      ],
+      "resources": [
+        {
+          "title": "SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing",
+          "url": "https://arxiv.org/abs/1808.06226",
+          "type": "paper"
+        },
+        {
+          "title": "SuperBPE: Space Travel for Language Models",
+          "url": "https://arxiv.org/abs/2503.13423",
+          "type": "paper"
+        },
+        {
+          "title": "Language Model Tokenizers Introduce Unfairness Between Languages",
+          "url": "https://arxiv.org/abs/2305.15425",
+          "type": "paper"
+        },
+        {
+          "title": "tiktoken",
+          "url": "https://github.com/openai/tiktoken",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "byte-pair-encoding",
+      "title": "Byte-pair encoding",
+      "kind": "method",
+      "priority": "must",
+      "level": 1,
+      "year": "2015",
+      "what": "Byte-pair encoding (BPE) starts from characters or bytes and repeatedly merges the most frequent adjacent pair into a new token until the vocabulary is full. To encode new text, you replay the learned merges in order. It began as a 1994 compression trick and entered neural translation in 2015.",
+      "why": "It fixed the unknown-word problem: any string can be spelled from smaller pieces, while common words stay as one token. Most current language models use BPE or a close relative such as Unigram.",
+      "deeper": [
+        "Real tokenizers first split text with a regular expression so that merges cannot cross words, digits or punctuation. That regex often matters as much as the merges.",
+        "Greedy merging is not optimal for compression, and rare words may split in ways that ignore their meaning, such as breaking a root in the middle."
+      ],
+      "tryIt": "Write BPE training and encoding in under 100 lines, train it on 1 MB of text, and check that decode(encode(s)) returns s for emoji and Hindi.",
+      "links": [
+        "tokenization",
+        "string-algorithms-and-edit-distance",
+        "hutter-prize-and-compression",
+        "glitch-tokens"
+      ],
+      "resources": [
+        {
+          "title": "Neural Machine Translation of Rare Words with Subword Units",
+          "url": "https://arxiv.org/abs/1508.07909",
+          "type": "paper"
+        },
+        {
+          "title": "Byte-pair encoding",
+          "url": "https://en.wikipedia.org/wiki/Byte-pair_encoding",
+          "type": "wikipedia"
+        },
+        {
+          "title": "minbpe",
+          "url": "https://github.com/karpathy/minbpe",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "word2vec-to-bert",
+      "title": "Word2vec to BERT",
+      "kind": "story",
+      "priority": "should",
+      "level": 1,
+      "year": "2013 to 2018",
+      "what": "This is the path from one fixed vector per word to a vector that depends on the sentence. Word2vec (2013) learned static embeddings, ELMo (early 2018) took them from a bidirectional LSTM, ULMFiT showed that a pretrained language model can be fine-tuned for classification, and BERT did both with a Transformer.",
+      "why": "It explains why the field stopped training a new model for each task. The lasting change was not the vectors but the recipe: pretrain on unlabelled text, then adapt with few labels.",
+      "deeper": [
+        "With static vectors, 'bank' has one point for both the river and the money sense. Contextual models give each occurrence its own vector.",
+        "ULMFiT's tricks (gradual unfreezing, a different learning rate per layer) are still useful when you fine-tune a small encoder on little data."
+      ],
+      "tryIt": "Take 20 sentences using the word 'bank' in two senses, extract the BERT vector for that word in each, and plot them with PCA.",
+      "links": [
+        "word-embeddings",
+        "bert-and-masked-language-modelling",
+        "transfer-learning-and-fine-tuning",
+        "representation-learning"
+      ],
+      "resources": [
+        {
+          "title": "Efficient Estimation of Word Representations in Vector Space",
+          "url": "https://arxiv.org/abs/1301.3781",
+          "type": "paper"
+        },
+        {
+          "title": "Deep contextualized word representations",
+          "url": "https://arxiv.org/abs/1802.05365",
+          "type": "paper"
+        },
+        {
+          "title": "Universal Language Model Fine-tuning for Text Classification",
+          "url": "https://arxiv.org/abs/1801.06146",
+          "type": "paper"
+        },
+        {
+          "title": "The Illustrated BERT, ELMo, and co.",
+          "url": "https://jalammar.github.io/illustrated-bert/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "bert-and-masked-language-modelling",
+      "title": "BERT and masked language modelling",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2018",
+      "what": "BERT is a Transformer encoder trained to fill in hidden words. About 15% of tokens are masked and the model predicts them using context from both sides. It outputs a vector per token and does not generate text naturally.",
+      "why": "Encoders remain the cheap choice for classification, retrieval, reranking and entity tagging, where you need a label or a vector, not prose. Use a decoder model when you need open-ended output or have no labels.",
+      "deeper": [
+        "Of the chosen tokens, 80% become [MASK], 10% a random word and 10% stay unchanged, so the model cannot assume that visible tokens are correct.",
+        "RoBERTa showed that BERT was undertrained: more data and longer training, without next-sentence prediction, gave large gains with the same architecture.",
+        "ModernBERT (2024) added RoPE, 8,192-token inputs and 2 trillion training tokens, so do not default to the 2018 checkpoint."
+      ],
+      "tryIt": "Fine-tune ModernBERT on a 1,000-example text classification task and compare accuracy, latency and cost with a prompted language model.",
+      "links": [
+        "word2vec-to-bert",
+        "pretraining-objectives",
+        "embedding-models-and-rerankers",
+        "when-not-to-use-an-llm"
+      ],
+      "resources": [
+        {
+          "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+          "url": "https://arxiv.org/abs/1810.04805",
+          "type": "paper"
+        },
+        {
+          "title": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+          "url": "https://arxiv.org/abs/1907.11692",
+          "type": "paper"
+        },
+        {
+          "title": "Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference",
+          "url": "https://arxiv.org/abs/2412.13663",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "gpt-lineage",
+      "title": "GPT lineage",
+      "kind": "story",
+      "priority": "must",
+      "level": 1,
+      "year": "2018 to 2026",
+      "what": "GPT models are Transformer decoders trained only to predict the next token. GPT-2 (2019) wrote coherent paragraphs, GPT-3 (2020) learned tasks from examples in the prompt, GPT-4 (2023) was useful for step-by-step reasoning, o1 (2024) added reinforcement learning on long reasoning, and GPT-6 Astra followed in September 2026.",
+      "why": "The line shows one simple objective scaled for years, then combined with a second training stage. It is also a record of openness closing: GPT-2 weights were released, while the GPT-4 report gave no architecture, data or compute details.",
+      "deeper": [
+        "In a November 2026 post OpenAI put the held-out log-perplexity of GPT-3.5 at about 0.99 and GPT-4 at about 0.91, with later base models below 0.8. The dataset is internal, so other labs cannot compare directly.",
+        "Press reports say GPT-6 Astra repeats layers (a looped Transformer). OpenAI has not confirmed it, and its chief scientist said the computation depth of its frontier models is within a factor of two of GPT-4."
+      ],
+      "tryIt": "Train a small GPT with nanochat or nanoGPT and read samples at five checkpoints to see spelling, grammar and then topic appear.",
+      "links": [
+        "in-context-learning",
+        "scaling-laws",
+        "chatgpt-moment",
+        "grpo-and-rl-with-verifiable-rewards",
+        "looped-and-recursive-models"
+      ],
+      "resources": [
+        {
+          "title": "Language Models are Few-Shot Learners",
+          "url": "https://arxiv.org/abs/2005.14165",
+          "type": "paper"
+        },
+        {
+          "title": "Language Models are Unsupervised Multitask Learners (GPT-2)",
+          "url": "https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf",
+          "type": "paper"
+        },
+        {
+          "title": "Perplexity and Intelligence",
+          "url": "https://openai.com/index/perplexity-and-intelligence/",
+          "type": "article"
+        },
+        {
+          "title": "nanochat",
+          "url": "https://github.com/karpathy/nanochat",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "t5-and-text-to-text",
+      "title": "T5 and text-to-text",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "2019",
+      "what": "T5 is an encoder-decoder Transformer that treats every task as text in, text out: translation, classification and regression all become string generation. It is trained by removing short spans of text and asking the decoder to write them back.",
+      "why": "The paper is a careful comparison of objectives, architectures and data under one setup, and it introduced the C4 web corpus. Encoder-decoders lost ground to decoder-only models for chat but remain good for translation, speech and fixed input-to-output tasks.",
+      "deeper": [
+        "T5 even predicted similarity scores by generating the string '3.8', which works because scores were rounded to a small set of values.",
+        "An encoder-decoder reads its input once with full attention and only the decoder runs per token, which can be cheaper for long inputs with short outputs."
+      ],
+      "tryIt": "Fine-tune a small T5 on summarisation and compare it with a decoder-only model of similar size at the same training budget.",
+      "links": [
+        "pretraining-objectives",
+        "encoder-decoder-and-encoder-decoder",
+        "instruction-tuning",
+        "transfer-learning-and-fine-tuning"
+      ],
+      "resources": [
+        {
+          "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+          "url": "https://arxiv.org/abs/1910.10683",
+          "type": "paper"
+        },
+        {
+          "title": "T5 (language model)",
+          "url": "https://en.wikipedia.org/wiki/T5_(language_model)",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "pretraining-objectives",
+      "title": "Pretraining objectives",
+      "kind": "concept",
+      "priority": "should",
+      "level": 2,
+      "what": "The pretraining objective is the prediction game played on raw text. Causal models predict the next token, masked models fill gaps, span corruption rewrites missing pieces, and ELECTRA spots tokens that were swapped by another model.",
+      "why": "The objective shapes what a model is good at. Causal prediction won for general use because it gives a training signal at every position and generates text directly. Masked and contrastive objectives still win for embeddings.",
+      "deeper": [
+        "Fill-in-the-middle needs no new loss: rearrange a document as prefix, suffix, middle and train left to right. This is how code completion models learn to edit inside a file.",
+        "Newer variants change the target, for example predicting several future tokens, or treating next-token prediction as a reasoning task with a reward (Reinforcement Pre-Training)."
+      ],
+      "tryIt": "On one small corpus, train the same tiny Transformer with causal loss and with fill-in-the-middle, then compare next-token loss and infilling accuracy.",
+      "links": [
+        "bert-and-masked-language-modelling",
+        "multi-token-prediction",
+        "diffusion-language-models",
+        "code-models"
+      ],
+      "resources": [
+        {
+          "title": "UL2: Unifying Language Learning Paradigms",
+          "url": "https://arxiv.org/abs/2205.05131",
+          "type": "paper"
+        },
+        {
+          "title": "What Language Model Architecture and Pretraining Objective Work Best for Zero-Shot Generalization?",
+          "url": "https://arxiv.org/abs/2204.05832",
+          "type": "paper"
+        },
+        {
+          "title": "Efficient Training of Language Models to Fill in the Middle",
+          "url": "https://arxiv.org/abs/2207.14255",
+          "type": "paper"
+        },
+        {
+          "title": "Reinforcement Pre-Training",
+          "url": "https://arxiv.org/abs/2506.08007",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "pretraining-data-pipelines",
+      "title": "Pretraining data pipelines",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "A data pipeline turns raw web crawls into training tokens: extract text from HTML, detect language, filter junk, remove duplicates, score quality, mix sources and tokenize. Open examples such as FineWeb, DCLM and Olmo 3 publish each step with ablations.",
+      "why": "At a fixed compute budget, data choices often change results more than architecture choices. Frontier labs rarely disclose their pipelines, so the open ones are the best place to learn.",
+      "deeper": [
+        "Extraction is an underrated step. A 2026 study found that different HTML extractors score alike on general benchmarks but differ on tasks that need tables and code.",
+        "Aggressive quality filters can discard about 90% of the data, which is fine for a small run and a problem when you need 15 trillion tokens.",
+        "Judge a filter by training small models on its output. Reading samples helps, but human taste and model benefit often disagree."
+      ],
+      "tryIt": "Run datatrove on one Common Crawl file, log how many documents each step removes, and read 50 random rejects from every step.",
+      "links": [
+        "deduplication-and-data-filtering",
+        "data-mixtures-and-curricula",
+        "data-loading-at-scale",
+        "data-quality-checks"
+      ],
+      "resources": [
+        {
+          "title": "The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale",
+          "url": "https://arxiv.org/abs/2406.17557",
+          "type": "paper"
+        },
+        {
+          "title": "DataComp-LM: In search of the next generation of training sets for language models",
+          "url": "https://arxiv.org/abs/2406.11794",
+          "type": "paper"
+        },
+        {
+          "title": "Beyond a Single Extractor: Re-thinking HTML-to-Text Extraction for LLM Pretraining",
+          "url": "https://arxiv.org/abs/2602.19548",
+          "type": "paper"
+        },
+        {
+          "title": "datatrove",
+          "url": "https://github.com/huggingface/datatrove",
+          "type": "code"
+        }
+      ]
+    },
+    {
+      "id": "deduplication-and-data-filtering",
+      "title": "Deduplication and data filtering",
+      "kind": "practice",
+      "priority": "must",
+      "level": 2,
+      "what": "Deduplication removes exact and near copies of documents. Filtering drops spam, boilerplate, unsafe text and low-value pages with rules or a small quality classifier. Near duplicates are usually found with MinHash, which compares short fingerprints instead of full texts.",
+      "why": "Duplicates waste compute, increase memorisation and leak test data into training. One study found a single 61-word sentence repeated more than 60,000 times in the C4 corpus.",
+      "deeper": [
+        "Deduplicated models emitted memorised text about ten times less often and reached the same or better accuracy in fewer steps.",
+        "Filtering can also be a safety tool. The Deep Ignorance paper removed biothreat-related text before training and got resistance to later fine-tuning attacks that ordinary safety tuning does not give.",
+        "More deduplication is not always better: repeated pages are partly a sign of popularity, and quality classifiers carry the taste of whoever labelled their data."
+      ],
+      "tryIt": "Implement MinHash with locality-sensitive hashing on 100,000 web pages, inspect clusters at similarity 0.7, 0.8 and 0.9, and pick a threshold from what you see.",
+      "links": [
+        "hashing-and-bloom-filters",
+        "memorization",
+        "data-contamination",
+        "pretraining-data-pipelines"
+      ],
+      "resources": [
+        {
+          "title": "Deduplicating Training Data Makes Language Models Better",
+          "url": "https://arxiv.org/abs/2107.06499",
+          "type": "paper"
+        },
+        {
+          "title": "The RefinedWeb Dataset for Falcon LLM: Outperforming Curated Corpora with Web Data, and Web Data Only",
+          "url": "https://arxiv.org/abs/2306.01116",
+          "type": "paper"
+        },
+        {
+          "title": "Deep Ignorance: Filtering Pretraining Data Builds Tamper-Resistant Safeguards into Open-Weight LLMs",
+          "url": "https://arxiv.org/abs/2508.06601",
+          "type": "paper"
+        },
+        {
+          "title": "MinHash",
+          "url": "https://en.wikipedia.org/wiki/MinHash",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "data-mixtures-and-curricula",
+      "title": "Data mixtures and curricula",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "A mixture sets what share of training tokens comes from web text, code, maths, books and other languages. A curriculum changes that share during training, for example adding more code and maths near the end.",
+      "why": "Mixtures steer a model toward what you will use it for, and are one of the cheapest levers in pretraining. The best mix depends on model size, budget and the target task, so copy a recipe only as a starting point.",
+      "deeper": [
+        "RegMix trains many tiny models on random mixtures, fits a regression from mixture to loss, and uses it to choose the mixture for the large run. In its experiments broad web text correlated better with downstream scores than sources people consider high quality, such as Wikipedia.",
+        "The last part of training has an outsized effect on behaviour. Many teams save their best data for the learning-rate decay phase."
+      ],
+      "tryIt": "Train 20 tiny models on random mixes of web, code and Wikipedia, fit a linear model for code loss, and test its predicted best mix.",
+      "links": [
+        "mid-training",
+        "curriculum-learning",
+        "hyperparameter-transfer-across-scale",
+        "synthetic-data"
+      ],
+      "resources": [
+        {
+          "title": "RegMix: Data Mixture as Regression for Language Model Pre-training",
+          "url": "https://arxiv.org/abs/2407.01492",
+          "type": "paper"
+        },
+        {
+          "title": "DoReMi: Optimizing Data Mixtures Speeds Up Language Model Pretraining",
+          "url": "https://arxiv.org/abs/2305.10429",
+          "type": "paper"
+        },
+        {
+          "title": "A Pretrainer's Guide to Training Data: Measuring the Effects of Data Age, Domain Coverage, Quality, & Toxicity",
+          "url": "https://arxiv.org/abs/2305.13169",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "synthetic-data",
+      "title": "Synthetic data",
+      "kind": "practice",
+      "priority": "must",
+      "level": 3,
+      "what": "Synthetic data is training text written by a model. It ranges from rephrasing real web pages into cleaner styles, to generating textbooks, problems with checked answers, and full agent trajectories.",
+      "why": "It stretches limited high-quality text and creates formats the web lacks, such as worked solutions. Use it when you can check it or ground it in real sources; avoid it when errors would go unnoticed.",
+      "deeper": [
+        "Rephrasing usually beats inventing. In WRAP, mixing real and rephrased web text sped up pretraining by about 3 times on noisy data.",
+        "A 2026 study of rephrasing found that structured outputs such as tables, maths problems, FAQs and tutorials beat curated web baselines, so format matters as well as content.",
+        "Synthetic data also carries the teacher's quirks, licence terms and errors into the student."
+      ],
+      "tryIt": "Take 1,000 noisy web pages, rephrase half into question-and-answer form with a small model, and compare two tiny models trained with and without them.",
+      "links": [
+        "model-collapse",
+        "distilling-reasoning",
+        "subliminal-learning",
+        "small-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Rephrasing the Web: A Recipe for Compute and Data-Efficient Language Modeling",
+          "url": "https://arxiv.org/abs/2401.16380",
+          "type": "paper"
+        },
+        {
+          "title": "BeyondWeb: Lessons from Scaling Synthetic Data for Trillion-scale Pretraining",
+          "url": "https://arxiv.org/abs/2508.10975",
+          "type": "paper"
+        },
+        {
+          "title": "How Can We Synthesize High-Quality Pretraining Data? A Systematic Study of Prompt Design, Generator Model, and Source Data",
+          "url": "https://arxiv.org/abs/2604.13977",
+          "type": "paper"
+        },
+        {
+          "title": "Textbooks Are All You Need",
+          "url": "https://arxiv.org/abs/2306.11644",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "data-contamination",
+      "title": "Data contamination",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "Contamination means that test questions, their answers or close paraphrases were in the training data. A model can then score well by recall, so the score says little about new problems.",
+      "why": "It has invalidated popular benchmarks. OpenAI stopped reporting SWE-bench Verified in February 2026 for this reason, then in July 2026 withdrew its recommendation of the replacement, SWE-bench Pro, after estimating that about 30% of its tasks were broken.",
+      "deeper": [
+        "Exact-match filters miss paraphrases and translations. Rephrased test items can lift a score while passing n-gram checks.",
+        "GSM1k rewrote a grade-school maths test from scratch and found drops of up to 8% for some model families, while others barely moved.",
+        "Agents with web search have a new version of the problem: they can find the answer key while taking the test."
+      ],
+      "tryIt": "Write 50 fresh variants of a benchmark you use, changing names and numbers, and compare the model's accuracy on originals and variants.",
+      "links": [
+        "benchmarks-and-their-decay",
+        "data-leakage",
+        "memorization",
+        "eval-awareness"
+      ],
+      "resources": [
+        {
+          "title": "A Careful Examination of Large Language Model Performance on Grade School Arithmetic",
+          "url": "https://arxiv.org/abs/2405.00332",
+          "type": "paper"
+        },
+        {
+          "title": "Rethinking Benchmark and Contamination for Language Models with Rephrased Samples",
+          "url": "https://arxiv.org/abs/2311.04850",
+          "type": "paper"
+        },
+        {
+          "title": "Detecting Pretraining Data from Large Language Models",
+          "url": "https://arxiv.org/abs/2310.16789",
+          "type": "paper"
+        },
+        {
+          "title": "Why we no longer evaluate SWE-bench Verified",
+          "url": "https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "scaling-laws",
+      "title": "Scaling laws",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2020",
+      "what": "Scaling laws say that a language model's loss falls as a smooth power law when you increase parameters, data or compute. You can train small models, fit the curve, and predict the loss of a run that costs hundreds of times more.",
+      "why": "They turned large training runs from bets into forecasts and justified very large budgets. They predict loss well but do not tell you when a specific skill will appear.",
+      "deeper": [
+        "A power law is a straight line on a log-log plot, so constant gains need multiplicative increases in compute.",
+        "Laws now exist for other axes too: multilingual data (ATLAS), repeated layers in looped models, and reinforcement learning, where performance follows an S-shaped curve instead of a power law.",
+        "A fit holds only for its recipe. Change the data, optimizer or learning-rate schedule and you must refit."
+      ],
+      "tryIt": "Train five GPTs from 1M to 50M parameters on the same data, fit loss against compute, and predict a sixth run before you launch it.",
+      "links": [
+        "chinchilla-scaling",
+        "scaling-law-theory",
+        "compute-and-cost-estimation",
+        "test-time-compute-scaling"
+      ],
+      "resources": [
+        {
+          "title": "Scaling Laws for Neural Language Models",
+          "url": "https://arxiv.org/abs/2001.08361",
+          "type": "paper"
+        },
+        {
+          "title": "Training Compute-Optimal Large Language Models",
+          "url": "https://arxiv.org/abs/2203.15556",
+          "type": "paper"
+        },
+        {
+          "title": "ATLAS: Adaptive Transfer Scaling Laws for Multilingual Pretraining, Finetuning, and Decoding the Curse of Multilinguality",
+          "url": "https://arxiv.org/abs/2510.22037",
+          "type": "paper"
+        },
+        {
+          "title": "How Much Is One Recurrence Worth? Iso-Depth Scaling Laws for Looped Language Models",
+          "url": "https://arxiv.org/abs/2604.21106",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "chinchilla-scaling",
+      "title": "Chinchilla scaling",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2022",
+      "what": "Chinchilla is the DeepMind result that, for a fixed training budget, model size and training tokens should grow in equal proportion, roughly 20 tokens per parameter. A 70B model trained this way beat the much larger 280B Gopher.",
+      "why": "It corrected the 2020 advice, which had produced models that were too big and undertrained. It minimises training cost only: if many people will use the model, train a smaller one for longer.",
+      "deeper": [
+        "Accounting for about one billion requests, a later analysis recommends models smaller and trained longer than the 20:1 rule suggests.",
+        "A 2024 replication found that one of the paper's three fitting methods was inconsistent with the other two. The headline conclusion survived.",
+        "If you plan to sample many answers per question at test time, 2026 work argues that overtraining small models becomes optimal."
+      ],
+      "tryIt": "For a budget of 10²² FLOPs, use C ≈ 6ND and D = 20N to find the Chinchilla-optimal size, then redo it for a model that will serve a billion requests.",
+      "links": [
+        "scaling-laws",
+        "inference-economics",
+        "estimation-and-napkin-maths",
+        "small-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Training Compute-Optimal Large Language Models",
+          "url": "https://arxiv.org/abs/2203.15556",
+          "type": "paper"
+        },
+        {
+          "title": "Beyond Chinchilla-Optimal: Accounting for Inference in Language Model Scaling Laws",
+          "url": "https://arxiv.org/abs/2401.00448",
+          "type": "paper"
+        },
+        {
+          "title": "Chinchilla Scaling: A replication attempt",
+          "url": "https://arxiv.org/abs/2404.10102",
+          "type": "paper"
+        },
+        {
+          "title": "Test-Time Scaling Makes Overtraining Compute-Optimal",
+          "url": "https://arxiv.org/abs/2604.01411",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "in-context-learning",
+      "title": "In-context learning",
+      "kind": "concept",
+      "priority": "must",
+      "level": 2,
+      "year": "2020",
+      "what": "In-context learning is a model picking up a task from examples or instructions in its prompt, with no weight update. Give it five translated pairs and it continues the pattern for a sixth.",
+      "why": "It replaced much task-specific fine-tuning and made prompting a skill. It is the fastest way to try an idea, but the learning vanishes when the context ends and you pay for the examples on every call.",
+      "deeper": [
+        "Randomly wrong labels in the examples sometimes hurt surprisingly little: the format, label set and input style carry much of the benefit.",
+        "With long contexts, hundreds of examples can beat a handful and even override habits from pretraining.",
+        "The mechanism is still debated. Induction heads, implicit gradient descent and Bayesian inference each explain part of the evidence."
+      ],
+      "tryIt": "For one classification task, plot accuracy against 0, 2, 8, 32 and 128 examples, then repeat with shuffled labels.",
+      "links": [
+        "induction-heads",
+        "in-context-learning-theory",
+        "prompt-engineering",
+        "meta-learning"
+      ],
+      "resources": [
+        {
+          "title": "Language Models are Few-Shot Learners",
+          "url": "https://arxiv.org/abs/2005.14165",
+          "type": "paper"
+        },
+        {
+          "title": "Rethinking the Role of Demonstrations: What Makes In-Context Learning Work?",
+          "url": "https://arxiv.org/abs/2202.12837",
+          "type": "paper"
+        },
+        {
+          "title": "Many-Shot In-Context Learning",
+          "url": "https://arxiv.org/abs/2404.11018",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "long-context",
+      "title": "Long context",
+      "kind": "problem",
+      "priority": "must",
+      "level": 2,
+      "what": "Long context is a model's ability to read very long inputs, now often around a million tokens. The advertised window is what the model accepts; the usable window is where it still finds and combines facts correctly, and it is usually shorter.",
+      "why": "It lets you load a codebase or a contract set without building retrieval. Cost, latency and accuracy all get worse with length, so send what is relevant even when everything fits.",
+      "deeper": [
+        "Finding a planted sentence is too easy a test. NoLiMa removed word overlap between question and answer, and 11 of 13 models fell below half their short-context score at 32K tokens.",
+        "DeepSeek-V4 reports that at one million tokens it needs 27% of the compute and 10% of the KV cache of V3.2, using compressed sparse attention.",
+        "An alternative is to keep the text outside the model and let it search with code, as Recursive Language Models and coding agents do."
+      ],
+      "tryIt": "Hide three facts that must be combined in a 100K-token document, vary their positions, and plot accuracy against depth and length.",
+      "links": [
+        "context-engineering",
+        "sparse-and-sliding-window-attention",
+        "retrieval-augmented-generation",
+        "long-context-serving"
+      ],
+      "resources": [
+        {
+          "title": "Lost in the Middle: How Language Models Use Long Contexts",
+          "url": "https://arxiv.org/abs/2307.03172",
+          "type": "paper"
+        },
+        {
+          "title": "NoLiMa: Long-Context Evaluation Beyond Literal Matching",
+          "url": "https://arxiv.org/abs/2502.05167",
+          "type": "paper"
+        },
+        {
+          "title": "Recursive Language Models",
+          "url": "https://arxiv.org/abs/2512.24601",
+          "type": "paper"
+        },
+        {
+          "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+          "url": "https://research.trychroma.com/context-rot",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "perplexity-and-bits-per-byte",
+      "title": "Perplexity and bits per byte",
+      "kind": "concept",
+      "priority": "must",
+      "level": 1,
+      "what": "Perplexity is e raised to the average negative log-probability a model gives the true next tokens. A perplexity of 10 means the model is as unsure as if it chose among 10 equally likely tokens. Bits per byte divides the same loss by raw text size, so models with different tokenizers can be compared.",
+      "why": "It is the main progress signal in pretraining: smooth, cheap and hard to game with formatting. It does not measure whether a chat model is helpful, honest or able to finish a task.",
+      "deeper": [
+        "Convert with bits per byte = loss in nats × tokens ÷ (ln 2 × bytes).",
+        "In November 2026 OpenAI proposed held-out perplexity as a shared measure of frontier progress. Its own caveats: datasets differ between labs, and reasoning trained after pretraining does not show up in it."
+      ],
+      "tryIt": "Compute bits per byte for two open models with different tokenizers on the same text file, then compare with gzip.",
+      "links": [
+        "entropy-and-cross-entropy",
+        "tokenization",
+        "hutter-prize-and-compression",
+        "scaling-laws"
+      ],
+      "resources": [
+        {
+          "title": "Perplexity",
+          "url": "https://en.wikipedia.org/wiki/Perplexity",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Perplexity and Intelligence",
+          "url": "https://openai.com/index/perplexity-and-intelligence/",
+          "type": "article"
+        },
+        {
+          "title": "Pre-training is (still) not plateauing",
+          "url": "https://sebastianraschka.com/blog/2026/pretraining-is-still-not-plateauing.html",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "open-weight-model-families",
+      "title": "Open-weight model families",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "what": "Open-weight models publish their parameters so you can run, inspect and fine-tune them. Major families in 2026 include DeepSeek, Qwen, Kimi, GLM, MiniMax, Mistral, Gemma, Nemotron and gpt-oss. Open weights usually do not include the training data or code.",
+      "why": "They give you control over privacy, cost, versions and fine-tuning. Choose them when you need those or have steady volume; use a hosted model when you want top quality without operating GPUs.",
+      "deeper": [
+        "Sebastian Raschka's December 2026 analysis put flagship open releases roughly 2 to 6 months behind the best public proprietary models at launch, on one index.",
+        "In his survey of 110 open models released in 2026, 65.5% used grouped-query attention, while latent attention dominated above 500B parameters.",
+        "Read the licence. Some large 2026 releases use custom terms instead of Apache 2.0 or MIT, and a small quantized file can hide a large lookup table or expert set."
+      ],
+      "tryIt": "Pick three models that fit your GPU, run the same 30 private test prompts on each, and record quality, tokens per second and licence.",
+      "links": [
+        "fully-open-language-models",
+        "serving-frameworks",
+        "gguf-and-local-inference",
+        "build-or-buy"
+      ],
+      "resources": [
+        {
+          "title": "How Far Behind Are Open-Weight Models?",
+          "url": "https://sebastianraschka.com/blog/2026/how-far-behind-are-open-weight-models.html",
+          "type": "article"
+        },
+        {
+          "title": "Which Attention Mechanisms Do Open-Weight LLMs Use in 2026?",
+          "url": "https://sebastianraschka.com/blog/2026/attention-in-open-weight-llms.html",
+          "type": "article"
+        },
+        {
+          "title": "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence",
+          "url": "https://arxiv.org/abs/2606.19348",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "multilingual-models",
+      "title": "Multilingual models",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "what": "A multilingual model is trained on many languages at once, so skills learned in one can transfer to others. Quality still follows data: languages with little text get weaker results.",
+      "why": "One model for many languages is simpler to run than one per language. The cost is interference: with fixed capacity, adding languages can lower performance on each, sometimes called the curse of multilinguality.",
+      "deeper": [
+        "ATLAS ran 774 multilingual training experiments and measured transfer between 38 × 38 language pairs, which gives a data-based way to pick helper languages.",
+        "Translated benchmarks test translated English culture. Prefer questions written by native speakers.",
+        "FineWeb2 adapts filters and deduplication per language, because rules tuned on English delete good text elsewhere."
+      ],
+      "tryIt": "Ask one model the same 50 factual questions in English and in your second language, and separate wrong knowledge from wrong language.",
+      "links": [
+        "low-resource-and-indic-languages",
+        "tokenization",
+        "data-mixtures-and-curricula",
+        "transfer-learning-and-fine-tuning"
+      ],
+      "resources": [
+        {
+          "title": "ATLAS: Adaptive Transfer Scaling Laws for Multilingual Pretraining, Finetuning, and Decoding the Curse of Multilinguality",
+          "url": "https://arxiv.org/abs/2510.22037",
+          "type": "paper"
+        },
+        {
+          "title": "FineWeb2: One Pipeline to Scale Them All -- Adapting Pre-Training Data Processing to Every Language",
+          "url": "https://arxiv.org/abs/2506.20920",
+          "type": "paper"
+        },
+        {
+          "title": "Unsupervised Cross-lingual Representation Learning at Scale",
+          "url": "https://arxiv.org/abs/1911.02116",
+          "type": "paper"
+        },
+        {
+          "title": "Apertus: Democratizing Open and Compliant LLMs for Global Language Environments",
+          "url": "https://arxiv.org/abs/2509.14233",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "code-models",
+      "title": "Code models",
+      "kind": "model",
+      "priority": "must",
+      "level": 2,
+      "year": "2021",
+      "what": "Code models are language models trained on large amounts of source code, and later on issues, commits and test results. Codex (2021) popularised them, and most general models are now trained heavily on code.",
+      "why": "Code is the clearest success of the field because programs can be run and checked. That gives training data, rewards and evaluation that prose lacks. Passing tests is still weaker than being correct, secure or maintainable.",
+      "deeper": [
+        "Completion models need fill-in-the-middle training. A pure left-to-right model ignores the code after your cursor.",
+        "SWE-RL trained on the history of open-source projects, rewarding similarity to the real patch, so it needed no test execution.",
+        "HumanEval asks for short standalone functions and is saturated. Repository-level tasks are the harder test."
+      ],
+      "tryIt": "Collect 20 fixed bugs from a project you know, revert each fix, and measure how many a code model repairs with the tests hidden.",
+      "links": [
+        "coding-agents",
+        "pretraining-objectives",
+        "rl-environments-for-language-models",
+        "software-engineering"
+      ],
+      "resources": [
+        {
+          "title": "Evaluating Large Language Models Trained on Code",
+          "url": "https://arxiv.org/abs/2107.03374",
+          "type": "paper"
+        },
+        {
+          "title": "StarCoder 2 and The Stack v2: The Next Generation",
+          "url": "https://arxiv.org/abs/2402.19173",
+          "type": "paper"
+        },
+        {
+          "title": "SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Open Software Evolution",
+          "url": "https://arxiv.org/abs/2502.18449",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "small-language-models",
+      "title": "Small language models",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "what": "Small language models have roughly 0.1 to 10 billion parameters and run on a phone, laptop or one GPU. They get their quality from cleaner data, very long training and distillation from larger models.",
+      "why": "They are the right tool for narrow, frequent, private or offline work. They know fewer facts and fail sooner on long multi-step tasks, so pair them with retrieval or escalate hard cases.",
+      "deeper": [
+        "SmolLM2 trained a 1.7B model on about 11 trillion tokens, far past the Chinchilla ratio, because small models are cheap to serve forever.",
+        "Good scores on maths by a tiny reasoning model do not imply broad knowledge. Test on your own task.",
+        "Memory is dominated by weights plus KV cache: a 3B model at 4 bits needs about 1.5 GB before any context."
+      ],
+      "tryIt": "Fine-tune a 1B to 4B model on one task you now send to a large API, and find the share of requests it handles at equal quality.",
+      "links": [
+        "distillation-for-deployment",
+        "edge-deployment",
+        "chinchilla-scaling",
+        "model-routing-and-cascades"
+      ],
+      "resources": [
+        {
+          "title": "SmolLM2: When Smol Goes Big -- Data-Centric Training of a Small Language Model",
+          "url": "https://arxiv.org/abs/2502.02737",
+          "type": "paper"
+        },
+        {
+          "title": "MiniCPM: Unveiling the Potential of Small Language Models with Scalable Training Strategies",
+          "url": "https://arxiv.org/abs/2404.06395",
+          "type": "paper"
+        },
+        {
+          "title": "The Smol Training Playbook",
+          "url": "https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "mid-training",
+      "title": "Mid-training",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "Mid-training is a stage between general pretraining and instruction tuning. The model keeps the pretraining loss but switches to denser data: maths, code, question-and-answer text, long documents and reasoning traces.",
+      "why": "It prepares a base model so that later reinforcement learning works. Two base models with similar benchmark scores can respond very differently to the same reward training.",
+      "deeper": [
+        "OctoThinker compared Llama and Qwen and showed that maths-heavy mid-training made a weak responder to RL much stronger.",
+        "The name is loose. Some reports call it continued pretraining, annealing or stage two, so read what data and learning rate were used.",
+        "It blurs the meaning of 'base model': some published base models already contain instruction data."
+      ],
+      "tryIt": "Take a 1B base model, mid-train it on 500M tokens of maths text, then run the same short GRPO job on both versions and compare curves.",
+      "links": [
+        "data-mixtures-and-curricula",
+        "grpo-and-rl-with-verifiable-rewards",
+        "instruction-tuning",
+        "learning-rate-schedules"
+      ],
+      "resources": [
+        {
+          "title": "OctoThinker: Mid-training Incentivizes Reinforcement Learning Scaling",
+          "url": "https://arxiv.org/abs/2506.20512",
+          "type": "paper"
+        },
+        {
+          "title": "Olmo 3",
+          "url": "https://arxiv.org/abs/2512.13961",
+          "type": "paper"
+        },
+        {
+          "title": "2 OLMo 2 Furious",
+          "url": "https://arxiv.org/abs/2501.00656",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "hallucination",
+      "title": "Hallucination",
+      "kind": "problem",
+      "priority": "must",
+      "level": 1,
+      "what": "A hallucination is a fluent statement that is false or unsupported by the source. It helps to separate two cases: factual errors from memory, and unfaithful summaries of a document the model was given.",
+      "why": "It is the main reliability complaint about language models. Retrieval, tools, citations and permission to say 'I don't know' all reduce it; none removes it.",
+      "deeper": [
+        "A 2025 OpenAI paper argues that some errors follow statistically from pretraining, and that accuracy-only benchmarks reward guessing over abstaining, so models learn to bluff.",
+        "AA-Omniscience scores from −100 to 100, with wrong answers penalised and abstentions neutral. In the original November 2025 paper only three models were above zero.",
+        "Semantic entropy samples several answers and measures disagreement in meaning. It catches unstable guesses but not confident, repeated errors."
+      ],
+      "tryIt": "Ask a model 50 obscure questions five times each, cluster the answers by meaning, and check whether disagreement predicts mistakes.",
+      "links": [
+        "calibration",
+        "grounding-and-citations",
+        "refusals-and-over-refusal",
+        "knowledge-capacity-of-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Why Language Models Hallucinate",
+          "url": "https://arxiv.org/abs/2509.04664",
+          "type": "paper"
+        },
+        {
+          "title": "AA-Omniscience: Evaluating Cross-Domain Knowledge Reliability in Large Language Models",
+          "url": "https://arxiv.org/abs/2511.13029",
+          "type": "paper"
+        },
+        {
+          "title": "Detecting hallucinations in large language models using semantic entropy",
+          "url": "https://www.nature.com/articles/s41586-024-07421-0",
+          "type": "paper"
+        },
+        {
+          "title": "Measuring short-form factuality in large language models",
+          "url": "https://arxiv.org/abs/2411.04368",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "memorization",
+      "title": "Memorization",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Memorisation is when a model can reproduce training text word for word. It grows with model size, with how often the text was repeated, and with how much of the passage you give as a prompt.",
+      "why": "It creates privacy and copyright risk, and it inflates benchmarks. It is also not purely bad: quotations, dates and laws must be memorised to be right.",
+      "deeper": [
+        "Researchers made an early ChatGPT leave its assistant style and emit training data by asking it to repeat a word forever.",
+        "A January 2026 paper extracted long passages of in-copyright books from four production models. In one jailbroken setting Claude 3.7 Sonnet gave almost all of the first Harry Potter book, while GPT-4.1 mostly stopped. Results cover 14 books only.",
+        "One method estimates about 3.6 bits of memorisation capacity per parameter for GPT-style models."
+      ],
+      "tryIt": "Prompt an open model with the first 50 tokens of 100 public-domain passages and plot exact-match length against how often each passage is on the web.",
+      "links": [
+        "membership-inference-and-extraction",
+        "deduplication-and-data-filtering",
+        "copyright-and-data-rights",
+        "knowledge-capacity-of-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Quantifying Memorization Across Neural Language Models",
+          "url": "https://arxiv.org/abs/2202.07646",
+          "type": "paper"
+        },
+        {
+          "title": "Scalable Extraction of Training Data from (Production) Language Models",
+          "url": "https://arxiv.org/abs/2311.17035",
+          "type": "paper"
+        },
+        {
+          "title": "Extracting books from production language models",
+          "url": "https://arxiv.org/abs/2601.02671",
+          "type": "paper"
+        },
+        {
+          "title": "How much do language models memorize?",
+          "url": "https://arxiv.org/abs/2505.24832",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "knowledge-editing",
+      "title": "Knowledge editing",
+      "kind": "method",
+      "priority": "niche",
+      "level": 3,
+      "year": "2022",
+      "what": "Knowledge editing changes a fact inside a trained model by altering a small set of weights, without retraining. ROME finds a middle MLP layer that acts like a key-value store and makes a rank-one change there; MEMIT edits thousands of facts at once.",
+      "why": "It is a good lens on where facts live. In production, retrieval is usually safer, because edits are hard to verify and can damage other behaviour.",
+      "deeper": [
+        "The ripple effect: edit one family relation and dependent facts should change too, but often do not.",
+        "Many edits in sequence can degrade a model, so always measure general ability after editing, not only edit success."
+      ],
+      "tryIt": "Use an editing library to change one fact in a small GPT, then ask 20 paraphrases and 20 implied questions and count what broke.",
+      "links": [
+        "activation-patching",
+        "machine-unlearning",
+        "retrieval-augmented-generation",
+        "memorization"
+      ],
+      "resources": [
+        {
+          "title": "Locating and Editing Factual Associations in GPT",
+          "url": "https://arxiv.org/abs/2202.05262",
+          "type": "paper"
+        },
+        {
+          "title": "Mass-Editing Memory in a Transformer",
+          "url": "https://arxiv.org/abs/2210.07229",
+          "type": "paper"
+        },
+        {
+          "title": "Evaluating the Ripple Effects of Knowledge Editing in Language Models",
+          "url": "https://arxiv.org/abs/2307.12976",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "model-collapse",
+      "title": "Model collapse",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "2023",
+      "what": "Model collapse is the loss of quality and diversity that occurs when each generation of models trains on the output of the previous one. Rare cases vanish first, then the distribution narrows.",
+      "why": "It is a real warning about closed loops, but the popular version is overstated. Replacing real data causes collapse; adding synthetic data to real data mostly does not.",
+      "deeper": [
+        "A 2025 position paper counted eight different definitions across the literature, which explains why papers seem to contradict each other.",
+        "A 2026 analysis shows that keeping some fresh real data in each round can avoid collapse and even improve the model under certain conditions.",
+        "The realistic danger is loss of diversity in style and viewpoint, which average benchmarks do not show."
+      ],
+      "tryIt": "Fit a Gaussian mixture, sample from it, refit on the samples, and repeat 20 times. Then repeat while keeping the original data in every round.",
+      "links": [
+        "synthetic-data",
+        "mode-collapse",
+        "data-quality-checks",
+        "distribution-shift"
+      ],
+      "resources": [
+        {
+          "title": "AI models collapse when trained on recursively generated data",
+          "url": "https://www.nature.com/articles/s41586-024-07566-y",
+          "type": "paper"
+        },
+        {
+          "title": "Is Model Collapse Inevitable? Breaking the Curse of Recursion by Accumulating Real and Synthetic Data",
+          "url": "https://arxiv.org/abs/2404.01413",
+          "type": "paper"
+        },
+        {
+          "title": "Position: Model Collapse Does Not Mean What You Think",
+          "url": "https://arxiv.org/abs/2503.03150",
+          "type": "paper"
+        },
+        {
+          "title": "From Collapse to Improvement: Statistical Perspectives on the Evolutionary Dynamics of Iterative Training on Contaminated Sources",
+          "url": "https://arxiv.org/abs/2602.10531",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "reversal-curse-and-other-oddities",
+      "title": "Reversal curse and other oddities",
+      "kind": "problem",
+      "priority": "fun",
+      "level": 2,
+      "year": "2023",
+      "what": "A model trained on 'A is B' often cannot answer 'who is B?'. It knows the actor's mother but, asked about the mother, may not name the actor. This is one of several odd gaps caused by learning from next-token prediction.",
+      "why": "Such failures show that a model stores directional associations, not a symmetric database. They are useful probes when someone claims that a model understands.",
+      "deeper": [
+        "The curse concerns facts stored in weights. If 'A is B' is in the prompt, models reverse it easily.",
+        "'Embers of Autoregression' found that models do better on tasks whose correct answer is common text. Decoding a rot-13 cipher works better than rot-2 because rot-13 is common online.",
+        "Influence functions see it too: a training document's influence drops to almost nothing when the order of its key phrases is flipped."
+      ],
+      "tryIt": "Find 20 fact pairs where one direction is famous, test both directions without search, then again with the fact in the prompt.",
+      "links": [
+        "memorization",
+        "in-context-learning",
+        "simplicity-bias",
+        "synthetic-data"
+      ],
+      "resources": [
+        {
+          "title": "The Reversal Curse: LLMs trained on \"A is B\" fail to learn \"B is A\"",
+          "url": "https://arxiv.org/abs/2309.12288",
+          "type": "paper"
+        },
+        {
+          "title": "Embers of Autoregression: Understanding Large Language Models Through the Problem They are Trained to Solve",
+          "url": "https://arxiv.org/abs/2309.13638",
+          "type": "paper"
+        },
+        {
+          "title": "Physics of Language Models: Part 3.2, Knowledge Manipulation",
+          "url": "https://arxiv.org/abs/2309.14402",
+          "type": "paper"
+        },
+        {
+          "title": "Alice in Wonderland: Simple Tasks Showing Complete Reasoning Breakdown in State-Of-the-Art Large Language Models",
+          "url": "https://arxiv.org/abs/2406.02061",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "glitch-tokens",
+      "title": "Glitch tokens",
+      "kind": "problem",
+      "priority": "fun",
+      "level": 2,
+      "year": "2023",
+      "what": "Glitch tokens are vocabulary entries that the model almost never saw in training, so their embeddings stay near their random start. Asking GPT-3 era models to repeat ' SolidGoldMagikarp' gave evasions, insults or an unrelated word.",
+      "why": "They happen when the tokenizer is trained on different data from the model. They matter for safety and robustness, since a rare token can trigger undefined behaviour.",
+      "deeper": [
+        "SolidGoldMagikarp was a Reddit user name, frequent in the tokenizer's data and absent from the model's.",
+        "You can find candidates without prompting: look for unusual embedding norms or output weights, then verify by asking for repetition."
+      ],
+      "tryIt": "Rank an open model's tokens by embedding norm, take the 50 most unusual, and test whether it can repeat them.",
+      "links": [
+        "tokenization",
+        "byte-pair-encoding",
+        "embeddings",
+        "neural-network-folklore"
+      ],
+      "resources": [
+        {
+          "title": "SolidGoldMagikarp (plus, prompt generation)",
+          "url": "https://www.lesswrong.com/posts/aPeJE8bSo6rAFoLqg/solidgoldmagikarp-plus-prompt-generation",
+          "type": "article"
+        },
+        {
+          "title": "Fishing for Magikarp: Automatically Detecting Under-trained Tokens in Large Language Models",
+          "url": "https://arxiv.org/abs/2405.05417",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "loss-spikes-and-training-logbooks",
+      "title": "Loss spikes and training logbooks",
+      "kind": "practice",
+      "priority": "should",
+      "level": 3,
+      "what": "A loss spike is a sudden jump in training loss, sometimes followed by recovery and sometimes by failure of the run. Logbooks record what the team saw and did. Meta's OPT-175B logbook is the classic public example, with restarts, hardware failures and manual learning-rate changes.",
+      "why": "Papers show the clean curve; logbooks show the job. Reading them teaches you what to monitor and what a normal bad day looks like.",
+      "deeper": [
+        "Common causes are attention logits that grow without limit, a too-high learning rate, bad batches and faulty hardware. Common fixes are QK-norm, gradient clipping, lower learning rate, skipping batches and rolling back.",
+        "Many large-scale instabilities can be reproduced in small models by raising the learning rate, so you can study them cheaply."
+      ],
+      "tryIt": "Raise the learning rate of a tiny GPT until it spikes, log gradient norm and maximum attention logit, then add QK-norm and repeat.",
+      "links": [
+        "gradient-clipping",
+        "large-run-operations",
+        "determinism-and-silent-data-corruption",
+        "edge-of-stability"
+      ],
+      "resources": [
+        {
+          "title": "OPT-175B logbook and chronicles",
+          "url": "https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/README.md",
+          "type": "docs"
+        },
+        {
+          "title": "Small-scale proxies for large-scale Transformer training instabilities",
+          "url": "https://arxiv.org/abs/2309.14322",
+          "type": "paper"
+        },
+        {
+          "title": "Spike No More: Stabilizing the Pre-training of Large Language Models",
+          "url": "https://arxiv.org/abs/2312.16903",
+          "type": "paper"
+        },
+        {
+          "title": "The Smol Training Playbook",
+          "url": "https://huggingface.co/spaces/HuggingFaceTB/smol-training-playbook",
+          "type": "book"
+        }
+      ]
+    },
+    {
+      "id": "multi-token-prediction",
+      "title": "Multi-token prediction",
+      "kind": "method",
+      "priority": "should",
+      "level": 3,
+      "year": "2024",
+      "what": "Multi-token prediction trains a model to predict several future tokens at each position, with extra output heads or small extra layers. The extra targets push hidden states to plan a little ahead.",
+      "why": "It can improve learning and gives a built-in draft for speculative decoding, so the model generates faster with the same output distribution. DeepSeek-V3 made it popular in open models.",
+      "deeper": [
+        "The extra heads can be dropped after training, or kept as the drafter that guesses the next few tokens for the main model to verify.",
+        "Research in 2026 goes further: self-distillation can add multi-token prediction to a finished model, and looped models can draft with few loops and verify with many."
+      ],
+      "tryIt": "Add a second head that predicts token t+2 to a small GPT, train with and without it, and measure how often its guess is accepted.",
+      "links": [
+        "speculative-decoding",
+        "pretraining-objectives",
+        "looped-and-recursive-models",
+        "kv-cache"
+      ],
+      "resources": [
+        {
+          "title": "Better & Faster Large Language Models via Multi-token Prediction",
+          "url": "https://arxiv.org/abs/2404.19737",
+          "type": "paper"
+        },
+        {
+          "title": "DeepSeek-V3 Technical Report",
+          "url": "https://arxiv.org/abs/2412.19437",
+          "type": "paper"
+        },
+        {
+          "title": "Multi-Token Prediction via Self-Distillation",
+          "url": "https://arxiv.org/abs/2602.06019",
+          "type": "paper"
+        },
+        {
+          "title": "Looped Models are Fast Multi-Token Predictors",
+          "url": "https://arxiv.org/abs/2611.33896",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "data-attribution",
+      "title": "Data attribution",
+      "kind": "method",
+      "priority": "should",
+      "level": 4,
+      "what": "Data attribution asks which training examples caused an output. Influence functions estimate how the output would change if an example were removed, using gradients. Tracing tools such as OLMoTrace instead search the training set for matching text.",
+      "why": "It could support debugging, copyright payment and safety audits. Today, exact text matching is dependable but shallow, and causal estimates at large scale are approximate and expensive.",
+      "deeper": [
+        "Finding matching text is not proof of cause. The model might have answered the same way without that document.",
+        "In Anthropic's 2023 study, larger models were influenced by documents related in meaning, while small models relied more on shared words.",
+        "The honest test is to retrain without the top-ranked examples and see whether behaviour changes, which is why most evidence comes from small models."
+      ],
+      "tryIt": "Train a small classifier, rank training examples by influence on one mistake, remove the top 50, retrain, and see whether the mistake goes away.",
+      "links": [
+        "memorization",
+        "saliency-and-attribution",
+        "copyright-and-data-rights",
+        "fully-open-language-models"
+      ],
+      "resources": [
+        {
+          "title": "Studying Large Language Model Generalization with Influence Functions",
+          "url": "https://arxiv.org/abs/2308.03296",
+          "type": "paper"
+        },
+        {
+          "title": "TRAK: Attributing Model Behavior at Scale",
+          "url": "https://arxiv.org/abs/2303.14186",
+          "type": "paper"
+        },
+        {
+          "title": "OLMoTrace: Tracing Language Model Outputs Back to Trillions of Training Tokens",
+          "url": "https://arxiv.org/abs/2504.07096",
+          "type": "paper"
+        },
+        {
+          "title": "infini-gram",
+          "url": "https://infini-gram.io/",
+          "type": "demo"
+        }
+      ]
+    },
+    {
+      "id": "low-resource-and-indic-languages",
+      "title": "Low-resource and Indic languages",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "what": "Low-resource languages have little digital text relative to their speakers. Many Indian languages are in this position, and they add several scripts, rich word forms, code-mixing with English and informal romanised spelling.",
+      "why": "Work here is needed, less crowded and full of real research questions: tokenizers, data collection, speech, evaluation and transfer. General models are improving but remain uneven.",
+      "deeper": [
+        "Sarvam released 30B and 105B open models in March 2026 with a tokenizer covering all 22 scheduled Indian languages in 12 scripts, and put much of its multilingual budget into the 10 most-spoken ones.",
+        "Speech may be a better source than web text for languages that are spoken far more than they are typed.",
+        "Check benchmarks for translation artefacts. MILU was built for Indic languages and found models weakest in culturally specific areas such as law, arts and governance."
+      ],
+      "tryIt": "Measure tokens per word for five Indian languages with three tokenizers, then test one model on native-script and romanised versions of 50 questions.",
+      "links": [
+        "tokenization",
+        "multilingual-models",
+        "automatic-speech-recognition",
+        "small-data"
+      ],
+      "resources": [
+        {
+          "title": "IndicLLMSuite: A Blueprint for Creating Pre-training and Fine-Tuning Datasets for Indian Languages",
+          "url": "https://arxiv.org/abs/2403.06350",
+          "type": "paper"
+        },
+        {
+          "title": "MILU: A Multi-task Indic Language Understanding Benchmark",
+          "url": "https://arxiv.org/abs/2411.02538",
+          "type": "paper"
+        },
+        {
+          "title": "Open-sourcing Sarvam 30B & 105B models",
+          "url": "https://www.sarvam.ai/blogs/sarvam-30b-105b",
+          "type": "article"
+        },
+        {
+          "title": "AI4Bharat",
+          "url": "https://ai4bharat.iitm.ac.in/",
+          "type": "dataset"
+        }
+      ]
+    },
+    {
+      "id": "fully-open-language-models",
+      "title": "Fully open language models",
+      "kind": "model",
+      "priority": "should",
+      "level": 2,
+      "year": "2023",
+      "what": "Fully open models release the weights plus the data, code, logs and intermediate checkpoints. Examples are Pythia, OLMo, SmolLM, Apertus and the Marin project, which runs its experiments in public.",
+      "why": "They make science possible: you can check contamination, study how skills form during training, and trace an output to its sources. They trail the strongest open-weight models, which reveal much less.",
+      "deeper": [
+        "Pythia trained its models on the same data in the same order, with 154 checkpoints each, so differences come from size and training time.",
+        "Apertus applied website opt-outs retroactively and trained on 15 trillion tokens from more than 1,800 languages, showing what compliant data can do.",
+        "When a release says 'open source', check five things: weights, data, training code, evaluation code and licence."
+      ],
+      "tryIt": "Load ten Pythia checkpoints of one model and plot when it learns subject-verb agreement, copying and simple arithmetic.",
+      "links": [
+        "open-weight-model-families",
+        "data-attribution",
+        "reproducibility-crisis",
+        "mechanistic-interpretability"
+      ],
+      "resources": [
+        {
+          "title": "Pythia: A Suite for Analyzing Large Language Models Across Training and Scaling",
+          "url": "https://arxiv.org/abs/2304.01373",
+          "type": "paper"
+        },
+        {
+          "title": "Olmo 3",
+          "url": "https://arxiv.org/abs/2512.13961",
+          "type": "paper"
+        },
+        {
+          "title": "Apertus: Democratizing Open and Compliant LLMs for Global Language Environments",
+          "url": "https://arxiv.org/abs/2509.14233",
+          "type": "paper"
+        },
+        {
+          "title": "Marin",
+          "url": "https://marin.community/",
+          "type": "docs"
+        }
+      ]
+    },
+    {
+      "id": "knowledge-capacity-of-language-models",
+      "title": "Knowledge capacity of language models",
+      "kind": "concept",
+      "priority": "niche",
+      "level": 3,
+      "year": "2020",
+      "what": "This asks how many facts fit in a model's weights and what decides whether they can be recalled. Closed-book question answering tests it directly: no search, only what training left behind.",
+      "why": "It gives a rule for system design. Rare and changing facts belong in retrieval; common facts and skills belong in weights. It also explains why small models invent details.",
+      "deeper": [
+        "In controlled experiments with synthetic facts, models stored about 2 bits of knowledge per parameter, even when quantized to 8 bits.",
+        "Junk data can sharply reduce how much useful knowledge is stored. Marking documents with their source name helped the model favour good sources.",
+        "A fact seen in one phrasing may be stored but not retrievable by question. Varied rewrites during training fix this."
+      ],
+      "tryIt": "Generate 10,000 fake biographies, train a tiny GPT with one versus five phrasings per person, and compare question accuracy.",
+      "links": [
+        "hallucination",
+        "memorization",
+        "retrieval-augmented-generation",
+        "small-language-models"
+      ],
+      "resources": [
+        {
+          "title": "How Much Knowledge Can You Pack Into the Parameters of a Language Model?",
+          "url": "https://arxiv.org/abs/2002.08910",
+          "type": "paper"
+        },
+        {
+          "title": "Physics of Language Models: Part 3.3, Knowledge Capacity Scaling Laws",
+          "url": "https://arxiv.org/abs/2404.05405",
+          "type": "paper"
+        },
+        {
+          "title": "Physics of Language Models: Part 3.2, Knowledge Manipulation",
+          "url": "https://arxiv.org/abs/2309.14402",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "knowledge-cutoffs-and-temporal-drift",
+      "title": "Knowledge cutoffs and temporal drift",
+      "kind": "problem",
+      "priority": "should",
+      "level": 1,
+      "what": "A knowledge cutoff is the date after which a model has seen little or no text. Facts change, so a model can be fluent and out of date, and it often does not know today's date unless told.",
+      "why": "It causes quiet production bugs: old library versions, former office holders, wrong prices. Put the current date in the prompt, use search for anything that changes, and avoid asking a model about its own version.",
+      "deeper": [
+        "One cutoff per model is a simplification. The 'Dated Data' paper found that the effective cutoff differs by source and is often earlier than reported.",
+        "Text about recent events keeps growing for years, so the final months before a cutoff are under-represented."
+      ],
+      "tryIt": "Ask a model without search about 30 dated events from the months around its stated cutoff and plot accuracy by month.",
+      "links": [
+        "retrieval-augmented-generation",
+        "distribution-shift",
+        "hallucination",
+        "context-engineering"
+      ],
+      "resources": [
+        {
+          "title": "Dated Data: Tracing Knowledge Cutoffs in Large Language Models",
+          "url": "https://arxiv.org/abs/2403.12958",
+          "type": "paper"
+        },
+        {
+          "title": "A Pretrainer's Guide to Training Data: Measuring the Effects of Data Age, Domain Coverage, Quality, & Toxicity",
+          "url": "https://arxiv.org/abs/2305.13169",
+          "type": "paper"
+        }
+      ]
+    },
+    {
+      "id": "zipfs-law-and-language-statistics",
+      "title": "Zipf's law and the statistics of language",
+      "kind": "concept",
+      "priority": "fun",
+      "level": 1,
+      "year": "1930s",
+      "what": "Zipf's law says that the r-th most common word appears about 1/r as often as the most common one. A few words cover most text, while a huge number of words are rare. Heaps' law adds that vocabulary keeps growing as you read more.",
+      "why": "The long tail explains subword tokenizers, smoothing, rare-fact failures and why power laws keep appearing in language modelling. Any method that assumes evenly spread words will mislead you.",
+      "deeper": [
+        "Random typing also produces a Zipf-like curve, so seeing the law does not by itself prove anything deep about language.",
+        "For cached or tabulated prompts, the same skew is good news: a small cache can cover many requests."
+      ],
+      "tryIt": "Count words in three books and a code repository, plot frequency against rank on log axes, and compare slopes.",
+      "links": [
+        "n-gram-language-models",
+        "tokenization",
+        "extreme-value-theory-and-heavy-tails",
+        "long-tailed-data"
+      ],
+      "resources": [
+        {
+          "title": "Zipf's law",
+          "url": "https://en.wikipedia.org/wiki/Zipf%27s_law",
+          "type": "wikipedia"
+        },
+        {
+          "title": "Heaps' law",
+          "url": "https://en.wikipedia.org/wiki/Heaps%27_law",
+          "type": "wikipedia"
+        }
+      ]
+    },
+    {
+      "id": "vintage-language-models",
+      "title": "Vintage language models",
+      "kind": "story",
+      "priority": "fun",
+      "level": 2,
+      "year": "2026",
+      "what": "A vintage model is trained only on text from before a chosen date. Talkie, released in April 2026 by Nick Levine, David Duvenaud and Alec Radford, is a 13B model trained on 260 billion tokens of English published before 1931.",
+      "why": "It is a clean experiment on generalisation. If such a model solves a modern problem or predicts a later discovery, the answer cannot have been in its data, which makes contamination arguments much easier.",
+      "deeper": [
+        "Leakage is hard to stop. Talkie still knew some events after its cutoff, probably from mislabelled dates or modern introductions in old books.",
+        "Its chat version was tuned with help from modern models, so only the base model is close to pure.",
+        "Scanning errors in old books become a main limit on quality."
+      ],
+      "tryIt": "Chat with Talkie about computers or space travel, then list which answers suggest leakage and which are fair extrapolation.",
+      "links": [
+        "data-contamination",
+        "knowledge-cutoffs-and-temporal-drift",
+        "distribution-shift",
+        "ocr"
+      ],
+      "resources": [
+        {
+          "title": "talkie",
+          "url": "https://github.com/talkie-lm/talkie",
+          "type": "code"
+        },
+        {
+          "title": "Introducing talkie: a 13B vintage language model from 1930 (link post)",
+          "url": "https://simonwillison.net/2026/Apr/28/talkie/",
+          "type": "article"
+        }
+      ]
+    },
+    {
+      "id": "classic-nlp-tasks",
+      "title": "Classic NLP tasks",
+      "kind": "field",
+      "priority": "should",
+      "level": 1,
+      "what": "The problems the field was organized around before chatbots: tagging parts of speech, finding names (named entity recognition), parsing grammar, resolving what 'she' refers to, judging sentiment, summarizing and answering questions. Each had its own data, metric and models.",
+      "why": "Many products still need exactly one of these, done millions of times a day. A small fine-tuned model is often cheaper, faster and easier to test than a large general one.",
+      "deeper": [
+        "Score entity recognition on whole entities, not single words. Word-level accuracy looks high because most words are not entities.",
+        "ROUGE compares word overlap with a reference summary. It misses invented facts, so summaries need a separate faithfulness check."
+      ],
+      "tryIt": "Solve named entity recognition on a small dataset three ways: spaCy, a fine-tuned BERT and a prompted large model. Compare F1, cost and time per 1,000 texts.",
+      "links": [
+        "text-data",
+        "bert-and-masked-language-modelling",
+        "classification-and-extraction-with-llms",
+        "when-not-to-use-an-llm",
+        "conditional-random-fields"
+      ],
+      "resources": [
+        {
+          "title": "Speech and Language Processing",
+          "url": "https://web.stanford.edu/~jurafsky/slp3/",
+          "type": "book"
+        },
+        {
+          "title": "Advanced NLP with spaCy",
+          "url": "https://course.spacy.io/",
+          "type": "course"
+        }
+      ]
+    },
+    {
+      "id": "machine-translation",
+      "title": "Machine translation",
+      "kind": "problem",
+      "priority": "should",
+      "level": 2,
+      "year": "1954",
+      "what": "Turning text in one language into another by computer. It went from hand-written rules, to statistics over millions of translated sentences, to one neural network trained end to end. Attention and the Transformer were both first presented on this task.",
+      "why": "Much of modern language modelling was invented here, including attention, subword tokens for rare words and beam search. For common languages general language models now translate very well; low-resource languages are still open.",
+      "deeper": [
+        "BLEU counts matching word sequences and punishes good paraphrases. Learned metrics such as COMET follow human judgement better, so report one of them next to it.",
+        "Back-translation creates training pairs by translating real target-language text back into the source language. It is one of the earliest successful uses of synthetic data.",
+        "The 1954 Georgetown-IBM demo translated a small set of chosen Russian sentences and led to promises of a quick solution. A critical 1966 report, ALPAC, cut funding for years."
+      ],
+      "tryIt": "Translate 50 sentences from a language you speak with a small open model and a large general one. Score them with BLEU and COMET, then rank them yourself and see which metric agrees with you.",
+      "links": [
+        "sequence-to-sequence-and-attention",
+        "transformer",
+        "byte-pair-encoding",
+        "low-resource-and-indic-languages",
+        "synthetic-data",
+        "ai-winters"
+      ],
+      "resources": [
+        {
+          "title": "Neural Machine Translation by Jointly Learning to Align and Translate",
+          "url": "https://arxiv.org/abs/1409.0473",
+          "type": "paper"
+        },
+        {
+          "title": "Improving Neural Machine Translation Models with Monolingual Data",
+          "url": "https://arxiv.org/abs/1511.06709",
+          "type": "paper"
+        },
+        {
+          "title": "COMET: A Neural Framework for MT Evaluation",
+          "url": "https://arxiv.org/abs/2009.09025",
+          "type": "paper"
+        },
+        {
+          "title": "ALPAC",
+          "url": "https://en.wikipedia.org/wiki/ALPAC",
+          "type": "wikipedia"
+        }
+      ]
+    }
+  ]
+}
