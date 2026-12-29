@@ -1,15 +1,11 @@
 @import 'tailwindcss';
 @import './scenes.css';
+@import './frame.css';
 
 :root {
-  --header-height: 88px;
-  --sans: var(--font-display), Arial, sans-serif;
   /* Only for equations. */
   --serif: Georgia, 'Times New Roman', serif;
-  color-scheme: light;
 }
-
-:root[data-theme='dark'] { color-scheme: dark; }
 
 html {
   scroll-behavior: smooth;
@@ -18,23 +14,12 @@ html {
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font: 400 17px/1.65 var(--sans);
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
-}
-
-/* Soft light behind the page, in the colour of the current scene. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(58vmax 52vmax at 80% 34%, var(--glow), transparent 72%),
-    radial-gradient(46vmax 38vmax at 4% 104%, color-mix(in srgb, var(--glow) 55%, transparent), transparent 72%);
-  pointer-events: none;
 }
 
 a { color: inherit; text-decoration: none; }
@@ -76,84 +61,6 @@ main:focus-visible { outline-offset: 0; }
   white-space: nowrap;
   border: 0;
 }
-
-.skip-link {
-  position: absolute;
-  left: 16px;
-  top: -100px;
-  z-index: 100;
-  background: var(--text);
-  color: var(--bg);
-  padding: 12px 20px;
-}
-
-.skip-link:focus { top: 12px; }
-.skip-link:hover { color: var(--bg); }
-
-.page-shell,
-.header-inner,
-.footer-inner {
-  width: min(1240px, calc(100% - 96px));
-  margin-inline: auto;
-}
-
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-}
-
-/* Blurs whatever scrolls under the menu, and fades out below it. */
-.site-header::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 -20px;
-  background: color-mix(in srgb, var(--bg) 58%, transparent);
-  backdrop-filter: blur(18px);
-  mask-image: linear-gradient(#000 68%, transparent);
-  pointer-events: none;
-}
-
-.header-inner { display: flex; align-items: center; gap: 38px; min-height: var(--header-height); }
-
-.wordmark { font-size: 1.375rem; font-weight: 700; letter-spacing: -.035em; white-space: nowrap; }
-
-.site-header nav { display: flex; align-items: center; gap: 28px; margin-left: auto; }
-
-.site-header nav a { position: relative; padding: 12px 0; white-space: nowrap; font-size: 1rem; font-weight: 500; color: var(--muted); }
-
-.site-header nav a::after {
-  content: '';
-  position: absolute;
-  left: calc(50% - 3.5px);
-  bottom: 2px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--highlight);
-  transform: translateY(-10px) scale(0);
-  transition: transform .35s cubic-bezier(.3, 1.6, .5, 1);
-}
-
-.site-header nav a:is(:hover, [aria-current]) { color: var(--text); }
-.site-header nav a:is(:hover, :focus-visible, [aria-current])::after { transform: none; }
-.site-header nav a[aria-current]::after { background: var(--accent); }
-
-.theme-toggle {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  margin-right: -10px;
-  border: 0;
-  border-radius: 50%;
-}
-
-.theme-toggle svg { transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
-.theme-toggle:hover { background: var(--surface-raised); }
-.theme-toggle:hover svg { transform: rotate(40deg) scale(1.1); }
 
 .primary-link,
 .secondary-link {
@@ -347,29 +254,8 @@ main:focus-visible { outline-offset: 0; }
 .social-icon svg { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
 .social-links a:hover svg { transform: translateY(-3px) rotate(-6deg); }
 
-/* On a phone the dots stay at the top of the screen, so the menu scrolls away. */
 @media (max-width: 760px) {
-  :root { --header-height: 0px; }
-  .site-header { position: relative; }
-  .site-header::before { display: none; }
-}
-
-@media (max-width: 920px) {
-  .header-inner { gap: 16px; }
-  .site-header nav { gap: 16px; }
-  .site-header nav a { font-size: .9375rem; }
-}
-
-@media (max-width: 800px) {
-  .page-shell, .header-inner, .footer-inner { width: calc(100% - 48px); }
-}
-
-@media (max-width: 760px) {
-  .page-shell, .header-inner, .footer-inner { width: calc(100% - 40px); }
-  .header-inner { flex-wrap: wrap; gap: 0 22px; min-height: 0; padding-block: 14px 8px; }
-  .wordmark { flex-basis: calc(100% - 66px); }
   .footer-dots { width: 100%; opacity: .55; }
-  .site-header nav { order: 1; flex-wrap: wrap; gap: 0 20px; margin-left: 0; }
   .profile-page { padding: 32px 0 0; }
 }
 

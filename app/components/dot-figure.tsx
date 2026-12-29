@@ -1,9 +1,9 @@
 'use client';
 
-import type { ShapeName } from './dot-shapes';
+import type { Graph, ShapeName } from './dot-shapes';
 import { useDots } from './use-dots';
 
-type Props = { shape: ShapeName; className?: string; onlyOnHover?: boolean };
+type Props = { shape: ShapeName | Graph; className?: string; onlyOnHover?: boolean };
 
 export function DotFigure({ shape, className, onlyOnHover }: Props) {
   const canvas = useDots([shape], { onlyOnHover });

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import styles from './knowledge.module.css';
 
-type Node = { title: string; href: string };
+type Node = { title: string; href: string; scene: string };
 type Edge = { from: number; to: number; count: number };
 
 const size = 1060;
@@ -41,7 +41,7 @@ export function ConnectionMap({ nodes, edges }: { nodes: Node[]; edges: Edge[] }
             />
           );
         })}
-        {nodes.map(({ title, href }, index) => {
+        {nodes.map(({ title, href, scene }, index) => {
           const dot = position(index, nodes.length, radius);
           const label = position(index, nodes.length, radius + 14);
           const flip = label.x < center - 1;
@@ -50,13 +50,14 @@ export function ConnectionMap({ nodes, edges }: { nodes: Node[]; edges: Edge[] }
               key={href}
               href={href}
               className={styles.node}
+              data-tint={scene}
               data-dim={active !== null && active !== index && !related.has(index)}
               onPointerEnter={() => setActive(index)}
               onPointerLeave={() => setActive(null)}
               onFocus={() => setActive(index)}
               onBlur={() => setActive(null)}
             >
-              <circle cx={dot.x} cy={dot.y} r="6" />
+              <circle cx={dot.x} cy={dot.y} r="8" />
               <text
                 x={label.x}
                 y={label.y}

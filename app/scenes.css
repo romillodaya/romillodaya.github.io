@@ -71,6 +71,22 @@
   --highlight: light-dark(#dd4a25, #ff8560);
 }
 
+/* A yellow notepad, blue ink and a red margin. */
+[data-tint='loop'], :root:has([data-scene='loop']) {
+  --bg: light-dark(#fbf6e1, #16140c);
+  --glow: light-dark(#f7e08c, #4a4012);
+  --accent: light-dark(#2b4694, #f0d777);
+  --highlight: light-dark(#d4402c, #ff8a62);
+}
+
+/* An atlas: open sea, and sand at the shore. */
+[data-tint='world'], :root:has([data-scene='world']) {
+  --bg: light-dark(#e5f0f6, #08161e);
+  --glow: light-dark(#f6dfa4, #3f3a1b);
+  --accent: light-dark(#0b5473, #8fd0ea);
+  --highlight: light-dark(#d1521f, #ffad5c);
+}
+
 /* Worked out from the four colours above. */
 :root, [data-tint], .site-footer {
   --text: color-mix(in oklab, var(--accent) 20%, light-dark(#0b0b12, #fff));
@@ -81,5 +97,3 @@
   --line-strong: color-mix(in oklab, var(--accent) 42%, var(--bg));
   --on-accent: light-dark(#fff, #15131c);
 }
-
-:root:has([data-scene]) { transition: --bg .9s, --glow .9s, --accent .9s, --highlight .9s; }

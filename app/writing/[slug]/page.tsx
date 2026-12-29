@@ -4,7 +4,7 @@ import { formatDate, posts } from '../../../lib/writing';
 import { DotFigure } from '../../components/dot-figure';
 import { assetPath } from '../../../lib/asset-path';
 import { Markdown } from '../markdown';
-import { reading } from '../font';
+import { reading } from '../../fonts/reading';
 import styles from '../writing.module.css';
 
 type Props = { params: Promise<{ slug: string }> };

@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { assetPath } from '../../../../lib/asset-path';
-import { areaHref, areas, findTopic, knowledgeRoot, linkedFrom, manualHref, manualPages, type Topic } from '../../../../lib/knowledge';
+import { areaHref, areas, findTopic, groupScene, knowledgeRoot, linkedFrom, manualHref, manualPages, type Topic } from '../../../../lib/knowledge';
+import { areaGraph } from '../../../../lib/knowledge-map';
 import { levelLabels, priorityLabels } from '../../../../lib/knowledge-labels';
+import { DotMap } from '../../../components/dot-map';
+import { reading } from '../../../fonts/reading';
 import styles from '../knowledge.module.css';
 import { KnownCount, StatusSelect } from '../status-controls';
+import { TopicNav } from '../topic-nav';
 
 type Props = { params: Promise<{ area: string }> };
 
@@ -47,10 +51,10 @@ function TopicEntry({ topic }: { topic: Topic }) {
         </div>
         <StatusSelect id={topic.id} title={topic.title} />
       </header>
-      <p>{topic.what}</p>
+      <p className={styles.what}>{topic.what}</p>
       <p><strong>Why it matters.</strong> {topic.why}</p>
       {topic.deeper && topic.deeper.length > 0 && <ul className={styles.deeper}>{topic.deeper.map((item) => <li key={item}>{item}</li>)}</ul>}
-      <p><strong>Try it.</strong> {topic.tryIt}</p>
+      <p className={styles.tryIt}><strong>Try it</strong> {topic.tryIt}</p>
       <div className={styles.links}>
         <h4>Read and watch</h4>
         <ul className={styles.resources} role="list">
@@ -74,29 +78,31 @@ export default async function AreaPage({ params }: Props) {
   const manual = manualPages[area.id];
 
   return (
-    <main id="main-content" className={`page-shell profile-page ${styles.world}`} tabIndex={-1}>
-      <nav className={styles.crumbs} aria-label="Breadcrumb">
-        <a href={assetPath('/notes/')}>Notes</a> / <a href={assetPath(knowledgeRoot)}>Knowledge World</a>
-      </nav>
-      <header className="page-hero">
-        <h1>{area.title}</h1>
-        <p>{area.intro}</p>
-        <p><KnownCount ids={area.topics.map((topic) => topic.id)} /></p>
-      </header>
-
-      <TopicLinks label="Start with" ids={area.startWith} />
-      {manual && (
-        <div className={styles.links}>
-          <h4>How to do it, in the Field Manual</h4>
-          <ul className={styles.chips} role="list">
-            {manual.map(({ title, path }) => <li key={path}><a href={manualHref(path)}>{title}</a></li>)}
-          </ul>
+    <main id="main-content" className={`page-shell ${styles.world} ${reading.variable}`} tabIndex={-1} data-scene={groupScene(area.group)}>
+      <div className={styles.hero}>
+        <div>
+          <nav className={styles.crumbs} aria-label="Breadcrumb"><a href={assetPath(knowledgeRoot)}>Knowledge World</a></nav>
+          <h1>{area.title}</h1>
+          <p className={styles.lede}>{area.intro}</p>
+          <TopicLinks label="Start with" ids={area.startWith} />
+          {manual && (
+            <div className={styles.links}>
+              <h4>How to do it, in the Field Manual</h4>
+              <ul className={styles.chips} role="list">
+                {manual.map(({ title, path }) => <li key={path}><a href={manualHref(path)}>{title}</a></li>)}
+              </ul>
+            </div>
+          )}
         </div>
-      )}
+        <figure className={styles.globe}>
+          <DotMap graph={areaGraph(area)} places={area.topics.map(({ id: topic, title }) => ({ title, href: `#${topic}` }))} />
+          <figcaption><KnownCount ids={area.topics.map((topic) => topic.id)} />, joined where they link. Must-know topics stand out.</figcaption>
+        </figure>
+      </div>
 
       <section className={styles.section} aria-labelledby="evolution">
         <h2 id="evolution">How it evolved</h2>
-        <ol className={styles.timeline} role="list">
+        <ol className={styles.timeline} role="list" tabIndex={0} aria-label="Timeline, scrolls sideways">
           {area.evolution.map(({ year, event, why, topic }) => (
             <li key={`${year}-${event}`}>
               <span className={styles.year}>{year}</span>
@@ -112,9 +118,7 @@ export default async function AreaPage({ params }: Props) {
       <section className={styles.section} aria-labelledby="topics">
         <h2 id="topics">Topics</h2>
         <div className={styles.columns}>
-          <nav className={styles.contents} aria-label={`${area.title} topics`}>
-            <ul role="list">{area.topics.map((topic) => <li key={topic.id}><a href={`#${topic.id}`}>{topic.title}</a></li>)}</ul>
-          </nav>
+          <TopicNav label={`${area.title} topics`} topics={area.topics.map(({ id: topic, title }) => ({ id: topic, title }))} />
           <div>{area.topics.map((topic) => <TopicEntry key={topic.id} topic={topic} />)}</div>
         </div>
       </section>
@@ -122,7 +126,7 @@ export default async function AreaPage({ params }: Props) {
       <section className={styles.section} aria-labelledby="open">
         <h2 id="open">Open questions</h2>
         <ul className={styles.open}>{area.openQuestions.map((question) => <li key={question}>{question}</li>)}</ul>
-        <p><a className="text-link" href={areaHref(next.id)}>Next area: {next.title}</a></p>
+        <a className={styles.next} href={areaHref(next.id)} data-tint={groupScene(next.group)}><small>Next area</small>{next.title}</a>
       </section>
     </main>
   );

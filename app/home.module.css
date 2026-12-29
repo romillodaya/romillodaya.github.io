@@ -1,3 +1,6 @@
+/* The page's colours blend as each project scrolls in. */
+:global(:root):has(.story) { transition: --bg .9s, --glow .9s, --accent .9s, --highlight .9s; }
+
 .story { position: relative; margin-top: calc(-1 * var(--header-height)); }
 
 /* The track ends with the last project, so the dots leave with it. */

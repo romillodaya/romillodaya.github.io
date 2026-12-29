@@ -12,6 +12,19 @@ export type Shape = {
   lift: number;
   zoom: number;
   motion?: 'wave' | 'voice';
+  /** Spots that the pointer can pick out. */
+  places?: readonly Point[];
+};
+
+export type Point = [x: number, y: number, z: number];
+
+/** A drawing made from data. */
+export type Graph = {
+  /** Nodes sit on a globe and their links arch over it. */
+  globe?: boolean;
+  /** `dots` is how many dots a node gets, and `strong` is how many of them are highlighted. */
+  nodes: { at: Point; dots: number; strong: number }[];
+  links: [number, number][];
 };
 
 function randomFrom(seed: number) {
@@ -248,7 +261,66 @@ function proof() {
   });
 }
 
-export type ShapeName = 'wave' | 'speech' | 'badminton' | 'cells' | 'alerts' | 'search' | 'road' | 'proof';
+/** The research loop, repeated. Six stops a turn, each turn higher and tighter than the one before. */
+function loop() {
+  const turns = 3;
+  const at = (t: number): Point => {
+    const angle = t * turns * Math.PI * 2;
+    const radius = 1.12 - .72 * t;
+    return [radius * Math.cos(angle), -.72 + 1.5 * t, radius * Math.sin(angle)];
+  };
+  return collect((add) => {
+    for (let i = 0; i < 900; i++) add(...at(i / 899), i > 600);
+    for (let stop = 0; stop <= turns * 6; stop++) {
+      const [x, y, z] = at(stop / (turns * 6));
+      ball(add, 90, [x, y, z], .055, stop >= turns * 4);
+      for (let i = 0; i < 26; i++) add(x, -.86 + ((y + .8) * i) / 26, z);
+    }
+    for (let ring = 1; ring <= 3; ring++) for (let i = 0; i < ring * 60; i++) add(ring * .4 * Math.cos((i / (ring * 30)) * Math.PI), -.86, ring * .4 * Math.sin((i / (ring * 30)) * Math.PI));
+  });
+}
+
+const GLOBE = .96;
+
+export function graphShape({ globe = false, nodes, links }: Graph): Shape {
+  const dots = collect((add) => {
+    for (const { at, dots: count, strong } of nodes) {
+      if (!globe) {
+        ball(add, count, at, .012 + count * .0007, strong > 0);
+        continue;
+      }
+      // One dot per item, spreading out from the node over the surface.
+      const [x, y, z] = at.map((value) => value / GLOBE);
+      const flat = Math.hypot(x, z);
+      const [east, north] = [[z / flat, 0, -x / flat], [(-x * y) / flat, flat, (-z * y) / flat]];
+      for (let i = 0; i < count; i++) {
+        const reach = .034 * Math.sqrt(i + .5);
+        const [a, b] = [reach * Math.cos(i * 2.39996), reach * Math.sin(i * 2.39996)];
+        const spot = [x, y, z].map((value, axis) => value + a * east[axis] + b * north[axis]);
+        const size = GLOBE / Math.hypot(...spot);
+        add(spot[0] * size, spot[1] * size, spot[2] * size, i < strong);
+      }
+    }
+    const used = nodes.reduce((sum, { dots: count }) => sum + count, 0);
+    const lengths = links.map(([a, b]) => Math.hypot(...nodes[a].at.map((value, axis) => value - nodes[b].at[axis])));
+    const gap = Math.max(.03, lengths.reduce((sum, length) => sum + length, 0) / (DOTS - used - links.length * 2));
+    links.forEach(([a, b], index) => {
+      const steps = Math.floor(lengths[index] / gap);
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const spot = nodes[a].at.map((value, axis) => value + (nodes[b].at[axis] - value) * t);
+        const size = globe ? (GLOBE * (1 + .2 * lengths[index] * t * (1 - t))) / Math.hypot(...spot) : 1;
+        add(spot[0] * size, spot[1] * size, spot[2] * size);
+      }
+    });
+  });
+  const places = nodes.map(({ at }) => at);
+  return globe
+    ? { dots, places, yaw: 0, pitch: .28, swing: 1.1, lift: 0, zoom: 1.02 }
+    : { dots, places, yaw: 0, pitch: .08, swing: .4, lift: 0, zoom: .92 };
+}
+
+export type ShapeName = 'wave' | 'speech' | 'badminton' | 'cells' | 'alerts' | 'search' | 'road' | 'proof' | 'loop';
 
 export const shapeBuilders: Record<ShapeName, () => Shape> = {
   wave: () => ({ dots: wave(), yaw: -.35, pitch: .5, swing: .05, lift: .06, zoom: 1.45, motion: 'wave' }),
@@ -258,5 +330,6 @@ export const shapeBuilders: Record<ShapeName, () => Shape> = {
   alerts: () => ({ dots: alerts(), yaw: .1, pitch: .08, swing: .28, lift: 0, zoom: 1 }),
   search: () => ({ dots: search(), yaw: 0, pitch: .06, swing: .3, lift: 0, zoom: 1 }),
   road: () => ({ dots: road(), yaw: -.55, pitch: .42, swing: .2, lift: 0, zoom: 1.15 }),
+  loop: () => ({ dots: loop(), yaw: .3, pitch: .3, swing: .6, lift: .06, zoom: .82 }),
   proof: () => ({ dots: proof(), yaw: .55, pitch: .3, swing: .25, lift: 0, zoom: .8 }),
 };

@@ -88,6 +88,21 @@ for (const { id, links } of areas.flatMap(({ topics }) => topics)) {
   for (const link of links) incoming.set(link, [...(incoming.get(link) ?? []), id]);
 }
 
+/** Each group of areas has the colours of one scene. */
+const groupScenes: Record<string, string> = {
+  Foundations: 'proof',
+  'Algorithms & optimization': 'search',
+  Learning: 'cells',
+  'Generative models & representations': 'speech',
+  'Language models': 'loop',
+  'Decisions & control': 'badminton',
+  'Data & modalities': 'alerts',
+  'Systems & scale': 'road',
+  'Trust & research': 'wave',
+  'Applied & context': 'world',
+};
+export const groupScene = (group: string) => groupScenes[group] ?? 'world';
+
 export const areaHref = (id: string) => assetPath(`${knowledgeRoot}${id}/`);
 
 export function findTopic(id: string) {

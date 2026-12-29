@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "personal-statement": {
+      "commit": "c6f237f13ea3c6a92b548b2cc5a6896c1aba9c82",
+      "computedHash": "52f127a585320daa269d95ff74bc2538b2b5731df4412d5127c388c0c38c0402",
+      "skillPath": "skills/personal-statement/SKILL.md",
+      "source": "mohitagw15856/pm-claude-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

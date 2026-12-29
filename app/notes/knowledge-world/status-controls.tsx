@@ -28,6 +28,13 @@ export function KnownCount({ ids }: { ids: string[] }) {
   return <>{known > 0 && `${known} of `}{ids.length} topics{known > 0 && ' known'}</>;
 }
 
+/** Fills up as topics are marked as known. */
+export function KnownBar({ ids }: { ids: string[] }) {
+  const progress = useProgress();
+  const known = ids.filter((id) => progress[id] === 'know').length;
+  return known > 0 && <span className={styles.bar} aria-hidden="true"><i style={{ width: `${(known / ids.length) * 100}%` }} /></span>;
+}
+
 export function ProgressBackup() {
   const progress = useProgress();
   const input = useRef<HTMLInputElement>(null);

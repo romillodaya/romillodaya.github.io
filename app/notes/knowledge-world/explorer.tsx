@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { levelLabels, priorityLabels, statusLabels, type SearchRow } from '../../../lib/knowledge-labels';
 import { useProgress } from './progress';
 import { StatusSelect } from './status-controls';
@@ -23,7 +23,10 @@ function score([, title, , , , what, why]: SearchRow, areaTitle: string, terms: 
   return total - name.length / 1000;
 }
 
-export function Explorer({ root, areas }: { root: string; areas: { id: string; title: string }[] }) {
+type Props = { root: string; areas: { id: string; title: string }[]; intro: ReactNode; map: ReactNode };
+
+/** The top of the page. Search results take the place of the map. */
+export function Explorer({ root, areas, intro, map }: Props) {
   const [rows, setRows] = useState<SearchRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
@@ -82,51 +85,58 @@ export function Explorer({ root, areas }: { root: string; areas: { id: string; t
   }
 
   return (
-    <section aria-label="Search the collection">
-      <div className={styles.searchRow}>
-        <input
-          className={styles.search}
-          type="search"
-          aria-label="Search topics"
-          placeholder="Search topics, for example JAX, mazes or missing data"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setLimit(pageSize);
-          }}
-        />
-        <button type="button" className={styles.button} onClick={surprise} disabled={!rows}>Surprise me</button>
+    <div className={styles.hero} data-active={active || undefined}>
+      <div className={styles.controls}>
+        {intro}
+        <search aria-label="Search the collection">
+          <div className={styles.searchRow}>
+            <input
+              className={styles.search}
+              type="search"
+              aria-label="Search topics"
+              placeholder="Try JAX, mazes or missing data"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setLimit(pageSize);
+              }}
+            />
+            <button type="button" className={styles.button} onClick={surprise} disabled={!rows}>Surprise me</button>
+          </div>
+          <div className={styles.filters}>
+            {choose('area', 'Area', areas.map(({ id, title }) => [id, title]))}
+            {choose('priority', 'Importance', Object.entries(priorityLabels))}
+            {choose('level', 'Level', Object.entries(levelLabels))}
+            {choose('status', 'Your progress', [['new', 'Not started'], ...Object.entries(statusLabels)])}
+          </div>
+          <div className={styles.found}>
+            <p role="status">
+              {failed && 'Search could not load. The area pages below still work.'}
+              {rows && active && `${results.length} ${results.length === 1 ? 'topic' : 'topics'}`}
+            </p>
+            {active && <button type="button" className={styles.clear} onClick={() => { setQuery(''); setFilters(noFilters); }}>Clear search</button>}
+          </div>
+        </search>
       </div>
-      <div className={styles.filters}>
-        {choose('area', 'Area', areas.map(({ id, title }) => [id, title]))}
-        {choose('priority', 'Importance', Object.entries(priorityLabels))}
-        {choose('level', 'Level', Object.entries(levelLabels))}
-        {choose('status', 'Your progress', [['new', 'Not started'], ...Object.entries(statusLabels)])}
-        {active && (
-          <button type="button" className={styles.button} onClick={() => { setQuery(''); setFilters(noFilters); }}>Clear</button>
-        )}
-      </div>
-      <p role="status" className={styles.muted}>
-        {failed && 'Search could not load. The area pages below still work.'}
-        {rows && active && `${results.length} ${results.length === 1 ? 'topic' : 'topics'}`}
-      </p>
-      {results.length > 0 && (
-        <ul className={styles.results} role="list">
-          {results.slice(0, limit).map(([id, title, area, priority, level, what]) => (
-            <li key={id}>
-              <div>
-                <a className={styles.resultTitle} href={`${root}${area}/#${id}`}>{title}</a>
-                <p className={styles.meta}>{areaTitles.get(area)} · {priorityLabels[priority]} · {levelLabels[level]}</p>
-                <p className={styles.clamp}>{what}</p>
-              </div>
-              <StatusSelect id={id} title={title} />
-            </li>
-          ))}
-        </ul>
+      {!active ? map : (
+        <div>
+          <ul className={styles.results} role="list">
+            {results.slice(0, limit).map(([id, title, area, priority, level, what]) => (
+              <li key={id}>
+                <div>
+                  <a className={styles.resultTitle} href={`${root}${area}/#${id}`}>{title}</a>
+                  <p className={styles.meta}>{areaTitles.get(area)} · {priorityLabels[priority]} · {levelLabels[level]}</p>
+                  <p className={styles.clamp}>{what}</p>
+                </div>
+                <StatusSelect id={id} title={title} />
+              </li>
+            ))}
+          </ul>
+          {results.length > limit && (
+            <button type="button" className={styles.button} onClick={() => setLimit(limit + pageSize)}>Show more</button>
+          )}
+        </div>
       )}
-      {results.length > limit && (
-        <button type="button" className={styles.button} onClick={() => setLimit(limit + pageSize)}>Show more</button>
-      )}
-    </section>
+    </div>
   );
 }

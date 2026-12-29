@@ -1,9 +1,9 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { checkOutputParent, directoryPages, outputDir, readSource } from './notes/format.mjs';
+import { applyTheme, buildTheme } from './notes/theme.mjs';
 
-// The notes are public but unlisted: nothing on the site links to them, they are left out of the
-// sitemap, and every page asks search engines not to index it or follow its links.
+// The notes are left out of the sitemap, and every page asks search engines not to index it or follow its links.
 const noindex = '<meta name="robots" content="noindex, nofollow">';
 
 function markUnlisted(html, path) {
@@ -23,8 +23,10 @@ async function main() {
     const original = extraPages.get(path) ?? await readFile(join(root, path));
     const destination = join(outputDir, path);
     await mkdir(dirname(destination), { recursive: true });
-    await writeFile(destination, path.endsWith('.html') ? markUnlisted(original.toString('utf8'), path) : original);
+    await writeFile(destination, path.endsWith('.html') ? applyTheme(markUnlisted(original.toString('utf8'), path), path) : original);
   }
+
+  await buildTheme(outputDir);
 
   console.log(`Copied ${paths.length} files and ${extraPages.size} directory pages into public/notes/field-manual/.`);
 }

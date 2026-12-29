@@ -36,7 +36,7 @@ On macOS with Google Chrome installed in `/Applications`, run `npm run build:pag
 
 ## Field Manual notes
 
-Run `npm run notes:publish` to copy the Field Manual from `/Users/romil/projects/Fable-5.2` (or `NOTES_SOURCE`) into `public/notes/field-manual/`, then commit that folder. It is served at `/notes/field-manual/` and linked from the site menu. It is not in the sitemap, and every page carries `noindex, nofollow`, so search engines are asked not to list it.
+Run `npm run notes:publish` to copy the Field Manual from `/Users/romil/projects/Fable-5.2` (or `NOTES_SOURCE`) into `public/notes/field-manual/`, then commit that folder. The script also adds the site's menu, colours and fonts from [`scripts/notes/theme/`](scripts/notes/theme), so run it again after changing those files, [`app/scenes.css`](app/scenes.css), [`app/frame.css`](app/frame.css) or the site menu. The manual is served at `/notes/field-manual/` and linked from the site menu. It is not in the sitemap, and every page carries `noindex, nofollow`, so search engines are asked not to list it.
 
 ## Knowledge World
 
