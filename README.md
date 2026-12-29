@@ -13,9 +13,13 @@ npm run dev
 
 ## Edit the content
 
-The project stories on the homepage are in [`app/page.tsx`](app/page.tsx), and their drawings are in [`app/components/work-drawings.tsx`](app/components/work-drawings.tsx). [`app/content/profile.ts`](app/content/profile.ts) holds contact details, papers, the search experiments, and CV data. The header links are in [`app/components/site-navigation.ts`](app/components/site-navigation.ts). Use `assetPath()` for public assets and plain internal links so they work under a GitHub Pages repository subpath.
+The project stories on the homepage are in [`app/page.tsx`](app/page.tsx), and the dot shapes that go with them, in the same order, are in [`app/components/dot-shapes.ts`](app/components/dot-shapes.ts). [`app/content/profile.ts`](app/content/profile.ts) holds contact details, papers, the search experiments, and CV data. The header links are in [`app/components/site-navigation.ts`](app/components/site-navigation.ts). Use `assetPath()` for public assets and plain internal links so they work under a GitHub Pages repository subpath.
 
 To add a publication, add a record to `publications` in `profile.ts`. Supply a unique BibTeX key, the verified citation fields, and authors in citation order. Use the zero-based `selfIndex` to bold Romil’s name in a complete author list, or `abbreviatedAuthors` when the citation uses “et al.” The papers and CV pages read this list.
+
+## Write a post
+
+Copy `content/writing/_example.md` to a new name such as `on-being-wrong.md`. The file name becomes the address. Files that start with an underscore are drafts and are not published, but they are visible in the public repository. Writing appears in the menu, on the homepage, and in the sitemap once the first post exists.
 
 ## Build and check
 
@@ -32,11 +36,11 @@ On macOS with Google Chrome installed in `/Applications`, run `npm run build:pag
 
 ## Field Manual notes
 
-Run `npm run notes:publish` to copy the Field Manual from `/Users/romil/projects/Fable-5.2` (or `NOTES_SOURCE`) into `public/notes/field-manual/`, then commit that folder. It is served at `/notes/field-manual/` and is unlisted: nothing on the site links to it, it is not in the sitemap, and every page carries `noindex, nofollow`. Anyone with the URL can read it.
+Run `npm run notes:publish` to copy the Field Manual from `/Users/romil/projects/Fable-5.2` (or `NOTES_SOURCE`) into `public/notes/field-manual/`, then commit that folder. It is served at `/notes/field-manual/` and linked from the site menu. It is not in the sitemap, and every page carries `noindex, nofollow`, so search engines are asked not to list it.
 
 ## Knowledge World
 
-`/notes/knowledge-world/` is a linked map of topics, built from one JSON file per area in `content/knowledge/domains/`. It is unlisted in the same way as the Field Manual. [`content/knowledge/GUIDE.md`](content/knowledge/GUIDE.md) describes the format and how to add a topic.
+`/notes/knowledge-world/` is a linked map of topics, built from one JSON file per area in `content/knowledge/domains/`. Nothing on the site links to it, and it carries `noindex` like the Field Manual. [`content/knowledge/GUIDE.md`](content/knowledge/GUIDE.md) describes the format and how to add a topic.
 
 ```bash
 npm run notes:check                          # structure and topic links

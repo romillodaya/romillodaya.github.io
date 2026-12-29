@@ -4,6 +4,7 @@ import { assetPath } from '../lib/asset-path';
 import { siteUrl } from '../lib/site-url';
 import { SiteFooter } from './components/site-footer';
 import { SiteHeader } from './components/site-header';
+import { navigation } from './components/site-navigation';
 import { identity } from './content/profile';
 import './globals.css';
 const dmSans = localFont({ src: [{ path: '../public/fonts/dm-sans-regular.ttf', weight: '400' }, { path: '../public/fonts/dm-sans-bold.ttf', weight: '700' }], variable: '--font-dm', display: 'swap' });
@@ -24,18 +25,15 @@ export const metadata: Metadata = {
       url: '/og.png',
       width: 1200,
       height: 630,
-      alt: `Hi, I’m ${identity.givenName}. ${name}, machine learning engineer`,
+      alt: `${name}. Machine learning for sound, video and images`,
     }],
   },
   twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {
-  colorScheme: 'dark light',
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#0f1012' },
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-  ],
+  colorScheme: 'light dark',
+  themeColor: '#ffffff',
 };
 
 export default function RootLayout({
@@ -45,11 +43,11 @@ export default function RootLayout({
 }>) {
   return (
     // Shared font tokens resolve on :root, so their font variables must live here too.
-    <html lang="en" data-theme="dark" className={dmSans.variable} suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={dmSans.variable} suppressHydrationWarning>
       <body id="top">
-        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('romil-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t;}catch(e){}})();` }} />
+        <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('site-theme');if(t==='dark')document.documentElement.dataset.theme=t;}catch(e){}})();` }} />
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <SiteHeader />
+        <SiteHeader navigation={navigation} />
         {children}
         <SiteFooter />
       </body>

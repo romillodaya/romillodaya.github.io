@@ -2,11 +2,12 @@
 
 import { usePathname } from 'next/navigation';
 import { assetPath } from '../../lib/asset-path';
-import { navigation } from './site-navigation';
 import { ThemeSwitch } from './theme-switch';
 import { Wordmark } from './wordmark';
 
-export function SiteHeader() {
+type NavigationItem = { href: string; label: string };
+
+export function SiteHeader({ navigation }: { navigation: readonly NavigationItem[] }) {
   const pathname = usePathname();
   const currentPath = pathname.endsWith('/') ? pathname : `${pathname}/`;
 
