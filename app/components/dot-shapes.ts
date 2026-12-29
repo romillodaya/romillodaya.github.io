@@ -11,6 +11,7 @@ export type Shape = {
   /** Moves the shape's centre up or down. */
   lift: number;
   zoom: number;
+  motion?: 'wave' | 'voice';
 };
 
 function randomFrom(seed: number) {
@@ -198,14 +199,64 @@ function road() {
   });
 }
 
-/** In page order: the introduction, then the five projects. */
-export function buildShapes(): Shape[] {
-  return [
-    { dots: wave(), yaw: -.35, pitch: .5, swing: .05, lift: .06, zoom: 1.45 },
-    { dots: badminton(), yaw: .62, pitch: .32, swing: .42, lift: -.3, zoom: 1.1 },
-    { dots: cells(), yaw: 0, pitch: .05, swing: .22, lift: 0, zoom: 1 },
-    { dots: alerts(), yaw: .1, pitch: .08, swing: .28, lift: 0, zoom: 1 },
-    { dots: search(), yaw: 0, pitch: .06, swing: .3, lift: 0, zoom: 1 },
-    { dots: road(), yaw: -.55, pitch: .42, swing: .2, lift: 0, zoom: 1.15 },
-  ];
+const letters: Record<string, string[]> = {
+  h: ['10000', '10000', '10110', '11001', '10001', '10001', '10001'],
+  e: ['00000', '00000', '01110', '10001', '11111', '10000', '01110'],
+  l: ['01100', '00100', '00100', '00100', '00100', '00100', '01110'],
+  o: ['00000', '00000', '01110', '10001', '10001', '10001', '01110'],
+};
+
+export const VOICE_CENTRE = -.42;
+
+/** Written letters on top, and the sound they turn into underneath. */
+function speech() {
+  const word = [...'hello'];
+  const loudness = [.45, .95, .7, .65, 1];
+  const place = (index: number) => -1.04 + index * .52;
+  return collect((add) => {
+    word.forEach((letter, index) => {
+      letters[letter].forEach((row, y) => [...row].forEach((on, x) => {
+        if (on === '0') return;
+        for (let i = 0; i < 9; i++) add(place(index) + (x - 2) * .076 + (i % 3 - 1) * .023, .86 - y * .076 + (Math.floor(i / 3) - 1) * .023, 0);
+      }));
+      for (let strand = 0; strand < 5; strand++) {
+        const spread = (strand - 2) / 2;
+        for (let i = 0; i < 16; i++) {
+          const t = i / 15;
+          add(place(index) + spread * (.1 + .13 * t * t), .3 - t * .3, .12 * spread * Math.sin(t * Math.PI));
+        }
+      }
+    });
+    for (let bar = 0; bar < 110; bar++) {
+      const x = -1.32 + (2.64 * bar) / 109;
+      const envelope = loudness.reduce((sum, level, index) => sum + level * Math.exp(-(((x - place(index)) / .17) ** 2)), 0);
+      const reach = .025 + .4 * envelope * (.35 + .65 * Math.abs(Math.sin(bar * 1.9) * Math.cos(bar * .73)));
+      const count = Math.max(1, Math.round(reach / .021));
+      for (let i = -count; i <= count; i++) add(x, VOICE_CENTRE + (reach * i) / count, 0, true);
+    }
+  });
 }
+
+/** A block far too large to take in, and someone standing beside it. */
+function proof() {
+  return collect((add) => {
+    const side = 14;
+    const at = (i: number) => -.72 + (1.44 * i) / (side - 1);
+    for (let x = 0; x < side; x++) for (let y = 0; y < side; y++) for (let z = 0; z < side; z++) add(at(x) - .15, at(y), at(z));
+    ball(add, 60, [.98, -.57, .5], .035, true);
+    for (let i = 0; i < 40; i++) add(.98 + .012 * Math.cos(i * 2.4), -.72 + (.11 * i) / 39, .5 + .012 * Math.sin(i * 2.4), true);
+  });
+}
+
+export type ShapeName = 'wave' | 'speech' | 'badminton' | 'cells' | 'alerts' | 'search' | 'road' | 'proof';
+
+export const shapeBuilders: Record<ShapeName, () => Shape> = {
+  wave: () => ({ dots: wave(), yaw: -.35, pitch: .5, swing: .05, lift: .06, zoom: 1.45, motion: 'wave' }),
+  speech: () => ({ dots: speech(), yaw: 0, pitch: .05, swing: .26, lift: 0, zoom: .88, motion: 'voice' }),
+  badminton: () => ({ dots: badminton(), yaw: .62, pitch: .32, swing: .42, lift: -.3, zoom: 1.1 }),
+  cells: () => ({ dots: cells(), yaw: 0, pitch: .05, swing: .22, lift: 0, zoom: 1 }),
+  alerts: () => ({ dots: alerts(), yaw: .1, pitch: .08, swing: .28, lift: 0, zoom: 1 }),
+  search: () => ({ dots: search(), yaw: 0, pitch: .06, swing: .3, lift: 0, zoom: 1 }),
+  road: () => ({ dots: road(), yaw: -.55, pitch: .42, swing: .2, lift: 0, zoom: 1.15 }),
+  proof: () => ({ dots: proof(), yaw: .55, pitch: .3, swing: .25, lift: 0, zoom: .8 }),
+};

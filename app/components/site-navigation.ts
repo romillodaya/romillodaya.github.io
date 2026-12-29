@@ -6,5 +6,6 @@ export const navigation = [
   ...(posts.length ? [{ href: '/writing/', label: 'Writing' }] : []),
   { href: '/publications/', label: 'Papers' },
   { href: '/notes/field-manual/', label: 'Field Manual' },
+  { href: '/notes/knowledge-world/', label: 'Knowledge World' },
   { href: '/about/', label: 'About' },
 ];

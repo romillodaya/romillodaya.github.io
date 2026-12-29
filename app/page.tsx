@@ -29,7 +29,7 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, '\\u003c') }}
       />
-      <DotStory>
+      <DotStory shapes={['wave', 'speech', 'badminton', 'cells', 'alerts', 'search', 'road']}>
         <header className={styles.hero} data-step>
           <h1>I’m {identity.givenName}. I build machine learning for sound, video and images.</h1>
           <div className={styles.actions}>
@@ -39,6 +39,11 @@ export default function Home() {
         </header>
 
         <section id="projects" aria-label="Projects">
+          <article className={styles.step} data-step>
+            <h2>Teaching models to speak</h2>
+            <p>This is what I’m working on now. A text-to-speech model turns written words into a voice, and I train and fine-tune models that do it.</p>
+            <p>One sentence can be said in many ways, so the model has to find a rhythm and a tone as well as the right sounds.</p>
+          </article>
           <article className={styles.step} data-step>
             <h2>Following a badminton shuttle in 3D</h2>
             <p>A shuttle leaves the racket fast, then the air stops it almost dead. A normal video shows that flight flat, with no depth.</p>

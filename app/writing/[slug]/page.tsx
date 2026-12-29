@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { formatDate, posts } from '../../../lib/writing';
+import { DotFigure } from '../../components/dot-figure';
+import { assetPath } from '../../../lib/asset-path';
 import { Markdown } from '../markdown';
 import styles from '../writing.module.css';
 
@@ -25,11 +27,13 @@ export default async function PostPage({ params }: Props) {
   if (!post) notFound();
 
   return (
-    <main id="main-content" className="page-shell profile-page" tabIndex={-1}>
-      <article className={styles.essay}>
+    <main id="main-content" tabIndex={-1}>
+      {post.figure && <DotFigure shape={post.figure} className={styles.figure} />}
+      <article className={`page-shell ${styles.essay}`}>
         <h1>{post.title}</h1>
         <time dateTime={post.date}>{formatDate(post.date)}</time>
         <Markdown text={post.body} />
+        <p className={styles.more}><a href={assetPath('/writing/')}>More writing</a></p>
       </article>
     </main>
   );
