@@ -1,6 +1,6 @@
 # Romil Lodaya
 
-Next.js personal site with home, research, publications, CV, and about pages. GitHub Pages serves the static export from `out/`.
+Next.js personal site with home, papers, and about pages, plus a write-up at `/research/`. The CV at `/cv/` is unlisted: nothing links to it and it carries `noindex`. GitHub Pages serves the static export from `out/`.
 
 ## Run locally
 
@@ -13,9 +13,9 @@ npm run dev
 
 ## Edit the content
 
-[`app/content/profile.ts`](app/content/profile.ts) is the single source for profile details, research, publications, experience, and CV data. The header, footer, and sitemap share the routes in [`app/components/site-navigation.ts`](app/components/site-navigation.ts). Use `assetPath()` for public assets and plain internal links so they work under a GitHub Pages repository subpath.
+The project stories on the homepage are in [`app/page.tsx`](app/page.tsx), and their drawings are in [`app/components/work-drawings.tsx`](app/components/work-drawings.tsx). [`app/content/profile.ts`](app/content/profile.ts) holds contact details, papers, the search experiments, and CV data. The header links are in [`app/components/site-navigation.ts`](app/components/site-navigation.ts). Use `assetPath()` for public assets and plain internal links so they work under a GitHub Pages repository subpath.
 
-To add a publication, add a record to `publications` in `profile.ts`. Supply a unique BibTeX key, the verified citation fields, and authors in citation order. Use the zero-based `selfIndex` to bold Romil’s name in a complete author list, or `abbreviatedAuthors` when the citation uses “et al.” The home, publications, and CV pages read this list.
+To add a publication, add a record to `publications` in `profile.ts`. Supply a unique BibTeX key, the verified citation fields, and authors in citation order. Use the zero-based `selfIndex` to bold Romil’s name in a complete author list, or `abbreviatedAuthors` when the citation uses “et al.” The papers and CV pages read this list.
 
 ## Build and check
 

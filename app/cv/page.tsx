@@ -7,8 +7,10 @@ import {
 import styles from './cv.module.css';
 
 export const metadata: Metadata = {
-  title: 'Academic CV',
-  description: `Read or download ${identity.name}’s academic CV, with his education, numerical-methods research, publications, and industry experience.`,
+  title: 'CV',
+  description: `${identity.name}’s CV.`,
+  // Unlisted: nothing on the site links here. Share the address directly.
+  robots: { index: false, follow: false },
   alternates: { canonical: '/cv/' },
 };
 

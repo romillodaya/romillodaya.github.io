@@ -10,6 +10,7 @@ type Identity = {
   familyName: string;
   email: string;
   website: string;
+  summary: string;
   links: readonly ProfileLink[];
 };
 
@@ -21,7 +22,8 @@ export const identity: Identity = {
   givenName,
   familyName,
   email: 'hello@romillodaya.com',
-  website: 'https://romillodaya.github.io/',
+  website: 'https://romillodaya.com/',
+  summary: `${givenName} ${familyName} is a machine learning engineer who works with sound, video and images.`,
   links: [
     { name: 'GitHub', icon: 'github', href: 'https://github.com/romillodaya' },
     { name: 'LinkedIn', icon: 'linkedin', href: 'https://www.linkedin.com/in/romil-lodaya/' },
@@ -32,26 +34,21 @@ export const identity: Identity = {
 export const cvPdfPath = '/cv/romil-lodaya-cv.pdf';
 
 type ResearchInterests = {
-  focus: string;
   cvFocus: string;
-  directions: readonly { title: string; description: string }[];
+  directions: readonly { title: string }[];
 };
 
 export const researchInterests: ResearchInterests = {
-  focus: 'I work on numerical methods for machine learning and data.',
   cvFocus: 'Numerical methods for machine learning and data.',
   directions: [
     {
       title: 'Multilevel solvers for graphs built from data',
-      description: 'I want to test when random or search-derived hierarchies are enough and study operator-based and learned interpolation on weighted, high-dimensional k-nearest-neighbour graphs.',
     },
     {
       title: 'A posteriori error indicators for approximate algorithms',
-      description: 'I want to find residual-like signals for search, sampling, and learned solvers. I would start with training-free indicators and calibrate them, then seek bounds where the structure allows.',
     },
     {
       title: 'Preconditioning for scientific machine learning',
-      description: 'I want to use preconditioning and multilevel methods to make neural operators cheaper to train and easier to trust.',
     },
   ],
 };
@@ -60,11 +57,6 @@ export const multigridHnsw = {
   slug: 'multigrid-hnsw',
   title: 'HNSW layers as multigrid coarse grids',
   question: 'What makes a good coarse level for a problem defined on data rather than on a mesh?',
-  preview: {
-    summary: 'The HNSW nearest-neighbour index stores points in layers of decreasing density. I used its sparser layers as coarse grids to solve a graph Poisson problem.',
-    result: '17 V-cycles on 2D data, 19 with random samples of the same sizes.',
-    linkLabel: 'Read about graph coarsening',
-  },
   intuition: 'HNSW is an approximate nearest-neighbour index. Its layers shrink geometrically, so there are about log n levels, each with a different distance scale. Search descends from the sparsest layer to the base graph. I used the same layers in a V-cycle, where a coarser graph can correct error that spans many nodes on the fine graph.',
   setup: 'I solved a graph Poisson problem on a k-nearest-neighbour graph using geometric interpolation and Galerkin coarse operators.',
   tolerance: '10⁻⁸',
@@ -90,11 +82,6 @@ export const hnswResiduals = {
   slug: 'hnsw-residuals',
   title: 'Detecting misses in nearest-neighbour search',
   question: 'Can an approximate algorithm tell, from its own state, that its answer is wrong?',
-  preview: {
-    summary: 'An approximate nearest-neighbour search returns a point and a distance even when it misses the nearest point. I checked how often it missed and how large the errors were in different regions.',
-    result: 'One region missed 34% of the time with small errors. Another missed 7%, with only severe errors.',
-    linkLabel: 'Read about search errors',
-  },
   intuition: 'An approximate nearest-neighbour search returns a point and a distance even when it misses the nearest point. The output alone gives no indication that it missed.',
   criteria: [
     'Use only what the search has seen.',
@@ -122,7 +109,6 @@ type Experience = {
   organization: string;
   location?: string;
   period: string;
-  summary: string;
   cvBullets: readonly string[];
 };
 
@@ -131,14 +117,12 @@ export const experience: readonly Experience[] = [
     role: 'AI/ML Engineer',
     organization: 'Vobble',
     period: 'November 2026 – present',
-    summary: 'I train and fine-tune audio models on rented H100/A100-class GPUs.',
     cvBullets: ['Train and fine-tune audio models on rented H100/A100-class GPUs.'],
   },
   {
     role: 'Machine Learning Scientist',
     organization: 'Coachbuddy.ai',
     period: 'May 2024 – June 2026',
-    summary: 'I worked on badminton analytics with YOLO-based detection and tracking. I posed reconstruction of the shuttle’s 3D trajectory from 2D video as a convex optimization problem that runs in real time on Jetson Nano devices.',
     cvBullets: [
       'Built YOLO-based detection and tracking for badminton analytics. Posed 3D shuttle trajectory reconstruction from 2D video as a convex optimization problem that ran in real time on Jetson Nano devices.',
     ],
@@ -148,7 +132,6 @@ export const experience: readonly Experience[] = [
     organization: 'VuNet Systems',
     location: 'Bangalore',
     period: 'June 2022 – April 2024',
-    summary: 'I used ML for capacity planning on UPI payment infrastructure and analysed infrastructure metrics to find root causes. I used clustering and LLMs to reduce alerts.',
     cvBullets: [
       'Applied ML to capacity planning for UPI payment infrastructure. Analysed infrastructure metrics to find root causes and used clustering and LLMs to reduce alerts.',
     ],
@@ -158,7 +141,6 @@ export const experience: readonly Experience[] = [
     organization: 'Infineon Technologies',
     location: 'Bangalore',
     period: 'July 2021 – May 2022',
-    summary: 'I worked on in-house data lake infrastructure for large-scale data management.',
     cvBullets: ['Worked on in-house data lake infrastructure for large-scale data management.'],
   },
   {
@@ -166,7 +148,6 @@ export const experience: readonly Experience[] = [
     organization: 'Paralaxiom Technologies',
     location: 'Bangalore',
     period: 'March 2020 – June 2020',
-    summary: 'I worked on an automated training pipeline for object-detection networks and a backend for computer-vision apps.',
     cvBullets: ['Worked on an automated training pipeline for object-detection networks and a backend for computer-vision apps.'],
   },
 ];
@@ -177,7 +158,6 @@ type Education = {
   location: string;
   period: string;
   cgpa: string;
-  highlights: readonly string[];
   cvBullets: readonly string[];
 };
 
@@ -188,10 +168,6 @@ export const education: readonly Education[] = [
     location: 'Manipal',
     period: '2020–2022',
     cgpa: '9.76/10',
-    highlights: [
-      'A+ in Applied Linear Algebra, both probability and statistics courses, Deep Learning, and Reinforcement Learning.',
-      '10.0/10 GPA in the second semester.',
-    ],
     cvBullets: [
       'Earned A+ grades in Applied Linear Algebra, both probability and statistics courses, Deep Learning, and Reinforcement Learning.',
       'Earned a 10.0/10 GPA in the second semester.',
@@ -203,7 +179,6 @@ export const education: readonly Education[] = [
     location: 'Nanded',
     period: '2016–2020',
     cgpa: '7.78/10',
-    highlights: ['Research in the Signal and Image Processing lab.'],
     cvBullets: ['Conducted research in the Signal and Image Processing lab.'],
   },
 ];
@@ -274,34 +249,6 @@ export const awards: readonly Award[] = [
   { placement: '7th of 150+ teams', event: 'MoNuSAC 2020 nuclei segmentation challenge', venue: 'IEEE ISBI' },
   { placement: '9th place (finals)', event: 'ADAM challenge (age-related macular degeneration)', venue: 'IEEE ISBI' },
   { placement: '4th place', event: 'Image segmentation competition', venue: 'NCVPRIPG, IIT Hyderabad' },
-];
-
-type EarlierProject = {
-  title: string;
-  summary: string;
-};
-
-export const medicalImagingProjects: readonly EarlierProject[] = [
-  {
-    title: 'Multi-organ nuclei segmentation and classification',
-    summary: 'I worked with H&E images, ResNet and EfficientNet encoders, UNet, and FPN.',
-  },
-  {
-    title: 'DigestPath 2019',
-    summary: 'I worked on whole-slide colonoscopy tissue segmentation. The slides exceeded GPU memory, so I used sliding windows and a U-Net with atrous convolutions and residual blocks to preserve wider tissue context.',
-  },
-  {
-    title: 'ADAM challenge',
-    summary: 'I worked on detecting and segmenting the optic disc and localising the fovea. I also worked on classifying images with and without age-related macular degeneration.',
-  },
-];
-
-export const earlierProjects: readonly EarlierProject[] = [
-  ...medicalImagingProjects,
-  {
-    title: 'Road-quality analysis',
-    summary: 'I used smartphone accelerometer data and KMeans++ to cluster 100 m road segments.',
-  },
 ];
 
 type Skills = {

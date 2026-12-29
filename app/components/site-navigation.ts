@@ -1,6 +1,5 @@
 export const navigation = [
-  { href: '/research/', label: 'Research' },
-  { href: '/publications/', label: 'Publications' },
-  { href: '/cv/', label: 'CV' },
+  { href: '/#work', label: 'Work' },
+  { href: '/publications/', label: 'Papers' },
   { href: '/about/', label: 'About' },
 ] as const;

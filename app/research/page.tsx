@@ -1,18 +1,10 @@
 import type { Metadata } from 'next';
-import {
-  awards,
-  hnswResiduals,
-  identity,
-  medicalImagingProjects,
-  multigridHnsw,
-  researchInterests,
-  researchProjects,
-} from '../content/profile';
+import { hnswResiduals, identity, multigridHnsw, researchProjects } from '../content/profile';
 import { SearchPath, VCycle } from './research-diagrams';
 import styles from './research.module.css';
 
 export const metadata: Metadata = {
-  title: 'Research',
+  title: 'Experiments with fast search',
   description: `${identity.name}’s experiments with HNSW layers as coarse grids for graph Poisson problems and with error indicators for approximate nearest-neighbour search.`,
   alternates: { canonical: '/research/' },
 };
@@ -21,9 +13,9 @@ export default function ResearchPage() {
   return (
     <main id="main-content" className="page-shell profile-page" tabIndex={-1}>
       <header className="page-hero">
-        <h1>Research</h1>
-        <p>{researchInterests.focus}</p>
-        <nav aria-label="Research questions">
+        <h1>Experiments with fast search</h1>
+        <p>Fast nearest-neighbour search finds similar items without checking every one. These are notes on two questions I had about it.</p>
+        <nav aria-label="Questions">
           <ul className={`detail-list ${styles.questions}`}>
             {researchProjects.map(({ slug, question }) => (
               <li key={slug}><a href={`#${slug}`}>{question}</a></li>
@@ -111,45 +103,6 @@ export default function ResearchPage() {
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="research-directions">
-        <h2 id="research-directions">What I want to do in a PhD</h2>
-        <ul className={`${styles.prose} ${styles.directions}`} role="list">
-          {researchInterests.directions.map(({ title, description }) => (
-            <li key={title}>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className={styles.section} aria-labelledby="earlier-work">
-        <h2 id="earlier-work">Earlier work</h2>
-        <div className={styles.split}>
-          <div className={styles.prose}>
-            <h3>Medical imaging</h3>
-            <dl>
-              {medicalImagingProjects.map(({ title, summary }) => (
-                <div key={title}>
-                  <dt>{title}</dt>
-                  <dd>{summary}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div className={styles.prose}>
-            <h3>Challenge placings</h3>
-            <dl>
-              {awards.map(({ event, placement, venue }) => (
-                <div key={event}>
-                  <dt>{placement}</dt>
-                  <dd>{event} · {venue}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

@@ -4,7 +4,7 @@
 }
 
 .questions a {
-  color: var(--lavender);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: .22em;
 }
@@ -39,10 +39,8 @@
 .prose dt { font-weight: 700; }
 .prose dd { margin: 2px 0 0; color: var(--muted); }
 
-.directions,
 .findings { max-width: 720px; }
 
-.directions li + li { margin-top: 20px; }
 .findings, .results { margin-top: 24px; }
 
 .equation {
@@ -54,8 +52,8 @@
 
 .displayEquation {
   padding: 9px 14px;
-  background: var(--feature);
-  border-inline-start: 2px solid var(--lavender);
+  background: var(--surface);
+  border-inline-start: 2px solid var(--accent);
   font-size: 1.375rem;
 }
 
@@ -74,7 +72,7 @@
 
 .table caption {
   margin-bottom: 8px;
-  font: 700 1.25rem/1.3 var(--serif);
+  font: 700 1.25rem/1.3 var(--sans);
   text-align: start;
 }
 
@@ -117,8 +115,8 @@
 }
 
 .arrow { fill: var(--muted); }
-.node { fill: var(--lavender); }
-.highlight { fill: var(--mint); }
+.node { fill: var(--text); }
+.highlight { fill: var(--accent); }
 
 .edge, .detour, .unvisited {
   fill: none;

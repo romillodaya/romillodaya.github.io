@@ -1,15 +1,14 @@
 import type { Metadata } from 'next';
 import { assetPath } from '../lib/asset-path';
 import { siteUrl } from '../lib/site-url';
-import { Scribble } from './components/design-elements';
-import { HnswLayers } from './components/hnsw-layers';
-import { PublicationAuthors } from './components/publication-authors';
-import { SocialLinks } from './components/social-links';
-import { cvPdfPath, education, experience, identity, publications, researchProjects } from './content/profile';
+import { Portrait } from './components/portrait';
+import { AlertsDrawing, CellsDrawing, RoadDrawing, SearchDrawing, ShuttleDrawing } from './components/work-drawings';
+import { identity } from './content/profile';
+import styles from './home.module.css';
 
 export const metadata: Metadata = {
   title: { absolute: identity.name },
-  description: `${identity.name} studies multilevel solvers on data graphs and error indicators for approximate search.`,
+  description: identity.summary,
   alternates: { canonical: '/' },
 };
 
@@ -19,75 +18,61 @@ const person = {
   name: identity.name,
   url: siteUrl.href,
   sameAs: identity.links.map(({ href }) => href),
-  alumniOf: education.map(({ institution }) => ({
-    '@type': 'CollegeOrUniversity',
-    name: institution,
-  })),
-  jobTitle: 'Machine Learning Scientist',
+  jobTitle: 'Machine Learning Engineer',
 };
 
 export default function Home() {
-  const [masters] = education;
-
   return (
     <main id="main-content" className="page-shell" tabIndex={-1}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, '\\u003c') }}
       />
-      <header className="portfolio-hero">
-        <div className="hero-copy">
-          <h1>{identity.givenName} <span>{identity.familyName}<Scribble /></span></h1>
-          <p className="hero-lead">I work on numerical methods for machine learning, studying multilevel solvers on data graphs and error signals for approximate search.</p>
-          <p className="hero-description">I’m applying to PhD programs starting in Fall 2027. I earned an {masters.degree} (CGPA {masters.cgpa}).</p>
-          <div className="hero-actions">
-            <a className="primary-link" href={assetPath(cvPdfPath)} download>Download CV (PDF)</a>
-            <a className="text-link" href={assetPath('/research/')}>Research</a>
-          </div>
-          <SocialLinks />
+      <header className={styles.hero}>
+        <div>
+          <h1>Hi, I’m {identity.givenName}.</h1>
+          <p>I’m a machine learning engineer. I build things that work with sound, video and images, and I like the maths underneath.</p>
+          <a className="text-link" href="#work">See what I’ve worked on</a>
         </div>
-        <HnswLayers />
+        <Portrait />
       </header>
 
-      <section className="home-section" aria-labelledby="current-research">
-        <h2 id="current-research">Current research</h2>
-        <div className="research-previews">
-          {researchProjects.map(({ slug, question, preview }) => (
-            <article className="research-preview" key={slug}>
-              <h3>{question}</h3>
-              <p>{preview.summary}</p>
-              <p className="research-preview-result">{preview.result}</p>
-              <a className="text-link" href={assetPath(`/research/#${slug}`)}>{preview.linkLabel}</a>
-            </article>
-          ))}
+      <section id="work" className={styles.work} aria-labelledby="work-title">
+        <h2 id="work-title">Things I’ve worked on</h2>
+
+        <article className={styles.feature}>
+          <div className={styles.panel}><ShuttleDrawing /></div>
+          <div>
+            <h3>Following a badminton shuttle in 3D</h3>
+            <p>A shuttle leaves the racket fast, then the air stops it almost dead. A normal video shows that flight flat, with no depth.</p>
+            <p>I found the shuttle in each frame and used convex optimization to work out its path through the air. It runs live on a small Jetson Nano computer.</p>
+          </div>
+        </article>
+
+        <div className={styles.grid}>
+          <article>
+            <div className={styles.panel}><CellsDrawing /></div>
+            <h3>Outlining cells in medical images</h3>
+            <p>I trained networks to mark cell nuclei, colon tissue and parts of the eye. Some slides were too big for the GPU, so the model read them one window at a time.</p>
+            <a className="text-link" href={assetPath('/publications/')}>Read the papers</a>
+          </article>
+          <article>
+            <div className={styles.panel}><AlertsDrawing /></div>
+            <h3>Quieter alerts for payment systems</h3>
+            <p>One fault can set off many alerts. I grouped the related ones, helped trace them to a cause, and predicted when the system would need more capacity.</p>
+          </article>
+          <article>
+            <div className={styles.panel}><SearchDrawing /></div>
+            <h3>When fast search gets it wrong</h3>
+            <p>Fast search takes shortcuts, so it sometimes misses the best match and doesn’t tell you. I ran experiments to see when that happens.</p>
+            <a className="text-link" href={assetPath('/research/')}>Read the experiments</a>
+          </article>
+          <article>
+            <div className={styles.panel}><RoadDrawing /></div>
+            <h3>Finding rough roads with a phone</h3>
+            <p>A phone in a moving vehicle feels every bump. I used its motion sensor to group 100-metre stretches of road by how rough they were.</p>
+          </article>
         </div>
-      </section>
-
-      <section className="home-section" aria-labelledby="selected-publications">
-        <h2 id="selected-publications">Selected publications</h2>
-        <ul className="home-publications" role="list">
-          {publications.map((publication) => (
-            <li key={publication.title}>
-              <h3>{publication.title}</h3>
-              <p><PublicationAuthors publication={publication} /></p>
-              <p><em>{publication.venue}</em> · {publication.year}</p>
-            </li>
-          ))}
-        </ul>
-        <a className="text-link" href={assetPath('/publications/')}>View publications</a>
-      </section>
-
-      <section className="home-section" aria-labelledby="experience">
-        <h2 id="experience">Experience</h2>
-        <ol className="home-timeline" role="list">
-          {experience.map(({ role, organization, period }) => (
-            <li key={organization}>
-              <h3>{organization}</h3>
-              <p>{role}</p>
-              <p>{period}</p>
-            </li>
-          ))}
-        </ol>
       </section>
     </main>
   );

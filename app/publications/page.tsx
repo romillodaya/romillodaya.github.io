@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { PublicationAuthors } from '../components/publication-authors';
-import { awards, identity, publications } from '../content/profile';
+import { identity, publications } from '../content/profile';
 import { formatBibtex } from './bibtex';
 import { CopyCitation } from './copy-citation';
 
 export const metadata: Metadata = {
-  title: 'Publications',
-  description: `${identity.name}’s papers on nuclei segmentation and colorectal tissue segmentation, with BibTeX citations and challenge placings.`,
+  title: 'Papers',
+  description: `${identity.name}’s papers on nuclei segmentation and colorectal tissue segmentation, with BibTeX citations.`,
   alternates: { canonical: '/publications/' },
 };
 
@@ -16,7 +16,7 @@ export default function PublicationsPage() {
   return (
     <main id="main-content" className="page-shell profile-page" tabIndex={-1}>
       <header className="page-hero">
-        <h1>Publications</h1>
+        <h1>Papers</h1>
         {scholar && <a className="text-link" href={scholar.href}>{scholar.name}</a>}
       </header>
       <div className="profile-section">
@@ -47,17 +47,6 @@ export default function PublicationsPage() {
           })}
         </ul>
       </div>
-      <section className="profile-section" aria-labelledby="challenges">
-        <h2 id="challenges">Challenges</h2>
-        <ul className="profile-list" role="list">
-          {awards.map(({ placement, event, venue }) => (
-            <li key={event}>
-              <h3>{event}</h3>
-              <p>{placement} · {venue}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
     </main>
   );
 }

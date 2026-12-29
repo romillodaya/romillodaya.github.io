@@ -97,7 +97,7 @@
 }
 
 .bullets li::marker {
-  color: var(--mint);
+  color: var(--accent);
 }
 
 .skills {
