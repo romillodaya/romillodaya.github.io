@@ -142,8 +142,9 @@
     color-scheme: only light;
   }
 
+  :global(body):has(.page)::before,
   body:has(.page) > :global(.site-header),
-  body:has(.page) > :global(.footer-landscape),
+  body:has(.page) > :global(.site-footer),
   body:has(.page) > :global(.skip-link),
   .download {
     display: none;
@@ -152,7 +153,6 @@
   main.page {
     --accent: black;
     --muted: black;
-    --mint: black;
     --line: black;
 
     width: auto;

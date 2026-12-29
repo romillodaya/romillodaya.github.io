@@ -13,7 +13,7 @@ npm run dev
 
 ## Edit the content
 
-The project stories on the homepage are in [`app/page.tsx`](app/page.tsx), and the dot shapes that go with them are in [`app/components/dot-shapes.ts`](app/components/dot-shapes.ts). [`app/content/profile.ts`](app/content/profile.ts) holds contact details, papers, the search experiments, and CV data. The header links are in [`app/components/site-navigation.ts`](app/components/site-navigation.ts). Use `assetPath()` for public assets and plain internal links so they work under a GitHub Pages repository subpath.
+The project stories on the homepage are in [`app/page.tsx`](app/page.tsx), and the dot shapes that go with them are in [`app/components/dot-shapes.ts`](app/components/dot-shapes.ts). Each shape's four colours, for light and dark, are in [`app/scenes.css`](app/scenes.css). [`app/content/profile.ts`](app/content/profile.ts) holds contact details, papers, the search experiments, and CV data. The header links are in [`app/components/site-navigation.ts`](app/components/site-navigation.ts). Use `assetPath()` for public assets and plain internal links so they work under a GitHub Pages repository subpath.
 
 To add a publication, add a record to `publications` in `profile.ts`. Supply a unique BibTeX key, the verified citation fields, and authors in citation order. Use the zero-based `selfIndex` to bold Romil’s name in a complete author list, or `abbreviatedAuthors` when the citation uses “et al.” The papers and CV pages read this list.
 

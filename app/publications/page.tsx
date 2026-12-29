@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageIntro } from '../components/page-intro';
 import { PublicationAuthors } from '../components/publication-authors';
 import { identity, publications } from '../content/profile';
 import { formatBibtex } from './bibtex';
@@ -15,10 +16,9 @@ const scholar = identity.links.find(link => link.icon === 'scholar');
 export default function PublicationsPage() {
   return (
     <main id="main-content" className="page-shell profile-page" tabIndex={-1}>
-      <header className="page-hero">
-        <h1>Papers</h1>
+      <PageIntro title="Papers" shape="cells">
         {scholar && <a className="text-link" href={scholar.href}>{scholar.name}</a>}
-      </header>
+      </PageIntro>
       <div className="profile-section">
         <ul className="profile-list" role="list">
           {publications.map(publication => {

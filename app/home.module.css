@@ -27,9 +27,9 @@
 
 .hero h1 {
   max-width: min(11.5em, 60%);
-  font-size: clamp(2.75rem, 5.3vw, 5.25rem);
-  line-height: 1.04;
-  letter-spacing: -.055em;
+  font-size: clamp(3rem, 5.8vw, 5.75rem);
+  line-height: 1;
+  letter-spacing: -.032em;
 }
 
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 40px; }
@@ -37,26 +37,79 @@
 .step h2 {
   max-width: min(9.5em, 40%);
   margin-bottom: 12px;
-  font-size: clamp(2.25rem, 4vw, 3.75rem);
-  line-height: 1.06;
-  letter-spacing: -.05em;
+  font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+  line-height: 1.03;
+  letter-spacing: -.03em;
 }
 
-.step p { max-width: min(38ch, 38%); margin-top: 14px; color: var(--muted); font-size: 1.1875rem; }
+.step p { max-width: min(38ch, 38%); margin-top: 14px; color: var(--muted); font-size: 1.25rem; line-height: 1.55; }
 .step a { margin-top: 28px; }
 
+.railTrack { z-index: 3; }
+
+.rail {
+  position: sticky;
+  top: 50svh;
+  display: grid;
+  justify-items: end;
+  width: fit-content;
+  margin-left: auto;
+  padding-right: 18px;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+
+.rail a { position: relative; display: grid; place-items: center; width: 28px; height: 28px; }
+
+.rail a::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background-color .3s;
+}
+
+.rail a:is(:hover, :focus-visible)::before { background: var(--highlight); transform: scale(1.5); }
+.rail a[aria-current]::before { background: var(--accent); transform: scale(1.75); }
+
+.rail span {
+  position: absolute;
+  right: 34px;
+  padding: 5px 13px;
+  border-radius: 16px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: .9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity .2s, transform .25s;
+  pointer-events: none;
+}
+
+.rail a:is(:hover, :focus-visible) span { opacity: 1; transform: none; }
+
 .writing { padding-top: 96px; }
-.writing h2 { margin-bottom: 40px; font-size: clamp(2.25rem, 4vw, 3.75rem); }
+.writing h2 { margin-bottom: 36px; font-size: clamp(2.5rem, 4.4vw, 4.25rem); letter-spacing: -.03em; }
+
+@media (max-width: 800px) {
+  .hero, .step { width: calc(100% - 48px); }
+}
 
 @media (max-width: 760px) {
   .story { margin-top: 0; }
+  :global(body):has(.story) > :global(.site-header) { background: var(--bg); }
 
   .track { display: contents; }
+  .rail { display: none; }
 
   .stage {
     z-index: 1;
     height: 46svh;
-    background: linear-gradient(var(--bg) 88%, transparent);
+    background: radial-gradient(95% 48% at 65% 50%, var(--glow), transparent) var(--bg);
+    mask-image: linear-gradient(#000 90%, transparent);
   }
 
   .stage canvas { width: 100%; mask-image: none; }
@@ -64,7 +117,9 @@
   .hero h1, .step h2, .step p { max-width: none; }
   .hero, .step { justify-content: flex-start; width: calc(100% - 40px); min-height: 78svh; padding-top: 20px; }
   .hero { min-height: 62svh; }
+  /* Jump links stop below the dots. */
+  .step, .story section { scroll-margin-top: 46svh; }
   .step:last-child { min-height: 54svh; }
   .actions { margin-top: 28px; }
-  .step p { font-size: 1.0625rem; }
+  .step p { font-size: 1.125rem; }
 }

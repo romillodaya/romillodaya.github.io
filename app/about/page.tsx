@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { assetPath } from '../../lib/asset-path';
+import { PageIntro } from '../components/page-intro';
 import { identity, skills } from '../content/profile';
 
 export const metadata: Metadata = {
@@ -13,7 +14,7 @@ const linkedin = identity.links.find(({ icon }) => icon === 'linkedin');
 export default function AboutPage() {
   return (
     <main id="main-content" className="page-shell profile-page" tabIndex={-1}>
-      <header className="page-hero"><h1>About me</h1></header>
+      <PageIntro title="About me" shape="speech" />
       <div className="prose">
         <p>I’m a machine learning engineer. I’ve built models for sports video, medical images, payment systems and sound.</p>
         <p>I studied electronics first and machine learning after that. I also run small experiments in numerical maths, like <a href={assetPath('/research/')}>the ones on fast search</a>.</p>

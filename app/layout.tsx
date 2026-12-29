@@ -7,7 +7,7 @@ import { SiteHeader } from './components/site-header';
 import { navigation } from './components/site-navigation';
 import { identity } from './content/profile';
 import './globals.css';
-const dmSans = localFont({ src: [{ path: '../public/fonts/dm-sans-regular.ttf', weight: '400' }, { path: '../public/fonts/dm-sans-bold.ttf', weight: '700' }], variable: '--font-dm', display: 'swap' });
+const display = localFont({ src: './fonts/bricolage-grotesque.woff2', weight: '200 800', variable: '--font-display', display: 'swap' });
 
 const { name } = identity;
 
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'light dark',
-  themeColor: '#ffffff',
+  themeColor: '#edf2f8',
 };
 
 export default function RootLayout({
@@ -43,7 +43,7 @@ export default function RootLayout({
 }>) {
   return (
     // Shared font tokens resolve on :root, so their font variables must live here too.
-    <html lang="en" data-theme="light" className={dmSans.variable} suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={display.variable} suppressHydrationWarning>
       <body id="top">
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('site-theme');if(t==='dark')document.documentElement.dataset.theme=t;}catch(e){}})();` }} />
         <a className="skip-link" href="#main-content">Skip to content</a>

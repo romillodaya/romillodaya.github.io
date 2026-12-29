@@ -13,6 +13,7 @@ export function SiteHeader({ navigation }: { navigation: readonly NavigationItem
 
   return (
     <header className="site-header">
+      <div className="header-inner">
       <Wordmark />
       <nav aria-label="Primary navigation">
         {navigation.map(({ href, label }) => (
@@ -22,6 +23,7 @@ export function SiteHeader({ navigation }: { navigation: readonly NavigationItem
         ))}
       </nav>
       <ThemeSwitch />
+      </div>
     </header>
   );
 }

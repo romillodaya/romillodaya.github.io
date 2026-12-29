@@ -4,6 +4,7 @@ import { formatDate, posts } from '../../../lib/writing';
 import { DotFigure } from '../../components/dot-figure';
 import { assetPath } from '../../../lib/asset-path';
 import { Markdown } from '../markdown';
+import { reading } from '../font';
 import styles from '../writing.module.css';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -27,9 +28,9 @@ export default async function PostPage({ params }: Props) {
   if (!post) notFound();
 
   return (
-    <main id="main-content" tabIndex={-1}>
+    <main id="main-content" tabIndex={-1} data-scene={post.figure}>
       {post.figure && <DotFigure shape={post.figure} className={styles.figure} />}
-      <article className={`page-shell ${styles.essay}`}>
+      <article className={`page-shell ${styles.essay} ${reading.className}`}>
         <h1>{post.title}</h1>
         <time dateTime={post.date}>{formatDate(post.date)}</time>
         <Markdown text={post.body} />

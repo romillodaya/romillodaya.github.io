@@ -3,7 +3,9 @@
 import type { ShapeName } from './dot-shapes';
 import { useDots } from './use-dots';
 
-export function DotFigure({ shape, className }: { shape: ShapeName; className?: string }) {
-  const canvas = useDots([shape]);
+type Props = { shape: ShapeName; className?: string; onlyOnHover?: boolean };
+
+export function DotFigure({ shape, className, onlyOnHover }: Props) {
+  const canvas = useDots([shape], { onlyOnHover });
   return <canvas ref={canvas} className={className} aria-hidden="true" />;
 }

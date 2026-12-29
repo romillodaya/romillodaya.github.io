@@ -1,0 +1,85 @@
+/*
+  Every dot shape brings its own colours, taken from the thing it draws.
+  A page takes a scene with data-scene. One element, such as a card, takes it with data-tint.
+*/
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #edf2f8; }
+@property --glow { syntax: '<color>'; inherits: true; initial-value: #ffd6bf; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #234bb8; }
+@property --highlight { syntax: '<color>'; inherits: true; initial-value: #e9572b; }
+
+/* A clear morning. */
+:root, [data-tint='wave'] {
+  --bg: light-dark(#edf2f8, #0d1424);
+  --glow: light-dark(#ffd6bf, #43292a);
+  --accent: light-dark(#234bb8, #93b4ff);
+  --highlight: light-dark(#e9572b, #ff8a62);
+}
+
+/* Warm, like a voice. */
+[data-tint='speech'], :root:has([data-scene='speech']) {
+  --bg: light-dark(#fcf1ea, #1b1110);
+  --glow: light-dark(#ffcfb3, #54281a);
+  --accent: light-dark(#9c3b1b, #ffb595);
+  --highlight: light-dark(#e23d6d, #ff7ba5);
+}
+
+/* Court green, and the orange of a shuttle's cork. */
+[data-tint='badminton'], :root:has([data-scene='badminton']) {
+  --bg: light-dark(#e9f5ee, #0a1812);
+  --glow: light-dark(#b5e3c6, #15492f);
+  --accent: light-dark(#0c6b47, #7fd9ae);
+  --highlight: light-dark(#ea5a24, #ff8d5c);
+}
+
+/* The purple and pink that stain cells on a medical slide. */
+[data-tint='cells'], :root:has([data-scene='cells']) {
+  --bg: light-dark(#fbeef5, #190f1e);
+  --glow: light-dark(#f7bfdc, #541d48);
+  --accent: light-dark(#5b2f9b, #c7a4ff);
+  --highlight: light-dark(#d81f72, #ff6fae);
+}
+
+/* A night-shift screen with amber warnings. */
+[data-tint='alerts'], :root:has([data-scene='alerts']) {
+  --bg: light-dark(#eaf4f6, #0a171c);
+  --glow: light-dark(#aedde5, #114a58);
+  --accent: light-dark(#0f5f74, #7fd3e6);
+  --highlight: light-dark(#c96a00, #ffb84a);
+}
+
+/* Ink on graph paper. */
+[data-tint='search'], :root:has([data-scene='search']) {
+  --bg: light-dark(#f0f0fc, #10112a);
+  --glow: light-dark(#c9caff, #2e3172);
+  --accent: light-dark(#3b45c4, #a9afff);
+  --highlight: light-dark(#e8502f, #ff8a6b);
+}
+
+/* Sand and asphalt. */
+[data-tint='road'], :root:has([data-scene='road']) {
+  --bg: light-dark(#f5f1e6, #17150e);
+  --glow: light-dark(#ebd49a, #4b3f1c);
+  --accent: light-dark(#4c4738, #d6cfb6);
+  --highlight: light-dark(#c9560a, #ffa04d);
+}
+
+/* Slate, chalk and one warm figure. */
+[data-tint='proof'], :root:has([data-scene='proof']) {
+  --bg: light-dark(#eff1f5, #10131c);
+  --glow: light-dark(#cbd3ec, #2c3657);
+  --accent: light-dark(#3b4a78, #a9b8e8);
+  --highlight: light-dark(#dd4a25, #ff8560);
+}
+
+/* Worked out from the four colours above. */
+:root, [data-tint], .site-footer {
+  --text: color-mix(in oklab, var(--accent) 20%, light-dark(#0b0b12, #fff));
+  --muted: color-mix(in oklab, var(--text) 74%, var(--bg));
+  --surface: color-mix(in oklab, var(--accent) 7%, var(--bg));
+  --surface-raised: light-dark(#fff, color-mix(in oklab, var(--accent) 13%, var(--bg)));
+  --line: color-mix(in oklab, var(--accent) 20%, var(--bg));
+  --line-strong: color-mix(in oklab, var(--accent) 42%, var(--bg));
+  --on-accent: light-dark(#fff, #15131c);
+}
+
+:root:has([data-scene]) { transition: --bg .9s, --glow .9s, --accent .9s, --highlight .9s; }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { hnswResiduals, identity, multigridHnsw, researchProjects } from '../content/profile';
+import { PageIntro } from '../components/page-intro';
 import { SearchPath, VCycle } from './research-diagrams';
 import styles from './research.module.css';
 
@@ -12,8 +13,7 @@ export const metadata: Metadata = {
 export default function ResearchPage() {
   return (
     <main id="main-content" className="page-shell profile-page" tabIndex={-1}>
-      <header className="page-hero">
-        <h1>Experiments with fast search</h1>
+      <PageIntro title="Experiments with fast search" shape="search">
         <p>Fast nearest-neighbour search finds similar items without checking every one. These are notes on two questions I had about it.</p>
         <nav aria-label="Questions">
           <ul className={`detail-list ${styles.questions}`}>
@@ -22,7 +22,7 @@ export default function ResearchPage() {
             ))}
           </ul>
         </nav>
-      </header>
+      </PageIntro>
 
       <section className={styles.section} id={multigridHnsw.slug} aria-labelledby="multigrid-title">
         <h2 id="multigrid-title">{multigridHnsw.title}</h2>
