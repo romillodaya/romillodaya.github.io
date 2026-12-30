@@ -1,4 +1,26 @@
-# Romil Lodaya
+# Romil Lodaya: version 3, light with moving dots
+
+**This branch is a saved copy.** It is the site as it was live at [romillodaya.com](https://romillodaya.com) on 30 December 2026, before the fresh start. Please leave it as it is.
+
+![Version 3: the homepage, writing, notes and dark mode](v3_light_moving_dots.png)
+
+**How to recognise it:** soft colours on a light page, with dots that rearrange into a new shape for each project as you scroll.
+
+**What was here:** six project stories on the homepage, three essays, papers, the search experiments, an about page, an unlisted CV, the Field Manual and the Knowledge World.
+
+**To see it again:** run `git switch v3_light_moving_dots`, then `npm ci` and `npm run dev`.
+
+## Saved versions
+
+| Branch | Look |
+| --- | --- |
+| [`v1_dark_light_amoled`](https://github.com/romillodaya/romillodaya.github.io/tree/v1_dark_light_amoled) | The first site |
+| [`v2_dark_theme_amoled`](https://github.com/romillodaya/romillodaya.github.io/tree/v2_dark_theme_amoled) | Dark notebook with sample photos |
+| `v3_light_moving_dots` | This one |
+
+The steps in between are in this branch's history. For example, `223b071` is the soft dark site from September and `f8335e8` is the first December version.
+
+## About the code
 
 Next.js personal site with home, papers, and about pages, plus a write-up at `/research/`. The CV at `/cv/` is unlisted: nothing links to it and it carries `noindex`. GitHub Pages serves the static export from `out/`.
 
